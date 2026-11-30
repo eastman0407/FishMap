@@ -2305,7 +2305,7 @@ async function banEnsure(){ if(BAN.data||BAN.loading)return; BAN.loading=true;
   finally{BAN.loading=false;} }
 function banBBox(z){ if(z.pt){z._b=[z.pt[0],z.pt[0],z.pt[1],z.pt[1]];return z._b;}
   let s=90,n=-90,w=180,e=-180; for(const p of z.p){if(p[0]<s)s=p[0];if(p[0]>n)n=p[0];if(p[1]<w)w=p[1];if(p[1]>e)e=p[1];} z._b=[s,n,w,e]; return z._b;}
-const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':'어항구역(2027.4 낚시금지)';
+const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':k==='통제'?'낚시통제구역(낚시금지)':k==='해경'?'해경 출입통제구역':k==='위험'?'⚠ 사고 위험구역 (금지 아님 · 안전 주의)':'어항구역(2027.4 낚시금지)';
 function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
   toast(`⛔ ${z.n||'(이름 없음)'} — ${banKindText(z.k)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
@@ -2315,7 +2315,7 @@ async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
     if(bb[1]<b.getSouth()||bb[0]>b.getNorth()||bb[3]<b.getWest()||bb[2]>b.getEast())continue;
     if(z.pt&&z0<11)continue;  // 점 어항은 넓은 화면에선 숨김(지저분함 방지)
     if(++cnt>600)break;
-    const col = z.k==='항만' ? '#ff9d3c' : '#ff4d4d';  // 항만=주황(낚시 제한 가능), 어항·해상=빨강(금지)
+    const col = z.k==='위험' ? '#ffd24a' : z.k==='항만' ? '#ff9d3c' : '#ff4d4d';  // 위험=노랑(주의), 항만=주황(제한), 어항·해상·통제·해경=빨강(금지)
     const lyr = z.pt   // 점 어항(지방·정주·마을): 경계 없음 → 대략 구역(반경 180m 원). 폴리곤: 빗금 구역
       ? L.circle([z.pt[0],z.pt[1]],{radius:180,color:col,weight:1.4,fillColor:col,fillOpacity:.15,dashArray:'4 4'})
       : L.polygon(z.p,{color:col,weight:1.6,fillColor:col,fillOpacity:.18,dashArray:'5 4'});
