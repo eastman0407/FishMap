@@ -27,9 +27,9 @@ const banAt = mod.banAt, banBBox = mod.banBBox, banNearPort = mod.banNearPort;
 t('데이터 구조: zones 배열·각 구역 n/k/(p 또는 pt)', () => {
   assert.ok(Array.isArray(data.zones) && data.zones.length > 10, '구역 수 ' + (data.zones || []).length);
   for (const z of data.zones) {
-    if (z.pt) { assert.ok(z.pt.length === 2 && z.k === '어항점', '점 어항: ' + z.n); continue; }
+    if (z.pt) { assert.ok(z.pt.length === 2 && (z.k === '어항점' || z.k === '통제' || z.k === '해경'), '점: ' + z.n + '/' + z.k); continue; }
     assert.ok(z.p && z.p.length >= 3, '폴리곤 점 부족: ' + z.n);
-    assert.ok(z.k === '해상' || z.k === '어항' || z.k === '항만', '종류: ' + z.k);
+    assert.ok(['해상','어항','항만','통제','해경','위험'].includes(z.k), '종류: ' + z.k);
     for (const pt of z.p) assert.ok(pt.length === 2 && pt[0] > 33 && pt[0] < 39 && pt[1] > 124 && pt[1] < 132, '좌표 범위: ' + pt);
   }
 });
