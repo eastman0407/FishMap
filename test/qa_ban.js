@@ -37,8 +37,14 @@ t('데이터 구조: 단일 링, 여러 링, 대표 위치와 출처', () => {
   assert.ok(Array.isArray(data.zones) && data.zones.length > 10, '구역 수 ' + (data.zones || []).length);
   for (const z of data.zones) {
     assert.ok(z.n && ['해상','어항','어항점','항만','통제','해경'].includes(z.k), '종류: ' + z.k);
-    assert.notEqual(Boolean(z.p), Boolean(z.pt));
-    const rings = z.pt ? [[z.pt]] : mod.banRings(z);
+    if (z.k === '어항점') {
+      assert.ok(z.p && z.pt, z.n);
+      assert.deepEqual(z.p[0], z.p.at(-1), z.n);
+      assert.ok(z.pt.length === 2 && z.pt[0] > 33 && z.pt[0] < 39 && z.pt[1] > 124 && z.pt[1] < 132);
+    } else {
+      assert.notEqual(Boolean(z.p), Boolean(z.pt));
+    }
+    const rings = z.p ? mod.banRings(z) : [[z.pt]];
     for (const ring of rings) {
       if (z.p) assert.ok(ring.length >= 3, '폴리곤 점 부족: ' + z.n);
       for (const pt of ring) assert.ok(pt.length === 2 && pt[0] > 33 && pt[0] < 39 && pt[1] > 124 && pt[1] < 132, '좌표 범위: ' + pt);
@@ -101,6 +107,14 @@ mod.drawBan().then(() => {
   t('지도에 낚시통제 대표 위치와 해경 위험구역 표시', () => {
     assert.ok(drawn.some(layer => layer.type === 'point' && layer.coordinates[0] === 35.142611));
     assert.ok(drawn.some(layer => layer.type === 'polygon' && layer.options.color === '#d88700'));
+  });
+  t('어항점은 중심 좌표를 보존하고 지도에는 추정 폴리곤을 표시', () => {
+    const ports = data.zones.filter(z => z.k === '어항점');
+    assert.equal(ports.length, 513);
+    const port = ports.find(z => z.n === '민락항');
+    assert.ok(drawn.some(layer => layer.type === 'polygon' && layer.coordinates === port.p));
+    assert.ok(!drawn.some(layer => layer.type === 'point' && layer.coordinates === port.pt));
+    assert.match(mod.banMessage(port), /^⚠.*대략 어항 범위/);
   });
   console.log(`\n금지구역 시험: ${pass} 통과, ${fail} 실패`);
   process.exitCode = fail ? 1 : 0;

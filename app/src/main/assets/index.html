@@ -2296,7 +2296,7 @@ async function drawRocks(){
   }
 }
 // ── 낚시 금지구역 및 해경 안전정보 레이어 (참고용) ──
-// p는 단일 링 또는 링 배열, pt는 경계를 확정할 수 없는 대표 위치 [lat, lon].
+// p는 단일 링 또는 링 배열, pt는 대표 위치 [lat, lon]. 어항점은 추정 p와 pt를 함께 가진다.
 const BAN={on:false,data:null,loading:false};
 const banLayer=L.layerGroup().addTo(map);
 async function banEnsure(){ if(BAN.data||BAN.loading)return; BAN.loading=true;
@@ -2305,7 +2305,7 @@ async function banEnsure(){ if(BAN.data||BAN.loading)return; BAN.loading=true;
   finally{BAN.loading=false;} }
 function banBBox(z){
   let s=90,n=-90,w=180,e=-180;
-  const rings=z.pt?[[z.pt]]:banRings(z);
+  const rings=z.p?banRings(z):[[z.pt]];
   for(const ring of rings)for(const [lat,lon] of ring){
     s=Math.min(s,lat); n=Math.max(n,lat); w=Math.min(w,lon); e=Math.max(e,lon);
   }
@@ -2314,11 +2314,11 @@ function banBBox(z){
 function banRings(z){return Array.isArray(z.p[0][0])?z.p:[z.p];}
 function banRisk(z){return z.k==='해경'&&z.classification!=='출입통제구역';}
 function banKind(z){
-  return ({어항:'어항구역',어항점:'어항 위치',항만:'항만구역',통제:'낚시통제구역',해경:z.classification})[z.k]||'해상 낚시금지구역';
+  return ({어항:'어항구역',어항점:z.p?'대략 어항 범위':'어항 위치',항만:'항만구역',통제:'낚시통제구역',해경:z.classification})[z.k]||'해상 낚시금지구역';
 }
 function banMessage(z){
   const when=z.restriction||(z.e?`${z.e}부터 낚시금지 예정`:'');
-  const location=z.pt?' · 대표 위치(경계 미제공)':'';
+  const location=z.pt&&!z.p?' · 대표 위치(경계 미제공)':'';
   const icon=banRisk(z)||z.pt?'⚠':'⛔';
   const source=BAN.data?.sources?.[z.source]?.name;
   return `${icon} ${z.n||'(이름 없음)'} — ${banKind(z)}${location}${when?' · '+when:''}\n참고용 · 최종은 현장 안내판·관할 기관 고시 확인${source?'\n출처 '+source:''}`;
@@ -2330,9 +2330,9 @@ async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
     if(bb[1]<b.getSouth()||bb[0]>b.getNorth()||bb[3]<b.getWest()||bb[2]>b.getEast())continue;
     if(++cnt>400)break;
     const color=banRisk(z)?'#d88700':'#ff4d4d';
-    const layer=z.pt
-      ?L.circleMarker(z.pt,{radius:5,color,weight:2,fillOpacity:.4})
-      :L.polygon(z.p,{color,weight:1.6,fillOpacity:.18,dashArray:'5 4'});
+    const layer=z.p
+      ?L.polygon(z.p,{color,weight:1.6,fillOpacity:.18,dashArray:'5 4'})
+      :L.circleMarker(z.pt,{radius:5,color,weight:2,fillOpacity:.4});
     layer
       .on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats();
         toast(banMessage(z),5000);})
@@ -2340,6 +2340,7 @@ async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
 }
 // 점이 어떤 금지구역 안인지 (레이 캐스팅). 없으면 null
 function banAt(lat,lon){ if(!BAN.data)return null;
+  let approximate=null;
   for(const z of BAN.data.zones){ if(!z.p||banRisk(z))continue; const bb=z._b||banBBox(z);
     if(lat<bb[0]||lat>bb[1]||lon<bb[2]||lon>bb[3])continue;
     let inside=false;
@@ -2347,8 +2348,12 @@ function banAt(lat,lon){ if(!BAN.data)return null;
       for(let i=0,j=p.length-1;i<p.length;j=i++){ const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];
         if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside; }
     }
-    if(inside)return z; }
-  return null; }
+    if(inside){
+      if(z.k!=='어항점')return z;
+      approximate??=z;
+    }
+  }
+  return approximate; }
 // ── REQ-78 L13·F27 위성 수온: NASA MUR(여러 위성을 합친 0.01°≈1km 매일 수온, 1~4일 늦음), NOAA ERDDAP에서 키 없이 받음 ──
 // 지금 화면(+20%)만 받아 유속 점(#flow, z450) 아래 지도 겹침층(z400)에 45% 반투명 색 + 0.5℃ 경계선(흰 선). 색 기준 = 화면 안 최저~최고
 var SST={on:false,ov:null,g:null,err:'',busy:false,key:'',warned:false};
