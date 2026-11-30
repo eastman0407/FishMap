@@ -546,6 +546,8 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
     <div class="empty" style="padding:10px 0 4px">브이월드 지도 키 (선택 — 비우면 Esri 위성지도)</div>
     <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
+    <div class="empty" style="padding:10px 0 4px">수산과학원 수온 키 (선택 — 섬·만 안쪽 실측 보정)</div>
+    <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
     <div class="namebox" style="margin-top:12px">
       <button class="btn" id="keySave" style="flex:1;background:var(--accent);color:var(--onAcc,#06221f);border:none;font-weight:700">저장</button>
       <button class="btn" id="keyTest" style="flex:1">연결 시험</button>
@@ -1044,15 +1046,37 @@ function interpAt(S,lat,lon,th){
   if(sw<1e-6)return null;
   return {vE:su/sw, vN:sv/sw, real:true};
 }
-// 표층 수온 (ROMS wtem, ℃) — 반경 1.6R 안 점들을 거리 가중으로 (REQ-58)
+// 표층 수온 (ROMS wtem, ℃) — 거리 가중 평균 (REQ-58)
+// T-001 (창선도): ① 섬·반도를 가로지르는 점은 뺌(번들 전국 수심 타일의 육지 칸으로 판단, 양 끝 300m 안 육지는 해안·항구라 무시)
+// ② 반경은 점이 넉넉하면 약 5.8km(0.053°)로 고정 → 확대 수준에 따라 값이 바뀌지 않게. 모자랄 때만 1.6R까지 넓힘
+const TEMP_RD=0.053, TNB={ver:-1,m:new Map()};
+function tempLand(a1,o1,a2,o2){const G=DGRID.index; if(!G)return false; // 타일 없음·로드 전에는 막지 않음
+  const L=Math.hypot((a2-a1)*111e3,(o2-o1)*111e3*KX), n=Math.ceil(L/75); // 격자 150m의 절반 간격
+  for(let s=1;s<n;s++){const t=s/n; if(Math.min(t,1-t)*L<300)continue; if(depthGridIsLand(G,a1+(a2-a1)*t,o1+(o2-o1)*t))return true;} return false;}
+// 반경 R 안을 덮는 수심 타일이 다 올라왔나 (없으면 불러오기 시작). 자료 없는 블록은 '다 됨'으로 셈
+function tempTilesReady(lat,lon,R){const G=DGRID.index; if(G===undefined){depthGridReady();return false;} if(!G)return true;
+  const J0=Math.floor((lon-R/KX-G.glon0)/G.dlon), J1=Math.floor((lon+R/KX-G.glon0)/G.dlon), I0=Math.floor((lat-R-G.glat0)/G.dlat), I1=Math.floor((lat+R-G.glat0)/G.dlat); let ok=true;
+  for(let bx=Math.floor(J0/G.bc);bx<=Math.floor(J1/G.bc);bx++)for(let by=Math.floor(I0/G.br);by<=Math.floor(I1/G.br);by++){const k=bx+'_'+by;
+    if(!G.set.has(k)||DGRID.blocks.has(k))continue; ok=false; blkEnsure(G,k).then(tempTilesLoaded);}
+  return ok;}
+// 타일이 늦게 올라오면 수온 칩·카드를 한 번 다시 그림 (먼저 그린 값은 섬 판단 없이 계산된 것)
+function tempTilesLoaded(){clearTimeout(TNB.rt); TNB.rt=setTimeout(()=>{try{updateWxChip(); if(sel)updateUI();}catch(e){}},300);}
+// 약 200m 칸마다 '섬에 안 가려진 수온 점' 목록을 기억 (예보 자료가 바뀌면 비움). 타일이 덜 올라왔으면 기억하지 않고 다음에 다시. 가중치는 정확한 좌표로 따로 계산
+function tempNbrs(lat,lon){
+  if(TNB.ver!==RD.ver){TNB.ver=RD.ver;TNB.m.clear();}
+  const key=Math.round(lat*500)+','+Math.round(lon*500); let e=TNB.m.get(key); if(e)return e;
+  const R=RD.R*1.6, ready=tempTilesReady(lat,lon,R+0.01), cl=Math.round(lat*500)/500, co=Math.round(lon*500)/500, bl=Math.floor(lat/RD.R), bo=Math.floor(lon/RD.R); e=[];
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const arr=RD.bins.get((bl+a)+','+(bo+b)); if(!arr)continue;
+    for(const p of arr){if(!p.w)continue; if(Math.hypot(p.lat-lat,(p.lon-lon)*KX)>=R+0.003)continue; if(!tempLand(cl,co,p.lat,p.lon))e.push(p);}}
+  if(ready){if(TNB.m.size>4000)TNB.m.clear(); TNB.m.set(key,e);} return e;}
 function tempAt(lat,lon,th){
   if(!RD.pts.length)return null; const ti=timeIdx(th); if(!ti||ti.out)return null;
-  const R=RD.R*1.6, bl=Math.floor(lat/RD.R), bo=Math.floor(lon/RD.R); let su=0,sw=0;
-  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const arr=RD.bins.get((bl+a)+','+(bo+b)); if(!arr)continue;
-    for(const p of arr){if(!p.w)continue; const d=Math.hypot(p.lat-lat,(p.lon-lon)*KX)/R; if(d>=1)continue;
-      const j=ti.i,j2=Math.min(j+1,RD.times.length-1); let w=p.w[j]; if(w==null)continue; if(ti.f>0&&p.w[j2]!=null)w+=(p.w[j2]-w)*ti.f;
-      const k=(1-d)**2; su+=w*k; sw+=k;}}
-  return sw>1e-6?su/sw:null;}
+  const nb=tempNbrs(lat,lon), j=ti.i, j2=Math.min(j+1,RD.times.length-1), Rmax=RD.R*1.6;
+  const sum=R=>{let su=0,sw=0,n=0; for(const p of nb){const d=Math.hypot(p.lat-lat,(p.lon-lon)*KX)/R; if(d>=1)continue;
+      let w=p.w[j]; if(w==null)continue; if(ti.f>0&&p.w[j2]!=null)w+=(p.w[j2]-w)*ti.f; const k=(1-d)**2; su+=w*k; sw+=k; n++;}
+    return n?{v:su/sw,n}:null;};
+  const r1=Math.min(TEMP_RD,Rmax), a=sum(r1); if(a&&(a.n>=2||r1>=Rmax))return a.v;
+  const b=Rmax>r1?sum(Rmax):null; return b?b.v:(a?a.v:null);}
 // 하루 사이 수온 변화 (어제 같은 시각과 비교, 예보 밖이면 내일과 비교)
 // 비교 문구 (REQ-59): 어제 같은 시각이 있으면 '어제보다', 없으면 '내일'
 function tempDelta(lat,lon,th){const a=tempAt(lat,lon,th); if(a==null)return null; const y=tempAt(lat,lon,th-24); if(y!=null)return {d:a-y,w:'어제보다'}; const n=tempAt(lat,lon,th+24); return n!=null?{d:n-a,w:'내일'}:null;}
@@ -1212,8 +1236,8 @@ async function dtStations(){
   if(found.length>=10){DTO.st=found;setPref('dtSt1',JSON.stringify(found));} else setPref('dtScanFailAt',String(Date.now()));
   return DTO.st;}
 // 가까운 관측소(30km 안)의 최신 수온·기압 + 3시간 기압 변화
-async function dtObs(lat,lon){
-  const S=await dtStations(); if(!S)return null; let st=null,bd=30000; for(const a of S){const d=distM(lat,lon,a.la,a.lo); if(d<bd){bd=d;st=a;}}
+async function dtObs(lat,lon,st0){ // st0: 관측소를 정해서 물을 때 (수온 섞기)
+  const S=await dtStations(); if(!S)return null; let st=st0||null,bd=st0?distM(lat,lon,st0.la,st0.lo):30000; if(!st0)for(const a of S){const d=distM(lat,lon,a.la,a.lo); if(d<bd){bd=d;st=a;}}
   if(!st)return null;
   const url=`${DT_URL}?serviceKey=${encodeURIComponent(ROMS.key())}&type=json&numOfRows=30&min=60&obsCode=${st.c}`;
   try{const r=await nget(url,20); DTO.calls++; const it=ROMS.findItems(JSON.parse(r.text)); if(!it||!it.length){cacheDrop(url);DTO.last=apiCode(r.text);return null;}
@@ -1221,23 +1245,72 @@ async function dtObs(lat,lon){
     const num=v=>v===''||v==null||!isFinite(+v)?null:+v;
     return {st:st.n,sc:st.c,la:st.la,lo:st.lo,km:+(bd/1000).toFixed(1),at:L.obsrvnDt,wtem:num(L.wtem),atmpr:num(L.atmpr),dp3:P3&&num(L.atmpr)!=null&&num(P3.atmpr)!=null?+(num(L.atmpr)-num(P3.atmpr)).toFixed(1):null};
   }catch(e){return null;}}
+// ── REQ-103 국립수산과학원 실시간 수온(risa OpenAPI, 30분 간격, 전국 한 번에) — 조위관측소와 함께 수온 보정에 씀 ──
+// 창선도 진단(11-27): 강진만 쪽 ROMS 예보가 실측보다 약 3℃ 차갑고(10.4~11.4 vs 남해 강진 14℃) 섬에 안 가려진 조위관측소가 없어 보정이 안 됐음.
+// 키는 수산과학원 홈페이지에서 따로 받음(설정 nifsKey, 매개변수 key=). 자료는 품질처리 전 → 점검중·이상값은 뺌
+const NIFS={URL:'https://www.nifs.go.kr/OpenAPI_json',st:null,stLoad:null,stFailAt:0,obsAt:0,obsLoad:null,gen:0,last:'',calls:0,n:0};
+const nifsKey=()=>pref('nifsKey','');
+function nifsItems(o){if(!o||typeof o!=='object')return null;
+  if(Array.isArray(o)){if(o.length&&o[0]&&typeof o[0]==='object'&&('sta_cde' in o[0]))return o; for(const v of o){const r=nifsItems(v);if(r)return r;} return null;}
+  if('sta_cde' in o)return [o]; for(const v of Object.values(o)){const r=nifsItems(v);if(r)return r;} return null;}
+function nifsCode(js){try{return String((js&&js.header&&js.header.resultCode)||findKey(js,'resultCode')||'');}catch(e){return '';}}
+function nifsReset(){NIFS.gen++;NIFS.st=null;NIFS.stLoad=null;NIFS.stFailAt=0;NIFS.obsAt=0;NIFS.obsLoad=null;NIFS.last='';NIFS.n=0;setPref('nifsSt1','');
+  for(const k of [...WT.obs.keys()])if(k.startsWith('N:'))WT.obs.delete(k);}
+// 관측소 목록(위치) — 7일 저장. 표층 수온을 재는 곳만
+function nifsParseStations(js){const it=nifsItems(js)||[], o=[];
+  for(const x of it){const la=+x.lat, lo=+x.lon; if(!isFinite(la)||!isFinite(lo)||!la||!lo)continue; if(String(x.sur_tmp_yn||'Y').toUpperCase()==='N')continue;
+    const end=String(x.end_dat||'').replace(/\D/g,''); if(end&&end<new Date().toISOString().slice(0,10).replace(/-/g,''))continue;
+    o.push({c:'N:'+x.sta_cde,la,lo,n:String(x.sta_nam_kor||x.sta_cde),src:'nifs'});} return o;}
+async function nifsStations(){if(!nifsKey())return null; if(NIFS.st)return NIFS.st;
+  try{const c=JSON.parse(pref('nifsSt1','null')); if(c&&c.at&&Date.now()-c.at<7*86400e3&&c.st&&c.st.length){NIFS.st=c.st;return c.st;}}catch(e){}
+  if(NIFS.stLoad)return NIFS.stLoad; if(Date.now()-NIFS.stFailAt<30*60e3)return null;
+  const gen=NIFS.gen;
+  NIFS.stLoad=(async()=>{const url=`${NIFS.URL}?id=risaCode&key=${encodeURIComponent(nifsKey())}&use_yn=Y`; try{const r=await nget(url,0); if(gen!==NIFS.gen)return null; NIFS.calls++;
+      const js=JSON.parse(r.text), code=nifsCode(js); NIFS.last=code||('응답 '+r.status); const st=r.status===200&&(!code||/^0+$/.test(code))?nifsParseStations(js):[];
+      if(st.length){NIFS.st=st; setPref('nifsSt1',JSON.stringify({at:Date.now(),st}));} else{NIFS.stFailAt=Date.now(); cacheDrop(url);}}catch(e){if(gen===NIFS.gen){NIFS.last='인터넷·응답 오류'; NIFS.stFailAt=Date.now(); cacheDrop(url);}}
+    finally{if(gen===NIFS.gen)NIFS.stLoad=null;} return gen===NIFS.gen?NIFS.st:null;})();
+  return NIFS.stLoad;}
+// 최신 관측 한 번에 받아 관측소별 마지막 표층 값만 (WT.obs에 'N:코드'로). 10분 안엔 다시 안 받음
+function nifsParseObs(js,st){const it=nifsItems(js)||[], pos=new Map((st||[]).map(a=>[a.c,a])), best=new Map();
+  for(const x of it){if(String(x.obs_lay)!=='1')continue; if(String(x.repaire_gbn||'1')==='2'||String(x.rpr_yn||'N').toUpperCase()==='Y')continue;
+    const t=+x.wtr_tmp; if(x.wtr_tmp===''||x.wtr_tmp==null||!isFinite(t)||t<=-3||t>=40)continue;
+    const d=String(x.obs_dat||'').replace(/\D/g,''), raw=String(x.obs_tim||'').replace(/\D/g,''); if(d.length!==8||raw.length<4||+raw.slice(0,2)>23||+raw.slice(2,4)>59)continue;
+    const h=raw.padEnd(6,'0'), at=`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)} ${h.slice(0,2)}:${h.slice(2,4)}:${h.slice(4,6)}`, c='N:'+x.sta_cde, a=pos.get(c); if(!a)continue;
+    const b=best.get(c); if(!b||at>b.at)best.set(c,{wtem:t,at,la:a.la,lo:a.lo,sc:c,st:a.n});}
+  return best;}
+function nifsObsEnsure(cb){if(!nifsKey()||NIFS.obsLoad||Date.now()-NIFS.obsAt<600000)return;
+  const gen=NIFS.gen;
+  NIFS.obsLoad=(async()=>{try{const st=await nifsStations(); if(gen!==NIFS.gen||!st)return; const url=`${NIFS.URL}?id=risaList&key=${encodeURIComponent(nifsKey())}`, r=await nget(url,10); if(gen!==NIFS.gen)return; NIFS.calls++;
+      const js=JSON.parse(r.text); NIFS.last=nifsCode(js)||('응답 '+r.status); const m=nifsParseObs(js,st); if(!m.size)cacheDrop(url); NIFS.obsAt=Date.now(); NIFS.n=m.size;
+      for(const [c,o] of m){WT.obs.set(c,{o,at:Date.now()}); wtSaveDiff(o);} if(m.size&&cb)cb();}
+    catch(e){if(gen===NIFS.gen){NIFS.last='인터넷·응답 오류'; NIFS.obsAt=Date.now()-540000;}} finally{if(gen===NIFS.gen)NIFS.obsLoad=null;}})();}
 // U-49 (build-54): 찍은 자리 수온 = 예보 + K × (가까운 조위관측소 실측 − 그 자리 예보). 최적 내삽(OI)을 관측소 한 곳으로 줄인 꼴
 // K = 거리무게 exp(−(d/L)²) × σb²/(σb²+σo²) × 시간무게 exp(−Δt/τ). 30km 넘으면 예보만. 위성 수온은 안 섞음. 시작값은 가정 → 아래 기록으로 맞춰 감
 const WT_P={L:15,sb:1.0,so:0.5,tau:1}, WT={obs:new Map(),pend:new Set()};
-function wtNear(lat,lon){const S=DTO.st; if(!S)return null; let st=null,bd=30000; for(const a of S){const d=distM(lat,lon,a.la,a.lo); if(d<bd){bd=d;st=a;}} return st?{st,d:bd}:null;}
+// T-001: 30km 안 관측소 기관별 최대 3곳, 섬·반도 건너편(번들 수심 타일 육지로 판단)은 뺌
+function wtNearAll(lat,lon){const pick=S=>{const o=[]; for(const a of S||[]){const d=distM(lat,lon,a.la,a.lo); if(d<30000&&!tempLand(lat,lon,a.la,a.lo))o.push({st:a,d});} return o.sort((x,y)=>x.d-y.d).slice(0,3);}; return pick(DTO.st).concat(pick(NIFS.st)).sort((x,y)=>x.d-y.d);}
+function wtNear(lat,lon){return wtNearAll(lat,lon)[0]||null;}
 function wtObsMs(o){const ms=Date.parse(String(o.at).replace(' ','T')+'+09:00'); return isFinite(ms)?ms:null;}
 // 관측−예보 차이를 날마다 저장(최근 60일) → 나중에 L·σ 값을 맞추는 자료
 function wtSaveDiff(o){try{const ms=wtObsMs(o); if(ms==null||o.wtem==null)return; const fs=tempAt(o.la,o.lo,(ms-t0.getTime())/3600000); if(fs==null)return;
   const D=JSON.parse(pref('wtDiff','{}')), day=new Date(ms+9*3600e3).toISOString().slice(0,10); (D[o.sc]=D[o.sc]||{})[day]=[+o.wtem.toFixed(2),+fs.toFixed(2)];
   const cut=new Date(Date.now()-60*86400e3).toISOString().slice(0,10); for(const k in D){for(const d in D[k])if(d<cut)delete D[k][d];}
   setPref('wtDiff',JSON.stringify(D));}catch(e){}}
-function wtEnsure(lat,lon,cb){ if(!CONF.realData)return; dtStations().then(()=>{const n=wtNear(lat,lon); if(!n)return; const c=n.st.c, e=WT.obs.get(c); if(e&&Date.now()-e.at<600000)return; if(WT.pend.has(c))return; WT.pend.add(c);
-  dtObs(lat,lon).then(o=>{WT.pend.delete(c); if(o&&o.wtem!=null){WT.obs.set(c,{o,at:Date.now()}); wtSaveDiff(o); if(cb)cb();} else WT.obs.set(c,{o:null,at:Date.now()-540000});}).catch(()=>{WT.pend.delete(c);});});}
+function wtEnsure(lat,lon,cb){ if(!CONF.realData)return; dtStations().then(()=>{for(const n of wtNearAll(lat,lon)){if(n.st.src==='nifs')continue; const c=n.st.c, e=WT.obs.get(c); if(e&&Date.now()-e.at<600000)continue; if(WT.pend.has(c))continue; WT.pend.add(c);
+  dtObs(lat,lon,n.st).then(o=>{WT.pend.delete(c); if(o&&o.wtem!=null){WT.obs.set(c,{o,at:Date.now()}); wtSaveDiff(o); if(cb)cb();} else WT.obs.set(c,{o:null,at:Date.now()-540000});}).catch(()=>{WT.pend.delete(c);});}}).catch(()=>{});
+  nifsStations().then(()=>{if(wtNearAll(lat,lon).some(n=>n.st.src==='nifs'))nifsObsEnsure(cb);}).catch(()=>{});}
+// T-001: 관측소마다 무게 w = 거리무게 × 시간무게 × 30km 가장자리 감쇠(25→30km에서 0). 차이는 무게 평균, 세기 K = σ비 × 가장 큰 w
+// → 가장 가까운 관측소가 바뀌는 선에서도 값이 이어짐. 관측소 하나면 예전(U-49)과 같음
 function wtemp(lat,lon,th){const f=tempAt(lat,lon,th); if(f==null)return null; const out={v:f,f,K:0,src:'예보'};
-  const n=wtNear(lat,lon), e=n&&WT.obs.get(n.st.c), o=e&&e.o; if(!o||o.wtem==null)return out;
-  const ms=wtObsMs(o); if(ms==null)return out; const tho=(ms-t0.getTime())/3600000, fs=tempAt(n.st.la,n.st.lo,tho); if(fs==null)return out;
-  const K=Math.exp(-(((n.d/1000)/WT_P.L)**2))*(WT_P.sb**2/(WT_P.sb**2+WT_P.so**2))*Math.exp(-Math.abs(th-tho)/24/WT_P.tau);
-  return {v:f+K*(o.wtem-fs),f,K,src:'섞음',st:n.st.n,km:n.d/1000,obs:o.wtem,fs,dt:th-tho};}
+  const g=WT_P.sb**2/(WT_P.sb**2+WT_P.so**2); let sw=0,sb=0,wm=0,top=null;
+  for(const n of wtNearAll(lat,lon)){const e=WT.obs.get(n.st.c), o=e&&e.o; if(!o||o.wtem==null)continue; const ms=wtObsMs(o); if(ms==null)continue;
+    if(Date.now()-ms>12*3600e3)continue; // REQ-103: 12시간 넘은 관측은 안 씀(관측소 고장 등)
+    const tho=(ms-t0.getTime())/3600000, fs=tempAt(n.st.la,n.st.lo,tho); if(fs==null||Math.abs(o.wtem-fs)>6)continue; // 6℃ 넘게 어긋나면 센서 이상 의심
+    const w=Math.exp(-(((n.d/1000)/WT_P.L)**2))*Math.exp(-Math.abs(th-tho)/24/WT_P.tau)*Math.min(1,(30000-n.d)/5000);
+    sw+=w; sb+=w*(o.wtem-fs); if(w>wm){wm=w;top={n,o,fs,tho};}}
+  if(!top||sw<1e-12)return out; const K=g*wm, b=sb/sw;
+  return {v:f+K*b,f,K,b,src:'섞음',st:top.n.st.n,km:top.n.d/1000,obs:top.o.wtem,fs:top.fs,dt:th-top.tho,ns:wtNearAll(lat,lon).length};}
+const wtV=(lat,lon,th)=>{const w=wtemp(lat,lon,th); return w?w.v:null;}; // 화면·점수용 수온 값 하나 (T-002: 모든 화면 통일)
 const wtText=(lat,lon,th)=>{const w=wtemp(lat,lon,th); return w?'<span class="dt"> · </span>'+numHtml(`${E_T} ${w.v.toFixed(1)}℃`):'';};
 function fcTempRefresh(){if(!sel)return; $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); fcFit(); fcPlace();}
 // 큰 글씨 등으로 버튼 글자가 넘치면 그림 글자를 뺌 (U-43)
@@ -1259,7 +1332,8 @@ function wxIcon(w,th){if(!w)return null; const hr=new Date(t0.getTime()+th*36000
   if(w.sky===1)return {e:night?'🌙':'☀️',t:''}; if(w.sky===3)return {e:'⛅',t:''}; if(w.sky===4)return {e:'☁️',t:''}; return null;}
 function updateWxChip(){
   const wt=$('#wtChip'), wv=$('#wvChip'), sk=$('#skyChip'), wn=$('#warnChip'); if(!wt)return; const c=map.getCenter(), th=tH();
-  const T=tempAt(c.lat,c.lng,th), Tn=T!=null?tempAt(c.lat,c.lng,th+24):null, dd=Tn!=null?Tn-T:null, w=wxAt(th), N=x=>`<b class="num">${x}</b>`;
+  wtEnsure(c.lat,c.lng,updateWxChip);
+  const T=wtV(c.lat,c.lng,th), Tn=T!=null?wtV(c.lat,c.lng,th+24):null, dd=Tn!=null?Tn-T:null, w=wxAt(th), N=x=>`<b class="num">${x}</b>`;
   wt.innerHTML=T!=null?`<span class="emo">${E_T}</span> ${N(T.toFixed(1)+'℃')}${dd!=null?` <span class="dd">내일 ${N(sgn(dd))}</span>`:''}`:''; wt.style.display=T!=null?'inline-block':'none';
   const hasW=w&&w.wav!=null; wv.innerHTML=hasW?`〰 ${N(w.wav.toFixed(1)+'m')}`:''; wv.style.display=hasW?'inline-block':'none';
   const ic=wxIcon(w,th); sk.innerHTML=ic?`<span class="wic emo">${ic.e}</span>${ic.t?' '+ic.t:''}`:''; sk.style.display=ic?'inline-block':'none'; sk.title=ic?(w.pty?ic.t:(SKYW[w.sky]||'')):''; sk.setAttribute('aria-label',ic?(ic.t||SKYW[w.sky]||''):'');
@@ -1768,7 +1842,7 @@ function nestAt(lat,lon,parents=SIM.par){
   return null;}
 // 인접한 바다 셀을 따라 지점 예보의 영향력을 낮춘다.
 function anchorCells(T,a,cellM){
-  const {gx,gy,solid}=T, start=a.cy*gx+a.cx, radius=600;
+  const {gx,gy,solid}=T, start=a.cy*gx+a.cx, radius=1100; // REQ-104: 600→1100 (좁은 수로 더 멀리 당김)
   if(a.cx<1||a.cy<1||a.cx>=gx-1||a.cy>=gy-1||solid[start])return [];
   const queue=[start], seen=new Set(queue), cells=[];
   let begin=0, distance=0;
@@ -1801,7 +1875,7 @@ function stationForcing(T,stations,cellM,scale){
   for(let i=0;i<size;i++){
     if(!rate[i])continue;
     east[i]/=rate[i]; south[i]/=rate[i];
-    rate[i]=0.008*Math.min(1,rate[i]);
+    rate[i]=0.04*Math.min(1,rate[i]); // REQ-104: 0.008→0.04 (조류예보 지점에 더 강하게 맞춤)
   }
   return {rate,east,south};
 }
@@ -1820,8 +1894,9 @@ function simBC(T,th){
     if(CF.on&&!T.stationsReady)return null;
   }
   const n=T.bcIdx.length, vE=new Float32Array(n), vN=new Float32Array(n), has=new Uint8Array(n); let mx=0.3,got=0;
+  const cfA=map.unproject([T.ox,T.oy],T.lv), cfB=map.unproject([T.ox+DOM,T.oy+DOM],T.lv), cfL=cfLocalStations(cfA,cfB); // REQ-104
   for(let q=0;q<n;q++){const i=T.bcIdx[q],X=i%T.gx,Y=(i/T.gx)|0;
-    const ll=map.unproject([T.ox+(X+0.5)*SC,T.oy+(Y+0.5)*SC],T.lv); const v=(T.parents&&nestAt(ll.lat,ll.lng,T.parents))||simBaseAt(ll.lat,ll.lng,th);
+    const ll=map.unproject([T.ox+(X+0.5)*SC,T.oy+(Y+0.5)*SC],T.lv); const v=(T.parents&&nestAt(ll.lat,ll.lng,T.parents))||baseCor(ll.lat,ll.lng,th,cfL);
     if(v){vE[q]=v.vE;vN[q]=v.vN;has[q]=1;got++;mx=Math.max(mx,Math.hypot(v.vE,v.vN));}}
   if(got<n*0.1)return null; // 바깥 예보가 거의 없으면 계산하지 않음 (지어낸 값 방지)
   const dr=WIND.on?(()=>{const w=windAt(th,T.wind);return w?{vE:w.u*DRIFT*1.9438,vN:w.v*DRIFT*1.9438}:null;})():null;
@@ -2295,8 +2370,12 @@ async function sstLoad(force){if(!SST.on)return; const b=sstBox(), key=[b.s,b.n,
   finally{SST.busy=false; if(SST.again){SST.again=false; sstLoad();}}}
 function sstAt(lat,lng){const g=SST.g; if(!g)return null; const iy=g.las.findIndex((v,i)=>i===g.ny-1||Math.abs(g.las[i+1]-lat)>Math.abs(v-lat)), ix=g.los.findIndex((v,i)=>i===g.nx-1||Math.abs(g.los[i+1]-lng)>Math.abs(v-lng));
   if(iy<0||ix<0||lat<g.las[0]-0.02||lat>g.las[g.ny-1]+0.02||lng<g.los[0]-0.02||lng>g.los[g.nx-1]+0.02)return null;
+  const y1=g.las.findIndex(v=>v>=lat), x1=g.los.findIndex(v=>v>=lng), y=y1<0?g.ny-1:y1, x=x1<0?g.nx-1:x1, y0=Math.max(0,y-1), x0=Math.max(0,x-1);
+  const fy=y===y0?0:Math.max(0,Math.min(1,(lat-g.las[y0])/(g.las[y]-g.las[y0]))), fx=x===x0?0:Math.max(0,Math.min(1,(lng-g.los[x0])/(g.los[x]-g.los[x0])));
+  let sum=0,weight=0; for(const [j,wy] of [[y0,1-fy],[y,fy]])for(const [i,wx] of [[x0,1-fx],[x,fx]]){const t=g.v[j*g.nx+i], w=wy*wx; if(isFinite(t)){sum+=t*w; weight+=w;}}
+  if(weight>0)return {t:sum/weight,near:false,day:sstDay(g)};
   for(let r=0;r<=3;r++){let best=null,bd=1e9; for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=iy+dy,x=ix+dx; if(y<0||x<0||y>=g.ny||x>=g.nx)continue; const t=g.v[y*g.nx+x]; if(!isFinite(t))continue; const d=dx*dx+dy*dy; if(d<bd){bd=d;best=t;}}
-    if(best!=null)return {t:best,near:r>0,day:sstDay(g)};}
+    if(best!=null)return {t:best,near:true,day:sstDay(g)};}
   return null;}
 function sstSet(on){SST.on=on; setPref('sstOn',on?'1':'0'); $('#sstBtn').classList.toggle('on',on); SST.warned=false;
   if(on){sstLoad(true); toast('🌡️ 위성 수온: NASA 위성 자료라 1~4일 전 값이에요 · 흰 선 = 0.5℃ 차이(물 경계)',3500); haptic('tick');}
@@ -2606,6 +2685,25 @@ function cfNearText(lat,lon,th){const n=cfNear(lat,lon,th); if(!n)return ''; con
   return `📍 근처 조류예보 지점 ${n.s.n} ${spdText(sp)} · ${DIR16[Math.round(dg/22.5)%16]}쪽 (${Math.round(n.d/10)*10}m · 실측 기반)`;}
 // ⚓ 계산용: 실제 예보 → 없으면 조류예보 지점
 function simBaseAt(lat,lon,th){return baseAt(lat,lon,th)||(CONF.realData?cfFill(lat,lon,th):null);}
+// REQ-104 (노량 등 좁은 수로): ROMS 격자(~3km)가 수로를 못 담아 조류예보와 반대로 나오는 문제.
+// 항내 계산 '경계값'을 가까운 조류예보 지점(cf)으로 바로잡아 수로가 실제 방향으로 흐르게 한다(섬 건너편 지점은 제외).
+const CFB={L:1800,cap:0.9,R:3000}; // 거리가중 길이(m)·최대 보정 비율·후보 반경
+function cfVecAt(lat,lon,th,list){ // 가까운 cf 지점 거리가중 평균 벡터 + 가장 큰 가중치 w
+  if(!CF.on||!CONF.realData)return null; const L=list||CF.st; if(!L)return null; const ms=t0.getTime()+th*3600e3;
+  let su=0,sv=0,sw=0,mw=0;
+  for(const s of L){const d=distM(lat,lon,s.la,s.lo); if(d>CFB.R)continue; if(tempLand(lat,lon,s.la,s.lo))continue;
+    const S=CF.ser.get(s.c); if(!S||!S.t||!S.t.length)continue; const v=cfAt(S,ms); if(!v)continue;
+    const w=Math.exp(-((d/CFB.L)**2)); su+=v.vE*w; sv+=v.vN*w; sw+=w; if(w>mw)mw=w;}
+  return sw>1e-6?{vE:su/sw,vN:sv/sw,w:mw}:null;}
+ // 도메인(+여유) 안 cf 지점만 미리 추림 — 경계 칸마다 전체 목록을 돌지 않게
+function cfLocalStations(a,b){if(!CF.on||!CF.st||!CONF.realData)return null; const o=[],m=CFB.R/111000;
+  const lonM=m/Math.max(0.000001,Math.cos(Math.min(89.999999,Math.max(Math.abs(a.lat),Math.abs(b.lat))+m)*Math.PI/180));
+  for(const s of CF.st)if(s.la>=b.lat-m&&s.la<=a.lat+m&&s.lo>=a.lng-lonM&&s.lo<=b.lng+lonM)o.push(s);
+  return o.length?o:null;}
+// 경계·시드용 값: ROMS 예보 + cf 보정
+function baseCor(lat,lon,th,list){const v=simBaseAt(lat,lon,th), c=list?cfVecAt(lat,lon,th,list):null;
+  if(!c)return v; if(!v)return c.w>=0.25?{vE:c.vE,vN:c.vN}:null; // 예보 없는 곳은 cf가 아주 가까울 때만
+  const K=CFB.cap*c.w; return {vE:v.vE+K*(c.vE-v.vE), vN:v.vN+K*(c.vN-v.vN)};}
 // H-12(11-22): 구역 테두리 값은 '구역에 걸치는 예보 받기 칸(0.05°) 안 점'만으로 만든 고정 보간 자료에서 읽음
 //  예전: 지금까지 받아 둔 점 전체로 만든 삼각형 → 넓게 보다 들어온 때와 다시 켠 때 모양이 달라 값이 0.1% 달라짐 → 저장 결과를 못 씀
 //  점은 위도·경도 순으로 정렬(같은 점이면 같은 삼각형), 간격 기준도 그 점들로만, 확대 단계와 무관
@@ -2758,7 +2856,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now();
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
   const wins=W.map((w,j)=>`<div class="win">${w.gold?'🌅 ':''}승부 <b>${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:8px">오늘 남은 승부 시간이 없어요</div>';
-  const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=tempAt(b.la,b.lo,nth);
+  const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
   const ch=[fl==='after'||fl==null?'🌊 유속 예보 전':`🌊 유속 최대 ${spdText(fl)}`,wd!=null?`💨 바람 최대 ${wd.toFixed(0)}m/s`:'💨 바람 예보 전',T!=null?`${E_T} ${T.toFixed(1)}℃`:'',bw?skyText(((bw.s+bw.t)/2-t0.getTime())/3600000):'',d.sun?`☀️ ${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`:'',moonText(d.d,b.la,b.lo,true)].filter(Boolean);
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
@@ -2800,7 +2898,7 @@ function biteRecord(lat,lng,name){
     phase:ph?ph.name:'',st:TIDE.cur?TIDE.cur.st.n:'',rg:rg!=null?+rg.toFixed(2):null,
     sp:v?+Math.hypot(v.vE,v.vN).toFixed(2):null,dir:v?dirName(bearing(v.vE,v.vN)):'',
     wind:w?+Math.hypot(w.u,w.v).toFixed(1):null,wdir:w?dirName(bearing(-w.u,-w.v)):'',fish:'',memo:'',
-    wt:(()=>{const x=tempAt(lat,lng,th);return x!=null?+x.toFixed(1):null;})(),
+    wt:(()=>{const x=wtV(lat,lng,th);return x!=null?+x.toFixed(1):null;})(),
     wav:(()=>{const x=wxAt(th);return x&&x.wav!=null?x.wav:null;})(), sky:(()=>{const x=wxAt(th);return x&&x.sky?SKYW[x.sky]||'':'';})(),
     rain:(()=>{const x=rain48();return x!=null?Math.round(x):null;})(), ...biteScore(lat,lng,th,v)};
 }
@@ -3059,7 +3157,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds){
       if(!k)continue; ok=true; const sp=su/k; mx=Math.max(mx,sp); const f=fitScore(sp), hr=new Date(w.ms).getHours(), key=f+(hr>=6&&hr<=19?0.05:0)-Math.abs(sp-0.6)*0.05; if(!best||key>best.key)best={f,sp,w,key,st:W.st};} // 그 장소에서 가장 알맞은 시간 (낮·0.6노트 가까운 쪽 먼저)
     if(!ok&&!q.fav)continue; // 즐겨찾기는 유속 예보가 없어도 목록에 넣음
     let rocks=0,gan=0; if(ROCK.data)for(const r of ROCK.data){if(Math.abs(r[0]-la)>0.003||Math.abs(r[1]-lo)>0.004)continue;if(distM(la,lo,r[0],r[1])<=300){rocks++;if(r[2]===1)gan++;}}
-    const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?tempAt(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=bth!=null?wxAt(bth):null;
+    const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=bth!=null?wxAt(bth):null;
     cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null});}
   // 수온: 이 지역 해안 가운데값과 비교 (추운 철 15℃ 아래 → 따뜻한 곳, 더운 철 25℃ 위 → 시원한 곳), 하루 1℃ 넘게 바뀌면 감점
   const Ts=cand.filter(c=>!c.fav&&c.T!=null).map(c=>c.T).sort((a,b)=>a-b), Tmed=Ts.length?Ts[Ts.length>>1]:null, r48=rain48();
@@ -3265,7 +3363,7 @@ async function addrOf(la,lo){const k=pref('vworldKey',''); if(!k){ADDR.last='브
   ADDR.cache.set(key,out); return out;}
 function pinPop(c,i,sg){{const t=$('#toast'); if(t){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=c.best&&c.best.w, me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
   const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 포인트`;
-  const thW=w?(w.s-t0.getTime())/3600000:tH(), spT=c.best?(c.best.f>=1?'알맞음':c.best.sp<0.3?'약함':'셈'):'', spC=c.best?(c.best.f>=1?'f':c.best.sp<0.3?'s':'e'):'s';
+  const thW=w?(w.ms-t0.getTime())/3600000:tH(), spT=c.best?(c.best.f>=1?'알맞음':c.best.sp<0.3?'약함':'셈'):'', spC=c.best?(c.best.f>=1?'f':c.best.sp<0.3?'s':'e'):'s';
   const sub=[c.isl&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`🧭 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
   box.innerHTML=`<div class="pp-h"><span class="nm">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><button class="star" data-a="fav" aria-label="즐겨찾기">☆</button><button class="x" data-a="x" aria-label="닫기">×</button></div>`
     +`<div class="pp-sc"><b class="sc">${sc}점</b><small class="grade g${g.k}">${g.t}</small>${sub?`<span class="pp-l" style="margin:0">${numHtml(sub)}</span>`:''}</div>`
@@ -3434,7 +3532,8 @@ async function runDiag(){
      try{const c=emp[0], r=await ROMS.page(c.b,1,0); o.push(`  └ ${c.key} 지금 새로 물어봄: 결과코드 ${ROMS.findNum(r.raw,/^resultCode$/i)}, 전체 ${r.total??'-'}건, 받음 ${r.items.length}줄`);}
      catch(e){o.push('  └ 새로 물어봄 실패: '+e.message);}
    }}
-  {const w=sel?wtemp(sel.lat,sel.lng,tH()):null; o.push('수온 섞기(U-49): '+(w?`${w.v.toFixed(2)}℃ = 예보 ${w.f.toFixed(2)}`+(w.src==='섞음'?` + K ${w.K.toFixed(2)} × (${w.st} ${w.km.toFixed(1)}km 실측 ${w.obs} − 그 자리 예보 ${w.fs.toFixed(2)}) · 시간차 ${w.dt.toFixed(1)}h`:' (30km 안 관측소 값 없음 → 예보만)'):'찍은 자리 없음 또는 예보 없음')+` · 기록 ${Object.keys(JSON.parse(pref('wtDiff','{}'))).length}곳`);}
+  {const w=sel?wtemp(sel.lat,sel.lng,tH()):null; o.push('수온 섞기(U-49): '+(w?`${w.v.toFixed(2)}℃ = 예보 ${w.f.toFixed(2)}`+(w.src==='섞음'?` + K ${w.K.toFixed(2)} × 차이 ${w.b.toFixed(2)} (가장 무거운 ${w.st} ${w.km.toFixed(1)}km 실측 ${w.obs} − 그 자리 예보 ${w.fs.toFixed(2)}, 관측소 ${w.ns}곳) · 시간차 ${w.dt.toFixed(1)}h`:' (쓸 수 있는 관측 없음 — 30km 밖·섬 건너편·12시간 지남·예보와 6℃ 넘게 차이 → 예보만)'):'찍은 자리 없음 또는 예보 없음')+` · 기록 ${Object.keys(JSON.parse(pref('wtDiff','{}'))).length}곳`);
+   o.push(`수산과학원 수온(REQ-103): ${nifsKey()?'키 있음':'키 없음'} · 관측소 ${NIFS.st?NIFS.st.length:0}곳 · 최근 값 ${NIFS.n}곳 · 호출 ${NIFS.calls}번, 마지막 결과 ${NIFS.last||'-'}`);}
   o.push(`날씨 더하기: 수온 칸 ${RD.pts.some(p=>p.w)?'있음':'없음'} · 단기예보 ${WX.data?WX.data.times.length+'시각':'-'} · 지난 비 ${RAIN.st?RAIN.st[1]+' '+(RAIN.obs!=null?RAIN.obs.toFixed(1)+'mm':'-'):'-'} (결과 ${RAIN.last||'-'}) · 관측소 ${DTO.st?DTO.st.length:0}곳 (결과 ${DTO.last||'-'})`);
   o.push(`추천 종류: ${[...recKinds()].map(k=>KIND_NAME[k]).join('·')} · 섬 다리 판별 ${REC.kindSrc==='pre'?'미리 넣은 지도 자료('+(REC.preDate||'-')+')':REC.kindSrc==='osm'?'지도 자료(OSM)':REC.kindSrc==='guess'?'추정(지도 자료 못 받음'+(REC.ovpErr?': '+REC.ovpErr:'')+')':'-'} · 직접 바꾼 섬 ${Object.keys(islOv()).length}곳`);
   if(REC.ovpRaw)o.push('  └ 지도 서버 마지막 응답: '+REC.ovpRaw);
@@ -4009,7 +4108,7 @@ function renderFavList(){
 $('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
 // ── 백업 내보내기·가져오기 (REQ-50): 안드로이드 앱 ↔ HTML 버전 사이 옮기기 ──
-const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','nowMini','nowView','sstOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1'];
+const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','nowMini','nowView','sstOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1'];
 function bakMake(){const P={},S={};for(const k of BAK_PREFS){const v=pref(k,null);if(v!=null&&v!=='')P[k]=v;}for(const k of BAK_LS){try{const v=localStorage.getItem(k);if(v)S[k]=v;}catch(e){}}
   return BAK_PREFIX+JSON.stringify({v:1,at:new Date().toISOString(),from:NATIVE?'app':'web',prefs:P,ls:S});}
 function bakApply(txt){txt=String(txt||'').trim(); const i=txt.indexOf('{'); if(i<0)throw new Error('백업 내용이 아니에요');
@@ -4077,7 +4176,7 @@ $('#favImport').onclick=()=>{
   saveFavs(cur); renderFavList(); $('#favImportBox').style.display='none';
   toast(add?`${add}개를 추가했어요`:'새로 추가할 게 없어요 (이미 있음)');
 };
-$('#setBtn').onclick=()=>{['keyIn','vwIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=ROMS.key();$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
+$('#setBtn').onclick=()=>{['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=ROMS.key();$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
   $('#dirFrom').checked=pref('dirIsFrom','false')==='true';$('#testOut').textContent='';$('#setPanel').classList.add('show');};
 $('#setClose').onclick=()=>$('#setPanel').classList.remove('show');
 $('#setPanel').addEventListener('click',e=>{if(e.target.id==='setPanel')$('#setPanel').classList.remove('show');});
@@ -4088,6 +4187,7 @@ function rebuildLayers(){
 function saveSettings(){
   const vw0=pref('vworldKey',''); setPref('vworldKey',$('#vwIn').value.trim());
   if(vw0!==$('#vwIn').value.trim())rebuildLayers();
+  const nk0=pref('nifsKey',''); setPref('nifsKey',$('#nifsIn').value.trim()); if(nk0!==pref('nifsKey','')&&typeof nifsReset==='function')nifsReset();
   setPref('dataKey',$('#keyIn').value.trim()); setPref('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
   setPref('field_dir',$('#f_dir').value.trim()); setPref('field_speed',$('#f_speed').value.trim()); setPref('dirIsFrom',$('#dirFrom').checked?'true':'false');
   ROMS.mem.clear(); if(NATIVE)NATIVE.clearCache(); else WEBCACHE.clear(); setPref('tideScanFailAt2','0'); setPref('tideSt2',''); TIDE.st=null; TIDE.err='';
@@ -4404,7 +4504,7 @@ recLoad().then(updateCenterName);
   toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플 흐름이에요. ⚙️ 설정에 공공데이터 키를 넣으면 실제 조류로 바뀌어요',4000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
-function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=k?'✅ 연결됨':'키 필요'; e.className=k?'ok':'';
+function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
   const lb=pref('lastBak',''); $('#sumBak').textContent=lb?`마지막 백업 ${+lb.slice(5,7)}/${+lb.slice(8,10)}`:'백업 아직 없음';
   const ids=['tbChk','cfChk','depthChk','preChk','tidalChk']; $('#sumMap').textContent=`${ids.length}개 중 ${ids.filter(i=>$('#'+i).checked).length}개 켜짐`;}
 ['tbChk','cfChk','depthChk','preChk','tidalChk'].forEach(i=>$('#'+i).addEventListener('change',setSums));

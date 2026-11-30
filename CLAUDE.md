@@ -39,7 +39,8 @@
 
 ## 검증(시험)
 - 브라우저 QA: `python3 test/tools/mkqa.py` 로 시험 페이지 만든 뒤 `bash test/tools/run_one.sh <qa_이름>` (가짜 ROMS 서버 + 스텁 Leaflet). 주요: `qa_b56`(흐름선·유향), `qa_flow`, `qa_ui`, `qa_design`, `qa_b69`(포인트), `qa_tidechip`.
-- 물리 단위시험: `node test/qa_current_seam.js`, `node test/qa_current_forcing.js`, `node test/qa_depthgrid.js`(번들 수심 격자 보간·격자→바닥 마찰·육지 벽).
+- 물리 단위시험: `node test/qa_current_seam.js`, `node test/qa_current_forcing.js`, `node test/qa_depthgrid.js`(번들 수심 격자 보간·격자→바닥 마찰·육지 벽). 수온: `node test/qa_watertemp.js`(섬 건너편 차단·확대 수준 무관·관측소 경계·위성 보간, TILES_DIR 타일 필요 — `make_depth_tiles.py --bbox 127.5 34.4 128.6 35.3`, BADA 원본은 `git lfs pull`).
+- 이 컨테이너엔 파이썬 playwright가 없을 수 있음 → `pip install playwright==<node playwright 버전>`(브라우저는 /opt/pw-browsers 것 사용, `playwright install` 금지).
 - 미리 계산(다음 시각): `qa_precalc`(가드·토글·한도600). 쉴 때 앞 12시간 치를 SIMDB에 저장, 화면(`T.cur`)은 안 건드림. ⚙️ `⏩ 다음 시각 미리 계산`(기본 켬).
 - 낚시 금지구역: `node test/qa_ban.js`(데이터 무결성·`banAt` 점-다각형 판정). `app/src/main/assets/banzones.json`(zones:[{n,k:'해상'|'어항',b,e?,p:[[lat,lon]…]}]). 지금은 **틀**: 국립해양조사원 해상금지 24곳 + 국가어항 58곳(2010·거침). **전국 정밀본(국가+지방+정주 어항, 토지이음 지형도면)은 GPT가 추후 교체**. 보기 패널 `낚시금지` 토글, 레이어(`banLayer`)·탭 팝업·`select()`에서 구역 안이면 경고. **참고용**(현장 안내판·지자체 고시 우선) 고지 유지.
 - 번들 수심(**전국, 타일식**): `app/src/main/assets/depth/`(`index.json` + `<bx>_<by>.json` 타일, 0.5°블록·150m·평균해수면). 전국 BADA(`DB/BADA2024_v1.1.txt.gz`, LFS)에서 **CI가 `tools/make_depth_tiles.py`로 생성** — 저장소엔 원본만, 타일은 빌드 산출물(gitignore). 전역 격자(원점 glon0/glat0, 셀 I행 J열, 블록 bx=⌊J/bc⌋). 앱은 **보는 구역 블록만** 메모리(LRU 16, `blkEnsure`). 웹 단일 HTML은 `build_web.py`가 **남해안만 임베드**(전국은 못 넣음). 육지 마스크는 BADA 점이 150m 안에 없으면 육지(-9999). 덮는 구역은 격자(오프라인), 밖은 자연과학용 수심 API. 수심→바닥 마찰(`K=K0+KZ`)은 그대로. 로컬 시험은 `make_depth_tiles.py --bbox`로 일부 타일 생성 후.
@@ -50,6 +51,12 @@
 - **앱**: `main`에 푸시하면 GitHub Actions(`.github/workflows/build.yml`)가 APK·서명 AAB·단일 HTML을 만들어 `build-<run_number>` 공개 릴리스로 올린다. (수동 실행 `gh workflow run build.yml --ref <branch>` 도 가능.)
 - **아이폰/공개 웹**: 릴리스의 `fishmap-N.html`을 받아 `eastman0407/fishmap-web` 저장소 `index.html`로 올리고 main에 푸시 → GitHub Pages(`https://eastman0407.github.io/fishmap-web/`) 자동 배포. 릴리스 자산은 `gh api repos/eastman0407/FishMap/releases/assets/<id> -H "Accept: application/octet-stream"` 로 받는다(`gh release download`는 이 환경에서 GraphQL 403).
 - 작업 브랜치는 `ccr-...`. main 푸시가 자동 권한 분류기에 막히면 한 번 더 시도하면 통과할 때가 있다.
+
+## 팀 작업 (사용자 지시 2026-11-27)
+- 사용자는 Claude하고만 대화한다. Claude가 총괄(설계·일부 구현·리뷰·통합·배포), **GPT·Grok은 구현 팀원**으로 Claude가 API로 업무를 지시한다.
+- 상세: `docs/팀작업.md`. 도구: `python3 tools/team/team.py` (codex/ask/apply/new/ping/models). GPT는 기본으로 Codex CLI(구독 로그인, 세션마다 `codex login --device-auth`). 지시서는 `team/tasks/`.
+- 유속 계산은 팀원에게 맡기지 않는다. 팀원 코드는 리뷰·QA 통과 후에만 합치고, main 푸시는 Claude만.
+- **일 나누기(11-27 사용자 지시)**: GPT가 기본 구현자(화면·API 파서·시험 코드·문서 기록·코드 리뷰). Claude는 설계·지시서·계산식·리뷰 판단·QA 판정·배포만. Claude 코드도 GPT 리뷰 한 번.
 
 ## 대화 마무리 규칙 (사용자 지시 2026-11-26)
 - 사용자가 **"대화를 마칠게"**(또는 비슷한 종료 신호)라고 하면, 그 세션에서 한 일을 **`docs/PROGRESS.md`에 요약해 갱신하고 커밋·푸시**한다. (무엇을 바꿨는지, 현재 형상, 남은 대기 항목.)
