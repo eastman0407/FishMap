@@ -54,16 +54,16 @@ t('banAt: 먼 바다(구역 밖)는 null', () => {
 t('banAt: 구역 중심점이 그 구역 안으로 잡힘(다수)', () => {
   let ok = 0, n = 0;
   for (const z of data.zones) {
+    if (!z.p) continue;  // 점 어항은 건너뜀
     const cy = z.p.reduce((s, p) => s + p[0], 0) / z.p.length, cx = z.p.reduce((s, p) => s + p[1], 0) / z.p.length;
     n++; const hit = banAt(cy, cx); if (hit) ok++;
   }
-  // 거친 폴리곤(3~5점)도 대부분 중심을 포함해야 함
   assert.ok(ok > n * 0.6, `중심 포함 ${ok}/${n}`);
 });
 
 t('banAt: 구역 안 점은 그 구역을, 멀리 벗어난 점은 다른 결과', () => {
-  // 가장 점 많은(큰) 구역 하나로 안/밖 대비
-  const z = [...data.zones].sort((a, b) => b.p.length - a.p.length)[0];
+  // 가장 점 많은(큰) 폴리곤 하나로 안/밖 대비
+  const z = data.zones.filter(z => z.p).sort((a, b) => b.p.length - a.p.length)[0];
   const cy = z.p.reduce((s, p) => s + p[0], 0) / z.p.length, cx = z.p.reduce((s, p) => s + p[1], 0) / z.p.length;
   const far = banAt(cy + 2, cx + 2);
   assert.ok(far == null || far !== z, '멀리 벗어난 점이 같은 큰 구역에 잡히면 안 됨');
