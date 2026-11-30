@@ -2295,34 +2295,58 @@ async function drawRocks(){
       .addTo(rockLayer);
   }
 }
-// ── 낚시 금지구역 레이어 (참고용). 해상=국립해양조사원 고시, 어항=어촌·어항법 어항구역(2027-04-22 낚시금지) ──
-// banzones.json: {zones:[{n:이름,k:'해상'|'어항',b:근거,e:시행일?,p:[[lat,lon],…]}]}. 전국 정밀본은 추후 교체.
+// ── 낚시 금지구역 및 해경 안전정보 레이어 (참고용) ──
+// p는 단일 링 또는 링 배열, pt는 경계를 확정할 수 없는 대표 위치 [lat, lon].
 const BAN={on:false,data:null,loading:false};
 const banLayer=L.layerGroup().addTo(map);
 async function banEnsure(){ if(BAN.data||BAN.loading)return; BAN.loading=true;
   try{BAN.data=await loadAsset('banzones.json');}
   catch(e){toast('금지구역 자료를 못 읽었어요');BAN.on=false;$('#banBtn').classList.remove('on');}
   finally{BAN.loading=false;} }
-function banBBox(z){let s=90,n=-90,w=180,e=-180; for(const p of z.p){if(p[0]<s)s=p[0];if(p[0]>n)n=p[0];if(p[1]<w)w=p[1];if(p[1]>e)e=p[1];} z._b=[s,n,w,e]; return z._b;}
+function banBBox(z){
+  let s=90,n=-90,w=180,e=-180;
+  const rings=z.pt?[[z.pt]]:banRings(z);
+  for(const ring of rings)for(const [lat,lon] of ring){
+    s=Math.min(s,lat); n=Math.max(n,lat); w=Math.min(w,lon); e=Math.max(e,lon);
+  }
+  return z._b=[s,n,w,e];
+}
+function banRings(z){return Array.isArray(z.p[0][0])?z.p:[z.p];}
+function banRisk(z){return z.k==='해경'&&z.classification!=='출입통제구역';}
+function banKind(z){
+  return ({어항:'어항구역',어항점:'어항 위치',항만:'항만구역',통제:'낚시통제구역',해경:z.classification})[z.k]||'해상 낚시금지구역';
+}
+function banMessage(z){
+  const when=z.restriction||(z.e?`${z.e}부터 낚시금지 예정`:'');
+  const location=z.pt?' · 대표 위치(경계 미제공)':'';
+  const icon=banRisk(z)||z.pt?'⚠':'⛔';
+  const source=BAN.data?.sources?.[z.source]?.name;
+  return `${icon} ${z.n||'(이름 없음)'} — ${banKind(z)}${location}${when?' · '+when:''}\n참고용 · 최종은 현장 안내판·관할 기관 고시 확인${source?'\n출처 '+source:''}`;
+}
 async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
   await banEnsure(); if(!BAN.data||!BAN.on)return;
   const b=map.getBounds().pad(0.3); let cnt=0;
   for(const z of BAN.data.zones){ const bb=z._b||banBBox(z);
     if(bb[1]<b.getSouth()||bb[0]>b.getNorth()||bb[3]<b.getWest()||bb[2]>b.getEast())continue;
     if(++cnt>400)break;
-    L.polygon(z.p,{color:'#ff4d4d',weight:1.6,fillColor:'#ff4d4d',fillOpacity:.18,dashArray:'5 4'})
+    const color=banRisk(z)?'#d88700':'#ff4d4d';
+    const layer=z.pt
+      ?L.circleMarker(z.pt,{radius:5,color,weight:2,fillOpacity:.4})
+      :L.polygon(z.p,{color,weight:1.6,fillOpacity:.18,dashArray:'5 4'});
+    layer
       .on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats();
-        const eff=z.e?` · ${z.e}부터 낚시금지 예정`:''; const kind=z.k==='어항'?'어항구역':'해상 낚시금지구역';
-        toast(`⛔ ${z.n||'(이름 없음)'} — ${kind}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000);})
+        toast(banMessage(z),5000);})
       .addTo(banLayer); }
 }
 // 점이 어떤 금지구역 안인지 (레이 캐스팅). 없으면 null
 function banAt(lat,lon){ if(!BAN.data)return null;
-  for(const z of BAN.data.zones){ const bb=z._b||banBBox(z);
+  for(const z of BAN.data.zones){ if(!z.p||banRisk(z))continue; const bb=z._b||banBBox(z);
     if(lat<bb[0]||lat>bb[1]||lon<bb[2]||lon>bb[3])continue;
-    const p=z.p; let inside=false;
-    for(let i=0,j=p.length-1;i<p.length;j=i++){ const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];
-      if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside; }
+    let inside=false;
+    for(const p of banRings(z)){
+      for(let i=0,j=p.length-1;i<p.length;j=i++){ const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];
+        if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside; }
+    }
     if(inside)return z; }
   return null; }
 // ── REQ-78 L13·F27 위성 수온: NASA MUR(여러 위성을 합친 0.01°≈1km 매일 수온, 1~4일 늦음), NOAA ERDDAP에서 키 없이 받음 ──
@@ -3701,8 +3725,8 @@ function select(lat,lng,name,opts){
   if($('#pinPop').classList.contains('show'))pinPopClose();
   simFocusChanged();
   computeEvents(); pointView(opts.sheet?'sheet':'card'); updateUI(); fcPlace();
-  if(BAN.on&&BAN.data){const bz=banAt(lat,lng); if(bz){const eff=bz.e?`${bz.e}부터 `:''; // 금지구역 레이어 켠 상태에서 그 안을 고르면 경고(참고용)
-    setTimeout(()=>toast(`⛔ ${bz.n||'금지구역'} ${bz.k==='어항'?'어항구역':'해상 금지구역'} — ${eff}낚시금지(참고용, 현장 확인)`,5000),50);}}
+  if(BAN.on&&BAN.data){const bz=banAt(lat,lng);
+    if(bz)setTimeout(()=>toast(banMessage(bz),5000),50);}
 }
 let EV={slack:[],peaks:[]};
 function computeEvents(){
