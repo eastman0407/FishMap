@@ -2303,22 +2303,29 @@ async function banEnsure(){ if(BAN.data||BAN.loading)return; BAN.loading=true;
   try{BAN.data=await loadAsset('banzones.json');}
   catch(e){toast('금지구역 자료를 못 읽었어요');BAN.on=false;$('#banBtn').classList.remove('on');}
   finally{BAN.loading=false;} }
-function banBBox(z){let s=90,n=-90,w=180,e=-180; for(const p of z.p){if(p[0]<s)s=p[0];if(p[0]>n)n=p[0];if(p[1]<w)w=p[1];if(p[1]>e)e=p[1];} z._b=[s,n,w,e]; return z._b;}
+function banBBox(z){ if(z.pt){z._b=[z.pt[0],z.pt[0],z.pt[1],z.pt[1]];return z._b;}
+  let s=90,n=-90,w=180,e=-180; for(const p of z.p){if(p[0]<s)s=p[0];if(p[0]>n)n=p[0];if(p[1]<w)w=p[1];if(p[1]>e)e=p[1];} z._b=[s,n,w,e]; return z._b;}
+function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
+  const kind=z.k==='해상'?'해상 낚시금지구역':z.k==='어항점'?'어항(정확한 경계는 현장 확인)':'어항구역';
+  toast(`⛔ ${z.n||'(이름 없음)'} — ${kind}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
   await banEnsure(); if(!BAN.data||!BAN.on)return;
   const b=map.getBounds().pad(0.3); let cnt=0;
   for(const z of BAN.data.zones){ const bb=z._b||banBBox(z);
     if(bb[1]<b.getSouth()||bb[0]>b.getNorth()||bb[3]<b.getWest()||bb[2]>b.getEast())continue;
-    if(++cnt>400)break;
-    L.polygon(z.p,{color:'#ff4d4d',weight:1.6,fillColor:'#ff4d4d',fillOpacity:.18,dashArray:'5 4'})
-      .on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats();
-        const eff=z.e?` · ${z.e}부터 낚시금지 예정`:''; const kind=z.k==='어항'?'어항구역':'해상 낚시금지구역';
-        toast(`⛔ ${z.n||'(이름 없음)'} — ${kind}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000);})
-      .addTo(banLayer); }
+    if(++cnt>600)break;
+    const lyr = z.pt   // 점 어항(지방·정주·마을): 경계 없음 → 마커. 폴리곤 어항·해상: 빗금 구역
+      ? L.circleMarker([z.pt[0],z.pt[1]],{radius:5,color:'#ff4d4d',weight:1.6,fillColor:'#ff6b6b',fillOpacity:.5})
+      : L.polygon(z.p,{color:'#ff4d4d',weight:1.6,fillColor:'#ff4d4d',fillOpacity:.18,dashArray:'5 4'});
+    lyr.on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats(); banPopup(z);}).addTo(banLayer); }
 }
+// 선택 지점 근처(기본 300m) 점 어항 — 경계 없는 지방·정주항 경고용. 없으면 null
+function banNearPort(lat,lon,m=300){ if(!BAN.data)return null; let best=null,bd=m;
+  for(const z of BAN.data.zones){ if(!z.pt)continue; const d=distM(lat,lon,z.pt[0],z.pt[1]); if(d<bd){bd=d;best=z;} }
+  return best; }
 // 점이 어떤 금지구역 안인지 (레이 캐스팅). 없으면 null
 function banAt(lat,lon){ if(!BAN.data)return null;
-  for(const z of BAN.data.zones){ const bb=z._b||banBBox(z);
+  for(const z of BAN.data.zones){ if(!z.p)continue; const bb=z._b||banBBox(z); // 점 어항(z.pt)은 banNearPort가 따로
     if(lat<bb[0]||lat>bb[1]||lon<bb[2]||lon>bb[3])continue;
     const p=z.p; let inside=false;
     for(let i=0,j=p.length-1;i<p.length;j=i++){ const yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];
@@ -3701,8 +3708,9 @@ function select(lat,lng,name,opts){
   if($('#pinPop').classList.contains('show'))pinPopClose();
   simFocusChanged();
   computeEvents(); pointView(opts.sheet?'sheet':'card'); updateUI(); fcPlace();
-  if(BAN.on&&BAN.data){const bz=banAt(lat,lng); if(bz){const eff=bz.e?`${bz.e}부터 `:''; // 금지구역 레이어 켠 상태에서 그 안을 고르면 경고(참고용)
-    setTimeout(()=>toast(`⛔ ${bz.n||'금지구역'} ${bz.k==='어항'?'어항구역':'해상 금지구역'} — ${eff}낚시금지(참고용, 현장 확인)`,5000),50);}}
+  if(BAN.on&&BAN.data){const bz=banAt(lat,lng)||banNearPort(lat,lng); if(bz){const eff=bz.e?`${bz.e}부터 `:''; // 레이어 켠 상태에서 구역 안·점 어항 근처를 고르면 경고(참고용)
+    const kind=bz.k==='해상'?'해상 금지구역':bz.k==='어항점'?'어항 근처(경계 현장확인)':'어항구역';
+    setTimeout(()=>toast(`⛔ ${bz.n||'금지구역'} ${kind} — ${eff}낚시금지(참고용, 현장 확인)`,5000),50);}}
 }
 let EV={slack:[],peaks:[]};
 function computeEvents(){
