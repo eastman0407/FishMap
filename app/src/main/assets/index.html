@@ -35,6 +35,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 .side .ibtn span{font-size:calc(18px*var(--fs))}
 .tip{position:absolute;z-index:1100;display:none;background:rgba(232,240,247,.95);color:#0a1520;font-size:calc(12.5px*var(--fs));font-weight:700;padding:5px 9px;border-radius:8px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .legend{position:absolute;left:10px;bottom:22px;z-index:1000;background:rgba(var(--surf),.85);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:calc(10.5px*var(--fs));color:var(--muted)}
+.banlbl{background:none!important;border:none!important;box-shadow:none!important;color:#fff;font-weight:700;font-size:calc(11px*var(--fs));text-shadow:0 0 3px #000,0 1px 3px #000;white-space:nowrap;padding:0;pointer-events:none}
+.banlbl::before{display:none!important}
+.banlbl.warn{color:#ffe08a} .banlbl.port{color:#ffc47a}
 .legend .bar{display:flex;margin-top:4px}.legend .bar span{width:22px;height:6px}
 .legend .ticks{display:flex;justify-content:space-between;width:154px;margin-top:2px}
 /* REQ-75 터치·감성 (공통 표준 3·4장): 보이는 크기는 그대로, 눌리는 범위만 44 이상 */
@@ -2313,13 +2316,15 @@ async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
   const b=map.getBounds().pad(0.3), z0=map.getZoom(); let cnt=0;
   for(const z of BAN.data.zones){ const bb=z._b||banBBox(z);
     if(bb[1]<b.getSouth()||bb[0]>b.getNorth()||bb[3]<b.getWest()||bb[2]>b.getEast())continue;
-    if(z.pt&&z0<11)continue;  // 점 어항은 넓은 화면에선 숨김(지저분함 방지)
+    if(z.pt&&!z.p&&z0<11)continue;  // 점만 있는 어항은 넓은 화면에선 숨김(지저분함 방지)
     if(++cnt>600)break;
     const col = z.k==='위험' ? '#ffd24a' : z.k==='항만' ? '#ff9d3c' : '#ff4d4d';  // 위험=노랑(주의), 항만=주황(제한), 어항·해상·통제·해경=빨강(금지)
-    const lyr = z.pt   // 점 어항(지방·정주·마을): 경계 없음 → 대략 구역(반경 180m 원). 폴리곤: 빗금 구역
-      ? L.circle([z.pt[0],z.pt[1]],{radius:180,color:col,weight:1.4,fillColor:col,fillOpacity:.15,dashArray:'4 4'})
-      : L.polygon(z.p,{color:col,weight:1.6,fillColor:col,fillOpacity:.18,dashArray:'5 4'});
-    lyr.on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats(); banPopup(z);}).addTo(banLayer); }
+    const lyr = z.p    // 폴리곤 있으면 폴리곤(깎은 대략 구역 포함). 점만 있으면 반경 180m 원
+      ? L.polygon(z.p,{color:col,weight:1.6,fillColor:col,fillOpacity:.18,dashArray:'5 4'})
+      : L.circle([z.pt[0],z.pt[1]],{radius:180,color:col,weight:1.4,fillColor:col,fillOpacity:.15,dashArray:'4 4'});
+    lyr.on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats(); banPopup(z);}).addTo(banLayer);
+    if(z0>=12&&z.n){ const lbl=(z.k==='위험'?'⚠ ':z.k==='항만'?'⚓ ':'')+z.n;  // 확대하면 구역 안에 이름 표시
+      lyr.bindTooltip(lbl,{permanent:true,direction:'center',className:'banlbl'+(z.k==='위험'?' warn':z.k==='항만'?' port':''),opacity:1}); } }
 }
 // 선택 지점 근처(기본 300m) 점 어항 — 경계 없는 지방·정주항 경고용. 없으면 null
 function banNearPort(lat,lon,m=300){ if(!BAN.data)return null; let best=null,bd=m;
@@ -2407,7 +2412,7 @@ $('#rockBtn').onclick=async()=>{
 };
 $('#banBtn').onclick=async()=>{
   BAN.on=!BAN.on; setPref('banOn',BAN.on?'1':'0'); $('#banBtn').classList.toggle('on',BAN.on);
-  if(BAN.on){await banEnsure(); toast('낚시 금지구역(참고용) — 빨간 영역. 해상 고시·국가어항. 최종은 현장 안내판·지자체 고시 확인',4500);}
+  if(BAN.on)await banEnsure();
   drawBan();
 };
 
