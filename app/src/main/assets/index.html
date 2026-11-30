@@ -34,11 +34,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 .side .ibtn{font-size:calc(12px*var(--fs));font-weight:600;flex-direction:column;line-height:1.15}
 .side .ibtn span{font-size:calc(18px*var(--fs))}
 .tip{position:absolute;z-index:1100;display:none;background:rgba(232,240,247,.95);color:#0a1520;font-size:calc(12.5px*var(--fs));font-weight:700;padding:5px 9px;border-radius:8px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-.legend{position:absolute;left:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;background:rgba(var(--surf),.85);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:calc(10.5px*var(--fs));color:var(--muted)}
+.legend{position:absolute;left:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;background:rgba(var(--surf),.85);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:max(11px,calc(10.5px*var(--fs)));color:var(--muted)}
 .banlbl{background:none!important;border:none!important;box-shadow:none!important;color:#fff;font-weight:700;font-size:calc(11px*var(--fs));text-shadow:0 0 3px #000,0 1px 3px #000;white-space:nowrap;padding:0;pointer-events:none}
 .banlbl::before{display:none!important}
 .banlbl.warn{color:#ffe08a} .banlbl.port{color:#ffc47a}
 :focus-visible{outline:2.5px solid #4db6ff;outline-offset:2px;border-radius:4px}  /* 키보드·스위치 접근 초점(T-015) */
+.banico{width:calc(13px*var(--fs));height:calc(13px*var(--fs));vertical-align:-2px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:1px}  /* 낚시금지 범례 커스텀 아이콘 */
 .legend .bar{display:flex;margin-top:4px}.legend .bar span{width:22px;height:6px}
 .legend .ticks{display:flex;justify-content:space-between;width:154px;margin-top:2px}
 /* REQ-75 터치·감성 (공통 표준 3·4장): 보이는 크기는 그대로, 눌리는 범위만 44 이상 */
@@ -226,11 +227,17 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #slider::-webkit-slider-thumb{-webkit-appearance:none;width:var(--th);height:var(--th);margin-top:-8px;border-radius:50%;background:#e8f0f7;border:3px solid var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.5)}
 #slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#e8f0f7;border:3px solid var(--accent)}
 .slw .slmid{position:absolute;left:50%;top:50%;width:3px;height:10px;margin:-5px 0 0 -1.5px;background:var(--panel);pointer-events:none;border-radius:1px}
-.slw .sldate{position:absolute;left:50%;top:-1px;transform:translateX(-50%);font-size:calc(10px*var(--fs));color:var(--muted);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.slw .sldate{position:absolute;left:50%;top:-1px;transform:translateX(-50%);font-size:max(11px,calc(10px*var(--fs)));color:var(--muted);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slw .slnow{position:absolute;top:50%;width:2px;height:14px;margin:-7px 0 0 -1px;background:#fff;border-radius:1px;pointer-events:none;opacity:.9;box-shadow:0 0 2px #000}
 /* 즐겨찾기 패널 */
 .panel{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:none}
 .panel.show{display:block}
+@media (prefers-reduced-motion:no-preference){  /* T-016: 시트 열림 모션(툭 열림 해소) — 추가만, 닫기·구조 불변 */
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes bgFade{from{opacity:0}to{opacity:1}}
+  .panel.show{animation:bgFade .2s ease-out}
+  .panel.show>.lsheet,.panel.show .pbox{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
+}
 .pbox{position:absolute;left:0;right:0;bottom:0;max-height:75vh;background:var(--panel);border-radius:16px 16px 0 0;border-top:1px solid var(--line);padding:14px 14px calc(16px + env(safe-area-inset-bottom));overflow:auto}
 .pbox h3{margin:0 0 10px;font-size:calc(16px*var(--fs));display:flex;justify-content:space-between;align-items:center}
 .fav{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
@@ -357,7 +364,7 @@ html[data-theme=light]{--t-we:#b3261e;--b0f2638:#e7f0f7}
 .nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{padding:3px 6px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:center;justify-content:center}
 /* 조석 칩만 2줄: 윗줄 관측소 이름(작게·흐리게·이름 길면 …), 아랫줄 만조/간조·시각(안 잘림) */
 .nowcard .ncpg>.tchip.tide{white-space:normal;padding-top:2px;padding-bottom:2px}
-.nowcard .tchip.tide .stn{display:block;font-size:calc(10px*var(--fs));color:var(--muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowcard .tchip.tide .stn{display:block;font-size:max(11px,calc(10px*var(--fs)));color:var(--muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowcard .tchip.tide .tmain{display:block;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ncdots{height:8px}.ncdots i{width:8px;height:8px;border:1px solid var(--muted);background:transparent}
 .ncdots i.on{border-color:var(--accent);background:var(--accent)}
@@ -509,7 +516,10 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="lcell"><button class="ibtn" id="banBtn" title="낚시 금지구역 (참고용·현장 확인 필수)">낚시금지</button></div>
       <div class="lcell"><button class="ibtn" id="banRiskBtn" title="사고 위험구역 (금지 아님·안전 주의) — 많이 확대하면 표시">위험구역</button></div>
     </div>
-    <div id="banLeg" style="font-size:calc(11px*var(--fs));opacity:.82;padding:6px 2px 0;text-align:center;white-space:nowrap">⛔ <b style="color:#ff2d9b">금지</b> · ⚓️ <b style="color:#b06bff">제한(항만)</b> · ⚠️ <b style="color:#ffd24a">위험</b></div>
+    <div id="banLeg" style="font-size:calc(11px*var(--fs));opacity:.9;padding:6px 2px 0;text-align:center;white-space:nowrap">
+      <svg class="banico" viewBox="0 0 24 24" style="stroke:#ff3b3b"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg><b style="color:#ff5a5a">금지</b> ·
+      <svg class="banico" viewBox="0 0 24 24" style="stroke:#ffd24a"><circle cx="12" cy="4.6" r="1.9"/><path d="M12 6.5V20"/><path d="M8.5 9.5h7"/><path d="M4.6 13a7.4 7.4 0 0 0 14.8 0"/></svg><b style="color:#ffd24a">제한(항만)</b> ·
+      <svg class="banico" viewBox="0 0 24 24" style="stroke:#ff9d3c"><path d="M12 4.2l8 14.6H4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".7" fill="#ff9d3c" stroke="none"/></svg><b style="color:#ff9d3c">위험</b></div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span>⚙️ 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:8px 0 0;font-size:calc(12px*var(--fs))"></div>
@@ -579,7 +589,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div id="xferBox" style="display:none;margin-top:8px;font-size:calc(14px*var(--fs))">
       <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="xfKey" checked> 공공데이터 키</label>
       <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="xfVw" checked> 브이월드 키 (주소)</label>
-      <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="xfFav"> ⭐ 즐겨찾기</label>
+      <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="xfFav"> ★ 즐겨찾기</label>
       <div style="font-size:calc(12px*var(--fs));color:var(--muted);margin:4px 0 6px">링크는 <b>7일</b> 동안만 쓸 수 있어요. 키가 들어 있으니 <b>그 사람에게만</b> 보내세요. 받은 사람은 링크를 누르면 웹판이 열리고 저장할지 물어봐요. 아이폰 홈 화면 아이콘으로 쓸 때는 링크를 복사해서 ⚙️ → 📥 백업 가져오기에 붙여넣어요.</div>
       <button class="btn" id="xferMake" style="width:100%;background:var(--accent);color:var(--onAcc,#06221f);border:none;font-weight:700">링크 만들어 보내기</button>
     </div>
@@ -2329,7 +2339,7 @@ async function drawBan(){ banLayer.clearLayers(); if(!BAN.on)return;
     if(++cnt>600)break;
     const isRisk=z.k==='위험', isPort=z.k==='항만';
     if(isRisk&&(!BAN.risk||z0<13))continue;   // 위험구역은 '위험구역' 토글 켜고 + 많이 확대(z≥13)했을 때만 (기본 꺼짐)
-    const col  = isRisk ? '#ffd24a' : isPort ? '#b06bff' : '#ff2d9b';  // 금지=마젠타 / 제한(항만)=보라 / 위험=노랑 — 흐름선(따뜻한 색=빠른 물살) 색띠 밖으로 분리해 '규제'와 '물살' 구분
+    const col  = isRisk ? '#ff9d3c' : isPort ? '#ffd24a' : '#ff3b3b';  // 낚시 되냐 기준: 금지(안됨)=빨강 / 제한(항만,부분)=노랑 / 위험(사고·금지아님·주의)=주황 — 마커(⊘·⚓·△)가 달라 흐름선 색과 안 겹침
     const dash = isRisk ? '2 3'     : isPort ? '8 5'     : null;       // 금지=실선 / 제한=긴점선 / 위험=촘촘점선 — 색만 의존 안 함
     const wt   = (isRisk||isPort) ? 1.6 : 2.0;
     const fo   = isRisk ? .10 : isPort ? .07 : .12;                    // 채움 옅게 — 흐름선 비치게(기존 .18→)
@@ -2847,7 +2857,7 @@ const dstr=ms=>{const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()}(${
 function planBases(){
   const a=[]; const c=map.getCenter(); a.push({k:'center',n:'지금 화면 가운데',la:c.lat,lo:c.lng});
   if(sel)a.push({k:'sel',n:'선택한 지점 · '+sel.name,la:sel.lat,lo:sel.lng});
-  loadFavs().forEach((f,i)=>a.push({k:'f'+i,n:'⭐ '+f.name,la:f.lat,lo:f.lng})); return a;
+  loadFavs().forEach((f,i)=>a.push({k:'f'+i,n:'★ '+f.name,la:f.lat,lo:f.lng})); return a;
 }
 // 하루 계획 만들기: 순수 계산 (시험용으로 따로 둠)
 function planDays(ex,d0,n,lat,lon){
@@ -2891,7 +2901,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
   const wins=W.map((w,j)=>`<div class="win">${w.gold?'🌅 ':''}승부 <b>${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:8px">오늘 남은 승부 시간이 없어요</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
-  const ch=[fl==='after'||fl==null?'🌊 유속 예보 전':`🌊 유속 최대 ${spdText(fl)}`,wd!=null?`💨 바람 최대 ${wd.toFixed(0)}m/s`:'💨 바람 예보 전',T!=null?`${E_T} ${T.toFixed(1)}℃`:'',bw?skyText(((bw.s+bw.t)/2-t0.getTime())/3600000):'',d.sun?`☀️ ${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`:'',moonText(d.d,b.la,b.lo,true)].filter(Boolean);
+  const ch=[fl==='after'||fl==null?'🌊 유속 예보 전':`🌊 유속 최대 ${spdText(fl)}`,wd!=null?`🌬️ 바람 최대 ${wd.toFixed(0)}m/s`:'🌬️ 바람 예보 전',T!=null?`${E_T} ${T.toFixed(1)}℃`:'',bw?skyText(((bw.s+bw.t)/2-t0.getTime())/3600000):'',d.sun?`☀️ ${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`:'',moonText(d.d,b.la,b.lo,true)].filter(Boolean);
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${numHtml(x)}</span>`).join('')}</div>`
