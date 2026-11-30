@@ -29,7 +29,7 @@ t('데이터 구조: zones 배열·각 구역 n/k/(p 또는 pt)', () => {
   for (const z of data.zones) {
     if (z.pt) { assert.ok(z.pt.length === 2 && z.k === '어항점', '점 어항: ' + z.n); continue; }
     assert.ok(z.p && z.p.length >= 3, '폴리곤 점 부족: ' + z.n);
-    assert.ok(z.k === '해상' || z.k === '어항', '종류: ' + z.k);
+    assert.ok(z.k === '해상' || z.k === '어항' || z.k === '항만', '종류: ' + z.k);
     for (const pt of z.p) assert.ok(pt.length === 2 && pt[0] > 33 && pt[0] < 39 && pt[1] > 124 && pt[1] < 132, '좌표 범위: ' + pt);
   }
 });
@@ -42,7 +42,7 @@ t('점 어항: banAt는 점을 무시(안 깨짐), banNearPort가 근처 점을 
 });
 
 t('해상·어항 둘 다 있음', () => {
-  const sea = data.zones.filter(z => z.k === '해상').length, port = data.zones.filter(z => z.k === '어항').length;
+  const sea = data.zones.filter(z => z.k === '해상').length, port = data.zones.filter(z => z.k === '어항').length, harbor = data.zones.filter(z => z.k === '항만').length;
   assert.ok(sea > 0 && port > 0, `해상 ${sea} 어항 ${port}`);
 });
 
