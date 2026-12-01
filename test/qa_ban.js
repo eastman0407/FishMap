@@ -1,4 +1,5 @@
-// 낚시 금지구역 레이어: 데이터 무결성 + banAt(점이 구역 안인지, 레이 캐스팅) 검증.
+// 낚시 금지구역: 데이터 무결성 + banMatches(점이 어느 통제구역들에 드는지 — 겹침 포함, 레이 캐스팅/300m 근접) 검증.
+// 109(GPT)에서 banAt/banNearPort → banMatches(모든 매칭·안전순 정렬)로 리팩터됨. 이 시험은 새 API 기준.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
@@ -8,11 +9,11 @@ let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  OK  ' + name); }
   catch (e) { fail++; console.log('  X   ' + name + ' — ' + e.message); } };
 
-// index.html에서 banBBox·banAt 떼어 평가 (BAN 주입)
+// index.html에서 ban 함수 블록을 떼어 평가 (BAN·distM 주입)
 const start = html.indexOf('function banBBox(');
 const end = html.indexOf('// ── REQ-78');
 assert.ok(start > 0 && end > start, '금지구역 함수 블록을 못 찾음');
-// 점 어항(지방·정주) 한 곳을 합성으로 넣어 점 처리도 검증
+// 점 어항(지방·정주) 한 곳을 합성으로 넣어 점(300m) 처리도 검증
 const ptZone = { n: '테스트지방항', k: '어항점', b: '어촌·어항법 어항구역', e: '2027-04-22', pt: [34.9500, 128.1000] };
 const BAN = { data: { zones: data.zones.concat([ptZone]) } };
 const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180,
@@ -20,9 +21,9 @@ const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180,
   return 2 * R * Math.asin(Math.sqrt(s)); };
 const mod = {};
 (function () {
-  eval(html.slice(start, end) + '\nmod.banAt=banAt;mod.banBBox=banBBox;mod.banNearPort=banNearPort;');
+  eval(html.slice(start, end) + '\nmod.banMatches=banMatches;mod.banBBox=banBBox;mod.banStatusText=banStatusText;');
 })();
-const banAt = mod.banAt, banBBox = mod.banBBox, banNearPort = mod.banNearPort;
+const banMatches = mod.banMatches, banStatusText = mod.banStatusText;
 
 t('데이터 구조: zones 배열·각 구역 n/k/(p 또는 pt)', () => {
   assert.ok(Array.isArray(data.zones) && data.zones.length > 10, '구역 수 ' + (data.zones || []).length);
@@ -34,39 +35,51 @@ t('데이터 구조: zones 배열·각 구역 n/k/(p 또는 pt)', () => {
   }
 });
 
-t('점 어항: banAt는 점을 무시(안 깨짐), banNearPort가 근처 점을 잡음', () => {
-  assert.equal(banAt(34.9500, 128.1000), null, 'banAt는 폴리곤만');            // 점 자리엔 폴리곤 없음
-  const near = banNearPort(34.9502, 128.1001);                                 // ~25m
-  assert.ok(near && near.n === '테스트지방항', '근처 점 어항을 잡아야');
-  assert.equal(banNearPort(34.9600, 128.2000), null, '멀면(수km) null');
+t('점 어항: banMatches가 300m 근처 점을 잡고, 멀면(수km) 제외', () => {
+  const near = banMatches(34.9502, 128.1001);                              // ~25m
+  assert.ok(near.some(z => z.n === '테스트지방항'), '근처 점 어항을 잡아야');
+  const far = banMatches(34.9600, 128.2000);
+  assert.ok(!far.some(z => z.n === '테스트지방항'), '멀면 제외');
 });
 
 t('해상·어항 둘 다 있음', () => {
-  const sea = data.zones.filter(z => z.k === '해상').length, port = data.zones.filter(z => z.k === '어항').length, harbor = data.zones.filter(z => z.k === '항만').length;
+  const sea = data.zones.filter(z => z.k === '해상').length, port = data.zones.filter(z => z.k === '어항').length;
   assert.ok(sea > 0 && port > 0, `해상 ${sea} 어항 ${port}`);
 });
 
-t('banAt: 먼 바다(구역 밖)는 null', () => {
-  assert.equal(banAt(33.1, 124.3), null);
-  assert.equal(banAt(38.5, 131.4), null);
+t('banMatches: 먼 바다(구역 밖)는 빈 배열', () => {
+  assert.equal(banMatches(33.1, 124.3).length, 0);
+  assert.equal(banMatches(38.5, 131.4).length, 0);
 });
 
-t('banAt: 구역 중심점이 그 구역 안으로 잡힘(다수)', () => {
+t('banMatches: 폴리곤 구역 중심점이 그 구역 안으로 잡힘(다수)', () => {
   let ok = 0, n = 0;
   for (const z of data.zones) {
     if (!z.p) continue;  // 점 어항은 건너뜀
     const cy = z.p.reduce((s, p) => s + p[0], 0) / z.p.length, cx = z.p.reduce((s, p) => s + p[1], 0) / z.p.length;
-    n++; const hit = banAt(cy, cx); if (hit) ok++;
+    n++; if (banMatches(cy, cx).some(m => m.n === z.n && m.k === z.k)) ok++;
   }
   assert.ok(ok > n * 0.6, `중심 포함 ${ok}/${n}`);
 });
 
-t('banAt: 구역 안 점은 그 구역을, 멀리 벗어난 점은 다른 결과', () => {
-  // 가장 점 많은(큰) 폴리곤 하나로 안/밖 대비
-  const z = data.zones.filter(z => z.p).sort((a, b) => b.p.length - a.p.length)[0];
-  const cy = z.p.reduce((s, p) => s + p[0], 0) / z.p.length, cx = z.p.reduce((s, p) => s + p[1], 0) / z.p.length;
-  const far = banAt(cy + 2, cx + 2);
-  assert.ok(far == null || far !== z, '멀리 벗어난 점이 같은 큰 구역에 잡히면 안 됨');
+t('banMatches: 결과는 안전순 정렬(해상/해경/통제 먼저)', () => {
+  // 합성 겹침: 같은 좌표에 해상 폴리곤 + 점 어항을 두고 순서 확인
+  const cy = 34.9500, cx = 128.1000;
+  const poly = { n: '테스트해상', k: '해상', p: [[cy-0.01,cx-0.01],[cy+0.01,cx-0.01],[cy+0.01,cx+0.01],[cy-0.01,cx+0.01]] };
+  const BAN2 = { data: { zones: [poly, ptZone] } };
+  // banMatches는 전역 BAN을 참조하므로 잠시 교체
+  const save = BAN.data; BAN.data = BAN2.data;
+  const r = banMatches(cy, cx);
+  BAN.data = save;
+  assert.ok(r.length >= 2, '겹침 2건 이상: ' + r.length);
+  assert.equal(r[0].k, '해상', '해상이 먼저(안전 우선)');
+});
+
+t('banStatusText: 구역·없음 문구 생성', () => {
+  const s1 = banStatusText({ n: '테스트', k: '해상', p: [[1,1]] });
+  assert.ok(typeof s1 === 'string' && s1.includes('테스트'), '구역 문구');
+  const s0 = banStatusText(null);
+  assert.ok(typeof s0 === 'string' && s0.length > 0, '없음 문구');
 });
 
 console.log(`\n금지구역 시험: ${pass} 통과, ${fail} 실패`);
