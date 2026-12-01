@@ -420,17 +420,22 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .fishmapLayerTitle{margin:12px 0 4px;font-size:max(11px,calc(12px*var(--fs)));color:var(--muted)}
 #banLeg{white-space:normal!important;line-height:1.5}
 #iBan,.fishmapStatus{color:var(--hiT,#d8ecff);line-height:1.4;overflow-wrap:anywhere;font-size:max(11px,calc(12px*var(--fs)));margin-top:4px}
-#fCard{left:10px;right:10px;top:auto;bottom:calc(var(--point-card-bottom, 94px) + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:calc(100% - 160px);overflow:auto;padding:10px 12px;background:var(--panel)}
-#fCard .tail{display:none}
-#fCard .fc-a{grid-template-columns:minmax(0,1fr);margin-top:6px}
-#fCard .fc-a .btn{min-height:48px;white-space:normal}
+#fCard{left:10px;right:10px;top:auto;bottom:calc(var(--point-card-bottom, 94px) + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:calc(100% - 160px);overflow:auto;padding:10px 12px;background:var(--panel);border-color:var(--muted)}
+#fCard .fc-h .nm{font-size:calc(17px*var(--fs));font-weight:800;line-height:1.25}
 #fCard .fc-h button{min-width:44px;min-height:44px}
-#fCard .fc-v{display:flex;flex-wrap:wrap;column-gap:4px}
-#fCard .pointExtras{margin-top:4px}
+#fCard #iBan{font-size:max(13px,calc(13px*var(--fs)));padding:6px 8px;border-inline-start:3px solid var(--muted);background:var(--panel2);border-radius:4px}
+#fCard #iBan[data-tone=warning]{border-inline-start-color:var(--map-limit)}
+#fCard #iBan[data-tone=restricted]{border-inline-start-color:var(--map-ban)}
+.pointMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));gap:6px;margin-top:8px}
+.pointMetric{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;overflow-wrap:anywhere}
+.pointMetric .lb{font-size:max(12px,calc(12px*var(--fs)));color:var(--muted)}
+.pointMetric .pointValue{display:block;font-size:calc(20px*var(--fs));line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
+.pointMetric .pointMeta{font-size:max(11px,calc(11px*var(--fs)));color:var(--text);line-height:1.35}
+#fCard .fc-a{grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr));margin-top:6px}
+#fCard .fc-a .btn{min-height:48px;white-space:normal}
 #fCard .pointExtras summary{cursor:pointer;min-height:44px;line-height:1.25;align-content:center;color:var(--muted)}
-#fCard .pointExtras .btn{min-height:44px}
 .harborPin.selected svg{outline:2px solid #52e2ce;outline-offset:3px;border-radius:50%}
-.recpin{box-shadow:0 0 0 1px #fff,0 1px 4px #000}
+.recpin{width:26px;height:26px;box-shadow:0 0 0 1px #fff,0 1px 4px #000}
 .zoneTip{background:var(--panel);color:var(--text);border-color:var(--line);font-weight:700}
 .harborPin:focus{filter:drop-shadow(0 0 5px #52e2ce)}
 .favpin .fishmapIcon{width:20px;height:20px}
@@ -504,17 +509,18 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <!-- U-10 (build-49): 지점 상태창 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
-      <div id="iBan" role="status" aria-live="polite" style="display:none;font-size:calc(12px*var(--fs));font-weight:700;margin-top:3px"></div>
-      <!-- U-43 (build-54): P6과 같은 틀 — 큰 칸(다음 정조) → 유속·방향·상태·수온 한 줄 → 물높이 → 버튼 3개 -->
-      <div class="fc-v"><span>유속 <b id="iSpeed">-</b></span> <b id="iDir">-</b><span class="dt"> · </span><span id="iState">-</span><span class="wt" id="fcTemp"></span></div>
-      <details class="pointExtras" id="fcExtras"><summary>정조·길 안내·주변 추천</summary>
-      <div class="pp-win fc-big"><div class="lb"><span class="emo">🌊</span> <span id="slackLbl">다음 정조</span></div><div class="tmx"><b class="tm" id="iSlack">-</b><span class="bdg soon" id="iSlackIn" style="display:none"></span></div></div>
-      <div class="fc-near" id="iNear" style="display:none"></div>
-      <div class="fc-l" id="fcTide"></div>
-      <div class="fc-a"><button class="btn" id="fcNav">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
-      <div class="navs" id="fcNavs" style="display:none"><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버지도</button></div>
+      <div id="iBan" role="status" aria-live="polite" hidden></div>
+      <div class="pointMetrics">
+        <div class="pointMetric"><span class="lb" id="slackLbl">다음 정조</span><b class="pointValue" id="iSlack">—</b><span class="bdg soon" id="iSlackIn" style="display:none"></span></div>
+        <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="iSpeed">—</b><div class="pointMeta"><b id="iDir"></b> <span id="iState"></span><span class="wt" id="fcTemp"></span></div></div>
+      </div>
+        <div class="fc-near" id="iNear" style="display:none"></div>
+      <div class="fc-a"><button class="btn" id="fcNearRec">주변 추천</button><button class="btn" id="fcGraph">상세 보기 <span aria-hidden="true">›</span></button></div>
+      <details class="pointExtras" id="fcExtras"><summary>물높이·길 안내</summary>
+        <div class="fc-l" id="fcTide"></div>
+        <button class="btn" id="fcNav">길 안내</button>
+        <div class="navs" id="fcNavs" style="display:none"><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버지도</button></div>
       </details>
-      <div class="fc-a"><button class="btn" id="fcGraph">상세 보기 <span aria-hidden="true">›</span></button></div>
     </div>
   </div>
 
@@ -3143,7 +3149,7 @@ $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.close
   const nb=e.target.closest('[data-nb]'); if(nb){if(nb.dataset.nb==='pt'&&!sel){toast('📍 지도에서 자리를 먼저 찍어 주세요',2500);return;} if(nb.dataset.nb==='me'&&!recMe())toast('현위치가 꺼져 있어 지도 가운데 지역으로 봐요',2500); NOWREC.b=nb.dataset.nb; nowRecRender(true); return;} const r=e.target.closest('.rr'); const R=REC.today; if(!r||!R)return;
   // U-10 덧붙임: 지점 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
   const i=+r.dataset.i, c=R.pick[i]; map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
-  if(!REC.layer||!REC.layer.getLayers||!REC.layer.getLayers().length){REC.onePin=L.marker([c.la,c.lo],{icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);}
+  if(!REC.layer||!REC.layer.getLayers||!REC.layer.getLayers().length){REC.onePin=L.marker([c.la,c.lo],{icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map);}
   setTimeout(fcPlace,1100);});
 setTimeout(()=>nowView(),0);
 // 관측 수온·기압은 받는 데 몇 초 걸려서 기록을 먼저 저장하고 나중에 채움 (REQ-58)
@@ -3483,10 +3489,10 @@ function recRender(ul,R){
   for(const c of R.pick)c.km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
   const P=me&&pref('recSort','score')==='near'?[...R.pick].sort((a,b)=>a.km-b.km):R.pick; ul._P=P;
   renderRecCards(ul,R,P);
-  // REQ-74: 즐겨찾기 추천은 숫자 핀을 그리지 않고 ⭐ 핀(L5)을 누르면 이 추천 팝업을 띄움 (겹침 방지)
+  // 찍은 자리 주변에서는 즐겨찾기도 목록과 같은 순위 번호로 표시한다.
   REC.favRec={};
-  P.forEach((c,i)=>{if(c.fav){REC.favRec[favKey(c.la,c.lo)]={c,i,sg};return;}
-    L.marker([c.la,c.lo],{icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[22,22],iconAnchor:[11,11]})})
+  P.forEach((c,i)=>{if(c.fav){REC.favRec[favKey(c.la,c.lo)]={c,i,sg};if(R.Q?.b!=='pt')return;}
+    L.marker([c.la,c.lo],{title:`추천 ${i+1}위`,alt:`추천 ${i+1}위`,zIndexOffset:500,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
     .on('click',ev=>{L.DomEvent.stopPropagation(ev);pinPop(c,i,sg);}).addTo(REC.layer);});
   recVillage(ul,P,sg);
 }
@@ -3872,7 +3878,8 @@ function updateBanStatus(){
   else if(z.k==='어항점')text='어항 위치 · 경계 미확인';
   else if(z.e)text=`${z.n} · ${z.e}부터 낚시금지 예정 · 현장 안내 확인`;
   else text=`${z.n} · ${banKindText(z.k)} · 현장 안내 확인`;
-  for(const ib of boxes){if(ib.textContent!==text)ib.textContent=text;ib.style.display='';}
+  const tone=z&&['해상','어항','해경','통제'].includes(z.k)?'restricted':z||!BAN.data?'warning':'neutral';
+  for(const ib of boxes){if(ib.textContent!==text)ib.textContent=text;ib.dataset.tone=tone;ib.hidden=false;ib.style.display='';}
 }
 let EV={slack:[],peaks:[]};
 function computeEvents(){
@@ -3901,7 +3908,13 @@ $('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]')
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키를 ⚙️ 설정에 넣어야 추천할 수 있어요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
   const R=await recRun(Q); if(!R)return; if(R.err){toast(R.err,3500);return;}
-  toastAct(`주변 추천 ${R.pick.length}곳 · 핀을 눌러 보세요`,'목록 ›',()=>{openPlan();});}
+  if(!R.pick.length){toast('주변 추천 장소를 찾지 못했어요',3500);return;}
+  showRecPins(true);
+  const bounds=L.latLngBounds(R.pick.map(c=>[c.la,c.lo]));
+  if(!map.getBounds().pad(-.12).contains(bounds)){
+    map.fitBounds(bounds,{paddingTopLeft:[24, Math.min(180, $('#nowCard').offsetTop+$('#nowCard').offsetHeight+16)],paddingBottomRight:[72,105],maxZoom:map.getZoom()});
+  }
+  toastAct(`주변 추천 ${R.pick.length}곳 · 지도 번호를 누르면 상세 보기`,'목록 ›',()=>{openPlan();});}
 $('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel)nearRecFrom(sel.lat,sel.lng);};
 $('#infoDown').onclick=e=>{e.stopPropagation(); INFO_DRAG.animate(true);};
 $('#fcStar').onclick=e=>{e.stopPropagation(); if(!sel)return; if(findFav(sel.lat,sel.lng)){$('#starBtn').click();return;} pointView('sheet'); $('#starBtn').click();};
