@@ -420,6 +420,17 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .fishmapLayerTitle{margin:12px 0 4px;font-size:max(11px,calc(12px*var(--fs)));color:var(--muted)}
 #banLeg{white-space:normal!important;line-height:1.5}
 #iBan,.fishmapStatus{color:var(--hiT,#d8ecff);line-height:1.4;overflow-wrap:anywhere;font-size:max(11px,calc(12px*var(--fs)));margin-top:4px}
+#fCard{left:10px;right:10px;top:auto;bottom:calc(var(--point-card-bottom, 94px) + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:calc(100% - 160px);overflow:auto;padding:10px 12px;background:var(--panel)}
+#fCard .tail{display:none}
+#fCard .fc-a{grid-template-columns:minmax(0,1fr);margin-top:6px}
+#fCard .fc-a .btn{min-height:48px;white-space:normal}
+#fCard .fc-h button{min-width:44px;min-height:44px}
+#fCard .fc-v{display:flex;flex-wrap:wrap;column-gap:4px}
+#fCard .pointExtras{margin-top:4px}
+#fCard .pointExtras summary{cursor:pointer;min-height:44px;line-height:1.25;align-content:center;color:var(--muted)}
+#fCard .pointExtras .btn{min-height:44px}
+.harborPin.selected svg{outline:2px solid #52e2ce;outline-offset:3px;border-radius:50%}
+.recpin{box-shadow:0 0 0 1px #fff,0 1px 4px #000}
 .zoneTip{background:var(--panel);color:var(--text);border-color:var(--line);font-weight:700}
 .harborPin:focus{filter:drop-shadow(0 0 5px #52e2ce)}
 .favpin .fishmapIcon{width:20px;height:20px}
@@ -495,13 +506,15 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div id="iBan" role="status" aria-live="polite" style="display:none;font-size:calc(12px*var(--fs));font-weight:700;margin-top:3px"></div>
       <!-- U-43 (build-54): P6과 같은 틀 — 큰 칸(다음 정조) → 유속·방향·상태·수온 한 줄 → 물높이 → 버튼 3개 -->
-      <div class="pp-win fc-big"><div class="lb"><span class="emo">🌊</span> <span id="slackLbl">다음 정조</span></div><div class="tmx"><b class="tm" id="iSlack">-</b><span class="bdg soon" id="iSlackIn" style="display:none"></span></div></div>
       <div class="fc-v"><span>유속 <b id="iSpeed">-</b></span> <b id="iDir">-</b><span class="dt"> · </span><span id="iState">-</span><span class="wt" id="fcTemp"></span></div>
+      <details class="pointExtras" id="fcExtras"><summary>정조·길 안내·주변 추천</summary>
+      <div class="pp-win fc-big"><div class="lb"><span class="emo">🌊</span> <span id="slackLbl">다음 정조</span></div><div class="tmx"><b class="tm" id="iSlack">-</b><span class="bdg soon" id="iSlackIn" style="display:none"></span></div></div>
       <div class="fc-near" id="iNear" style="display:none"></div>
       <div class="fc-l" id="fcTide"></div>
-      <div class="fc-a"><button class="btn" id="fcGraph"><span class="be">📈</span> 상세 보기</button><button class="btn" id="fcNav"><span class="be">🚗</span> 길 안내</button><button class="btn" id="fcNearRec"><span class="be">⌖</span> 주변 추천</button></div>
+      <div class="fc-a"><button class="btn" id="fcNav">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
       <div class="navs" id="fcNavs" style="display:none"><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버지도</button></div>
-      <i class="tail"></i>
+      </details>
+      <div class="fc-a"><button class="btn" id="fcGraph">상세 보기 <span aria-hidden="true">›</span></button></div>
     </div>
   </div>
 
@@ -2389,7 +2402,7 @@ async function drawRocks(){
 const BAN={on:false,risk:false,data:null,pending:null,error:false};
 const banLayer=L.layerGroup().addTo(map);
 let banTip=null;
-function closeBanTip(){if(banTip){banTip.remove();banTip=null;}}
+function closeBanTip(){if(banTip){banTip.remove();banTip=null;} $('.harborPin.selected')?.classList.remove('selected');}
 map.on('click movestart',closeBanTip);
 function banEnsure(){
   if(BAN.data)return Promise.resolve(BAN.data);
@@ -2441,7 +2454,7 @@ async function drawBan(){
       const at=isPoint?z.pt:ev.latlng;
       if(at)banTip=L.tooltip({direction:'top',className:'zoneTip'}).setLatLng(at)
         .setContent(isPoint?(z.k==='어항점'?'어항 위치 · 경계 미확인':'통제 위치 · 경계 현장 확인'):label).addTo(map);
-      if(isPoint)select(z.pt[0],z.pt[1],z.n,{noPin:true});else banPopup(z);
+      if(isPoint){select(z.pt[0],z.pt[1],z.n,{noPin:true});lyr.getElement()?.classList.add('selected');}else banPopup(z);
     }).addTo(banLayer);
   }   // 라벨은 탭했을 때만(상시 라벨 제거) — 흐름선·지명 가림 방지
 }
@@ -3805,6 +3818,7 @@ const PV={mode:'none'};
 // U-28: P6에서 연 시트의 '돌아갈 곳'. 시트가 아닌 모습으로 바뀌면 버림(그 자리 추천 핀 하나도 지움)
 function pvBackDrop(){const b=PV.back; PV.back=null; if(b&&b.one){try{map.removeLayer(b.one);}catch(e){}}}
 function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; {const n=$('#fcNavs'); if(n)n.style.display='none';} const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
+  if(m!=='card')$('#fcExtras').open=false;
   fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   mb.classList.toggle('sheeton',m==='sheet');
   if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; simFocusChanged();}
@@ -3821,13 +3835,16 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   if(y<top){if(p.y+G+h<=H-8){y=p.y+G;below=true;} else y=Math.max(8,Math.min(H-h-8,top));}
   box.style.left=Math.round(x)+'px'; box.style.top=Math.round(y)+'px'; box.classList.toggle('below',below);
   const t=box.querySelector('.tail'); if(t)t.style.left=Math.round(Math.max(12,Math.min(w-24,p.x-x-6)))+'px';}
-function fcPlace(){if(sel)floatPlace($('#fCard'),sel.lat,sel.lng); const pp=$('#pinPop'); if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);}
+function fcPlace(){const pp=$('#pinPop'); if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);}
 map.on('move moveend zoomend resize',fcPlace);
 // M5 범례·M6 입질 버튼·M7 알림 띠는 시트 위쪽 가장자리를 따라 오르내림 (시트에 안 가려짐)
 function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.getBoundingClientRect().height:0;
   const safe=offset=>`calc(${h+offset}px + env(safe-area-inset-bottom))`;
-  $('.legend').style.bottom=safe(22); $('#biteFab').style.bottom=safe(22); $('#toast').style.bottom=safe(96);}
-try{new ResizeObserver(()=>placeBottom()).observe(document.querySelector('#info'));}catch(e){}
+  const legend=$('.legend');
+  legend.style.bottom=safe(22); $('#biteFab').style.bottom=safe(22); $('#toast').style.bottom=safe(96);
+  $('#fCard').style.setProperty('--point-card-bottom', (Math.max(legend.offsetHeight,$('#biteFab').offsetHeight)+30)+'px');}
+try{const bottomObserver=new ResizeObserver(placeBottom);
+  for(const id of ['#info','.legend','#biteFab'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -3874,7 +3891,7 @@ function computeEvents(){
     if((prev>0)!==(s>0))EV.slack.push(x); const d=Math.abs(s)-Math.abs(prev); if(pd>0&&d<=0)EV.peaks.push([x-5,prev]); pd=d; prev=s;}
 }
 $('#closeInfo').onclick=()=>pointView('none');
-$('#fcClose').onclick=e=>{e.stopPropagation(); pointView('none');};
+$('#fcClose').onclick=e=>{e.stopPropagation(); closeBanTip(); pointView('none');};
 $('#fcGraph').onclick=e=>{e.stopPropagation(); pointView('sheet');};
 // U-43: 길 안내 = 누르면 TMAP·카카오맵·네이버지도 고르기. 목적지 = 가장 가까운 해안 점(U-16 이름과 같은 점), 15km 안에 없으면 찍은 자리
 function fcDest(){const cp=sel?coastPt(sel.lat,sel.lng):null, ok=cp&&cp.km<15; return {la:ok?cp.la:sel.lat,lo:ok?cp.lo:sel.lng,nm:sel.name||'낚시 자리'};}
