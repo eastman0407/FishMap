@@ -16,6 +16,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #map{position:absolute;inset:0;background:var(--b0d2638,#0d2638)}
 .flow-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:450}
 #flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450;transform-origin:0 0}
+#flowgl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:451;transform-origin:0 0;display:none}
+body.glflow #flow{display:none} body.glflow #flowgl{display:block}
+html[data-theme=night] #flowgl{opacity:.8}
 /* 상단 검색 */
 .top{position:absolute;top:10px;left:10px;right:10px;z-index:1050;display:flex;gap:8px}
 .search{flex:1;position:relative}
@@ -450,7 +453,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 <div class="app">
   <div class="mapbox">
     <div id="map"></div>
-    <div class="flow-clip"><canvas id="flow"></canvas></div>
+    <div class="flow-clip"><canvas id="flow"></canvas><canvas id="flowgl"></canvas></div>
 
     <div class="top">
       <form class="search" id="sform" autocomplete="off">
@@ -671,6 +674,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="namebox" style="margin-top:12px"><label style="font-size:calc(14px*var(--fs));display:flex;align-items:center;gap:8px"><input type="checkbox" id="cfChk" style="width:auto;height:auto"> 조류예보 지점 표시 <span style="font-size:calc(12px*var(--fs));color:var(--muted)">(보라색 화살표 · 10단계 이상)</span></label></div>
     <div class="namebox" style="margin-top:12px"><label style="font-size:calc(14px*var(--fs));display:flex;align-items:center;gap:8px"><input type="checkbox" id="depthChk" style="width:auto;height:auto"> ⚓ 항내 추정에 수심 반영 <span style="font-size:calc(12px*var(--fs));color:var(--muted)">(가장 확대한 단계)</span></label></div>
     <div class="namebox" style="margin-top:12px"><label style="font-size:calc(14px*var(--fs));display:flex;align-items:center;gap:8px"><input type="checkbox" id="preChk" style="width:auto;height:auto"> ⏩ 다음 시각 미리 계산 <span style="font-size:calc(12px*var(--fs));color:var(--muted)">(쉴 때 앞 12시간 치, 시간 막대가 바로 뜸)</span></label></div>
+    <div class="namebox" style="margin-top:12px"><label style="font-size:calc(14px*var(--fs));display:flex;align-items:center;gap:8px"><input type="checkbox" id="glflowChk" style="width:auto;height:auto"> 🧪 GPU 흐름 (실험) <span style="font-size:calc(12px*var(--fs));color:var(--muted)">(점 수십만·부드러운 흐름, 지원 기기만)</span></label></div>
     <div class="namebox" style="margin-top:12px"><label style="font-size:calc(14px*var(--fs));display:flex;align-items:center;gap:8px"><input type="checkbox" id="tidalChk" style="width:auto;height:auto"> 갯벌 범위 점선 표시 <span style="font-size:calc(12px*var(--fs));color:var(--muted)">(11단계 이상 · 일부 지역만)</span></label></div>
       </div></details>
       <details class="sgrp" id="grpTest"><summary><span>🧪 시험·진단</span><em>문제 생길 때</em></summary><div class="sbody">
@@ -2314,6 +2318,7 @@ function stepFlow(now){
   }
   if(!showFlow)return;
   if(!ready||!dt)return;
+  if(GLFLOW.on&&GLFLOW.ok)return;   // GPU 흐름 모드면 2D 그리기 생략(장부 처리는 위에서 끝남)
   const still=flowMotion.matches;
   if(still){wasStillFlow=true;drawStillFlow(now);return;}
   if(wasStillFlow){xF.clearRect(0,0,W,H);wasStillFlow=false;}
@@ -2341,6 +2346,97 @@ function stepFlow(now){
   xF.globalAlpha=0.7; xF.strokeStyle=(mode==='street'?'#2b3742':'#ffffff'); xF.stroke(WP);
   xF.globalAlpha=1;
 }
+
+// ================= WebGL GPU 이류 흐름(실험) =================
+// 기존 Canvas 흐름(stepFlow)과 별개. 같은 속도장(flowDraw=ROMS·LBM 결과)을 텍스처로 구워
+// 공급하고, 수십만 점을 GPU에서 RK2로 이류한다. 토글로만 켜지며 기본 꺼짐. 계산식은 안 건드림.
+const GLFLOW = (function(){
+  const st={on:false,ok:false,k:0.10,fade:0.90,N:88,bakeMs:350};
+  const cvs=document.getElementById('flowgl'); if(!cvs)return st;
+  const gl=cvs.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:false}); if(!gl)return st;
+  if(!gl.getExtension('EXT_color_buffer_float'))return st; gl.getExtension('OES_texture_float_linear');
+  st.ok=true;
+  const S=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.warn('GLFLOW',gl.getShaderInfoLog(o));return null;}return o;};
+  const P=(v,f)=>{const p=gl.createProgram();const a=S(gl.VERTEX_SHADER,v),b=S(gl.FRAGMENT_SHADER,f);if(!a||!b)return null;gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.warn('GLFLOW link',gl.getProgramInfoLog(p));return null;}return p;};
+  const QV=`#version 300 es
+precision highp float;const vec2 v[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));void main(){gl_Position=vec4(v[gl_VertexID],0.,1.);}`;
+  const UPD=`#version 300 es
+precision highp float;uniform sampler2D u_pos,u_vel;uniform float u_dt,u_k,u_aspect,u_rand;out vec4 o;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){ivec2 ij=ivec2(gl_FragCoord.xy);vec4 s=texelFetch(u_pos,ij,0);vec2 p=s.xy;float age=s.z;
+ vec4 a=texture(u_vel,p);vec2 v1=vec2(a.x,-a.y);
+ vec2 pm=p+0.5*u_dt*u_k*vec2(v1.x,v1.y*u_aspect);vec4 b=texture(u_vel,pm);vec2 v2=vec2(b.x,-b.y);
+ vec2 np=p+u_dt*u_k*vec2(v2.x,v2.y*u_aspect);age+=u_dt;
+ float life=1.0+1.4*hash(vec2(float(ij.x),float(ij.y)));
+ bool resp=np.x<0.||np.x>1.||np.y<0.||np.y>1.||age>life||b.w<0.5;
+ if(resp){vec2 sd=vec2(float(ij.x)*0.123+u_rand*1.7,float(ij.y)*0.371-u_rand*1.3);np=vec2(hash(sd),hash(sd.yx+3.7));age=hash(sd+1.3)*0.5;}
+ o=vec4(np,age,0.0);}`;
+  const DV=`#version 300 es
+precision highp float;uniform sampler2D u_pos,u_vel;uniform int u_tw;uniform float u_pt;out float v_sp;out float v_fl;out float v_age;
+void main(){int id=gl_VertexID;ivec2 ij=ivec2(id%u_tw,id/u_tw);vec4 s=texelFetch(u_pos,ij,0);vec4 a=texture(u_vel,s.xy);
+ v_sp=length(vec2(a.x,a.y));v_fl=a.z;v_age=s.z;gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,0.,1.);gl_PointSize=u_pt;}`;
+  const DF=`#version 300 es
+precision highp float;in float v_sp;in float v_fl;in float v_age;out vec4 o;
+vec3 ramp(float x){x=clamp(x,0.,1.);vec3 c=mix(vec3(0.20,0.48,0.80),vec3(0.22,0.74,0.74),smoothstep(0.,0.3,x));
+ c=mix(c,vec3(0.34,0.80,0.44),smoothstep(0.25,0.5,x));c=mix(c,vec3(0.96,0.80,0.28),smoothstep(0.45,0.72,x));c=mix(c,vec3(0.96,0.30,0.24),smoothstep(0.68,1.,x));return c;}
+void main(){float a=smoothstep(0.,0.12,v_age)*(1.-smoothstep(1.2,2.4,v_age));
+ vec3 col=v_fl>1.5?vec3(0.95):ramp(v_sp*2.6);float al=(v_fl>0.5&&v_fl<1.5)?a*0.12:a*0.20;o=vec4(col,al);}`;
+  const FADE=`#version 300 es
+precision highp float;uniform sampler2D u_tex;uniform float u_fade;uniform vec2 u_res;out vec4 o;void main(){o=texture(u_tex,gl_FragCoord.xy/u_res)*u_fade;}`;
+  const BLIT=`#version 300 es
+precision highp float;uniform sampler2D u_tex;uniform vec2 u_res;out vec4 o;void main(){o=texture(u_tex,gl_FragCoord.xy/u_res);}`;
+  const pU=P(QV,UPD),pD=P(DV,DF),pF=P(QV,FADE),pB=P(QV,BLIT);
+  if(!pU||!pD||!pF||!pB){st.ok=false;return st;}
+  const U=(p,n)=>gl.getUniformLocation(p,n);
+  function tf(w,h,d){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,d||null);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
+  function tl(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,null);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
+  function t8(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
+  const fb=t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f;};
+  let TW=360,posA,posB,fA,fB,velTex,velN=0,velData,rw=0,rh=0,scrA,scrB,sfA,sfB,lastBake=0,lastT='',prev=0;
+  function initParts(){const n=TW*TW,d=new Float32Array(n*4);for(let i=0;i<n;i++){d[i*4]=Math.random();d[i*4+1]=Math.random();d[i*4+2]=Math.random()*1.4;d[i*4+3]=0;}posA=tf(TW,TW,d);posB=tf(TW,TW);fA=fb(posA);fB=fb(posB);}
+  function initScreen(){const dpr=Math.min(2,window.devicePixelRatio||1);rw=Math.max(2,Math.floor((W||innerWidth)*dpr));rh=Math.max(2,Math.floor((H||innerHeight)*dpr));cvs.width=rw;cvs.height=rh;scrA=t8(rw,rh);scrB=t8(rw,rh);sfA=fb(scrA);sfB=fb(scrB);gl.bindFramebuffer(gl.FRAMEBUFFER,sfA);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,sfB);gl.clear(gl.COLOR_BUFFER_BIT);}
+  function bake(){const N=st.N;if(velN!==N){velTex=tl(N,N);velData=new Float32Array(N*N*4);velN=N;}
+   const test=window.__GLFLOW_TESTVEL,th=(typeof tH==='function'?tH():0),d=velData;
+   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const nx=(i+0.5)/N,ny=(j+0.5)/N,o=(j*N+i)*4;let v=null;
+    if(test){const r=test(nx,ny,performance.now()/1000);if(r)v={vE:r[0],vN:r[1]};}else{v=flowDraw(nx*(W||innerWidth),ny*(H||innerHeight),th);}
+    if(v){d[o]=v.vE;d[o+1]=v.vN;d[o+2]=v.computing?2:(v.low?1:0);d[o+3]=1;}else{d[o]=0;d[o+1]=0;d[o+2]=0;d[o+3]=0;}}
+   gl.bindTexture(gl.TEXTURE_2D,velTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N,N,0,gl.RGBA,gl.FLOAT,d);}
+  st.clear=function(){if(scrA){gl.bindFramebuffer(gl.FRAMEBUFFER,sfA);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,sfB);gl.clear(gl.COLOR_BUFFER_BIT);}lastT='';lastBake=0;};
+  st.step=function(now){
+    if(!st.ok)return;
+    if((!W||!H)&&typeof resizeFlow==='function'){try{resizeFlow();}catch(e){}}
+    if(!posA)initParts();
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    if(!scrA||cvs.width!==Math.floor((W||innerWidth)*dpr))initScreen();
+    cvs.style.transform=cF.style.transform;cvs.style.transition=cF.style.transition;
+    const curT=(typeof sT==='function'?String(sT()):'');
+    if(!moving&&(now-lastBake>st.bakeMs||curT!==lastT)){bake();lastBake=now;lastT=curT;}
+    if(!velTex)bake();
+    const dt=Math.min(0.05,prev?(now-prev)/1000:1/60);prev=now;const aspect=(W&&H)?W/H:1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fB);gl.viewport(0,0,TW,TW);gl.useProgram(pU);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,posA);gl.uniform1i(U(pU,'u_pos'),0);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,velTex);gl.uniform1i(U(pU,'u_vel'),1);
+    gl.uniform1f(U(pU,'u_dt'),dt);gl.uniform1f(U(pU,'u_k'),st.k);gl.uniform1f(U(pU,'u_aspect'),aspect);gl.uniform1f(U(pU,'u_rand'),now/1000);
+    gl.drawArrays(gl.TRIANGLES,0,3);[posA,posB]=[posB,posA];[fA,fB]=[fB,fA];
+    gl.bindFramebuffer(gl.FRAMEBUFFER,sfB);gl.viewport(0,0,rw,rh);gl.useProgram(pF);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scrA);gl.uniform1i(U(pF,'u_tex'),0);gl.uniform1f(U(pF,'u_fade'),st.fade);gl.uniform2f(U(pF,'u_res'),rw,rh);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.useProgram(pD);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,posA);gl.uniform1i(U(pD,'u_pos'),0);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,velTex);gl.uniform1i(U(pD,'u_vel'),1);
+    gl.uniform1i(U(pD,'u_tw'),TW);gl.uniform1f(U(pD,'u_pt'),Math.max(1.,dpr*1.0));
+    gl.drawArrays(gl.POINTS,0,TW*TW);gl.disable(gl.BLEND);[scrA,scrB]=[scrB,scrA];[sfA,sfB]=[sfB,sfA];
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,rw,rh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pB);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scrA);gl.uniform1i(U(pB,'u_tex'),0);gl.uniform2f(U(pB,'u_res'),rw,rh);
+    gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
+  };
+  return st;
+})();
+function glflowSet(on){ GLFLOW.on = !!(on&&GLFLOW.ok); document.body.classList.toggle('glflow',GLFLOW.on); if(GLFLOW.on&&GLFLOW.clear)GLFLOW.clear(); }
 
 map.on('movestart zoomstart',()=>{moving=true;clearTimeout(maskTimer);++maskId;});
 map.on('move',()=>{if(moving)transformFlow(flowCamera());});
@@ -4840,7 +4936,7 @@ applyFont();
 // ================= 시작 =================
 function loop(now=performance.now()){frame++;
   if(playing){tMin+=0.5;if(tMin>=TR()[1]){tMin=TR()[1];setPlaying(false);}if(frame%6===0)updateUI();}
-  stepFlow(now); requestAnimationFrame(loop);}
+  stepFlow(now); if(GLFLOW.on&&GLFLOW.ok)GLFLOW.step(now); requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>map.invalidateSize());
 resizeFlow(); drawFavPins(); updateUI(); loop();
 map.on('moveend',updateCenterName);
@@ -4891,6 +4987,9 @@ recLoad().then(updateCenterName);
   PRE.on=pref('preCalcOn','1')==='1'; $('#preChk').checked=PRE.on;
   $('#preChk').onchange=()=>{PRE.on=$('#preChk').checked; setPref('preCalcOn',PRE.on?'1':'0');
     SIM.pre=[]; SIM.preGen=-1; if(PRE.on)simPrefetchPump();};
+  { const gc=$('#glflowChk'); if(gc){ if(!GLFLOW.ok){gc.disabled=true;gc.parentElement.style.opacity='.5';}
+    const g0=GLFLOW.ok&&pref('glflowOn','0')==='1'; gc.checked=g0; glflowSet(g0);
+    gc.onchange=()=>{ glflowSet(gc.checked); setPref('glflowOn',gc.checked?'1':'0'); }; } }
   ROCK.on=pref('rockOn','0')==='1'; $('#rockBtn').classList.toggle('on',ROCK.on); drawRocks(); tideEnsure();
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
