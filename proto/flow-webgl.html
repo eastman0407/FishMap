@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>유속 흐름 WebGL 이류 프로토타입 (테스트용)</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a1620;overflow:hidden;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#eaf2f4}
+  #c{display:block;width:100vw;height:100vh;touch-action:none}
+  .hud{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));background:rgba(10,22,32,.72);border:1px solid #244;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.7;backdrop-filter:blur(6px);max-width:220px}
+  .hud b{color:#7fe0d8}
+  .row{display:flex;align-items:center;gap:8px;margin-top:4px}
+  input[type=range]{flex:1;accent-color:#19b9a6}
+  button{background:#143a3a;color:#aef;border:1px solid #2a6;border-radius:8px;padding:5px 9px;font-size:12px}
+  .tag{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));background:rgba(120,30,30,.5);border:1px solid #a55;border-radius:8px;padding:5px 9px;font-size:11px;color:#ffd}
+  .err{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="tag">테스트용 · 합성 속도장(실데이터 아님)</div>
+<div class="hud">
+  <div>🌊 <b>WebGL 이류</b> 프로토타입</div>
+  <div>점 <b id="np">–</b> · <b id="fps">–</b> fps</div>
+  <div class="row">속도 <input id="spd" type="range" min="0.2" max="2.5" step="0.1" value="1"></div>
+  <div class="row">점 수 <input id="cnt" type="range" min="128" max="640" step="64" value="320"></div>
+  <div class="row">꼬리 <input id="fade" type="range" min="0.80" max="0.975" step="0.005" value="0.90"></div>
+  <div class="row">
+    <button id="pause">⏸ 멈춤</button>
+    <button id="field">속도장 보기</button>
+  </div>
+  <div style="font-size:10.5px;color:#9fb3bb;margin-top:6px">점이 RK2 적분으로 흐름을 따라감 · 육지·섬에서 멈추고 재생성 · 색=속도</div>
+</div>
+<script>
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias:false, alpha:false});
+function fail(msg){ document.body.innerHTML = '<div class="err">이 기기 브라우저가 WebGL2/부동소수 텍스처를 지원하지 않아요.<br>'+msg+'</div>'; throw new Error(msg); }
+if(!gl) fail('webgl2 없음');
+const extCBF = gl.getExtension('EXT_color_buffer_float');
+if(!extCBF) fail('EXT_color_buffer_float 없음');
+gl.getExtension('OES_texture_float_linear');
+
+// ---- 공용 셰이더 함수(GLSL): 합성 속도장 + 육지 ----
+const FIELD_GLSL = `
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+bool isLand(vec2 p){
+  float coast = 0.26 + 0.09*sin(p.y*9.42) + 0.04*sin(p.y*23.0);
+  if(p.x < coast) return true;                         // 왼쪽 해안
+  if(distance(p, vec2(0.70,0.60)) < 0.075) return true;// 섬
+  if(distance(p, vec2(0.52,0.18)) < 0.045) return true;// 작은 바위섬
+  return false;
+}
+vec2 field(vec2 p, float t){
+  if(isLand(p)) return vec2(0.0);
+  float tide = sin(t*0.22);                              // 조류 방향이 천천히 뒤집힘
+  vec2 base = vec2(0.22*tide, 0.62*tide);               // 본류
+  float coast = 0.26 + 0.09*sin(p.y*9.42) + 0.04*sin(p.y*23.0);
+  base *= smoothstep(0.0, 0.22, p.x - coast);           // 해안 가까이 느려짐(수로 효과)
+  vec2 r = p - vec2(0.70,0.60);                          // 섬 뒤 소용돌이
+  base += vec2(-r.y, r.x)/(length(r)+1e-3) * 0.30*exp(-length(r)*8.0)*tide;
+  vec2 r2 = p - vec2(0.45,0.34);                         // 만 안쪽 에디
+  base += vec2(-r2.y, r2.x)/(length(r2)+1e-3) * 0.16*exp(-length(r2)*6.5);
+  return base;
+}`;
+
+function sh(type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) fail(gl.getShaderInfoLog(s)); return s; }
+function prog(vs,fs){ const p=gl.createProgram(); gl.attachShader(p,sh(gl.VERTEX_SHADER,vs)); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) fail(gl.getProgramInfoLog(p)); return p; }
+
+const quadVS = `#version 300 es
+precision highp float; const vec2 v[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));
+void main(){ gl_Position=vec4(v[gl_VertexID],0.,1.); }`;
+
+// ---- 입자 업데이트(이류) ----
+const updateFS = `#version 300 es
+precision highp float;
+uniform sampler2D u_pos; uniform float u_t, u_dt, u_speed;
+out vec4 o;
+${FIELD_GLSL}
+void main(){
+  ivec2 ij = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(u_pos, ij, 0);
+  vec2 p = s.xy; float age = s.z;
+  float dt = u_dt * u_speed;
+  vec2 k1 = field(p, u_t);
+  vec2 k2 = field(p + 0.5*dt*k1, u_t);     // RK2 중점법
+  vec2 np = p + dt*k2;
+  age += u_dt;
+  float sp = length(k2);
+  float life = 1.1 + 1.6*hash(vec2(float(ij.x), float(ij.y)));
+  bool respawn = np.x<0.||np.x>1.||np.y<0.||np.y>1. || age>life || isLand(np) || (sp<0.004 && age>0.25);
+  if(respawn){
+    vec2 seed = vec2(float(ij.x)*0.123 + u_t*1.7, float(ij.y)*0.371 - u_t*1.3);
+    np = vec2(hash(seed), hash(seed.yx+3.7));
+    age = hash(seed+1.3)*0.5;
+  }
+  o = vec4(np, age, sp);
+}`;
+
+// ---- 입자 그리기(점) ----
+const drawVS = `#version 300 es
+precision highp float;
+uniform sampler2D u_pos; uniform int u_tw; uniform float u_ptsize;
+out float v_sp; out float v_age;
+void main(){
+  int id=gl_VertexID; ivec2 ij=ivec2(id % u_tw, id / u_tw);
+  vec4 s = texelFetch(u_pos, ij, 0);
+  v_sp = s.w; v_age = s.z;
+  gl_Position = vec4(s.xy*2.0-1.0, 0.0, 1.0);
+  gl_PointSize = u_ptsize;
+}`;
+const drawFS = `#version 300 es
+precision highp float; in float v_sp; in float v_age; out vec4 o;
+vec3 ramp(float x){ // 느림 파랑 → 빠름 빨강
+  x=clamp(x,0.,1.);
+  vec3 c = mix(vec3(0.18,0.45,0.78), vec3(0.22,0.72,0.72), smoothstep(0.0,0.3,x));
+  c = mix(c, vec3(0.30,0.80,0.45), smoothstep(0.25,0.5,x));
+  c = mix(c, vec3(0.95,0.78,0.25), smoothstep(0.45,0.72,x));
+  c = mix(c, vec3(0.95,0.28,0.22), smoothstep(0.68,1.0,x));
+  return c;
+}
+void main(){
+  float a = smoothstep(0.0,0.15,v_age)*(1.0-smoothstep(1.4,2.6,v_age)); // 생성·소멸 페이드
+  o = vec4(ramp(v_sp*2.6), a*0.20);
+}`;
+
+// ---- 꼬리 페이드 ----
+const fadeFS = `#version 300 es
+precision highp float; uniform sampler2D u_tex; uniform float u_fade; uniform vec2 u_res; out vec4 o;
+void main(){ o = texture(u_tex, gl_FragCoord.xy/u_res) * u_fade; }`;
+
+// ---- 배경(물/육지) + 합성 ----
+const bgFS = `#version 300 es
+precision highp float; uniform sampler2D u_trail; uniform vec2 u_res; uniform float u_t; uniform int u_showField; out vec4 o;
+${FIELD_GLSL}
+void main(){
+  vec2 uv = gl_FragCoord.xy/u_res;
+  vec3 col;
+  if(isLand(uv)){ col = vec3(0.16,0.22,0.17) + 0.03*sin(uv.y*60.0); } // 육지
+  else { col = mix(vec3(0.05,0.12,0.17), vec3(0.07,0.17,0.22), uv.y); } // 물
+  if(u_showField==1 && !isLand(uv)){ vec2 f=field(uv,u_t); col += 0.10*abs(f.x)+0.10*abs(f.y); }
+  vec4 tr = texture(u_trail, uv);
+  col += tr.rgb * 1.5;                  // 꼬리 합성
+  o = vec4(col, 1.0);
+}`;
+
+const pUpdate = prog(quadVS, updateFS);
+const pDraw   = prog(drawVS, drawFS);
+const pFade   = prog(quadVS, fadeFS);
+const pBg     = prog(quadVS, bgFS);
+
+// ---- 텍스처/FBO ----
+function tex(w,h,data){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,data||null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); return t; }
+function rgbaTex(w,h){ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); return t; }
+function fbo(t){ const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0); return f; }
+
+let TW=320, posA,posB,fboA,fboB;
+function initParticles(tw){
+  TW=tw; const n=tw*tw; const data=new Float32Array(n*4);
+  for(let i=0;i<n;i++){ data[i*4]=Math.random(); data[i*4+1]=Math.random(); data[i*4+2]=Math.random()*1.5; data[i*4+3]=0; }
+  posA=tex(tw,tw,data); posB=tex(tw,tw,null); fboA=fbo(posA); fboB=fbo(posB);
+  document.getElementById('np').textContent = (n>=1000? (n/1000).toFixed(0)+'k' : n);
+}
+initParticles(TW);
+
+let screenA, screenB, sFboA, sFboB, RW, RH;
+function resize(){
+  const dpr=Math.min(2, window.devicePixelRatio||1);
+  RW=Math.floor(innerWidth*dpr); RH=Math.floor(innerHeight*dpr);
+  cv.width=RW; cv.height=RH;
+  screenA=rgbaTex(RW,RH); screenB=rgbaTex(RW,RH); sFboA=fbo(screenA); sFboB=fbo(screenB);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sFboA); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sFboB); gl.clear(gl.COLOR_BUFFER_BIT);
+}
+addEventListener('resize',resize); resize();
+
+const U=(p,n)=>gl.getUniformLocation(p,n);
+let t=0, speed=1, fade=0.90, paused=false, showField=0, last=performance.now(), fps=0, frames=0, facc=0;
+document.getElementById('spd').oninput=e=>speed=+e.target.value;
+document.getElementById('fade').oninput=e=>fade=+e.target.value;
+document.getElementById('cnt').onchange=e=>initParticles(+e.target.value);
+document.getElementById('pause').onclick=e=>{paused=!paused; e.target.textContent=paused?'▶ 재생':'⏸ 멈춤';};
+document.getElementById('field').onclick=()=>showField=showField?0:1;
+
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  facc+=dt; frames++; if(facc>0.4){ fps=Math.round(frames/facc); document.getElementById('fps').textContent=fps; frames=0; facc=0; }
+  if(!paused){
+    t+=dt;
+    // 1) 입자 이류 → posB
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fboB); gl.viewport(0,0,TW,TW); gl.useProgram(pUpdate);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,posA);
+    gl.uniform1i(U(pUpdate,'u_pos'),0); gl.uniform1f(U(pUpdate,'u_t'),t); gl.uniform1f(U(pUpdate,'u_dt'),dt); gl.uniform1f(U(pUpdate,'u_speed'),speed);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    [posA,posB]=[posB,posA]; [fboA,fboB]=[fboB,fboA];
+    // 2) 꼬리: screenB = screenA*fade
+    gl.bindFramebuffer(gl.FRAMEBUFFER,sFboB); gl.viewport(0,0,RW,RH); gl.useProgram(pFade);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,screenA);
+    gl.uniform1i(U(pFade,'u_tex'),0); gl.uniform1f(U(pFade,'u_fade'),fade); gl.uniform2f(U(pFade,'u_res'),RW,RH);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    // 3) 새 점을 screenB 위에 가산
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.useProgram(pDraw);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,posA);
+    gl.uniform1i(U(pDraw,'u_pos'),0); gl.uniform1i(U(pDraw,'u_tw'),TW);
+    gl.uniform1f(U(pDraw,'u_ptsize'),Math.max(1.0,(window.devicePixelRatio||1)*1.1));
+    gl.drawArrays(gl.POINTS,0,TW*TW);
+    gl.disable(gl.BLEND);
+    [screenA,screenB]=[screenB,screenA]; [sFboA,sFboB]=[sFboB,sFboA];
+  }
+  // 4) 배경+꼬리 합성 → 화면
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,RW,RH); gl.useProgram(pBg);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,screenA);
+  gl.uniform1i(U(pBg,'u_trail'),0); gl.uniform2f(U(pBg,'u_res'),RW,RH); gl.uniform1f(U(pBg,'u_t'),t); gl.uniform1i(U(pBg,'u_showField'),showField);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
