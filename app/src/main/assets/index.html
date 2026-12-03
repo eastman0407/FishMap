@@ -3652,6 +3652,13 @@ function pinPop(c,i,sg){{const t=$('#toast'); if(t){clearTimeout(t._h); t.style.
     +`<div class="pp-sc"><b class="sc">${sc}점</b><small class="grade g${g.k}">${g.t}</small>${sub?`<span class="pp-l" style="margin:0">${numHtml(sub)}</span>`:''}</div>`
     +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pp-win"><div class="lb">⏰ 승부 시간</div><div class="tmx"><span class="tm">${hhmm(w.s)} ~ ${hhmm(w.t)}</span>${bdgHtml(b)}</div><div class="sb">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · <span class="en">'+b.end+'</span>':''}</div></div>`;})():'')
     +`<div class="fc-v">${c.best?`<span>유속 <b>${spdText(c.best.sp)}</b></span><span class="dt"> · </span><span class="tag ${spC}">${spT}</span>`:''}<span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div>`
+    +(function(){ if(typeof banMatches!=='function')return '';   // 추천 핀에 통제(금지/위험) 상태 한 줄(배치A·안전)
+      if(!BAN.data){ if(typeof banEnsure==='function')banEnsure(); return `<div class="pp-ban" style="font-size:max(11px,calc(12px*var(--fs)));font-weight:700;margin-top:4px;padding:5px 8px;border-radius:5px;border-inline-start:3px solid var(--muted,#9fb3bb);background:var(--panel2,#17313a)">⏳ 통제 확인 중 · 다시 열면 표시</div>`; }
+      const zs=banMatches(c.la,c.lo), z=zs[0];
+      const txt=z?banStatusText(z)+(zs.length>1?` · 외 ${zs.length-1}건`:''):'통제 자료와 겹침 없음 · 현장 확인';
+      const col=z&&['해상','어항','해경','통제'].includes(z.k)?'var(--map-ban,#ff3b3b)':z?'var(--map-limit,#ffd24a)':'var(--muted,#9fb3bb)';
+      return `<div class="pp-ban" style="font-size:max(11px,calc(12px*var(--fs)));font-weight:700;margin-top:4px;padding:5px 8px;border-radius:5px;border-inline-start:3px solid ${col};background:var(--panel2,#17313a)">${z?banKindIcon(z.k)+' ':''}${escH(txt)}</div>`;
+    })()
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">📫 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div>`
     +`<div class="fc-a"><button class="btn" data-a="sel"><span class="be">📈</span> 상세 보기</button><button class="btn" data-a="navs"><span class="be">🚗</span> 길 안내</button><button class="btn" data-a="near"><span class="be">⌖</span> 주변 추천</button></div>`
     +`<div class="navs" style="display:none"><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버지도</button></div><i class="tail"></i>`;
