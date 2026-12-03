@@ -71,7 +71,7 @@ exec(src+r'''
     rgb=lambda s:[int(v) for v in re.findall(r'\d+',s)[:3]]
     panel=rgb(E("getComputedStyle(document.querySelector('.sheet')).backgroundColor"))
     # 시간 막대 바탕색은 그라데이션 안에 있어 계산값으로 못 읽음 → CSS 값(#2a4560)을 앱 원본에서 읽음
-    css=open('app/src/main/assets/index.html').read(); mt=re.search(r'#slider::-webkit-slider-runnable-track\{[^}]*var\(--p\),(#[0-9a-fA-F]{6})',css)
+    css=open('app/src/main/assets/index.html',encoding='utf-8').read(); mt=re.search(r'#slider::-webkit-slider-runnable-track\{[^}]*var\(--p\),(#[0-9a-fA-F]{6})',css)
     track=[int(mt.group(1)[i:i+2],16) for i in (1,3,5)] if mt else [42,69,96]
     d4={'slider-track':cr(track,panel)}
     # D7 큰 글씨 130% 근사: 시트 이름이 3글자 넘게 보이는가
@@ -105,6 +105,25 @@ exec(src+r'''
     E("document.documentElement.style.zoom=''")
     print('\n화면', len(screens), '곳 ·', ', '.join(screens[:8]))
     print('알려진 위반(대기 목록):', {'U-15':0 if d7['sheet-name'] else 1})
+    missing_vs16=re.findall(r'[⚠👁🌡🌧⏸](?!\uFE0F|\\u[Ff][Ee]0[Ff])',css)
+    check('D9 그림 글자 FE0F 누락 없음', not missing_vs16, missing_vs16)
+    ids=['flowBtn','windBtn','simBtn','sstBtn','rockBtn']
+    for id_ in ids:
+        button=pg.locator('#'+id_)
+        initial=button.get_attribute('aria-pressed')
+        states=[initial]
+        for _ in range(2):
+            button.evaluate('(e) => e.click()')
+            states.append(button.get_attribute('aria-pressed'))
+        check(f'D10 {id_} 켜짐 상태 동기화',
+              initial in ('true','false') and states==[initial,str(initial=='false').lower(),initial],states)
+    names=['#layerClose','#setClose','#tideClose','#planClose','#favClose','button.go']
+    check('D11 닫기·검색 버튼 이름', all(pg.locator(q).get_attribute('aria-label') for q in names))
+    slider=pg.locator('#slider')
+    first=slider.get_attribute('aria-valuetext')
+    slider.evaluate("(e) => { e.value = Number(e.min); e.dispatchEvent(new Event('input')); }")
+    check('D12 예보 시간 슬라이더 시각 동기화',
+          bool(first) and slider.get_attribute('aria-valuetext') not in (None,first))
     check('Z 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'\n결과 {sum(res)}/{len(res)}')
