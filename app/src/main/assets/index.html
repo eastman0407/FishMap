@@ -23,6 +23,11 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --ctrl-h-sm: 36px;
+  --ctrl-h-md: 44px;
+  --ctrl-h-lg: 52px;
+  --map-limit-text: var(--map-limit);
+  --map-risk-text: var(--map-risk);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -145,6 +150,9 @@ html[data-theme=light] {
   --text-highlight-soft: #585d63;
   --text-inactive: #5c5f62;
   --text-station: #685575;
+  --danger-text: var(--danger);
+  --map-limit-text: var(--status-warn);
+  --map-risk-text: var(--status-warn);
   color-scheme: light;
 }
 
@@ -166,8 +174,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 .results div:last-child{border-bottom:none}
 .results small{display:block;color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs));margin-top:var(--space-hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .results .hd{font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);padding:var(--space-2) var(--space-4);cursor:default;background:var(--panel-search)}
-.ibtn{height:44px;width:44px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(var(--surf),.92);color:var(--text);font-size:calc(var(--fs-lg)*var(--fs));cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-.ibtn.on{color:var(--accent);border-color:var(--accent)}
+/* Buttons share the default size and interaction states. */
+.btn{background:var(--panel-control);border:1px solid var(--line);color:var(--text);border-radius:var(--radius-md);height:var(--ctrl-h-md);min-width:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
+.btn.on{color:var(--accent);border-color:var(--accent)}
+.btn--primary{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
+.btn--secondary{background:var(--panel2)}
+.btn--ghost{background:transparent}
+.btn--icon{width:var(--ctrl-h-md);background:rgba(var(--surf),.92);font-size:calc(var(--fs-lg)*var(--fs));display:flex;align-items:center;justify-content:center;padding:0}
+.btn--segment{height:auto;min-width:0;border-radius:0;border:none;background:transparent}
+.btn--sm{height:var(--ctrl-h-sm)}
+.btn--lg{height:var(--ctrl-h-lg)}
 .ibtn.follow{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .side{position:absolute;right:10px;top:66px;z-index:1000;display:flex;flex-direction:column;gap:var(--space-2)}
 .side .ibtn{font-size:calc(var(--fs-body)*var(--fs));font-weight:600;flex-direction:column;line-height:1.15}
@@ -189,9 +205,9 @@ label:has(>input[type=checkbox]){min-height:44px}
 input[type=checkbox]{width:20px!important;height:20px!important;accent-color:var(--accent)}
 /* 눌린 모양: 0.1초 안에 살짝 작아지고 밝아짐 */
 button,.fav,.plan li{transition:transform .08s,filter .08s}
-button:active:not(:disabled),.fav:active{transform:scale(.96);filter:brightness(1.3)}
+.btn:active:not(:disabled),button:not(.btn):active:not(:disabled),.fav:active{transform:scale(.96);filter:brightness(1.3)}
 .seg button:active::after,.x:active::after{transform:translate(-50%,-50%)}
-button:disabled{opacity:.45;cursor:default}
+.btn:disabled,button:not(.btn):disabled{opacity:.45;cursor:default}
 .toast .undo{margin-left:var(--space-3);background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;cursor:pointer;position:relative}
 .toast .undo::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1100;background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;max-width:86%;text-align:center}
@@ -231,7 +247,7 @@ button:disabled{opacity:.45;cursor:default}
 #layerPanel .lsheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom))}
 #layerPanel h3{margin:0 0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;align-items:center}
 .lgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3) var(--space-2)}
-.lcell{display:flex;flex-direction:column;align-items:center;gap:var(--space-1)}.lcell .ibtn{width:52px;height:52px}.lcell .ibtn span{font-size:calc(var(--fs-lg)*var(--fs))}.lcell small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
+.lcell{display:flex;flex-direction:column;align-items:center;gap:var(--space-1)}.lcell .ibtn{width:var(--ctrl-h-lg);height:var(--ctrl-h-lg)}.lcell .ibtn span{font-size:calc(var(--fs-lg)*var(--fs))}.lcell small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
 .topchips>*{pointer-events:auto}
 .tchip{font-size:calc(var(--fs-caption)*var(--fs));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(var(--surf),.88);color:var(--text-hi);border:1px solid var(--line-emphasis);display:none;white-space:nowrap}
 .tchip.tide{cursor:pointer;color:var(--text-hi-info)} .tchip.phase{color:var(--status-warn);border-color:var(--line-warning)}
@@ -242,12 +258,12 @@ button:disabled{opacity:.45;cursor:default}
 .kindbox input{width:auto;height:auto;margin:0}
 .tidest{white-space:nowrap;font-size:calc(var(--fs-caption)*var(--fs));padding:var(--space-hair) var(--space-1);border-radius:var(--radius-pill);background:rgba(var(--surf),.85);color:var(--text-hi-info);border:1px solid var(--line-info);transform:translate(-4px,-50%);display:inline-block;cursor:pointer}
 .ptabs{display:flex;gap:var(--space-1);margin:0 0 var(--space-3);position:sticky;top:30px;z-index:2;background:var(--panel);padding-bottom:var(--space-2)}
-#planPanel .pbox h3{position:sticky;top:calc(-1 * var(--space-4));z-index:3;background:var(--panel);margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;padding:var(--space-4) var(--space-4) var(--space-2)}.ptabs button{flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
+#planPanel .pbox h3{position:sticky;top:calc(-1 * var(--space-4));z-index:3;background:var(--panel);margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;padding:var(--space-4) var(--space-4) var(--space-2)}.ptabs .btn{flex:1;color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
 .ptabs button.on{color:var(--accent);border-color:var(--accent);font-weight:700}
 .rlab{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-hair) 0 var(--space-1)}.rlab2{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none}
-.rbasis{display:flex;width:100%}.rbasis button{flex:1;min-height:40px;font-size:calc(var(--fs-body)*var(--fs))}.rrow{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0}.rrow .seg button{min-height:36px;min-width:52px}
+.rbasis{display:flex;width:100%}.rbasis .btn{flex:1;min-height:var(--ctrl-h-md)}.rrow{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0}.rrow .seg .btn{min-height:var(--ctrl-h-sm);min-width:var(--ctrl-h-lg)}
 #recCenter{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.rchips{display:flex;gap:var(--space-1);margin:var(--space-hair) 0 var(--space-1)}.rchips button{flex:1;min-height:34px;border-radius:var(--radius-pill);border:1px solid var(--line);background:var(--panel2);color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.rchips{display:flex;gap:var(--space-1);margin:var(--space-hair) 0 var(--space-1)}.rchips .btn{flex:1;border-radius:var(--radius-pill);color:var(--text-muted)}
 .rchips button.on{color:var(--accent);border-color:var(--accent);font-weight:700}
 .plan{list-style:none;margin:var(--space-2) 0 0;padding:0}.plan>li{border-bottom:1px solid var(--line);padding:var(--space-2) var(--space-hair);cursor:pointer}
 .plan .l1{font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;gap:var(--space-1)}.plan .l2{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-1)}
@@ -255,14 +271,16 @@ button:disabled{opacity:.45;cursor:default}
 .plan .det{display:none;margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs));line-height:1.6;background:var(--panel2);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2);cursor:default}
 .plan li.open .det{display:block}.plan .det b{color:var(--text)}.plan .det .sub{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 .plan .lg input{width:100%;height:32px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));margin-top:var(--space-1)}
-.plan .lg .row{display:flex;gap:var(--space-1);margin-top:var(--space-2)}.plan .lg .row button{flex:1;height:32px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:calc(var(--fs-body)*var(--fs))}
+.plan .lg .row{display:flex;gap:var(--space-1);margin-top:var(--space-2)}.plan .lg .row .btn{flex:1;border-radius:var(--radius-sm);background:var(--panel)}
 .plan li.fav .l1>span:first-child{color:var(--text-accent-soft)}
 .rs-h{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;color:var(--text)}.rs-l{margin-top:var(--space-1);color:var(--text-muted)}.rs-t{margin-top:var(--space-2);background:var(--panel-highlight);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);color:var(--text-highlight-soft);line-height:1.4}#recSub:has(.rs-h){background:rgba(255,255,255,.05);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3)!important;margin-top:var(--space-2)}
 .plan li.rc{border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3);margin:var(--space-2) 0;background:rgba(255,255,255,.03)}.plan li.rc.first{border-color:#2f9e8f;box-shadow:0 0 0 1px #2f9e8f inset}
 .rc .rcn{flex:1;min-width:0;font-size:calc(var(--fs-title)*var(--fs));font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc .rk{display:inline-flex;width:24px;height:24px;border-radius:var(--radius-circle);background:var(--line-emphasis);align-items:center;justify-content:center;font-size:calc(var(--fs-body)*var(--fs));font-style:normal;font-weight:700;margin-right:var(--space-2);vertical-align:1px}.rc.first .rk{background:var(--accent);color:var(--on-accent)}
 .rc .rcs{display:flex;align-items:center;gap:var(--space-hair);white-space:nowrap}.rc .rcs b{font-size:calc(var(--fs-lg)*var(--fs));color:var(--status-score);font-variant-numeric:tabular-nums}
 .rc .rc-w{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2)}.rc .rc-w .tm{font-size:calc(var(--fs-lg)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.rc .rc-w .st{flex:1;min-width:0;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rc .rc-c{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.rc .chip{font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(255,255,255,.08);color:var(--text);white-space:nowrap}.rc .chip.ok{background:var(--status-success-bg);color:var(--status-success-text)}
+.rc .rc-c{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.chip{font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:rgba(255,255,255,.08);white-space:nowrap}
+.chip--pill{border-radius:var(--radius-pill)}
+.rc .chip.ok{background:var(--status-success-bg);color:var(--status-success-text)}
 .recpin{width:22px;height:22px;border-radius:var(--radius-circle);background:var(--map-limit);color:#1a1200;font-weight:800;font-size:calc(var(--fs-body)*var(--fs));display:flex;align-items:center;justify-content:center;border:2px solid #1a1200;box-shadow:var(--shadow-1)}
 .logpin{font-size:calc(var(--fs-title)*var(--fs));filter:drop-shadow(0 0 2px var(--black))}
 .tidelist{list-style:none;margin:var(--space-2) 0 0;padding:0} .tidelist li{display:flex;justify-content:space-between;padding:var(--space-2) var(--space-1);border-bottom:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs))}
@@ -310,7 +328,7 @@ button:disabled{opacity:.45;cursor:default}
 .pinpop{position:absolute;left:10px;right:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1060;display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3) var(--space-3);box-shadow:var(--shadow-3);font-size:calc(var(--fs-body)*var(--fs))}
 .pinpop.show{display:block}.pinpop .pp-h{display:flex;align-items:center;gap:var(--space-2);font-size:calc(var(--fs-title)*var(--fs));font-weight:700}.pinpop .pp-h .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pinpop .pp-l{margin-top:var(--space-1);color:var(--text-hi);line-height:1.45}.pinpop .pp-l.q{color:var(--text-muted)}.pinpop .pp-addr{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-2)}.pinpop .pp-addr span{flex:1;min-width:0}
-.pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.pinpop .navs button,.pinpop .acts button{padding:var(--space-2) var(--space-1);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
+.pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.pinpop .navs .btn,.pinpop .acts .btn{padding:var(--space-2) var(--space-1);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 .pinpop .acts{display:grid;grid-template-columns:2fr 1fr;gap:var(--space-1);margin-top:var(--space-2)}.pinpop .x{background:none;border:none;color:var(--text-muted);font-size:calc(var(--fs-lg)*var(--fs));line-height:1;cursor:pointer}
 .pinpop .nav-tmap{border-color:#3d6bff}.pinpop .nav-kakao{border-color:#e8c400}.pinpop .nav-naver{border-color:#03c75a}.snap{transition:height .3s cubic-bezier(.34,1.35,.64,1)!important}
 .ihead{display:flex;align-items:center;gap:var(--space-2)}
@@ -336,9 +354,9 @@ button:disabled{opacity:.45;cursor:default}
 .fcard .stats{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-1);margin-top:var(--space-2)}.fcard .stats div{background:rgba(0,0,0,.22);padding:var(--space-1) var(--space-2)}
 .fcard .stats b{font-size:calc(var(--fs-title)*var(--fs));overflow:hidden;text-overflow:ellipsis}
 .fc-near{font-size:calc(var(--fs-caption)*var(--fs));color:var(--status-nearby);margin-top:var(--space-1)}.fc-l{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-hi);margin-top:var(--space-1);line-height:1.4}
-.fc-a{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.fc-a .btn{min-height:44px;font-weight:700;font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-hair);white-space:nowrap}.fc-a.noemo .be{display:none}
+.fc-a{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.fc-a .btn{min-height:var(--ctrl-h-md);font-weight:700;padding:var(--space-1) var(--space-hair);white-space:nowrap}.fc-a.noemo .be{display:none}
 .fc-v{margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}.fc-v b{font-size:calc(var(--fs-title)*var(--fs));font-variant-numeric:tabular-nums}.fc-v .wt{white-space:nowrap}
-.fcard .navs,.pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.fcard .navs button{min-height:44px;font-weight:700;font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-hair)}
+.fcard .navs,.pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.fcard .navs .btn{min-height:var(--ctrl-h-md);font-weight:700;padding:var(--space-1) var(--space-hair)}
 .fcard .nav-tmap{border-color:#3d6bff}.fcard .nav-kakao{border-color:#e8c400}.fcard .nav-naver{border-color:#03c75a}
 .fcard .fc-big{margin:var(--space-2) 0 0}.fcard .fc-big .tm{font-size:calc(var(--fs-hero)*var(--fs))}
 .pinpop .pp-addr span{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pinpop .pp-addr .btn{height:auto;min-height:0;min-width:0;background:none;border:none;text-decoration:underline;color:var(--accent);padding:var(--space-1) var(--space-1);position:relative} /* 시안처럼 글자 링크, 누르는 범위는 ::after 44px */.pinpop .pp-addr .btn::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}.pinpop .pp-h .star{height:34px}.pinpop .pp-sc{display:flex;flex-wrap:wrap;gap:var(--space-hair) var(--space-1);align-items:center;margin-top:var(--space-1)}.pinpop .pp-sc .sc{color:var(--status-score);font-size:calc(var(--fs-title)*var(--fs))}
@@ -355,8 +373,7 @@ button:disabled{opacity:.45;cursor:default}
 .trow{display:flex;align-items:center;gap:var(--space-2)}
 .tl{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:118px;line-height:1.15}
 .tl small{display:block;font-size:calc(var(--fs-caption)*var(--fs));font-weight:600;color:var(--accent);margin-top:var(--space-hair)}
-.btn{background:var(--panel-control);border:1px solid var(--line);color:var(--text);border-radius:var(--radius-md);height:38px;min-width:42px;padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
-.btn.play{background:var(--accent);color:var(--on-accent);border:none;font-weight:700;min-width:46px;font-size:calc(var(--fs-title)*var(--fs))}
+.btn.play{font-size:calc(var(--fs-title)*var(--fs))}
 input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 /* U-8 (build-49): 시간 막대 — 가운데 자정에 살짝 끊김 + 다음 날 날짜, 진짜 지금 흰 눈금. 끌 때 걸리지 않음(멈춤 없음) */
 .slw{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center;--th:22px}
@@ -394,10 +411,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .leaflet-control-attribution{font-size:calc(var(--fs-caption)*var(--fs))!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important}
 .leaflet-control-attribution a{color:var(--text-attribution-link)!important}
 /* 1차-가 (U-13·14·17·22·40·42, build-50): 누르는 범위 44 이상 · 글씨 12px 이상 · 부품 대비 3:1 · 버튼 글자 한 줄 */
-.btn{height:44px;min-height:44px;min-width:44px}.btn.play{min-width:48px}
+.btn.play{min-width:48px}
 select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .fc-a .btn,.fc-a button{min-height:44px}
-.ptabs button{height:44px}.rchips button{min-height:44px}
 .tchip{font-size:calc(var(--fs-body)*var(--fs));position:relative}
 .tchip::after,.nowcard .windchip::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
 .nowcard .windchip{position:relative}
@@ -431,7 +447,7 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 #nightBtn.on{border:2px solid var(--danger);background:var(--night-active)}
 .torchBtn{position:absolute;right:14px;bottom:92px;z-index:1000;width:54px;height:54px;border-radius:var(--radius-circle);border:2px solid var(--danger);background:var(--night-control);color:var(--danger-outline);font-size:calc(var(--fs-hero)*var(--fs));display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .torchBtn.on{background:var(--danger);box-shadow:0 0 18px var(--danger)}.torchBtn[hidden]{display:none}
-.tseg{display:flex;gap:var(--space-1);margin-top:var(--space-2)}.tseg button{flex:1;min-width:0;height:44px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap;padding:0 var(--space-hair);cursor:pointer}
+.tseg{display:flex;gap:var(--space-1);margin-top:var(--space-2)}.tseg .btn{flex:1;min-width:0;padding:0 var(--space-hair)}
 .tseg button.on{border:2px solid var(--accent);font-weight:700}
 .rc .rcn .vl{font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-left:var(--space-1)}
 
@@ -440,16 +456,16 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 .risew[hidden],.riseb[hidden],.risep[hidden]{display:none}
 .risew .ic{font-size:calc(var(--fs-alarm)*var(--fs));line-height:1}.risew h3{font-size:calc(var(--fs-hero)*var(--fs));margin:var(--space-3) 0 var(--space-2)}.risew .big{font-size:calc(var(--fs-alarm)*var(--fs));font-weight:800;font-variant-numeric:tabular-nums;margin:var(--space-1) 0}.risew .big small{font-size:calc(var(--fs-lg)*var(--fs));font-weight:600}
 .risew .row{background:rgba(0,0,0,.28);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);margin-top:var(--space-3);font-size:calc(var(--fs-title)*var(--fs))}.risew .row b{font-variant-numeric:tabular-nums}.risew .est{font-size:calc(var(--fs-body)*var(--fs));opacity:.9;margin-top:var(--space-3)}
-.risew .btns{margin-top:auto;padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}.risew .btns button{height:56px;border-radius:var(--radius-lg);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;width:100%;cursor:pointer}
+.risew .btns{margin-top:auto;padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}.risew .btns .btn{border-radius:var(--radius-lg);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;width:100%}
 .risew .ok{background:var(--white);color:var(--danger-surface);border:none}.risew .later{background:transparent;color:var(--white);border:2px solid rgba(255,255,255,.7)}
 .riseb{position:absolute;left:10px;right:10px;top:10px;z-index:1600;background:var(--danger-surface);border:2px solid var(--danger-outline);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2) var(--space-1) var(--space-3);display:flex;align-items:center;gap:var(--space-2);color:var(--white)}
 .riseb .t{flex:1;min-width:0}.riseb b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.riseb small{display:block;font-size:calc(var(--fs-body)*var(--fs));opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.riseb button{width:52px;height:44px;border-radius:var(--radius-md);border:1px solid rgba(255,255,255,.5);background:transparent;color:var(--white);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer}
+.riseb .btn{width:var(--ctrl-h-lg);border-color:rgba(255,255,255,.5);color:var(--white)}
 .risep{position:absolute;left:10px;top:10px;z-index:1600;min-width:44px;height:44px;border-radius:var(--radius-lg);border:2px solid var(--danger-outline);background:var(--danger-surface);color:var(--white);font-size:calc(var(--fs-title)*var(--fs));padding:0 var(--space-2);cursor:pointer}
 /* U-31 내 입질 패턴 */
 .pat{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3);margin-top:var(--space-2)}.pat h4{margin:0 0 var(--space-hair);font-size:calc(var(--fs-title)*var(--fs))}
 .pat .bar{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0;font-size:calc(var(--fs-title)*var(--fs))}.pat .bar span:first-child{width:64px;flex:none}.pat .bar i{display:block;height:14px;border-radius:var(--radius-sm);background:var(--accent);min-width:4px}.pat .bar em{font-style:normal;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
-.pat .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.pat .chip{background:rgba(255,255,255,.08);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}.pat .chip b{color:var(--status-score)}
+.pat .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.pat .chip b{color:var(--status-score)}
 .pat .note{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-2)}.pat .prog{height:10px;border-radius:var(--radius-sm);background:var(--line);margin-top:var(--space-2)}.pat .prog i{display:block;height:10px;border-radius:var(--radius-sm);background:var(--accent)}
 .pat .tog{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs));min-height:44px;cursor:pointer}.pat .tog input{width:auto;height:auto}
 .vday{background:#4a3612;color:#ffd166;border-radius:var(--radius-pill);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;white-space:nowrap;flex:none}.vday[hidden]{display:none}
@@ -465,9 +481,9 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 .pc.nf{opacity:.72}.pc:disabled{opacity:.3;cursor:default}
 .pday{margin-top:var(--space-3);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3)}.pday h4{margin:0;font-size:calc(var(--fs-title)*var(--fs))}.pday h4 small{font-size:calc(var(--fs-body)*var(--fs));color:var(--danger-calendar);margin-left:var(--space-1)}.pday .sub{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-hair)}
 .pday .win{margin-top:var(--space-2);background:var(--panel-forecast);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2)}.pday .win b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.pday .win small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
-.pday .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.pday .chip{background:rgba(255,255,255,.08);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
-.pday .acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}.pday .acts button{height:48px;border-radius:var(--radius-md);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;white-space:nowrap}
-.pday .acts .pri{background:var(--accent);color:var(--on-accent);border:none}.pday .acts button:disabled{opacity:.5}
+.pday .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}
+.pday .acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}.pday .acts .btn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700}
+.pday .acts button:disabled{opacity:.5}
 .cfst.strong{border-color:#ff7465;color:#ffe1dd}
 .centerName{position:absolute;left:10px;right:10px;top:59px;z-index:999;background:rgba(var(--surf),.92);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);font-size:calc(var(--fs-title)*var(--fs));font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.centerName small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-right:var(--space-2)}.topchips.nowcard{top:89px}
 .crosshair{position:absolute;top:50%;left:50%;pointer-events:none;z-index:450}.crosshair:before,.crosshair:after{content:"";position:absolute;background:white;box-shadow:var(--shadow-1)}.crosshair:before{width:11px;height:1px;left:-5px}.crosshair:after{height:11px;width:1px;top:-5px}
@@ -501,7 +517,7 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 .nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{padding:var(--space-1) var(--space-1);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:center;justify-content:center}
 /* 조석 칩만 2줄: 윗줄 관측소 이름(작게·흐리게·이름 길면 …), 아랫줄 만조/간조·시각(안 잘림) */
 .nowcard .ncpg>.tchip.tide{white-space:normal;padding-top:var(--space-hair);padding-bottom:var(--space-hair)}
-.nowcard .tchip.tide .stn{display:block;font-size:max(var(--fs-caption),calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowcard .tchip.tide .stn{display:block;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowcard .tchip.tide .tmain{display:block;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ncdots{height:8px}.ncdots i{width:8px;height:8px;border:1px solid var(--text-muted);background:transparent}
 .ncdots i.on{border-color:var(--accent);background:var(--accent)}
@@ -563,7 +579,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .pointMetric{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2);overflow-wrap:anywhere}
 .pointMetric .lb{font-size:max(var(--fs-body),calc(var(--fs-body)*var(--fs)));color:var(--text-muted)}
 .pointMetric .pointValue{display:block;font-size:calc(var(--fs-lg)*var(--fs));line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
-.pointMetric .pointMeta{font-size:max(var(--fs-caption),calc(var(--fs-caption)*var(--fs)));color:var(--text);line-height:1.35}
+.pointMetric .pointMeta{font-size:calc(var(--fs-body)*var(--fs));color:var(--text);line-height:1.35}
 #fCard .fc-a{grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr));margin-top:var(--space-2)}
 #fCard .fc-a .btn{min-height:48px;white-space:normal}
 #fCard button:active{opacity:.75}
@@ -574,7 +590,8 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .recpin{width:26px;height:26px;box-shadow:var(--shadow-1)}
 .favpin .fishmapIcon{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.side.under{transition:none}.loadov .spin{animation:none}}
-#dataModeBadge{font-family:inherit;cursor:pointer}
+#dataModeBadge{position:relative;font-family:inherit;cursor:pointer}
+#dataModeBadge::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,var(--ctrl-h-md));height:max(100%,var(--ctrl-h-md));transform:translate(-50%,-50%)}
 #bakChoices[hidden]{display:none}
 #compareResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:var(--space-2)}
 #compareResults>p{grid-column:1/-1}
@@ -594,20 +611,20 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
         <button class="go" type="submit">⌕</button>
         <div class="results" id="results"></div>
       </form>
-      <button class="ibtn" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
+      <button class="ibtn btn btn--icon" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
     </div>
 
     <div class="centerName"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <div class="side">
-      <button class="ibtn" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 10.2 4.2a6.5 6.5 0 0 0 9.8 10.4Z"/></svg></button>
-      <button class="ibtn" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 4.1 10.6a.6.6 0 0 0 .06 1.12l6.3 2.26 2.26 6.3a.6.6 0 0 0 1.12.06Z"/></svg></button>
-      <button class="ibtn" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.2v3.3M16 3.2v3.3"/></svg></button>
-      <button class="ibtn" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.3 21 8l-9 4.7L3 8Z"/><path d="M4.4 11.8 12 15.7l7.6-3.9"/></svg></button>
+      <button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 10.2 4.2a6.5 6.5 0 0 0 9.8 10.4Z"/></svg></button>
+      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 4.1 10.6a.6.6 0 0 0 .06 1.12l6.3 2.26 2.26 6.3a.6.6 0 0 0 1.12.06Z"/></svg></button>
+      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.2v3.3M16 3.2v3.3"/></svg></button>
+      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.3 21 8l-9 4.7L3 8Z"/><path d="M4.4 11.8 12 15.7l7.6-3.9"/></svg></button>
     </div>
     <!-- 지금 카드 (11-19, REQ-57): 칩 여러 개를 카드 하나로. 머리를 누르면 출조 도우미 -->
     <div class="topchips nowcard" id="nowCard">
-      <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="on" id="nowSegNow">지금</button><button data-v="rec">오늘 추천</button></span><span class="vday" id="vdayTag" hidden></span><button type="button" class="samplebadge" id="dataModeBadge" aria-label="예보 자료 연결 설정">샘플</button></div>
+      <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="btn btn--segment on" id="nowSegNow">지금</button><button class="btn btn--segment" data-v="rec">오늘 추천</button></span><span class="vday" id="vdayTag" hidden></span><button type="button" class="samplebadge" id="dataModeBadge" aria-label="예보 자료 연결 설정">샘플</button></div>
       <!-- U-48 (build-55): 칩 한 줄 + 쪽 넘기기 (접기·펴기 없앰). 1쪽 물 · 2쪽 날씨, 큰 글씨로 넘치면 쪽이 자동으로 늘어남 -->
       <div class="ncpages" id="ncPages" hidden><div class="ncslide" id="ncSlide">
         <div class="ncpg" id="ncPg1"><button type="button" class="tchip tide" id="tideChip" title="오늘 만조·간조 시각 보기"></button><span class="tchip drift" id="driftChip"></span></div>
@@ -621,26 +638,26 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="legend"><span id="legendTitle">유속 (m/s)</span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
       <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
     <button class="biteFab" id="biteFab" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="5" r="2"/><path d="M15 7v10a5 5 0 0 1-10 0v-2l3 2"/></svg><small>입질</small></button>
-    <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))">⚠️</span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button id="riseFold" aria-label="띠 접기">접기</button></div>
+    <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))">⚠️</span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
     <button class="risep" id="risePill" hidden aria-label="물 차오름 경고 다시 보기">⚠️ <b id="risePillT"></b></button>
     <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic">⚠️</div><h3 id="riseH">물이 차오르고 있어요</h3><div>서 있는 바위가 잠기기까지</div>
       <div class="big"><span id="riseMin"></span><small>분</small></div><div class="row" id="riseTide"></div><div class="row" id="riseShore"></div>
       <div class="est" id="riseEst"></div>
-      <div class="btns"><button class="ok" id="riseOk">확인했어요 · 지금 나갈게요</button><button class="later" id="riseLater">10분 뒤 다시 알려 주기</button></div></div>
+      <div class="btns"><button class="btn btn--lg ok" id="riseOk">확인했어요 · 지금 나갈게요</button><button class="btn btn--lg later" id="riseLater">10분 뒤 다시 알려 주기</button></div></div>
     <button class="torchBtn" id="torchBtn" aria-label="손전등 켜고 끄기" aria-pressed="false" title="손전등" hidden>🔦</button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="xferAsk" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:var(--space-5)">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);max-width:340px;width:100%;color:var(--text)">
     <div style="font-weight:700;font-size:calc(var(--fs-title)*var(--fs));margin-bottom:var(--space-2)">📥 설정 옮겨 오기</div>
     <div id="xferMsg" style="font-size:calc(var(--fs-title)*var(--fs));line-height:1.5"></div>
-    <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4)"><button class="btn" id="xferNo" style="flex:1">취소</button><button class="btn" id="xferYes" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;font-weight:700">저장</button></div>
+    <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4)"><button class="btn" id="xferNo" style="flex:1">취소</button><button class="btn btn--primary" id="xferYes" style="flex:1">저장</button></div>
   </div></div>
 <div id="biteAsk" role="dialog" aria-label="입질 기록 위치 고르기" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:var(--space-5)">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);max-width:340px;width:100%;color:var(--text)">
     <div style="font-weight:700;font-size:calc(var(--fs-title)*var(--fs));margin-bottom:var(--space-2)">🎣 어디에 기록할까요?</div>
     <div id="biteAskMsg" style="font-size:calc(var(--fs-title)*var(--fs));line-height:1.5"></div>
     <button class="btn" id="biteP" style="width:100%;height:46px;margin-top:var(--space-3);font-weight:700;white-space:normal"></button>
-    <button class="btn" id="biteMe" style="width:100%;height:46px;margin-top:var(--space-2);font-weight:700;background:var(--accent);color:var(--on-accent);border:none"></button>
+    <button class="btn btn--primary" id="biteMe" style="width:100%;margin-top:var(--space-2)"></button>
     <button class="btn" id="biteNo" style="width:100%;height:44px;margin-top:var(--space-2)">취소</button>
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
@@ -690,7 +707,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     </div>
     <div class="trow">
       <span class="tl" id="timeLabel">-</span>
-      <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
+      <button class="btn btn--primary play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
       <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><span class="sldate" id="slDate"></span><i class="slnow" id="slNow" title="지금"></i></div>
       <button class="btn" id="nowBtn">현재로</button>
     </div>
@@ -704,25 +721,25 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 ›</b></button>
     <h4 class="fishmapLayerTitle">바다 상태</h4>
     <div class="lgrid">
-      <div class="lcell"><button class="ibtn on" id="flowBtn" title="흐름선">흐름선</button></div>
-      <div class="lcell"><button class="ibtn" id="windBtn" title="바람 영향">바람</button></div>
-      <div class="lcell"><button class="ibtn" id="simBtn" title="항내 추정 (섬·항구 주변 흐름 계산)">항내 추정</button></div>
-      <div class="lcell"><button class="ibtn" id="sstBtn" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" title="흐름선">흐름선</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="windBtn" title="바람 영향">바람</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="simBtn" title="항내 추정 (섬·항구 주변 흐름 계산)">항내 추정</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="sstBtn" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
     </div>
     <h4 class="fishmapLayerTitle">낚시 정보</h4>
     <div class="lgrid">
-      <div class="lcell"><button class="ibtn" id="fishingLayerBtn" aria-pressed="false">낚시 포인트</button></div>
-      <div class="lcell"><button class="ibtn" id="rockBtn" title="갯바위·간출암">바위</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="fishingLayerBtn" aria-pressed="false">낚시 포인트</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="rockBtn" title="갯바위·간출암">바위</button></div>
     </div>
     <h4 class="fishmapLayerTitle">안전 정보</h4>
     <div class="lgrid">
-      <div class="lcell"><button class="ibtn" id="banBtn" aria-pressed="false" title="낚시 금지구역 (참고용·현장 확인 필수)">낚시금지</button></div>
-      <div class="lcell"><button class="ibtn" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의) — 많이 확대하면 표시">위험구역</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="banBtn" aria-pressed="false" title="낚시 금지구역 (참고용·현장 확인 필수)">낚시금지</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의) — 많이 확대하면 표시">위험구역</button></div>
     </div>
-    <div id="banLeg" style="font-size:calc(var(--fs-caption)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center;white-space:nowrap">
+    <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center;white-space:nowrap">
       <svg class="banico" viewBox="0 0 24 24" style="stroke:var(--map-ban)"><circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/></svg><b style="color:var(--danger-text)">금지</b> ·
-      <svg class="banico" viewBox="0 0 24 24" style="stroke:var(--map-limit)"><circle cx="12" cy="4.6" r="1.9"/><path d="M12 6.5V20"/><path d="M8.5 9.5h7"/><path d="M4.6 13a7.4 7.4 0 0 0 14.8 0"/></svg><b style="color:var(--map-limit)">제한(항만)</b> ·
-      <svg class="banico" viewBox="0 0 24 24" style="stroke:var(--map-risk)"><path d="M12 4.2l8 14.6H4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".7" fill="var(--map-risk)" stroke="none"/></svg><b style="color:var(--map-risk)">위험</b> · <span>어항 추정 범위 · 현장 확인</span> · <span>1 추천 순위</span></div>
+      <svg class="banico" viewBox="0 0 24 24" style="stroke:var(--map-limit)"><circle cx="12" cy="4.6" r="1.9"/><path d="M12 6.5V20"/><path d="M8.5 9.5h7"/><path d="M4.6 13a7.4 7.4 0 0 0 14.8 0"/></svg><b style="color:var(--map-limit-text)">제한(항만)</b> ·
+      <svg class="banico" viewBox="0 0 24 24" style="stroke:var(--map-risk)"><path d="M12 4.2l8 14.6H4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".7" fill="var(--map-risk)" stroke="none"/></svg><b style="color:var(--map-risk-text)">위험</b> · <span>어항 추정 범위 · 현장 확인</span> · <span>1 추천 순위</span></div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span>⚙️ 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -761,7 +778,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">노랑(낚시 어려움) 시작 유속</label><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1">🔔 안전 알림 시각</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="hapChk" style="width:auto;height:auto"> 📳 짧은 진동 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(기록·저장·추천 완료, 시트 접기·펴기)</span></label></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🎨 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button data-t="system">📱 시스템</button><button data-t="light">☀️ 밝게</button><button data-t="dark">🌙 어둡게</button><button data-t="night">☾⚓ 밤낚시</button></div></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🎨 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system">📱 시스템</button><button class="btn btn--secondary" data-t="light">☀️ 밝게</button><button class="btn btn--secondary" data-t="dark">🌙 어둡게</button><button class="btn btn--secondary" data-t="night">☾⚓ 밤낚시</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🔤 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button data-fs="s">작게</button><button data-fs="m">보통</button><button data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🌊 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button data-m="auto">자동</button><button data-m="7">7물식</button><button data-m="8">8물식</button></div></div>
     <div class="sgroups">
@@ -773,7 +790,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">수산과학원 수온 키 (선택 — 섬·만 안쪽 실측 보정)</div>
     <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
     <div class="namebox" style="margin-top:var(--space-3)">
-      <button class="btn" id="keySave" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;font-weight:700">저장</button>
+      <button class="btn btn--primary" id="keySave" style="flex:1">저장</button>
       <button class="btn" id="keyTest" style="flex:1">연결 시험</button>
     </div>
       </div></details>
@@ -791,7 +808,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="namebox" id="bakChoices" hidden>
         <button class="btn" id="bakMerge">합치기</button><button class="btn" id="bakReplace">교체</button><button class="btn" id="bakCancel">취소</button>
       </div>
-      <button class="btn" id="bakApply" style="width:100%;margin-top:var(--space-2);background:var(--accent);color:var(--on-accent);border:none;font-weight:700">백업 내용 확인</button>
+      <button class="btn btn--primary" id="bakApply" style="width:100%;margin-top:var(--space-2)">백업 내용 확인</button>
     </div>
     <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="xferOut" style="flex:1">📤 설정 옮기기 링크 (아이폰·다른 폰)</button></div>
     <div id="xferBox" style="display:none;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))">
@@ -799,7 +816,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfVw" checked> 브이월드 키 (주소)</label>
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav"> ★ 즐겨찾기</label>
       <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 <b>7일</b> 동안만 쓸 수 있어요. 키가 들어 있으니 <b>그 사람에게만</b> 보내세요. 받은 사람은 링크를 누르면 웹판이 열리고 저장할지 물어봐요. 아이폰 홈 화면 아이콘으로 쓸 때는 링크를 복사해서 ⚙️ → 📥 백업 가져오기에 붙여넣어요.</div>
-      <button class="btn" id="xferMake" style="width:100%;background:var(--accent);color:var(--on-accent);border:none;font-weight:700">링크 만들어 보내기</button>
+      <button class="btn btn--primary" id="xferMake" style="width:100%">링크 만들어 보내기</button>
     </div>
       </div></details>
       <details class="sgrp" id="grpMap"><summary><span>🗺️ 지도 표시</span><em id="sumMap"></em></summary><div class="sbody">
@@ -839,7 +856,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 <div class="panel" id="planPanel">
   <div class="pbox">
     <h3>출조 도우미 <button class="x" id="planClose">×</button></h3>
-    <div class="ptabs"><button data-tab="rec" class="on">추천</button><button data-tab="plan">📅 날짜별</button><button data-tab="log">📓 기록</button></div>
+    <div class="ptabs"><button data-tab="rec" class="btn btn--secondary on">추천</button><button class="btn btn--secondary" data-tab="plan">📅 날짜별</button><button class="btn btn--secondary" data-tab="log">📓 기록</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -853,13 +870,13 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div id="tabRec">
       <!-- U-11 (build-49): 어디 기준으로 — 찍은 자리 주변 · 내 위치 주변 · 지역(시·도 → 시·군·구 → 읍·면·동) -->
       <div class="rlab">어디 기준으로</div>
-      <div class="seg rbasis" id="recBasis"><button data-b="pt">📍 자리 주변</button><button data-b="me">◎ 내 위치 주변</button><button data-b="area">🗺️ 지역</button></div>
-      <div id="recRad" class="rrow"><span class="rlab2">반경</span><span class="seg" id="recKm"><button data-km="3">3km</button><button data-km="5">5km</button><button data-km="10">10km</button></span><span class="rlab2" id="recCenter"></span></div>
+      <div class="seg rbasis" id="recBasis"><button class="btn btn--segment" data-b="pt">📍 자리 주변</button><button class="btn btn--segment" data-b="me">◎ 내 위치 주변</button><button class="btn btn--segment" data-b="area">🗺️ 지역</button></div>
+      <div id="recRad" class="rrow"><span class="rlab2">반경</span><span class="seg" id="recKm"><button class="btn btn--segment" data-km="3">3km</button><button class="btn btn--segment" data-km="5">5km</button><button class="btn btn--segment" data-km="10">10km</button></span><span class="rlab2" id="recCenter"></span></div>
       <div id="recAreaBox" class="namebox" style="flex-wrap:wrap;gap:var(--space-1)"><select id="recSido" style="flex:1;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="시·도"></select>
         <select id="recSgg" style="flex:1.3;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="시·군·구"></select><select id="recDong" style="flex:1 1 100%;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="읍·면·동"></select></div>
       <div class="namebox kindbox" style="margin-top:var(--space-2);gap:var(--space-1);flex-wrap:wrap;font-size:calc(var(--fs-body)*var(--fs))"><label><input type="checkbox" data-k="l"> 🚗 육지</label><label><input type="checkbox" data-k="b"> 🌉 다리로 가는 섬</label><label><input type="checkbox" data-k="f"> ⛴️ 배 타는 섬</label></div>
       <div class="namebox" style="margin-top:var(--space-2);align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">날짜</span><select id="recDay" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select><select id="recSort" style="flex:none;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="score">점수순</option><option value="near">가까운 순</option></select></div>
-      <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="recGo" style="flex:2;background:var(--accent);color:var(--on-accent);border:none;font-weight:700">추천 받기</button><button class="btn" id="recClear" aria-pressed="true" style="flex:1">핀 숨기기</button></div>
+      <div class="namebox" style="margin-top:var(--space-2)"><button class="btn btn--primary" id="recGo" style="flex:2">추천 받기</button><button class="btn" id="recClear" aria-pressed="true" style="flex:1">핀 숨기기</button></div>
       <div class="empty" id="recSub" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
       <ul class="plan" id="recList"></ul>
       <button class="btn" id="recShow" style="width:100%;margin-top:var(--space-2);display:none">🗺️ 지도에서 핀으로 보기</button>
@@ -892,7 +909,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     </div>
     <div id="favImportBox" style="display:none;margin-top:var(--space-2)">
       <textarea id="favImportText" placeholder="백업한 글을 여기에 붙여넣기" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))"></textarea>
-      <button class="btn" id="favImport" style="width:100%;margin-top:var(--space-2);background:var(--accent);color:var(--on-accent);border:none;font-weight:700">추가하기</button>
+      <button class="btn btn--primary" id="favImport" style="width:100%;margin-top:var(--space-2)">추가하기</button>
     </div>
   </div>
 </div>
@@ -1664,7 +1681,7 @@ const dirName=d=>DIRS[Math.round(d/22.5)%16];
 const stateOf=s=>Math.abs(s)<0.12?['정조','s']:(s>0?['창조','f']:['낙조','e']);
 // ── 유속 색: 낚시 기준 고정 단계 (11-14 사용자 결정, 빨강 시작 기본 2.0노트 = 낚시 어려움, ⚙️에서 변경) ──
 // 예전: 화면마다 색 범위가 자동으로 바뀌어 '빨강'의 뜻이 화면마다 달랐음 → 고정. 움직임은 유속에 비례
-const COLORS=['#447fca','#58a9e6','#55c9f0','#54e0d1','#a7ebd3','#e6efad','#f7f176'];
+const COLORS=['#447fca','#58a9e6','#55c9f0','#54e0d1','#a7ebd3','#e6efad',tokenColor('--flow-speed-max')];
 const COLOR_NAMES=['거의 정조','약함','적당','조금 셈','셈','매우 셈','낚시 어려움'];
 const RED={kn:2.0};
 // 예보·저장 기록·색 경계는 노트로 유지하고 화면과 CSV에서만 환산한다.
@@ -3250,7 +3267,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${numHtml(x)}</span>`).join('')}</div>`
-    +`<div class="acts"><button class="pri" id="pdMap">🗺️ 이 날 지도로</button><button class="btn" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
+    +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">🗺️ 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const at=bw?Math.round((bw.s-t0.getTime())/600000)*10:k*1440+360; $('#planPanel').classList.remove('show'); vdaySet(k,at); haptic('tick');};
   $('#pdRec').onclick=()=>{if(k>6)return; showTab('rec'); const s=$('#recDay'); if(s){s.value=String(k);} recRun(); haptic('tick');};
 }
@@ -3397,7 +3414,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   if(!CONF.realData){todayPins.clearLayers();box.innerHTML='<div class="more"><span>공공데이터 키를 ⚙️ 설정에 넣으면 볼 수 있어요</span></div>';return;}
   await recLoad(); if(pref('nowView','now')!=='rec')return;
   const Q=nowRecQ(), b=Q?Q.b:'me', R=REC.today;
-  const chips=`<div class="rchips"><button data-nb="me" class="${b!=='pt'?'on':''}">◎ 내 주변</button><button data-nb="pt" class="${b==='pt'?'on':''}">📍 찍은 곳 주변</button></div>`;
+  const chips=`<div class="rchips"><button data-nb="me" class="btn btn--secondary ${b!=='pt'?'on':''}">◎ 내 주변</button><button data-nb="pt" class="btn btn--secondary ${b==='pt'?'on':''}">📍 찍은 곳 주변</button></div>`;
   if(!R||REC.todayKey!==nowRecKey(Q)||R.err||!R.pick){todayPins.clearLayers();box.innerHTML=chips+`<div class="more"><span>${R&&R.err&&REC.todayKey===nowRecKey(Q)?escH(R.err):MWAVE+'오늘 추천 계산 중 · '+recStep(REC.ovMsg)}</span><b data-go="1">자세히 ›</b></div>`;
     if(start&&!REC.busy&&REC.todayKey!==nowRecKey(Q))todayRun(Q); return;}
   const sg=R.sg, P=R.pick.slice(0,3), me=recMe();
@@ -3428,7 +3445,7 @@ function renderLog(){
   L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${r.name||'이름 없는 지점'}</span><span>${r.fish?'🐟 '+r.fish:''}</span></div>`
     +`<div class="l2">${logLine(r)}</div><div class="det lg">`
     +`<input data-f="fish" placeholder="어종 (예: 갑오징어)" value="${(r.fish||'').replace(/"/g,'&quot;')}"><input data-f="memo" placeholder="메모 (채비·크기·자리 등)" value="${(r.memo||'').replace(/"/g,'&quot;')}">`
-    +`<div class="row"><button data-go>🗺️ 지도에서 보기</button><button data-del>🗑️ 지우기</button></div></div></li>`).join('');
+    +`<div class="row"><button class="btn btn--sm" data-go>🗺️ 지도에서 보기</button><button class="btn btn--sm" data-del>🗑️ 지우기</button></div></div></li>`).join('');
 }
 let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')return;
@@ -3745,7 +3762,7 @@ function renderRecCards(ul,R,P){
       c.kind?[c.kind,/잔잔/.test(c.kind)?'ok':'']:null, c.pb>0?['🎣 내 패턴과 맞음','ok']:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${escH(recName(Object.assign({},c,{ri:''}),sg))}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs"><b>${sc}</b><small class="grade g${g.k}">${g.t}</small></span></div>`
       +(w?`<div class="rc-w"><span class="tm">⏰ ${hhmm(w.s)}~${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}${c.best.st?` · ${escH(c.best.st)}`:''}</span>${bdgHtml(winBadge(w))}</div>`:'')
-      +`<div class="rc-c">${ch.map(x=>`<span class="chip${x[1]?' '+x[1]:''}">${numHtml(x[0])}</span>`).join('')}</div></li>`;}).join('');
+      +`<div class="rc-c">${ch.map(x=>`<span class="chip chip--pill${x[1]?' '+x[1]:''}">${numHtml(x[0])}</span>`).join('')}</div></li>`;}).join('');
 }
 function recRender(ul,R){
   const sg=R.sg, me=recMe(); ul._R=R; REC.layer.clearLayers(); let k=0; if(ul.id==='recList')$('#recShow').style.display=R.pick&&R.pick.length?'':'none';
@@ -4215,7 +4232,8 @@ function graphData(){const D=VDAY.k||Math.min(1,Math.floor(tMin/1440)), m0=D*144
   return {D,m0,sp,hs,ex,sl,rel:!TIDE.cur};}
 function drawTide(){
   if(!sel)return; const TW=cT.clientWidth||300, TH=200; cT.width=TW*DPR; cT.height=TH*DPR; xT.setTransform(DPR,0,0,DPR,0,0); xT.clearRect(0,0,TW,TH);
-  const G=graphData(), PL=30, PR=8, X=k=>PL+k/144*(TW-PL-PR), F='-apple-system,Roboto,"Noto Sans KR",sans-serif', MU='#8ba4b9';
+  const G=graphData(), PL=30, PR=8, X=k=>PL+k/144*(TW-PL-PR), F='-apple-system,Roboto,"Noto Sans KR",sans-serif';
+  const style=rootStyle(), MU=tokenColor('--text-muted',style), text=tokenColor('--text',style), bg=tokenColor('--bg',style);
   const day=new Date(t0.getTime()+G.m0*60000), cur=(tMin-G.m0)/10, nowK=(Date.now()-t0.getTime())/60000/10-G.m0/10;
   const font=(px,w)=>xT.font=`${w||''} ${px}px ${F}`;
   const curText=()=>{const h=G.hs[Math.round(cur)], v=G.sp[Math.round(cur)]; return `▶ ${fmt(tMin)}${h!=null?` · ${h.toFixed(1)}m`:''}${v!=null?` · ${spdText(v)}`:''}`;};
@@ -4226,38 +4244,38 @@ function drawTide(){
   const nx=G.ex.find(e=>e.k>cur); if(nx){xT.textAlign='right'; xT.fillText(`${nx.hi?'▲ 만조':'▼ 간조'} ${fmt(G.m0+nx.k*10)} · ${nx.h.toFixed(1)}m`,TW-PR,11);}
   // ── 물높이 칸
   const y0=20, y1=100, ok=G.hs.filter(h=>h!=null);
-  if(ok.length>10){const flood=tokenColor('--dir-flood'); let mn=Math.min(...ok), mx=Math.max(...ok); const pad=(mx-mn)*0.12||0.2; mn-=pad; mx+=pad; const Y=h=>y1-(h-mn)/(mx-mn)*(y1-y0);
+  if(ok.length>10){const flood=tokenColor('--dir-flood',style), panel=tokenColor('--panel2',style); let mn=Math.min(...ok), mx=Math.max(...ok); const pad=(mx-mn)*0.12||0.2; mn-=pad; mx+=pad; const Y=h=>y1-(h-mn)/(mx-mn)*(y1-y0);
     const st=[0.25,0.5,1,2][[0.25,0.5,1,2].findIndex(v=>(mx-mn)/v<=4)]||2; font(10); xT.textAlign='right'; xT.textBaseline='middle';
     for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){const y=Y(v); xT.strokeStyle='rgba(255,255,255,.07)'; xT.lineWidth=1; xT.beginPath(); xT.moveTo(PL,y); xT.lineTo(TW-PR,y); xT.stroke(); xT.fillStyle=MU; xT.fillText((+v.toFixed(2)).toString(),PL-5,y);}
     xT.beginPath(); let on=false, first=null; G.hs.forEach((h,k)=>{if(h==null){on=false;return;} const x=X(k),y=Y(h); if(!on){xT.moveTo(x,y); if(first==null)first=x;} else xT.lineTo(x,y); on=true;});
     xT.strokeStyle=flood; xT.lineWidth=2; xT.stroke(); xT.lineTo(X(144),y1); xT.lineTo(first,y1); xT.closePath(); xT.fillStyle=flood; xT.globalAlpha=.13; xT.fill(); xT.globalAlpha=1;
     font(10.5); xT.textBaseline='middle'; const cb=curBox();
-    G.ex.forEach(e=>{const x=X(e.k), y=Y(e.h); xT.beginPath(); xT.arc(x,y,3.2,0,7); xT.fillStyle=flood; xT.fill(); xT.strokeStyle='#0d1c2a'; xT.lineWidth=1.5; xT.stroke();
+    G.ex.forEach(e=>{const x=X(e.k), y=Y(e.h); xT.beginPath(); xT.arc(x,y,3.2,0,7); xT.fillStyle=flood; xT.fill(); xT.strokeStyle=panel; xT.lineWidth=1.5; xT.stroke();
       const t=`${e.hi?'▲':'▼'} ${fmt(G.m0+e.k*10)}`, w=xT.measureText(t).width; let tx=Math.max(PL,Math.min(TW-PR-w,x-w/2)), ty=e.hi?Math.max(y0+2,y-10):Math.min(y1-6,y+11);
       if(cb&&tx<cb[0]+cb[2]+4&&tx+w>cb[0]-4&&Math.abs(ty-cb[1])<16)return; // 보고 있는 시각 이름표와 겹치면 생략
-      xT.fillStyle='#d8ecff'; xT.textAlign='left'; xT.fillText(t,tx,ty);});
+      xT.fillStyle=text; xT.textAlign='left'; xT.fillText(t,tx,ty);});
   } else {font(11); xT.fillStyle=MU; xT.textAlign='center'; xT.textBaseline='middle'; xT.fillText(CONF.realData?'물높이 자료 없음 (조석 받는 중이거나 실패)':'',PL+(TW-PL-PR)/2,(y0+y1)/2);}
   // ── 유속 띠
   const b0=118, b1=138, okS=G.sp.filter(v=>v!=null);
   font(10); xT.fillStyle=MU; xT.textAlign='right'; xT.textBaseline='middle'; xT.fillText('유속',PL-5,(b0+b1)/2);
   for(let k=0;k<144;k++){const v=G.sp[k]; xT.fillStyle=v==null?'rgba(255,255,255,.06)':COLORS[bucket(v)]; xT.fillRect(X(k),b0,X(k+1)-X(k)+0.6,b1-b0);}
   xT.textBaseline='alphabetic'; font(10.5); const lab=[]; const put=(t,x,bold)=>{font(10.5,bold?'700':''); const w=xT.measureText(t).width, l=Math.max(0,Math.min(TW-w,x-w/2)); if(lab.some(q=>l<q[1]+6&&l+w>q[0]-6))return; lab.push([l,l+w]); xT.textAlign='left'; xT.fillText(t,l,151);};
-  xT.fillStyle='#e8f0f7'; G.sl.forEach(k=>{const x=X(k); xT.fillStyle='#fff'; xT.fillRect(x-1.5,b0-3,3,b1-b0+6); xT.fillStyle='#e8f0f7'; put(`정조 ${fmt(G.m0+k*10)}`,x,true);});
+  G.sl.forEach(k=>{const x=X(k); xT.fillStyle=text; xT.fillRect(x-1.5,b0-3,3,b1-b0+6); put(`정조 ${fmt(G.m0+k*10)}`,x,true);});
   xT.fillStyle=MU; put('0시',X(0)+8); put('24시',X(144)-12);
   // 들물·날물 최대 (정조 사이 구간마다)
   const cuts=[0,...G.sl.map(Math.round),144]; font(10.5); xT.textAlign='center';
   for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1]; if(X(b)-X(a)<54)continue; let mxv=-1; for(let k=a;k<=b;k++)if(G.sp[k]!=null&&G.sp[k]>mxv)mxv=G.sp[k]; if(mxv<0)continue;
     const mid=Math.round((a+b)/2), h1=G.hs[mid], h2=G.hs[Math.min(144,mid+1)], kind=h1!=null&&h2!=null?(h2>h1?'들물':'날물'):'';
-    xT.fillStyle='#cfe6ff'; xT.fillText(`${kind}${kind?' ':''}최대 ${spdText(mxv)}`,(X(a)+X(b))/2,166);}
+    xT.fillStyle=tokenColor('--text-hi',style); xT.fillText(`${kind}${kind?' ':''}최대 ${spdText(mxv)}`,(X(a)+X(b))/2,166);}
   // 색 이름 (보이는 단계만)
   const used=[...new Set(okS.map(bucket))].sort((a,b)=>a-b); let lx=PL; font(10); xT.textAlign='left';
   for(const u of used){const t=COLOR_NAMES[u], w=xT.measureText(t).width; if(lx+14+w>TW)break; xT.fillStyle=COLORS[u]; xT.fillRect(lx,184,9,9); xT.fillStyle=MU; xT.fillText(t,lx+12,192); lx+=w+24;}
   // 진짜 지금(회색 점선) · 보고 있는 시각(흰 선 + "▶ 15:20")
   if(nowK>=0&&nowK<=144&&Math.abs(nowK-cur)>0.6){xT.strokeStyle='rgba(200,215,230,.55)'; xT.lineWidth=1.2; xT.setLineDash([3,3]); xT.beginPath(); xT.moveTo(X(nowK),y0); xT.lineTo(X(nowK),b1); xT.stroke(); xT.setLineDash([]);}
-  if(cur>=0&&cur<=144){const x=X(cur); xT.strokeStyle='#fff'; xT.lineWidth=1.6; xT.beginPath(); xT.moveTo(x,y0-2); xT.lineTo(x,b1+2); xT.stroke();
+  if(cur>=0&&cur<=144){const x=X(cur); xT.strokeStyle=text; xT.lineWidth=1.6; xT.beginPath(); xT.moveTo(x,y0-2); xT.lineTo(x,b1+2); xT.stroke();
     const t=curText(), [bx,by,w]=curBox(); font(11,'700');
-    xT.fillStyle='rgba(232,240,247,.95)'; xT.beginPath(); (xT.roundRect?xT.roundRect(bx,by-9,w,17,5):xT.rect(bx,by-9,w,17)); xT.fill();
-    xT.fillStyle='#0a1520'; xT.textAlign='left'; xT.textBaseline='middle'; xT.fillText(t,bx+6,by);}
+    xT.fillStyle=text; xT.globalAlpha=.95; xT.beginPath(); (xT.roundRect?xT.roundRect(bx,by-9,w,17,5):xT.rect(bx,by-9,w,17)); xT.fill(); xT.globalAlpha=1;
+    xT.fillStyle=bg; xT.textAlign='left'; xT.textBaseline='middle'; xT.fillText(t,bx+6,by);}
   cT._g=G;
 }
 // U-1 (build-49): 찍은 칸이 육지(벽)면 '자료 없음' 대신 바로 앞바다(50~100m) 값, 그것도 없으면 바깥 바다 예보
@@ -5021,6 +5039,7 @@ function themeApply(){const t=themeName(); document.documentElement.dataset.them
   const tb=$('#torchBtn'); tb.hidden=!(THEME.night&&torchAvail()); if(!THEME.night&&THEME.torch)torchSet(false);
   try{if(NATIVE&&NATIVE.setNight)NATIVE.setNight(THEME.night);}catch(e){}
   if(ROCK.on)drawRocks();
+  if(sel)drawTide();
 }
 // 🔴 한 번 = 밤낚시, 다시 = 원래 모드(시스템·밝게·어둡게)
 function setNight(on){THEME.night=!!on; setPref('nightOn',on?'1':''); themeApply(); haptic('tick');}
