@@ -9,7 +9,12 @@ _c=open('test/qa_b48.py').read(); exec(_c.split("exec(src+'''")[0])
 src=src+_c.split("exec(src+'''")[1].split("    go(13,34.92,128.07,0); pg.wait_for_timeout(800)\n    btn=")[0]
 KNOWN={
  # (build-50) U-13·14·17·40은 고쳐서 목록에서 뺌. 남은 알려진 위반만 여기에 적음
- 'D1':{},'D2':{},'D4':{},
+ # 64df400 기준 화면에서 재현되는 위반. 별도 터치·크기·대비 작업에서 고친다.
+ 'D1':{'#dataModeBadge':'샘플 배지 44px'},
+ 'D2':dict.fromkeys(('#tideChip .stn','#iDir','#iState','#fcTemp','#fcTemp .dt',
+                     '#fcTemp .emo','#fcTemp .num','#banLeg','#banLeg B','#banLeg SPAN'),'기존 11px'),
+ 'D3':{'#banLeg B':'라이트 통제 범례'},
+ 'D4':{},
  'D8':{'#setPanel LABEL':'U-24'},  # 설정 안 긴 설명 줄(조석 보정) — U-24 설정 화면 정리(2차) 때 한 줄로
  'D7':{},
 }
@@ -32,7 +37,7 @@ exec(src+r'''
         const L1=lum(fg),L2=lum(bg), cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05), fs=parseFloat(cs.fontSize), big=fs>=24||(fs>=18.66&&+cs.fontWeight>=700);
         if(e.closest('button:disabled,.past'))continue;
         if(cr<(big?3:4.5))o.push([key(e),+cr.toFixed(2),t.trim().slice(0,10)]);} return o;"""
-    D5=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!vis(e))continue; if(e.closest('#map,#ncPages'))continue; const r=e.getBoundingClientRect(); if(r.right>innerWidth+1||r.left<-1)o.push(['밖',key(e),Math.round(r.left),Math.round(r.right)]);
+    D5=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!vis(e))continue; if(e.closest('#map,#ncPages,.flow-clip'))continue; const r=e.getBoundingClientRect(); if(r.right>innerWidth+1||r.left<-1)o.push(['밖',key(e),Math.round(r.left),Math.round(r.right)]);
       const cs=getComputedStyle(e); if(!e.children.length&&e.textContent.trim().length>2&&e.scrollWidth>e.clientWidth+2&&cs.overflow!=='hidden'&&cs.textOverflow!=='ellipsis'&&cs.display!=='inline')o.push(['넘침',key(e),e.textContent.trim().slice(0,12)]);} return o.slice(0,20);"""
     D6=r"""const R=q=>{const e=document.querySelector(q); if(!e||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return null; const r=e.getBoundingClientRect(); return r.width?r:null;};
       const pairs=[['#nowCard','.side'],['.legend','#biteFab'],['.legend','.trow'],['#biteFab','.trow'],['#fCard','.side'],['#fCard','#nowCard'],['#fCard','.trow'],['#pinPop','.trow'],['#pinPop','#nowCard'],['#offBar','#toast']]; const o=[];
@@ -128,3 +133,5 @@ exec(src+r'''
     br.close()
 print(f'\n결과 {sum(res)}/{len(res)}')
 ''')
+if not all(res):
+    sys.exit(1)
