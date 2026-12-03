@@ -661,6 +661,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
+    <div id="onb" hidden role="dialog" aria-label="처음 안내" style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;max-width:300px;background:var(--panel,#13262f);color:var(--text,#eaf2f4);border:1px solid var(--line,#26404c);border-radius:16px;padding:16px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:calc(13px*var(--fs))"><div style="font-weight:800;font-size:calc(15px*var(--fs));margin-bottom:8px">👋 처음 오셨나요?</div><div style="line-height:1.65">📍 <b>지도를 눌러</b> 볼 자리를 고르고<br>🔍 <b>손가락으로 확대</b>하면 그 자리 물 흐름·물때가 떠요<br>⚙️ <b>설정에 공공데이터 키</b>를 넣으면 실제 예보로 바뀌어요<br><small style="color:var(--muted,#9fb3bb)">지금은 샘플(예시) · 실제 조류·추천 아님</small></div><button id="onbX" style="margin-top:12px;width:100%;min-height:44px;background:var(--accent,#0e8a7d);color:var(--onAcc,#fff);border:none;border-radius:10px;font-weight:700;font-size:calc(14px*var(--fs))">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
     <!-- U-10 (build-49): 지점 상태창 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
@@ -5131,7 +5132,8 @@ recLoad().then(updateCenterName);
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
-  toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플(예시)이에요 — 실제 조류·추천이 아니니 출조 판단은 하지 마세요. ⚙️ 설정에 공공데이터 키를 넣으면 실제로 바뀌어요',5000);
+  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
+  else toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플(예시)이에요 — 실제 조류·추천이 아니니 출조 판단은 하지 마세요. ⚙️ 설정에 공공데이터 키를 넣으면 실제로 바뀌어요',5000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
