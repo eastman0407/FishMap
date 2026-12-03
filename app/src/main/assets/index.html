@@ -607,7 +607,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="top">
       <form class="search" id="sform" autocomplete="off">
         <input id="q" type="search" placeholder="지역·항구·어종 검색" enterkeyhint="search">
-        <button class="go" type="submit">⌕</button>
+        <button class="go" type="submit" aria-label="검색">⌕</button>
         <div class="results" id="results"></div>
       </form>
       <button class="ibtn btn btn--icon" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
@@ -716,19 +716,19 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 <!-- 레이어·도구 시트 (11-19, REQ-57): 자주 안 쓰는 버튼을 한곳에 -->
 <div class="panel" id="layerPanel">
   <div class="lsheet">
-    <h3>지도 보기 <button class="x" id="layerClose">×</button></h3>
+    <h3>지도 보기 <button class="x" id="layerClose" aria-label="닫기">×</button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 ›</b></button>
     <h4 class="fishmapLayerTitle">바다 상태</h4>
     <div class="lgrid">
-      <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" title="흐름선">흐름선</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="windBtn" title="바람 영향">바람</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="simBtn" title="항내 추정 (섬·항구 주변 흐름 계산)">항내 추정</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="sstBtn" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" aria-pressed="true" title="흐름선">흐름선</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="windBtn" aria-pressed="false" title="바람 영향">바람</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="simBtn" aria-pressed="false" title="항내 추정 (섬·항구 주변 흐름 계산)">항내 추정</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
     </div>
     <h4 class="fishmapLayerTitle">낚시 정보</h4>
     <div class="lgrid">
       <div class="lcell"><button class="ibtn btn btn--icon" id="fishingLayerBtn" aria-pressed="false">낚시 포인트</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="rockBtn" title="갯바위·간출암">바위</button></div>
+      <div class="lcell"><button class="ibtn btn btn--icon" id="rockBtn" aria-pressed="false" title="갯바위·간출암">바위</button></div>
     </div>
     <h4 class="fishmapLayerTitle">안전 정보</h4>
     <div class="lgrid">
@@ -771,7 +771,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 </div>
 <div class="panel" id="setPanel">
   <div class="pbox">
-    <h3>설정 <button class="x" id="setClose">×</button></h3>
+    <h3>설정 <button class="x" id="setClose" aria-label="닫기">×</button></h3>
     <!-- U-24 (build-50 2차): 자주 바꾸는 3개만 펼쳐 두고 나머지는 접는 묶음 4개 -->
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 표시 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s (초속 미터)</option><option value="km/h">km/h (킬로미터/시간)</option><option value="kn">노트 (kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">노랑(낚시 어려움) 시작 유속</label><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
@@ -783,11 +783,11 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="sgroups">
       <details class="sgrp" id="grpKey"><summary><span>🔑 키·연결</span><em id="sumKey"></em></summary><div class="sbody">
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
-    <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
+    <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기">👁️</button></div>
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택 — 비우면 Esri 위성지도)</div>
-    <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
+    <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기">👁️</button></div>
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">수산과학원 수온 키 (선택 — 섬·만 안쪽 실측 보정)</div>
-    <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기">👁</button></div>
+    <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기">👁️</button></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn btn--primary" id="keySave" style="flex:1">저장</button>
       <button class="btn" id="keyTest" style="flex:1">연결 시험</button>
@@ -846,7 +846,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 
 <div class="panel" id="tidePanel">
   <div class="pbox">
-    <h3 id="tideTitle">오늘 조석 <button class="x" id="tideClose">×</button></h3>
+    <h3 id="tideTitle">오늘 조석 <button class="x" id="tideClose" aria-label="닫기">×</button></h3>
     <div class="empty" id="tideSub" style="padding:0"></div>
     <ul class="tidelist" id="tideList"></ul>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 보고 있는 화면 가운데에서 가장 가까운 조위 관측소(지도에 🌊 표시) · 실제 지금 시각 기준</div>
@@ -854,7 +854,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 </div>
 <div class="panel" id="planPanel">
   <div class="pbox">
-    <h3>출조 도우미 <button class="x" id="planClose">×</button></h3>
+    <h3>출조 도우미 <button class="x" id="planClose" aria-label="닫기">×</button></h3>
     <div class="ptabs"><button data-tab="rec" class="btn btn--secondary on">추천</button><button class="btn btn--secondary" data-tab="plan">📅 날짜별</button><button class="btn btn--secondary" data-tab="log">📓 기록</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
@@ -900,7 +900,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 </div></div>
 <div class="panel" id="favPanel">
   <div class="pbox">
-    <h3>즐겨찾기 <button class="x" id="favClose">×</button></h3>
+    <h3>즐겨찾기 <button class="x" id="favClose" aria-label="닫기">×</button></h3>
     <div id="favList"></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn" id="favExport" style="flex:1">📤 백업 보내기</button>
@@ -916,6 +916,11 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 <script>
 (function(){
 const $=s=>document.querySelector(s);
+function syncToggle(button, on){
+  button.classList.toggle('on',on);
+  const pressed=String(on);
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+}
 const rootStyle=()=>getComputedStyle(document.documentElement);
 const tokenColor=(name,style=rootStyle())=>style.getPropertyValue(name).trim();
 
@@ -1640,7 +1645,7 @@ function windDrift(th){ if(!WIND.on)return null; const w=windAt(th); if(!w)retur
 function windText(th){ const w=windAt(th); if(!w)return ''; const sp=Math.hypot(w.u,w.v); const from=bearing(-w.u,-w.v);
   return `${dirName(from)}풍 ${sp.toFixed(1)}m/s`; }
 function drawWindChip(){
-  const el=$('#windChip'); $('#windBtn').classList.toggle('on',WIND.on);
+  const el=$('#windChip'); syncToggle($('#windBtn'),WIND.on);
   if(!WIND.on){el.style.display='none'; $('#driftChip').style.display='none'; ncFitSoon(); return;}
   el.style.display='inline-flex';
   if(WIND.loading){el.textContent='바람 불러오는 중…';return;}
@@ -1651,7 +1656,7 @@ function drawWindChip(){
 let windTimer=null;
 function windRequest(){ if(!WIND.on&&!CONF.realData)return; clearTimeout(rainTimer); rainTimer=setTimeout(()=>{const c=map.getCenter();rainEnsure(c.lat,c.lng);},900); clearTimeout(windTimer); windTimer=setTimeout(()=>{const c=map.getCenter();windLoad(c.lat,c.lng);},500); }
 $('#simBtn').onclick=()=>{
-  SIMMODE.on=!SIMMODE.on; setPref('simMode',SIMMODE.on?'1':'0'); $('#simBtn').classList.toggle('on',SIMMODE.on);
+  SIMMODE.on=!SIMMODE.on; setPref('simMode',SIMMODE.on?'1':'0'); syncToggle($('#simBtn'),SIMMODE.on);
   toast(SIMMODE.on?`항내 추정 ON: ${SIMMODE.MIN}단계 이상에서 화면 전체를 섬·항구 모양대로 계산해요`:'항내 추정 끔 · 기본 예보 표시',3500);
   simEnsure(); requestReal(); updateBadge(); if(sel)updateUI();
 };
@@ -2566,7 +2571,7 @@ map.on('moveend',()=>{
   drawTidal();tideEnsure();updateTideChips();cfEnsure();
 });
 map.on('resize',()=>{transformFlow(flowCamera());buildMask();});
-$('#flowBtn').onclick=e=>{showFlow=!showFlow;$('#flowBtn').classList.toggle('on',showFlow);if(!showFlow)xF.clearRect(0,0,W,H);};
+$('#flowBtn').onclick=e=>{showFlow=!showFlow;syncToggle($('#flowBtn'),showFlow);if(!showFlow)xF.clearRect(0,0,W,H);};
 
 
 // ================= 간출암·노출암 (국립해양조사원 전자해도 자료, 앱에 내장) =================
@@ -2598,7 +2603,7 @@ async function rockEnsure(){
   if(ROCK.data||ROCK.loading)return;
   ROCK.loading=true;
   try{ROCK.data=await loadAsset('rocks.json');}
-  catch(e){toast('바위 자료를 못 읽었어요');ROCK.on=false;$('#rockBtn').classList.remove('on');}
+  catch(e){toast('바위 자료를 못 읽었어요');ROCK.on=false;syncToggle($('#rockBtn'),false);}
   finally{ROCK.loading=false;}
 }
 async function drawRocks(){
@@ -2662,7 +2667,7 @@ function banBBox(z){
   return z._b=[south,north,west,east];
 }
 const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':k==='통제'?'낚시통제구역(조건·고시 확인)':k==='해경'?'해경 출입통제구역':k==='위험'?'사고 위험구역 (금지 아님 · 안전 주의)':'어항구역 (2027.4 낚시금지 예정 · 고시 확인)';
-const banKindIcon=k=>k==='어항점'?'⚓️':k==='위험'?'⚠️':k==='항만'?'⚓️':'⛔';  // 금지=⛔ / 제한(항만)=⚓ / 위험=⚠ (⛔를 '금지 아님'에 붙이던 모순 수정, FE0F 포함)
+const banKindIcon=k=>k==='어항점'?'⚓️':k==='위험'?'⚠️':k==='항만'?'⚓️':'⛔';  // 금지=⛔ / 제한(항만)=⚓ / 위험=⚠️ (⛔를 '금지 아님'에 붙이던 모순 수정, FE0F 포함)
 function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
   toast(`${banKindIcon(z.k)} ${z.n||'(이름 없음)'} — ${banKindText(z.k)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){
@@ -2771,7 +2776,7 @@ function sstAt(lat,lng){const g=SST.g; if(!g)return null; const iy=g.las.findInd
   for(let r=0;r<=3;r++){let best=null,bd=1e9; for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const y=iy+dy,x=ix+dx; if(y<0||x<0||y>=g.ny||x>=g.nx)continue; const t=g.v[y*g.nx+x]; if(!isFinite(t))continue; const d=dx*dx+dy*dy; if(d<bd){bd=d;best=t;}}
     if(best!=null)return {t:best,near:true,day:sstDay(g)};}
   return null;}
-function sstSet(on){SST.on=on; setPref('sstOn',on?'1':'0'); $('#sstBtn').classList.toggle('on',on); SST.warned=false;
+function sstSet(on){SST.on=on; setPref('sstOn',on?'1':'0'); syncToggle($('#sstBtn'),on); SST.warned=false;
   if(on){sstLoad(true); toast('🌡️ 위성 수온: NASA 위성 자료라 1~4일 전 값이에요 · 흰 선 = 0.5℃ 차이(물 경계)',3500); haptic('tick');}
   else{if(SST.ov)map.removeLayer(SST.ov); SST.ov=null; SST.g=null; SST.key=''; SST.err='';} sstLegend(); if(sel)updateUI();}
 $('#sstBtn').onclick=()=>sstSet(!SST.on);
@@ -2786,7 +2791,7 @@ $('#sstTest').onclick=async()=>{const out=$('#tbOut'); out.style.display='block'
       lines.push(`${h.replace('https://','')} → ${r.status}${info} · ${Math.round(performance.now()-t0)}ms`);}catch(e){lines.push(`${h} → 오류 ${e.message}`);}}
   out.textContent='🛰️ 위성 수온 (NASA MUR jplMURSST41)\n범위 '+[b.s,b.n,b.w,b.e].join(', ')+' · 건너뛰기 '+b.st+'\n'+lines.join('\n');};
 $('#rockBtn').onclick=async()=>{
-  ROCK.on=!ROCK.on; setPref('rockOn',ROCK.on?'1':'0'); $('#rockBtn').classList.toggle('on',ROCK.on);
+  ROCK.on=!ROCK.on; setPref('rockOn',ROCK.on?'1':'0'); syncToggle($('#rockBtn'),ROCK.on);
   if(ROCK.on)toast(map.getZoom()<ROCK_ZOOM?'바위 표시 켬 — 지도를 더 확대하면 보여요':'주황=간출암(썰물 때만 드러남), 흰색=노출암',3500);
   drawRocks();
 };
@@ -3741,7 +3746,7 @@ async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg
 // 보이는 점수 (REQ-58): 현실적으로 나오는 최고 조합(약 0.8)을 100점으로 → ×1.25, 100에서 멈춤
 const shownScore=s=>Math.min(100,Math.round(s*125));
 const scoreGrade=v=>v>=80?{k:3,t:'좋음'}:v>=65?{k:2,t:'괜찮음'}:v>=50?{k:1,t:'보통'}:{k:0,t:'약함'};
-const recName=(c,sg)=>c.fav?`⭐ ${c.fav}`:`${KIND_ICON[c.isl]||''} ${c.dong||c.sgN||sg.n}${c.isl&&c.isl!=='l'?' 섬':''} 해안${c.ri?' · '+c.ri:''}`;
+const recName=(c,sg)=>c.fav?`★ ${c.fav}`:`${KIND_ICON[c.isl]||''} ${c.dong||c.sgN||sg.n}${c.isl&&c.isl!=='l'?' 섬':''} 해안${c.ri?' · '+c.ri:''}`;
 // U-45 ⑤(11-22 사용자 결정 1-A): 이름이 같은 자리가 둘 이상이면 브이월드 지번 주소의 '리' 이름을 작게 붙여 구분. 못 가져오면 안 붙임
 const riOf=a=>{const m=a&&a.parcel&&a.parcel.match(/(\S+리)\s+(산\s*)?\d/); return m?m[1]:'';};
 function recVillage(ul,P,sg){const nm=P.map(c=>c.fav?'':recName(Object.assign({},c,{ri:''}),sg)), cnt={}; nm.forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1;});
@@ -3853,7 +3858,7 @@ async function recRun(Qin){
 function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·지역·추천 n곳) + 'n곳 중·승부 기준' 한 줄 + 💡 순서 이유 칩
   const his=R.pick.map(c=>c.best&&c.best.w&&c.best.w.hi).filter(x=>x!=null), hs=his.length&&his.every(x=>x===his[0])?(his[0]?'만조':'간조'):null;
   const el=$('#recSub'), hd=`${dstr(R.day0)} ${R.Q.label}${R.parts&&R.parts.length>1?' ('+R.parts.join('·')+')':''} · 추천 ${R.pick.length}곳`;
-  const l2=`${[...R.kinds].map(k=>KIND_ICON[k]).join('')} 해안 ${R.cov}/${R.n}곳 종합${R.nfav?` + ⭐ 즐겨찾기 ${R.nfav}곳`:''}${hs?` · ⏰ 승부는 모두 ${hs} 앞뒤`:''}${/^(osm|pre)$/.test(R.kindSrc)?'':' · 섬 다리 여부는 추정'}`;
+  const l2=`${[...R.kinds].map(k=>KIND_ICON[k]).join('')} 해안 ${R.cov}/${R.n}곳 종합${R.nfav?` + ★ 즐겨찾기 ${R.nfav}곳`:''}${hs?` · ⏰ 승부는 모두 ${hs} 앞뒤`:''}${/^(osm|pre)$/.test(R.kindSrc)?'':' · 섬 다리 여부는 추정'}`;
   el.innerHTML=`<div class="rs-h">${numHtml(hd)}</div><div class="rs-l">${numHtml(l2)}</div><div class="rs-t"><span class="emo">💡</span> ${escH((R.day0===tideDay()?'오늘 ':'그날 ')+strText[R.str])}</div>`;}
 // REQ-75: 계산 중에는 '추천 받기'를 흐리게 + '계산 중…'
 function recBtn(){const b=$('#recGo'); if(!b)return; b.disabled=!!REC.busy; b.textContent=REC.busy?'계산 중…':'추천 받기';}
@@ -4316,7 +4321,11 @@ function updateUI(){
     $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)}<small>${mulText(d.getTime(),la,lo)}</small>`; }
   $('#nowSegNow').textContent=NOWF.on?'지금':fmt(tMin)+' 예보';
   $('#nowBtn').textContent='현재로';
-  $('#slider').value=tMin; slDeco();
+  const slider=$('#slider');
+  slider.value=tMin;
+  const timeText=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${fmt(tMin)}`;
+  if(slider.getAttribute('aria-valuetext')!==timeText)slider.setAttribute('aria-valuetext',timeText);
+  slDeco();
   drawWindChip();
   if(ROCK.on&&TIDE.cur&&!updateUI._rt){updateUI._rt=1;setTimeout(()=>{updateUI._rt=0;drawRocks();},800);}
   if(!sel)return;
@@ -4755,7 +4764,7 @@ function xferApply(d){let k=0,f=0; for(const n of Object.keys(XFER_KEYS))if(d.p&
   return {keys:k,favs:f};}
 function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n=>XFER_KEYS[n]), nf=d.f?d.f.length:0, left=Math.max(1,Math.ceil((d.exp-Date.now())/864e5));
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
-  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`⭐ 즐겨찾기 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 즐겨찾기는 더해져요 · 링크 남은 기간 ${left}일</span>`;
+  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 즐겨찾기 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 즐겨찾기는 더해져요 · 링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); box.style.display='flex'; window.__xferD=d;
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요');};
   $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요: 키 ${r.keys}개 · 즐겨찾기 ${r.favs}곳 → 다시 불러와요`,3000); setTimeout(()=>location.reload(),1500);};}
@@ -5021,7 +5030,7 @@ function renderPat(){const box=$('#logPat'); if(!box)return; const P=myPattern()
   const bar=(k,ic)=>`<div class="bar"><span>${ic} ${k}</span><i style="width:${Math.round(P.g[k]/mx*150)}px"></i><em>${P.g[k]}번 (${Math.round(P.g[k]/tot*100)}%)</em></div>`;
   const ch=[P.spR?`잘 잡힌 유속 <b>${speedNumber(P.spR[0])}~${spdText(P.spR[1])}</b>`:'',P.hR?`시간 <b>${hrTxt(P.hR[0])}~${(P.hR[1]||24)}시</b>`:'',P.wtR?`수온 <b>${P.wtR[0].toFixed(0)}~${P.wtR[1].toFixed(0)}℃</b>`:'',P.mul.length?`물때 <b>${P.mul.join('·')}</b>`:''].filter(Boolean);
   box.innerHTML=`<div class="pat"><h4>내 입질 패턴</h4><div class="note" style="margin:0">입질 기록 ${P.n}번${P.fish.length?' · '+P.fish.map(([f,n])=>`${escH(f)} ${n}`).join(' · '):''}</div>`
-    +bar('들물','🌊')+bar('날물','↘')+bar('물 멈춤','⏸')+`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
+    +bar('들물','🌊')+bar('날물','↘')+bar('물 멈춤','⏸️')+`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +(P.n<30?`<div class="note">${P.n}번은 아직 적어요 — 우연일 수 있어 '경향'으로만 봐 주세요.</div>`:'')
     +`<label class="tog"><span style="flex:1">추천 점수에 내 패턴 조금 반영 <small style="color:var(--text-muted)">(최대 +10점)</small></span><input type="checkbox" id="patChk" ${patOn()?'checked':''}></label></div>`;
   $('#patChk').onchange=e=>{setPref('patOn',e.target.checked?'1':''); haptic('tick'); toast(e.target.checked?'다음 추천부터 내 패턴을 조금 반영해요':'내 패턴 반영을 껐어요',2200);};}
@@ -5075,7 +5084,7 @@ recLoad().then(updateCenterName);
   setupLayers(); updateBadge(); buildMask(); requestReal();
   WIND.on=pref('windOn','0')==='1'; drawWindChip(); windRequest();
   setTimeout(()=>cleanOld(false),3000); // 화면이 다 뜬 뒤 조용히
-  SIMMODE.on=pref('simMode','0')==='1'; $('#simBtn').classList.toggle('on',SIMMODE.on);
+  SIMMODE.on=pref('simMode','0')==='1'; syncToggle($('#simBtn'),SIMMODE.on);
   setRed(pref('redKn','2.0')); syncSpeedSettings();
   $('#currentDisplayUnit').onchange=e=>{
     currentUnit=e.target.value;
@@ -5118,7 +5127,7 @@ recLoad().then(updateCenterName);
     SIM.pre=[]; SIM.preGen=-1; if(PRE.on)simPrefetchPump();};
   DIVF.on=pref('divfOn','1')==='1'; $('#divfChk').checked=DIVF.on;
   $('#divfChk').onchange=()=>{DIVF.on=$('#divfChk').checked; setPref('divfOn',DIVF.on?'1':'0'); DIVF.ready=false;};
-  ROCK.on=pref('rockOn','0')==='1'; $('#rockBtn').classList.toggle('on',ROCK.on); drawRocks(); tideEnsure();
+  ROCK.on=pref('rockOn','0')==='1'; syncToggle($('#rockBtn'),ROCK.on); drawRocks(); tideEnsure();
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'

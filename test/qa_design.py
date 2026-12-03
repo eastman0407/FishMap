@@ -32,7 +32,7 @@ exec(src+r'''
         const L1=lum(fg),L2=lum(bg), cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05), fs=parseFloat(cs.fontSize), big=fs>=24||(fs>=18.66&&+cs.fontWeight>=700);
         if(e.closest('button:disabled,.past'))continue;
         if(cr<(big?3:4.5))o.push([key(e),+cr.toFixed(2),t.trim().slice(0,10)]);} return o;"""
-    D5=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!vis(e))continue; if(e.closest('#map,#ncPages'))continue; const r=e.getBoundingClientRect(); if(r.right>innerWidth+1||r.left<-1)o.push(['밖',key(e),Math.round(r.left),Math.round(r.right)]);
+    D5=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!vis(e))continue; if(e.closest('#map,#ncPages,.flow-clip'))continue; const r=e.getBoundingClientRect(); if(r.right>innerWidth+1||r.left<-1)o.push(['밖',key(e),Math.round(r.left),Math.round(r.right)]);
       const cs=getComputedStyle(e); if(!e.children.length&&e.textContent.trim().length>2&&e.scrollWidth>e.clientWidth+2&&cs.overflow!=='hidden'&&cs.textOverflow!=='ellipsis'&&cs.display!=='inline')o.push(['넘침',key(e),e.textContent.trim().slice(0,12)]);} return o.slice(0,20);"""
     D6=r"""const R=q=>{const e=document.querySelector(q); if(!e||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return null; const r=e.getBoundingClientRect(); return r.width?r:null;};
       const pairs=[['#nowCard','.side'],['.legend','#biteFab'],['.legend','.trow'],['#biteFab','.trow'],['#fCard','.side'],['#fCard','#nowCard'],['#fCard','.trow'],['#pinPop','.trow'],['#pinPop','#nowCard'],['#offBar','#toast']]; const o=[];
@@ -71,7 +71,7 @@ exec(src+r'''
     rgb=lambda s:[int(v) for v in re.findall(r'\d+',s)[:3]]
     panel=rgb(E("getComputedStyle(document.querySelector('.sheet')).backgroundColor"))
     # 시간 막대 바탕색은 그라데이션 안에 있어 계산값으로 못 읽음 → CSS 값(#2a4560)을 앱 원본에서 읽음
-    css=open('app/src/main/assets/index.html').read(); mt=re.search(r'#slider::-webkit-slider-runnable-track\{[^}]*var\(--p\),(#[0-9a-fA-F]{6})',css)
+    css=open('app/src/main/assets/index.html',encoding='utf-8').read(); mt=re.search(r'#slider::-webkit-slider-runnable-track\{[^}]*var\(--p\),(#[0-9a-fA-F]{6})',css)
     track=[int(mt.group(1)[i:i+2],16) for i in (1,3,5)] if mt else [42,69,96]
     d4={'slider-track':cr(track,panel)}
     # D7 큰 글씨 130% 근사: 시트 이름이 3글자 넘게 보이는가
@@ -105,7 +105,32 @@ exec(src+r'''
     E("document.documentElement.style.zoom=''")
     print('\n화면', len(screens), '곳 ·', ', '.join(screens[:8]))
     print('알려진 위반(대기 목록):', {'U-15':0 if d7['sheet-name'] else 1})
+    missing_vs16=re.findall(r'[⚠👁🌡🌧⏸](?!\uFE0F|\\u[Ff][Ee]0[Ff])',css)
+    check('D9 그림 글자 FE0F 누락 없음', not missing_vs16, missing_vs16)
+    ids=['flowBtn','windBtn','simBtn','sstBtn','rockBtn']
+    def toggle_matches(button):
+        return button.evaluate("(e) => e.getAttribute('aria-pressed') === String(e.classList.contains('on'))")
+    for id_ in ids:
+        button=pg.locator('#'+id_)
+        initial=button.get_attribute('aria-pressed')
+        states=[initial]
+        matches=[toggle_matches(button)]
+        for _ in range(2):
+            button.evaluate('(e) => e.click()')
+            states.append(button.get_attribute('aria-pressed'))
+            matches.append(toggle_matches(button))
+        check(f'D10 {id_} 켜짐 상태 동기화',
+              all(matches) and states==[initial,str(initial=='false').lower(),initial],states)
+    names=['#layerClose','#setClose','#tideClose','#planClose','#favClose','button.go']
+    check('D11 닫기·검색 버튼 이름', all(pg.locator(q).get_attribute('aria-label') for q in names))
+    slider=pg.locator('#slider')
+    first=slider.get_attribute('aria-valuetext')
+    slider.evaluate("(e) => { e.value = e.value === e.min ? e.max : e.min; e.dispatchEvent(new Event('input')); }")
+    check('D12 예보 시간 슬라이더 시각 동기화',
+          bool(first) and slider.get_attribute('aria-valuetext') not in (None,first))
     check('Z 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'\n결과 {sum(res)}/{len(res)}')
 ''')
+if not all(res):
+    sys.exit(1)
