@@ -547,8 +547,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 /* FishMap map presentation */
 .nowcard{background:rgba(var(--surf),.97);border-radius:var(--radius-lg)}
 .centerName{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
-.nowcard #tideChip{min-height:48px;text-align:left;padding:var(--space-1) var(--space-5) var(--space-1) var(--space-2);white-space:normal}
-#tideChip .tmain,#tideChip .stn{white-space:normal;overflow-wrap:anywhere}
+.nowcard #tideChip{min-height:48px;text-align:left;padding:var(--space-1) var(--space-5) var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
 #tideChip::after{content:'›';inset:auto;right:8px;top:50%;width:auto;height:auto;transform:translateY(-50%);pointer-events:none}
 .side.under .ibtn{min-width:48px;min-height:48px}
 .side.under{flex-direction:column;gap:var(--space-2)}
@@ -590,8 +589,8 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .recpin{width:26px;height:26px;box-shadow:var(--shadow-1)}
 .favpin .fishmapIcon{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.side.under{transition:none}.loadov .spin{animation:none}}
-#dataModeBadge{position:relative;font-family:inherit;cursor:pointer}
-#dataModeBadge::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,var(--ctrl-h-md));height:max(100%,var(--ctrl-h-md));transform:translate(-50%,-50%)}
+.nowcard .nchead #dataModeBadge{position:relative;overflow:visible;font-family:inherit;cursor:pointer}
+#dataModeBadge::after{content:'';position:absolute;left:50%;top:0;width:max(100%,var(--ctrl-h-md));height:max(100%,var(--ctrl-h-md));transform:translateX(-50%)}
 #bakChoices[hidden]{display:none}
 #compareResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:var(--space-2)}
 #compareResults>p{grid-column:1/-1}
@@ -779,8 +778,8 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1">🔔 안전 알림 시각</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="hapChk" style="width:auto;height:auto"> 📳 짧은 진동 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(기록·저장·추천 완료, 시트 접기·펴기)</span></label></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🎨 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system">📱 시스템</button><button class="btn btn--secondary" data-t="light">☀️ 밝게</button><button class="btn btn--secondary" data-t="dark">🌙 어둡게</button><button class="btn btn--secondary" data-t="night">☾⚓ 밤낚시</button></div></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🔤 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button data-fs="s">작게</button><button data-fs="m">보통</button><button data-fs="l">크게</button></div></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🌊 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button data-m="auto">자동</button><button data-m="7">7물식</button><button data-m="8">8물식</button></div></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🔤 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🌊 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
     <div class="sgroups">
       <details class="sgrp" id="grpKey"><summary><span>🔑 키·연결</span><em id="sumKey"></em></summary><div class="sbody">
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
@@ -3813,7 +3812,7 @@ function pinPop(c,i,sg){{const t=$('#toast'); if(t){clearTimeout(t._h); t.style.
       if(!BAN.data){ if(typeof banEnsure==='function')banEnsure(); return `<div class="pp-ban" style="font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));font-weight:700;margin-top:var(--space-1);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);border-inline-start:3px solid var(--text-muted);background:var(--panel2)">⏳ 통제 확인 중 · 다시 열면 표시</div>`; }
       const zs=banMatches(c.la,c.lo), z=zs[0];
       const txt=z?banStatusText(z)+(zs.length>1?` · 외 ${zs.length-1}건`:''):'통제 자료와 겹침 없음 · 현장 확인';
-      const col=z&&['해상','어항','해경','통제'].includes(z.k)?'var(--map-ban)':z?'var(--map-limit)':'var(--text-muted)';
+      const col=z&&['해상','어항','해경','통제'].includes(z.k)?'var(--map-ban)':z?.k==='위험'?'var(--map-risk)':z?'var(--map-limit)':'var(--text-muted)';
       return `<div class="pp-ban" style="font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));font-weight:700;margin-top:var(--space-1);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);border-inline-start:3px solid ${col};background:var(--panel2)">${z?banKindIcon(z.k)+' ':''}${escH(txt)}</div>`;
     })()
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">📫 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div>`
