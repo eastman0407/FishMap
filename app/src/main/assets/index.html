@@ -2505,7 +2505,7 @@ function banBBox(z){
   for(const [lat,lon] of z.p){south=Math.min(south,lat);north=Math.max(north,lat);west=Math.min(west,lon);east=Math.max(east,lon);}
   return z._b=[south,north,west,east];
 }
-const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':k==='통제'?'낚시통제구역(조건·고시 확인)':k==='해경'?'해경 출입통제구역':k==='위험'?'사고 위험구역 (금지 아님 · 안전 주의)':'어항구역(2027.4 낚시금지)';
+const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':k==='통제'?'낚시통제구역(조건·고시 확인)':k==='해경'?'해경 출입통제구역':k==='위험'?'사고 위험구역 (금지 아님 · 안전 주의)':'어항구역 (2027.4 낚시금지 예정 · 고시 확인)';
 const banKindIcon=k=>k==='어항점'?'⚓️':k==='위험'?'⚠️':k==='항만'?'⚓️':'⛔';  // 금지=⛔ / 제한(항만)=⚓ / 위험=⚠ (⛔를 '금지 아님'에 붙이던 모순 수정, FE0F 포함)
 function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
   toast(`${banKindIcon(z.k)} ${z.n||'(이름 없음)'} — ${banKindText(z.k)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
@@ -2558,7 +2558,7 @@ function banMatches(lat,lon){
 }
 function banStatusText(z){
   if(!BAN.data)return BAN.error?'통제 정보를 확인하지 못했어요':'통제 정보 확인 중';
-  if(!z)return '표시된 통제 정보 없음 · 현장 안내 확인';
+  if(!z)return '등록된 통제구역엔 없음 · 현장 안내판·고시 확인(안전 보장 아님)';
   if(z.k==='어항점')return `${z.n} · 어항 위치 · 경계 미확인`;
   if(!z.p)return `${z.n} · 통제 위치 · 경계 현장 확인`;
   return `${z.n} · ${banKindText(z.k)}${z.e?' · '+z.e+' 시행 표기':''}`;
@@ -4962,7 +4962,7 @@ recLoad().then(updateCenterName);
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
-  toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플 흐름이에요. ⚙️ 설정에 공공데이터 키를 넣으면 실제 조류로 바뀌어요',4000);
+  toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플(예시)이에요 — 실제 조류·추천이 아니니 출조 판단은 하지 마세요. ⚙️ 설정에 공공데이터 키를 넣으면 실제로 바뀌어요',5000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
