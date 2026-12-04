@@ -28,6 +28,8 @@
   --ctrl-h-lg: 52px;
   --map-limit-text: var(--map-limit);
   --map-risk-text: var(--map-risk);
+  /* 검색창 안내글(= 지금 화면 가운데 지명) 흐린 정도. 1에 가까울수록 진함 (M1 합치기, build-113) */
+  --q-hint-alpha: .55;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -166,8 +168,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 /* 상단 검색 */
 .top{position:absolute;top:10px;left:10px;right:10px;z-index:1050;display:flex;gap:var(--space-2)}
 .search{flex:1;position:relative}
-.search input{width:100%;height:44px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(var(--surf),.92);color:var(--text);padding:0 40px 0 var(--space-4);font-size:calc(var(--fs-title)*var(--fs));outline:none}
+.search input{width:100%;height:44px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(var(--surf),.92);color:var(--text);padding:0 40px 0 var(--space-4);font-size:calc(var(--fs-title)*var(--fs));outline:none;text-overflow:ellipsis}
 .search input:focus{border-color:var(--accent)}
+/* M1 (build-113): 검색줄이 '지금 화면 가운데'도 겸한다. 가운데 지명은 안내글(placeholder) 자리에 흐리게 —
+   눌러서 검색하는 칸이라는 걸 알아보게 일부러 옅게 둔다. 진한 글씨였던 예전 지명 줄은 없앴다. */
+.search input::placeholder{color:var(--text);opacity:var(--q-hint-alpha);font-weight:400}
 .search .go{position:absolute;right:4px;top:4px;height:36px;width:36px;border:none;background:none;color:var(--text-muted);font-size:calc(var(--fs-lg)*var(--fs));cursor:pointer}
 .results{position:absolute;top:50px;left:0;right:0;background:rgba(var(--surf),.97);border:1px solid var(--line);border-radius:var(--radius-md);max-height:50vh;overflow:auto;display:none}
 .results div{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs));cursor:pointer}
@@ -485,7 +490,9 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 .pday .acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}.pday .acts .btn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700}
 .pday .acts button:disabled{opacity:.5}
 .cfst.strong{border-color:#ff7465;color:#ffe1dd}
-.centerName{position:absolute;left:10px;right:10px;top:59px;z-index:999;background:rgba(var(--surf),.92);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);font-size:calc(var(--fs-title)*var(--fs));font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.centerName small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-right:var(--space-2)}.topchips.nowcard{top:89px}
+/* 눈에 안 보이지만 화면 읽기(TalkBack·VoiceOver)에는 읽히는 줄 — 가운데 지명이 여기 남는다 (M1 합치기, build-113) */
+.srOnly{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.topchips.nowcard{top:62px}
 .crosshair{position:absolute;top:50%;left:50%;pointer-events:none;z-index:450}.crosshair:before,.crosshair:after{content:"";position:absolute;background:white;box-shadow:var(--shadow-1)}.crosshair:before{width:11px;height:1px;left:-5px}.crosshair:after{height:11px;width:1px;top:-5px}
 .side.under .ibtn{min-width:46px;width:auto;padding:0 var(--space-1)}.side .ibtn small{font-size:calc(var(--fs-body)*var(--fs))}
 .ncdots{justify-content:center;height:5px}.ncdots i{width:5px;height:5px;flex:none;border-radius:var(--radius-circle)}
@@ -546,7 +553,6 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 
 /* FishMap map presentation */
 .nowcard{background:rgba(var(--surf),.97);border-radius:var(--radius-lg)}
-.centerName{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .nowcard #tideChip{min-height:48px;text-align:left;padding:var(--space-1) var(--space-5) var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
 #tideChip::after{content:'›';inset:auto;right:8px;top:50%;width:auto;height:auto;transform:translateY(-50%);pointer-events:none}
 .side.under .ibtn{min-width:48px;min-height:48px}
@@ -613,7 +619,9 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <button class="ibtn btn btn--icon" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
     </div>
 
-    <div class="centerName"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
+    <!-- M1 합치기 (build-113): 보이는 지명 줄은 없애고 검색창 안내글로 옮겼다.
+         이 줄은 눈에 안 보이지만 화면 읽기에는 그대로 읽힌다 -->
+    <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <div class="side">
       <button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 10.2 4.2a6.5 6.5 0 0 0 9.8 10.4Z"/></svg></button>
@@ -2994,13 +3002,14 @@ function updateTideChips(){
 var NOWS={tide:'',ph:''};
 // REQ-69: M2(◎·☰)를 지금 카드 바로 아래 오른쪽에. 카드 높이가 바뀌면 따라 움직임
 // 지도 중심 이름 카드 아래로 지금 카드를 확실히 띄운다 — 글꼴이 커져도 테두리가 겹치지 않게. (검토 8)
-function placeTopCards(){const cn=document.querySelector('.centerName'), c=$('#nowCard'); if(!cn||!c)return;
-  const vis=getComputedStyle(cn).display!=='none'&&cn.offsetHeight>0;
-  c.style.top=(vis?cn.offsetTop+cn.offsetHeight+8:62)+'px'; placeSide();}
+// M1 합치기 (build-113): 지명 줄이 검색창 안으로 들어가 없어졌다 → 지금 카드는 검색줄 바로 아래에 붙는다
+function placeTopCards(){const tp=document.querySelector('.top'), c=$('#nowCard'); if(!tp||!c)return;
+  const vis=getComputedStyle(tp).display!=='none'&&tp.offsetHeight>0;
+  c.style.top=(vis?tp.offsetTop+tp.offsetHeight+8:62)+'px'; placeSide();}
 function placeSide(){const c=$('#nowCard'), sd=$('.side'); if(!c||!sd)return; sd.classList.add('under');
   const vis=getComputedStyle(c).display!=='none'&&c.offsetHeight>0; sd.style.top=(vis?c.offsetTop:66)+'px';}
 try{new ResizeObserver(()=>placeTopCards()).observe(document.querySelector('#nowCard'));
-    new ResizeObserver(()=>placeTopCards()).observe(document.querySelector('.centerName'));}catch(e){}
+    new ResizeObserver(()=>placeTopCards()).observe(document.querySelector('.top'));}catch(e){}
 window.addEventListener('resize',placeTopCards); placeTopCards();
 function nowMini(){placeSide(); ncFitSoon();} // U-48: 한 줄 접기 없앰 → 위치·쪽 나누기만 다시 맞춤
 function openTidePanel(){
@@ -3575,14 +3584,27 @@ function sggOf(la,lo){let best=null,bd=1e9;for(const r of REC.data||[]){if(la<r.
 // U-43: 가장 가까운 해안 점 (U-16 이름과 F28 길 안내가 같은 점을 씀)
 function coastPt(la,lo){let best=null,bi=-1,bd=1e9;for(const r of REC.data||[]){if(la<r.b[0]-0.15||la>r.b[2]+0.15||lo<r.b[1]-0.15||lo>r.b[3]+0.15)continue;const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;bi=i/2;}}}
   if(!best)return null; return {best,bi,km:Math.sqrt(bd)*111,la:best.p[bi*2],lo:best.p[bi*2+1]};}
+// M1 합치기 (build-113): 검색창 안내글 = 지금 화면 가운데. 검색어를 넣었거나 핀이 떠 있으면 그 글이 보이고,
+// 검색창을 누르면(= 검색하려는 순간) 무엇을 찾을 수 있는지로 바뀐다.
+const Q_HINT='지역·항구·어종 검색';
+let centerLabel='';
+function applyQHint(){const q=$('#q'); if(!q)return;
+  q.placeholder=(document.activeElement===q||!centerLabel)?Q_HINT:('📍 '+centerLabel);
+  q.setAttribute('aria-label',centerLabel?`${Q_HINT} · 지금 화면 가운데 ${centerLabel}`:Q_HINT);}
+// 핀을 지우면 검색줄을 처음 상태로 (= 가운데 지명이 다시 보임)
+function qReset(){const q=$('#q'); if(q&&q.value)q.value=''; applyQHint();}
 function updateCenterName(){
   const c=map.getCenter(), cp=coastPt(c.lat,c.lng), z=map.getZoom();
   const co=viewWaterAt(c.lat,c.lng);
   const coords=c.lat.toFixed(3)+'°, '+c.lng.toFixed(3)+'°';
-  if(!cp||cp.km>=15){$('#centerName').textContent=coords;return;}
-  const r=cp.best, town=z>=11&&r.d&&r.di?r.d[r.di[cp.bi]]:'';
-  const region=[r.s,r.n,town].filter(Boolean).join(' ');
-  $('#centerName').textContent=region+(co===true?(cp.km<3?' 앞바다':' 바깥 바다'):co===false?' 인근':' 해안 인근');
+  let text;
+  if(!cp||cp.km>=15)text=coords;
+  else{
+    const r=cp.best, town=z>=11&&r.d&&r.di?r.d[r.di[cp.bi]]:'';
+    const region=[r.s,r.n,town].filter(Boolean).join(' ');
+    text=region+(co===true?(cp.km<3?' 앞바다':' 바깥 바다'):co===false?' 인근':' 해안 인근');
+  }
+  $('#centerName').textContent=text; centerLabel=text; applyQHint();
 }
 function placeName(la,lo){const cp=coastPt(la,lo); if(!cp)return null; const best=cp.best, bi=cp.bi, km=cp.km; if(km>=15)return null;
   const g=/[시군]$/.test(best.n)&&best.n.length>2?best.n.slice(0,-1):(/^.+시 .+구$/.test(best.n)?best.n.replace(/시 /,' '):(/구$/.test(best.n)?best.s+' '+best.n:best.n)), dg=best.d&&best.di?best.d[best.di[bi]]:'';
@@ -4120,7 +4142,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; {const n=$('#fcNav
   if(m!=='card')$('#fcExtras').open=false;
   fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   mb.classList.toggle('sheeton',m==='sheet');
-  if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; simFocusChanged();}
+  if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-113)
   if(m==='sheet'&&sel){$('#namebox').style.display='none'; updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
     if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:true});}catch(e){}});}
   placeBottom(); fcPlace();}
@@ -4472,6 +4494,7 @@ function item(name,sub,lat,lng,spot=''){
 }
 res.addEventListener('click',e=>{const d=e.target.closest('div[data-lat]');if(!d)return;
   const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; showResults(''); $('#q').blur();
+  $('#q').value=d.dataset.name||''; applyQHint(); // 고른 곳 이름을 검색줄에 남긴다 (M1 합치기, build-113)
   const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
   if(spot){
     map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6});
@@ -4480,6 +4503,9 @@ res.addEventListener('click',e=>{const d=e.target.closest('div[data-lat]');if(!d
     return;
   }
   map.flyTo([la,lo],12,{duration:1}); select(la,lo,d.dataset.name);});
+// M1 합치기 (build-113): 누르면 '무엇을 찾을 수 있는지', 손을 떼면 다시 '지금 화면 가운데'
+$('#q').addEventListener('focus',applyQHint);
+$('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
 $('#q').addEventListener('focus',()=>{if(!$('#q').value.trim()){const favs=loadFavs();
   showResults((favs.length?'<div class="hd">즐겨찾기</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 포인트</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search')){++searchSeq;showResults('');}});

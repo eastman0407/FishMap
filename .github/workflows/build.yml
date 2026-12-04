@@ -12,6 +12,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true     # DB/BADA2024_v1.1.txt.gz (수심 원본)
+          fetch-depth: 0   # 이름표 확인이 앞 커밋과 견주려면 이력이 필요
+      # 형상관리 규칙 6: 화면을 고쳤으면 이름표도 같은 작업에서 고쳐야 한다.
+      # 규칙이 글로만 있던 동안 build-96 → build-112까지 밀렸다 → 자동으로 막는다.
+      # 화면이 실제로 안 바뀌는 수정이면 커밋 글에 [이름표 생략]을 넣으면 건너뛴다.
+      - name: 이름표 갱신 확인 (규칙 6)
+        run: python3 tools/check_nametag.py --base "${{ github.event.before }}" --head "${{ github.sha }}"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
