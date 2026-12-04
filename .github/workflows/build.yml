@@ -2,6 +2,20 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # 글만 바뀐 밀어넣기는 APK를 안 만든다 (build-115).
+    # 전에는 이름표 문서만 올려도 20분짜리 빌드가 돌고 릴리스까지 나가 빌드 번호가 닳았다.
+    # 아래 목록 **밖의** 파일이 하나라도 바뀌면 평소대로 빌드한다
+    # (그래서 화면을 고치면서 문서를 같이 고친 밀어넣기는 그대로 빌드되고, 규칙 6 확인도 돈다).
+    # 글만 바꾸고도 빌드를 돌리고 싶으면 Actions 탭에서 'Run workflow'(workflow_dispatch)를 누른다.
+    paths-ignore:
+      - '**.md'          # README·CLAUDE·형상관리·team 작업 문서
+      - 'docs/**'        # 이름표 문서·그림, 검토 기록
+      - 'team/**'        # 작업 지시서
+      - 'store/**'       # 스토어 등록 자료·개인정보 안내
+      - 'test/**'        # QA 스크립트 (빌드에 안 들어감)
+      - 'tools/make_nametags.py'
+      - 'tools/check_nametag.py'
+      - 'tools/team/**'
   workflow_dispatch:
 permissions:
   contents: write
