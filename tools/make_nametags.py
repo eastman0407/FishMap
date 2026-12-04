@@ -2,6 +2,15 @@
 # 화면·기능 이름표 이미지 생성 (검토 5, build-77~): 앱 HTML을 Chromium으로 띄워 주요 화면을 캡처해
 # docs/이름표/*.png 로 저장한다. docs/이름표.md 가 이 이미지를 표와 함께 보여준다(깃허브 인라인 렌더).
 # 사용: python3 tools/make_nametags.py   (Chromium 필요, 네트워크 불필요 — 지도 타일은 바다색으로 대체)
+#
+# build-112 (2026-12-04): 두 번 띄운다.
+#   1차 — 키 없는 '샘플' 모드: 1 메인 · 2 지도 보기(P1) · 3 설정(P2)
+#   2차 — 가짜 다리가 조석 고·저조 API 모양으로 **시험용 표본 조석**을 돌려주는 모드:
+#          4 오늘 조석(P3) · 5 출조 도우미(P4) · 6 즐겨찾기(P5) · 7 지점 카드(F28) · 8 기능 아이콘
+#   실 공공데이터 키(test/.datakey)는 쓰지 않는다 — 이름표는 화면 구성을 보여주는 그림이라 실 숫자가 필요 없고,
+#   공개 저장소에 키가 섞여 들어갈 위험도 없다. 숫자가 실제 예보가 아니라는 점은 이름표.md에 적어 둔다.
+#   앱 스크립트 전체가 (function(){…})() 안이라 내부 함수는 밖에서 부를 수 없다 →
+#   화면은 전부 '실제로 누르는' 방식으로 띄우고, 지도 이동만 L.map을 가로채 얻은 인스턴스로 한다.
 import os, sys, http.server, socketserver, threading, shutil, tempfile, base64, functools
 from playwright.sync_api import sync_playwright
 
@@ -20,9 +29,102 @@ httpd = socketserver.TCPServer(('127.0.0.1', 0), Handler)
 PORT = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
-BRIDGE = ("window.AndroidBridge={_p:{},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},"
-          "dropCache(){},clearCache(){},shareText(){},httpGet(u,id){setTimeout(()=>window.__nativeCb(id,200,'{}'),4)}};")
+# 조석 관측소 몇 곳만 미리 넣어 둔다(앱이 166곳을 하나씩 물어보는 과정을 건너뜀). 좌표는 대략값.
+STATIONS = ('[{"c":"DT_0016","la":34.7472,"lo":127.7653,"n":"여수"},'
+            '{"c":"DT_0014","la":34.8275,"lo":128.4344,"n":"통영"},'
+            '{"c":"DT_0027","la":34.3153,"lo":126.7594,"n":"완도"},'
+            '{"c":"DT_0007","la":34.7800,"lo":126.3753,"n":"목포"},'
+            '{"c":"DT_0018","la":35.9756,"lo":126.5631,"n":"군산"},'
+            '{"c":"DT_0001","la":37.4514,"lo":126.5922,"n":"인천"},'
+            '{"c":"DT_0005","la":35.0964,"lo":129.0353,"n":"부산"}]')
+
+# 즐겨찾기 표본 (P5용). 앱은 즐겨찾기를 localStorage에 둔다.
+FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":1764800000000},'
+        '{"name":"금오도 직포 갯바위","lat":34.5312,"lng":127.7804,"at":1764700000000},'
+        '{"name":"백야도 선착장","lat":34.6417,"lng":127.5231,"at":1764600000000}]')
+
+# ── 지도 인스턴스 가로채기: L이 window에 붙는 순간 L.map을 감싸 만들어진 지도를 window.__fmMap에 둔다 ──
+GRAB_MAP = r"""
+(function(){
+  var _L;
+  try{
+    Object.defineProperty(window,'L',{configurable:true,
+      get:function(){return _L;},
+      set:function(v){
+        _L=v;
+        if(v && typeof v.map==='function' && !v.__fmPatched){
+          var orig=v.map;
+          v.map=function(){ var m=orig.apply(this,arguments); window.__fmMap=m; return m; };
+          v.__fmPatched=true;
+        }
+      }});
+  }catch(e){}
+})();
+"""
+
+# ── 가짜 다리: 앱은 모든 통신을 AndroidBridge.httpGet으로 한다 ──
+# 조석 고·저조(tideFcstHghLw)만 표본 값을 만들어 주고 나머지는 빈 응답.
+# 표본 조석: 반주기 6.2103시간마다 만조·간조가 번갈아 오고, 조차는 14.765일(사리↔조금)로 커졌다 작아진다.
+BRIDGE_TMPL = r"""
+window.__fmST = __STATIONS__;
+(function(){
+  var T0 = Date.UTC(2026,0,1,0,0) - 9*3600e3;   // KST 2026-01-01 00:00
+  var HALF = 6.2103*3600e3;                      // 만조→간조 간격
+  var p2 = function(n){ return String(n).padStart(2,'0'); };
+  window.__fmTide = function(code, d){
+    if(!/^\d{8}$/.test(d)) return {};
+    var st = (window.__fmST||[]).filter(function(s){return s.c===code;})[0] || window.__fmST[0];
+    var y=+d.slice(0,4), m=+d.slice(4,6), dd=+d.slice(6,8);
+    var a = Date.UTC(y,m-1,dd) - 9*3600e3, b = a + 86400e3;
+    var k0 = Math.floor((a-T0)/HALF) - 1, items=[];
+    for(var k=k0; k<k0+7; k++){
+      var ms = T0 + k*HALF;
+      if(ms < a || ms >= b) continue;
+      var hi = ((k%2)+2)%2 === 0;
+      var amp = 115 + 105*Math.abs(Math.cos(Math.PI*(ms-T0)/(14.765*86400e3)));
+      var kst = new Date(ms + 9*3600e3);
+      items.push({
+        predcDt: kst.getUTCFullYear()+'-'+p2(kst.getUTCMonth()+1)+'-'+p2(kst.getUTCDate())+' '+p2(kst.getUTCHours())+':'+p2(kst.getUTCMinutes()),
+        predcTdlvVl: String(Math.round(320 + (hi?amp:-amp))),
+        extrSe: hi?'1':'2',
+        lat: String(st.la), lot: String(st.lo), obsvtrNm: st.n
+      });
+    }
+    return {response:{header:{resultCode:'00',resultMsg:'NORMAL SERVICE'},body:{items:{item:items}}}};
+  };
+  window.__fmFake = function(u){
+    if(u.indexOf('tideFcstHghLw') >= 0){
+      var c = /obsCode=([^&]+)/.exec(u), r = /reqDate=(\d{8})/.exec(u);
+      return JSON.stringify(window.__fmTide(c?decodeURIComponent(c[1]):'', r?r[1]:''));
+    }
+    return '{}';
+  };
+  window.AndroidBridge = {
+    _p: __PREFS__,
+    getPref: function(k){ return this._p[k] || ''; },
+    setPref: function(k,v){ this._p[k] = v; },
+    dropCache: function(){}, clearCache: function(){}, shareText: function(){},
+    httpGet: function(u,id){ var b = window.__fmFake(u); setTimeout(function(){ window.__nativeCb(id,200,b); },4); }
+  };
+  if(__FAVS_ON__){ try{ localStorage.setItem('fishmap.favs.v1', __FAVS__); }catch(e){} }
+})();
+"""
+
+
+def bridge(prefs, favs_on):
+    return (BRIDGE_TMPL
+            .replace('__STATIONS__', STATIONS)
+            .replace('__PREFS__', prefs)
+            .replace('__FAVS_ON__', 'true' if favs_on else 'false')
+            .replace('__FAVS__', FAVS))
+
+
+# 1차: 키 없음(샘플 모드) · 2차: 키 있음 + 예전 관측소 방식 + 관측소 목록 미리 넣기
+PREFS_SAMPLE = '{}'
+PREFS_REAL = ('{"dataKey":"nametag-sample","tideMode":"hl","tideSt2":' + STATIONS + '}')
+
 TILE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+
 
 def route(r):
     u = r.request.url
@@ -31,6 +133,7 @@ def route(r):
     if any(u.endswith(e) for e in ('.png', '.jpg', '.jpeg')) or any(s in u for s in ('tile', 'vworld', 'arcgis')):
         return r.fulfill(body=TILE, content_type='image/png', headers={'Access-Control-Allow-Origin': '*'})
     return r.continue_()
+
 
 def chrome_path():
     """Chromium 실행 파일 찾기 — 리눅스/윈도우/맥 공통. 없으면 playwright 기본 브라우저."""
@@ -43,18 +146,77 @@ def chrome_path():
             return c
     return None
 
+
+# 기능 아이콘 한 판: 화면에 있는 SVG 아이콘을 그대로 모아 이름을 붙인다 (손으로 그린 그림이 아니라 실제 아이콘).
+ICON_SHEET = r"""
+() => {
+  const old = document.getElementById('iconSheet'); if(old) old.remove();
+  const seen = new Set(), rows = [];
+  document.querySelectorAll('svg.navIcon, svg.fishmapIcon').forEach(sv => {
+    const b = sv.closest('button'); if(!b) return;
+    const lab = (b.title || b.dataset.name || b.getAttribute('aria-label') || '').split(' (')[0].trim();
+    if(!lab || seen.has(lab)) return; seen.add(lab);
+    rows.push([sv.cloneNode(true), lab]);
+  });
+  document.querySelectorAll('#banLeg svg.banico').forEach(sv => {
+    const nb = sv.nextElementSibling;
+    rows.push([sv.cloneNode(true), (nb ? nb.textContent : '').trim() + ' 구역']);
+  });
+  const extra = [['📍','지도 중심 지명 (M1)'],['⚠️','물 차오름 경고'],['🔦','손전등 (밤낚시)'],
+                 ['🌊','조석 관측소 · 흐름 보정'],['⚙️','설정 · 키 · 백업'],['🌅','해뜰·해질녘 겹침']];
+  const host = document.createElement('div');
+  host.id = 'iconSheet';
+  host.setAttribute('style','position:fixed;left:0;top:0;z-index:99999;width:411px;box-sizing:border-box;'
+    + 'background:#fff;color:#14181d;padding:14px 14px 18px;font:13px/1.35 system-ui,-apple-system,sans-serif;'
+    + 'display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;align-content:start');
+  const head = document.createElement('div');
+  head.setAttribute('style','grid-column:1/-1;font-weight:700;font-size:15px;border-bottom:1px solid #d8dde3;padding-bottom:6px');
+  head.textContent = '기능 아이콘 (build-112)';
+  host.appendChild(head);
+  const cell = (node, label) => {
+    const d = document.createElement('div');
+    d.setAttribute('style','display:flex;align-items:center;gap:8px;min-height:28px');
+    const ic = document.createElement('span');
+    ic.setAttribute('style','flex:none;width:26px;height:26px;display:grid;place-items:center;font-size:17px');
+    ic.appendChild(node);
+    const t = document.createElement('span'); t.textContent = label;
+    d.append(ic, t); host.appendChild(d);
+  };
+  for(const [sv, lab] of rows){ sv.setAttribute('width','23'); sv.setAttribute('height','23'); cell(sv, lab); }
+  for(const [em, lab] of extra){ const s = document.createElement('span'); s.textContent = em; cell(s, lab); }
+  document.body.appendChild(host);
+  const r = host.getBoundingClientRect();
+  return {n: rows.length, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.floor(r.height)};
+}
+"""
+
+HIDE_ONB = "{const o=document.getElementById('onb'); if(o&&!o.hidden){o.hidden=true;}}"
 shots = []
-with sync_playwright() as p:
-    br = p.chromium.launch(executable_path=chrome_path(), args=['--no-sandbox'])
-    pg = br.new_page(viewport={'width': 411, 'height': 760}, device_scale_factor=2)
-    pg.add_init_script(BRIDGE)
+
+
+def new_page(br, prefs, favs_on, center=None):
+    ctx = br.new_context(viewport={'width': 411, 'height': 760}, device_scale_factor=2)
+    pg = ctx.new_page()
+    pg.add_init_script(GRAB_MAP)
+    pg.add_init_script(bridge(prefs, favs_on))
     pg.route('**/*', route)
     pg.goto(f'http://127.0.0.1:{PORT}/index.html', wait_until='domcontentloaded')
     pg.wait_for_function("document.getElementById('nowCard')", timeout=8000)
+    if center:
+        # 조석을 받기 '전에' 옮겨야 한다. 받은 뒤에 옮기면 관측소까지 거리가 처음 자리 기준으로 남는다.
+        pg.wait_for_function("!!window.__fmMap", timeout=8000)
+        pg.evaluate("c => window.__fmMap.setView([c[0],c[1]],c[2])", center)
     pg.wait_for_timeout(1800)
-    # 첫 실행 안내(onb)는 지금 카드를 가리므로 닫는다
-    pg.evaluate("{const o=document.getElementById('onb'); if(o&&!o.hidden){o.hidden=true;}}")
+    pg.evaluate(HIDE_ONB)
     pg.wait_for_timeout(300)
+    return ctx, pg
+
+
+with sync_playwright() as p:
+    br = p.chromium.launch(executable_path=chrome_path(), args=['--no-sandbox'])
+
+    # ───────── 1차: 샘플 모드 ─────────
+    ctx, pg = new_page(br, PREFS_SAMPLE, False)
     # 1) 메인 화면 (검색·지도 중심·지금 카드·네 도구 아이콘)
     pg.screenshot(path=os.path.join(OUT, '1_메인화면.png'), clip={'x': 0, 'y': 0, 'width': 411, 'height': 300})
     shots.append('1_메인화면.png')
@@ -73,6 +235,57 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     pg.screenshot(path=os.path.join(OUT, '3_설정.png'), full_page=False)
     shots.append('3_설정.png')
+    ctx.close()
+
+    # ───────── 2차: 표본 조석 모드 ─────────
+    # 바다 쪽(여수 돌산 앞)에서 띄운다 → 앱이 스스로 가까운 조위 관측소를 찾아 조석을 받는다
+    ctx, pg = new_page(br, PREFS_REAL, True, center=[34.72, 127.80, 11])
+    pg.wait_for_function("!!document.querySelector('#tideChip') && document.querySelector('#tideChip').textContent.trim().length>0",
+                         timeout=25000)
+    pg.wait_for_timeout(1200)
+    # 4) 오늘 조석 (P3) — 지금 카드의 조석 칩을 눌러서 연다
+    pg.evaluate("document.getElementById('tideChip').click()")
+    pg.wait_for_timeout(700)
+    pg.locator('#tidePanel .pbox').screenshot(path=os.path.join(OUT, '4_오늘조석.png'))
+    shots.append('4_오늘조석.png')
+    pg.evaluate("document.getElementById('tideClose').click()")
+    pg.wait_for_timeout(300)
+    # 5) 출조 도우미 (P4) — 📅 날짜별(3주 달력). 탭 세 개가 머리에 보인다
+    # 창이 화면보다 길어 그대로 찍으면 아래가 잘린다 → 이 한 장만 창을 길게 잡고 찍는다
+    pg.set_viewport_size({'width': 411, 'height': 1500})
+    pg.evaluate("document.getElementById('planBtn').click()")
+    pg.wait_for_function("document.querySelectorAll('#planCal .pc').length>0", timeout=40000)
+    pg.wait_for_timeout(1200)
+    pg.locator('#planPanel .pbox').screenshot(path=os.path.join(OUT, '5_출조도우미.png'))
+    shots.append('5_출조도우미.png')
+    pg.evaluate("document.getElementById('planClose').click()")
+    pg.set_viewport_size({'width': 411, 'height': 760})
+    pg.wait_for_timeout(500)
+    # 6) 즐겨찾기 (P5) — 표본 즐겨찾기를 넣고 연다 (목록은 열 때마다 저장소에서 다시 읽는다)
+    pg.evaluate("f => localStorage.setItem('fishmap.favs.v1', f)", FAVS)
+    pg.evaluate("document.getElementById('favBtn').click()")
+    pg.wait_for_timeout(600)
+    pg.locator('#favPanel .pbox').screenshot(path=os.path.join(OUT, '6_즐겨찾기.png'))
+    shots.append('6_즐겨찾기.png')
+    pg.evaluate("document.getElementById('favClose').click()")
+    pg.wait_for_timeout(300)
+    # 7) 지점 카드 (F28) — 지도를 실제로 눌러 자리를 고른다
+    pg.mouse.click(205, 470)
+    pg.wait_for_timeout(1800)
+    if pg.locator('#fCard').count() and pg.locator('#fCard').is_visible():
+        pg.locator('#fCard').screenshot(path=os.path.join(OUT, '7_지점카드.png'))
+        shots.append('7_지점카드.png')
+    else:
+        print('※ 지점 카드가 안 떠서 7번은 건너뜀')
+    # 8) 기능 아이콘 한 판
+    r = pg.evaluate(ICON_SHEET)
+    pg.wait_for_timeout(300)
+    # 요소 캡처는 테두리가 소수점이라 아래에 한 줄이 비어 나온다 → 좌표를 내림해서 직접 자른다
+    pg.screenshot(path=os.path.join(OUT, '8_기능아이콘.png'),
+                  clip={'x': r['x'], 'y': r['y'], 'width': r['w'], 'height': r['h']})
+    shots.append('8_기능아이콘.png')
+    print('아이콘 모은 개수:', r['n'])
+    ctx.close()
     br.close()
 httpd.shutdown()
 print('이름표 이미지 생성:', OUT)
