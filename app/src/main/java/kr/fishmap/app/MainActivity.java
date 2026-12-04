@@ -225,7 +225,8 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { try { android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("주소", text)); } catch (Exception ignored) { } });
         }
-        /** REQ-75 짧은 진동: "done"(기록·저장·완료) = 확인 진동, 그 밖 = 톡 (권한 필요 없음) */
+        /** REQ-75 짧은 진동: "done"(기록·저장·완료) = 확인 진동, 그 밖 = 톡 (권한 필요 없음).
+         *  물 차오름 경고는 이 길이 아니라 vibrate()로 따로 운다 — 아래 설명 참고. */
         @JavascriptInterface public void haptic(final String kind) {
             runOnUiThread(() -> { try {
                 int c = "done".equals(kind) && Build.VERSION.SDK_INT >= 30 ? android.view.HapticFeedbackConstants.CONFIRM

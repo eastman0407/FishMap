@@ -6,7 +6,7 @@
 # build-112 (2026-12-04): 두 번 띄운다.
 #   1차 — 키 없는 '샘플' 모드: 1 메인 · 2 지도 보기(P1) · 3 설정(P2)
 #   2차 — 가짜 다리가 조석 고·저조 API 모양으로 **시험용 표본 조석**을 돌려주는 모드:
-#          4 오늘 조석(P3) · 5 출조 도우미(P4) · 6 즐겨찾기(P5) · 7 지점 카드(F28) · 8 기능 아이콘
+#          4 오늘 조석(P3) · 5 출조 도우미(P4) · 6 즐겨찾기(P5) · 7 자리 카드(F28) · 8 기능 아이콘
 #   실 공공데이터 키(test/.datakey)는 쓰지 않는다 — 이름표는 화면 구성을 보여주는 그림이라 실 숫자가 필요 없고,
 #   공개 저장소에 키가 섞여 들어갈 위험도 없다. 숫자가 실제 예보가 아니라는 점은 이름표.md에 적어 둔다.
 #   앱 스크립트 전체가 (function(){…})() 안이라 내부 함수는 밖에서 부를 수 없다 →
@@ -159,10 +159,12 @@ ICON_SHEET = r"""
     rows.push([sv.cloneNode(true), lab]);
   });
   document.querySelectorAll('#banLeg svg.banico').forEach(sv => {
-    const nb = sv.nextElementSibling;
+    // build-117: 범례 아이콘이 <span data-banico>에 담겨 들어간다 → 이름표는 그 span 다음 글자
+    const own = sv.closest('[data-banico]') || sv;
+    const nb = own.nextElementSibling;
     rows.push([sv.cloneNode(true), (nb ? nb.textContent : '').trim() + ' 구역']);
   });
-  const extra = [['📍','지도 중심 지명 (M1)'],['⚠️','물 차오름 경고'],['🔦','손전등 (밤낚시)'],
+  const extra = [['📍','검색창 안내글 = 지금 화면 가운데 (M1)'],['⚠️','물 차오름 경고'],['🔦','손전등 (밤낚시)'],
                  ['🌊','조석 관측소 · 흐름 보정'],['⚙️','설정 · 키 · 백업'],['🌅','해뜰·해질녘 겹침']];
   const host = document.createElement('div');
   host.id = 'iconSheet';
@@ -171,7 +173,7 @@ ICON_SHEET = r"""
     + 'display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;align-content:start');
   const head = document.createElement('div');
   head.setAttribute('style','grid-column:1/-1;font-weight:700;font-size:15px;border-bottom:1px solid #d8dde3;padding-bottom:6px');
-  head.textContent = '기능 아이콘 (build-112)';
+  head.textContent = '기능 아이콘 (build-117)';
   host.appendChild(head);
   const cell = (node, label) => {
     const d = document.createElement('div');
@@ -269,14 +271,14 @@ with sync_playwright() as p:
     shots.append('6_즐겨찾기.png')
     pg.evaluate("document.getElementById('favClose').click()")
     pg.wait_for_timeout(300)
-    # 7) 지점 카드 (F28) — 지도를 실제로 눌러 자리를 고른다
+    # 7) 자리 카드 (F28) — 지도를 실제로 눌러 자리를 고른다
     pg.mouse.click(205, 470)
     pg.wait_for_timeout(1800)
     if pg.locator('#fCard').count() and pg.locator('#fCard').is_visible():
-        pg.locator('#fCard').screenshot(path=os.path.join(OUT, '7_지점카드.png'))
-        shots.append('7_지점카드.png')
+        pg.locator('#fCard').screenshot(path=os.path.join(OUT, '7_자리카드.png'))
+        shots.append('7_자리카드.png')
     else:
-        print('※ 지점 카드가 안 떠서 7번은 건너뜀')
+        print('※ 자리 카드가 안 떠서 7번은 건너뜀')
     # 8) 기능 아이콘 한 판
     r = pg.evaluate(ICON_SHEET)
     pg.wait_for_timeout(300)
