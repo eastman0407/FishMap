@@ -531,6 +531,22 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 .torchBtn.on{background:var(--danger);box-shadow:0 0 18px var(--danger)}.torchBtn[hidden]{display:none}
 /* build-117: 글자 크기 칸이 5개로 늘어 한 줄에 다 안 들어간다 → 줄을 넘긴다 */
 .tseg{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.tseg .btn{flex:1 1 30%;min-width:0;padding:0 var(--space-hair)}
+/* C-06-11 (build-118, 사용자 지시로 GPT와 논의해 결정): 화면 모드 칸만 따로 잡는다.
+   위 `.tseg` 규칙은 **글자 크기 칸 5개**를 위해 build-117에 줄 넘김으로 바꾼 것인데,
+   칸 4개인 **화면 모드**가 같은 규칙을 쓰다가 애꿎게 당했다 — 한 칸 30%면 넷이 120%라
+   셋만 첫 줄에 들어가고 **밤낚시만 둘째 줄을 통째로** 먹었다(실측 124·124·124 / 379px).
+   U-46은 build-62에 '358px 폭에 한 줄'로 정해졌고 그때 글자는 `🔴 밤낚시`였다.
+   재 보니 **보통 글자 크기에서는 지금 글자 그대로 한 줄에 들어간다**(가장 넓은 칸 76px < 79px).
+   큰 글자에서는 다르다. 글자를 줄여 푸는 길(닻 빼기·빈칸 빼기·'시스템'→'자동')은
+   전부 6~28px 모자랐고, **그림을 전부 빼야만** 들어가는데 160%에서 여유가 7px뿐이라
+   기기 글꼴이 조금만 넓어도 또 넘친다. 그래서 큰 글자에서는 **2×2로 눕힌다** — 여유 45px.
+   큰 글씨를 쓰는 사람에게서 그림 단서를 뺏지 않는 쪽을 골랐다.
+   ℹ️ 앱개발표준 8장 '두 줄 금지'는 **버튼 안 글자가 접히는 것**을 막는 규칙이다.
+      2×2는 각 버튼의 글자가 여전히 한 줄이라 어기지 않는다.
+   115%부터 눕히는 이유: 폭 360에서는 115%에 이미 7px 모자라고, 폭 411에서도 여유가 5.7px뿐이라
+   그 선에서 눕히는 쪽이 안전하다(폭마다 다른 경계를 두면 같은 설정이 기기마다 달라 보인다). */
+#themeSeg{display:grid;grid-template-columns:repeat(4,1fr)}
+html[data-fs=l] #themeSeg,html[data-fs=xl] #themeSeg,html[data-fs=xxl] #themeSeg{grid-template-columns:repeat(2,1fr)}
 .tseg button.on{border:2px solid var(--accent);font-weight:700}
 /* 검토 9 (build-117): 켜짐을 색으로만 알리던 지도 보기 버튼에 ✓와 채운 바탕을 더했다.
    색을 못 가리는 사람·햇빛 아래에서도 켜졌는지 보이게 — 모양으로도 알려 준다. */
@@ -890,7 +906,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <h3>설정 <button class="x" id="setClose" aria-label="닫기">×</button></h3>
     <!-- U-24 (build-50 2차): 자주 바꾸는 3개만 펼쳐 두고 나머지는 접는 묶음 4개 -->
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 표시 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s (초속 미터)</option><option value="km/h">km/h (킬로미터/시간)</option><option value="kn">노트 (kn)</option></select></div>
-    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">노랑(낚시 어려움) 시작 유속</label><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
+    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">'낚시 어려움' 시작 유속</label><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1">🔔 안전 알림 시각</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="hapChk" style="width:auto;height:auto"> 📳 짧은 진동 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(기록·저장·추천 완료, 시트 접기·펴기 — <b>물 차오름 경고는 이 설정과 상관없이 울려요</b>)</span></label></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))">🎨 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system">📱 시스템</button><button class="btn btn--secondary" data-t="light">☀️ 밝게</button><button class="btn btn--secondary" data-t="dark">🌙 어둡게</button><button class="btn btn--secondary" data-t="night">☾⚓ 밤낚시</button></div></div>
@@ -5322,7 +5338,9 @@ $('#mulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; MULSY
 // build-117: 상한을 115% → 160%로 올렸다. 저시력 기준(130~200%)에 못 미친다는 지적(검토 10).
 // 'l'(115%)을 쓰던 사람은 값을 안 바꿨으니 그대로 열린다.
 const FS_MAP={s:0.9,m:1.0,l:1.15,xl:1.35,xxl:1.6};
-function applyFont(){const v=FS_MAP[pref('fontScale','m')]?pref('fontScale','m'):'m'; document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v));}
+// C-06-11(build-118): 고른 글자 크기를 CSS가 알아야 하는 곳이 생겼다(화면 모드 칸 배치) → data-fs로 알린다.
+//   --fs는 숫자라 CSS 규칙의 조건으로는 못 쓴다(custom property는 선택자에 못 들어간다).
+function applyFont(){const v=FS_MAP[pref('fontScale','m')]?pref('fontScale','m'):'m'; document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v));}
 $('#fontSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; setPref('fontScale',b.dataset.fs); applyFont(); try{placeTopCards();ncFitSoon();}catch(_){}};
 applyFont();
 
@@ -5359,7 +5377,7 @@ recLoad().then(updateCenterName);
       setRed(entered/currentFactor()); setPref('redKn',String(RED.kn));
       if(sel)updateUI();
       cfDraw();
-      toast(`${spdText(RED.kn)} 이상을 노랑(낚시 어려움)으로 표시해요`,2500);
+      toast(`${spdText(RED.kn)} 이상을 '낚시 어려움'(띠 맨 끝 칸)으로 표시해요`,2500);   // C-05-2: 색 이름은 모드마다 달라 안 쓴다
     }
     syncSpeedSettings();
   };
