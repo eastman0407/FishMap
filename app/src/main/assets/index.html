@@ -441,10 +441,13 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 /* U-10 (build-49): 자리 카드(F28)·추천 상태창(P6) — 반투명(85%) 떠 있는 창, 꼬리가 자리를 가리킴, 자리를 가리지 않게 위(안 되면 아래) */
 :root{--fcW:min(286px,calc(100% - 16px));--dFast:.16s;--dMid:.3s;--ease:cubic-bezier(.2,.8,.2,1)}
 .fcard,.pinpop{position:absolute;z-index:1040;display:none;width:var(--fcW);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-2) var(--space-2);box-shadow:var(--shadow-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text)}
-.pinpop{left:8px;right:auto;bottom:auto;z-index:1060}
+.pinpop{left:8px;right:auto;bottom:auto;z-index:1060;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* 본체와 꼬리가 각각 지도에 블러를 걸도록 본체의 유리를 별도 층으로 둔다. */
+.pinpop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:calc(var(--radius-lg) - 1px);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .fcard.show,.pinpop.show{display:block;animation:fcin var(--dFast) var(--ease)}
 @keyframes fcin{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 .fcard .tail,.pinpop .tail{position:absolute;bottom:-7px;width:12px;height:12px;background:var(--glass);border-right:1px solid var(--glass-line);border-bottom:1px solid var(--glass-line);transform:rotate(45deg)}
+.pinpop .tail{clip-path:polygon(100% 0,100% 100%,0 100%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .fcard.below .tail,.pinpop.below .tail{bottom:auto;top:-7px;transform:rotate(225deg)}
 .fc-h{display:flex;align-items:center;gap:var(--space-1)}.fc-h .nm{flex:1;min-width:0;font-size:calc(var(--fs-title)*var(--fs));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm .co{display:block;font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-top:var(--space-hair)} /* U-16 */
