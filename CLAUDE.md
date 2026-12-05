@@ -58,6 +58,21 @@
 - 상세: `docs/팀작업.md`. 도구: `python3 tools/team/team.py` (codex/ask/apply/new/ping/models). GPT는 기본으로 Codex CLI(구독 로그인, 세션마다 `codex login --device-auth`). 지시서는 `team/tasks/`.
 - 유속 계산은 팀원에게 맡기지 않는다. 팀원 코드는 리뷰·QA 통과 후에만 합치고, main 푸시는 Claude만.
 - **일 나누기(11-27 사용자 지시)**: GPT가 기본 구현자(화면·API 파서·시험 코드·문서 기록·코드 리뷰). Claude는 설계·지시서·계산식·리뷰 판단·QA 판정·배포만. Claude 코드도 GPT 리뷰 한 번.
+- **시험을 GPT에게 넘기는 길 (2026-12-05 사용자 지시, 이것을 기본으로)** — 지시서를 UTF-8로 쓰고:
+  ```
+  $env:PATH = "C:\Program Files\nodejs;$env:APPDATA\npm;$env:PATH"
+  powershell -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
+    -RequestPath '<지시서 절대경로>' -ProjectPath '<저장소 루트 절대경로>' -ResultPath '<결과 파일 절대경로>'
+  ```
+  - `-ResultPath`는 **이미 있는 폴더에 없는 파일 이름**이어야 한다(있으면 바로 실패한다).
+  - 래퍼가 `pwsh`를 가정하지만 이 PC엔 PowerShell 7이 없다 → **`powershell`로 부른다**(5.1에서 돈다).
+  - PATH를 안 붙이면 자식이 `codex`를 못 찾는다(이 세션 PATH가 깎여 있어서다).
+  - ⚠️ **전과 달리 샌드박스가 `workspace-write`다 — GPT가 파일을 직접 고친다.**
+    그러니 **반드시 작업 나무가 깨끗할 때 돌리고**, 끝나면 `git diff --stat`으로 **뭘 건드렸는지 먼저 본다.**
+    지시서에 손대면 안 되는 곳(특히 `app/` 유속 계산)을 매번 못박고, 다른 데를 건드렸으면 되돌린다.
+    커밋·푸시는 그대로 Claude만(59줄).
+  - 옛 길(`team.py codex` + `apply`, read-only + SEARCH/REPLACE 블록)도 남아 있다. 고칠 곳이 좁고
+    되돌리기 쉬운 쪽을 원할 때 쓴다.
 
 ## 대화 마무리 규칙 (사용자 지시 2026-11-26)
 - 사용자가 **"대화를 마칠게"**(또는 비슷한 종료 신호)라고 하면, 그 세션에서 한 일을 **`docs/PROGRESS.md`에 요약해 갱신하고 커밋·푸시**한다. (무엇을 바꿨는지, 현재 형상, 남은 대기 항목.)
