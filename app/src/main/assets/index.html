@@ -56,6 +56,14 @@
      같은 뜻인데 값이 달랐고, 모달 둘은 태그에 직접 적혀 있어 모드별로 바꿀 수가 없었다.
      하나로 모았다. 세 모드 다 같은 값이다 — 밤낚시는 이미 붉은 필터가 따로 걸린다. */
   --scrim: rgba(0,0,0,.5);
+  /* C-05-3(build-120): 해도 기호 어휘 규칙 2 — 획은 두 가지뿐이다.
+     굵은 획 = 뜻을 지는 것, 가는 획 = 그 둘레·보조. 전에는 .navIcon·.fishmapIcon에
+     stroke-width:1.8 한 값이 박혀 있어 굵기로 뜻을 가를 수단이 없었다.
+     토큰으로 뺀 이유: 24px 실물에서 가는 획이 사라지면 1.2→1.4 · 2.1→2.3으로 벌려야 하는데,
+     아이콘 스무 개에 굵기가 박혀 있으면 전부 다시 그려야 한다. 여기 두 줄만 고치면 다 같이 바뀐다.
+     그래서 "실기기 확인 전에 2·3차를 시작하지 않는다"던 관문을 없앴다. */
+  --ink-bold: 2.1px;
+  --ink-hair: 1.2px;
   --bg: #0a1520;
   --surf: 10,21,32;
   --panel: #112131;
@@ -646,10 +654,19 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 .side.under .ibtn{width:46px;padding:0}
 #planCal .pc em{font-size:calc(var(--fs-body)*var(--fs))}
 /* 지도 도구 네 아이콘: 같은 규격의 윤곽 SVG (viewBox 24, 선 1.8px, 둥근 연결). build-77 통일 */
-.navIcon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.navIcon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:var(--ink-bold);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3}
+  /* C-05-3: 끝은 각지게(butt), 꺾임은 miter — 둥근 끝이 제도(製圖) 느낌을 지운다(어휘 규칙 3).
+     .hair = 가는 획, .dot = 값이 있는 자리를 찍는 점(어휘 규칙 4의 유일한 예외라 채운다). */
+  .navIcon .hair,.fishmapIcon .hair{stroke-width:var(--ink-hair)}
+  .navIcon .dot,.fishmapIcon .dot{fill:currentColor;stroke:none}
+  .navIcon .crs{display:none}
 /* 내 위치 4상태: 기본(윤곽) · 찾는 중(둘레 깜박임) · 현위치 이동(.on=속 채움·강조색) · 따라가기(.follow=바탕 채움). 화살표 방향 고정. */
 #locBtn{position:relative}
-#locBtn.on .navIcon,#locBtn.follow .navIcon{fill:currentColor}
+/* C-05-3: 전에는 켜짐을 fill:currentColor로 알렸다 — 선위 기호는 가는 원이 있어서
+     통째로 칠하면 뜻이 뭉개진다. 기본=가는 원 / 현위치 이동=원이 굵어진다 /
+     따라가기=원 굵고 침로선(.crs)이 중심까지 그어진다(해도에서 선위에 침로를 긋는 것). */
+  #locBtn.on .navIcon .hair,#locBtn.follow .navIcon .hair{stroke-width:var(--ink-bold)}
+  #locBtn.follow .navIcon .crs{display:inline}
 #locBtn.locating::after{content:"";position:absolute;inset:-3px;border-radius:var(--radius-lg);border:2px solid var(--accent);opacity:.6;animation:locPulse 1.1s ease-out infinite}
 @keyframes locPulse{0%{transform:scale(.9);opacity:.6}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#locBtn.locating::after{animation:none;opacity:.6}}
@@ -704,7 +721,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .biteFab:active,.side.under .ibtn:active{opacity:.78}
 .fc-h .nm{white-space:normal;overflow-wrap:anywhere}
 #nowCard .tmain{font-weight:700}
-.fishmapIcon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.fishmapIcon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:var(--ink-bold);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3;vertical-align:middle}
 .recpin{background:var(--pin-rec);color:var(--on-pin-rec);border-color:var(--on-pin-rec)}
 .favpin{color:var(--white);background:var(--panel-sunk)}
 #layerPanel .pbox{max-height:85vh}  /* C-06-9: overflow:auto는 .pbox가 이미 갖고 있다 */
@@ -766,10 +783,10 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <div class="side">
-      <button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8 8 0 1 1 10.2 4.2a6.5 6.5 0 0 0 9.8 10.4Z"/></svg></button>
-      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5 4.1 10.6a.6.6 0 0 0 .06 1.12l6.3 2.26 2.26 6.3a.6.6 0 0 0 1.12.06Z"/></svg></button>
-      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3.2v3.3M16 3.2v3.3"/></svg></button>
-      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.3 21 8l-9 4.7L3 8Z"/><path d="M4.4 11.8 12 15.7l7.6-3.9"/></svg></button>
+      <button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.6h5.2v4.2H9.4z"/><path d="M9.8 10.8 7.3 21.2h9.4l-2.5-10.4z"/><path class="hair" d="M12 5.4V2.2M9 5.9 7.2 3.1M15 5.9l1.8-2.8M8.6 8.7 4.8 7.6M15.4 8.7l3.8-1.1"/></svg></button>
+      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle class="hair" cx="12" cy="12" r="7.5"/><path d="M12 1.5v4.5M12 18v4.5M1.5 12H6M18 12h4.5"/><path class="crs" d="M12 6v6"/><circle class="dot" cx="12" cy="12" r="2.2"/></svg></button>
+      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z"/><path d="M8 2.5v4M16 2.5v4"/><path class="hair" d="M4 10.5h16M4 15.8h16M9.33 10.5v10.5M14.67 10.5v10.5"/><circle class="dot" cx="12" cy="18.4" r="1.5"/></svg></button>
+      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h17v16h-17z"/><path class="hair" d="M3.5 9.6c3.2-2.4 5.6 1.4 8.6.2s5.6-1.8 8.4.6M3.5 15.2c3.6-2 5.4 1.4 8.8.4s5.4-1.4 8.2 1"/><circle class="dot" cx="8.2" cy="12.4" r="1"/><circle class="dot" cx="15.6" cy="17.6" r="1"/></svg></button>
     </div>
     <!-- 검토 8 (build-117): 한 손으로는 지도를 줄일 수 없었다(두 손가락으로 모으기뿐).
          낱장 아이콘이 늘지 않게 둘을 한 칸에 붙여 뒀다. -->
@@ -792,7 +809,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     </div>
     <div class="legend"><span id="legendTitle">유속 (m/s)</span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
       <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
-    <button class="biteFab" id="biteFab" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="5" r="2"/><path d="M15 7v10a5 5 0 0 1-10 0v-2l3 2"/></svg><small>입질</small></button>
+    <button class="biteFab" id="biteFab" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg><small>입질</small></button>
     <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))">⚠️</span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
     <button class="risep" id="risePill" hidden aria-label="물 차오름 경고 다시 보기">⚠️ <b id="risePillT"></b></button>
     <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic">⚠️</div><h3 id="riseH">물이 차오르고 있어요</h3><div>서 있는 바위가 잠기기까지</div>
