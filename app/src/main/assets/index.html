@@ -65,7 +65,18 @@
   --danger-outline: #ff6b5e;
   --danger-surface: #7a0e08;
   --danger-text: #ff5a5a;
-  --flow-speed-max: #f7f176;
+  /* C-05-2: 유속 색 띠 — 느리면 차갑고 세면 뜨겁다. 어두운 모드용.
+     1 거의정조 2 약함 3 적당 ‖ 4 조금셈 5 셈 6 매우셈 7 낚시어려움
+     ‖에서 청록→황금으로 바로 넘어가 '이제부터 세다'가 한 번에 갈린다.
+     초록은 뺐다 — '좋음·안전'으로 읽히고 위성지도 위에서는 땅·숲이 된다.
+     가운데에 흐린 회색도 안 쓴다 — build-80에서 흰 선 = 항내 계산 중으로 뜻이 잡혀 있다. */
+  --flow-1: #2f5aa8;
+  --flow-2: #3b8ed2;
+  --flow-3: #4fb8c8;
+  --flow-4: #e8a72e;
+  --flow-5: #ea7f22;
+  --flow-6: #d9501f;
+  --flow-7: #b21f1f;
   --fs: 1;
   --glass: rgba(17,33,49,.85);
   --glass-line: rgba(255,255,255,.14);
@@ -149,6 +160,16 @@ html[data-theme=light] {
   --text-hi-info: #276661;
   --accent: #0a1420;   /* C-05-1 */
   --on-accent: #ffffff;
+  /* C-05-2: 밝은 바탕지도 위에서는 같은 띠를 어둡게 깐다.
+     전에는 어두운 모드 색을 그대로 써서 위쪽 세 칸(연민트·연올리브·연노랑)이
+     밝은 지도에 묻혔다 — 물이 셀수록 안 보이는 거꾸로였다. */
+  --flow-1: #23468a;
+  --flow-2: #1c73ad;
+  --flow-3: #17889a;
+  --flow-4: #b0781a;
+  --flow-5: #bd5a16;
+  --flow-6: #a83a14;
+  --flow-7: #8f1a1a;
   --dir-flood: #1565c0;
   --dir-ebb: #9a4d00;
   --status-good: #3a674a;
@@ -495,6 +516,14 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 html[data-theme=light] .ibtn,html[data-theme=light] .biteFab{background:rgba(255,255,255,.95)}
 /* 밤낚시: 붉은 화면 — 지도·창·그림 글자까지 밝기만 남기고 붉게 거름. 흐름선과 범례 색 막대는 색 뜻(유속)을 지키려고 거르지 않고 조금 흐리게 */
 html[data-theme=night]{--nightF:grayscale(1) brightness(.55) sepia(1) saturate(12) hue-rotate(-40deg);background:var(--night-backdrop)}
+/* C-05-2 · 밤낚시만 따로: 여기서는 색이 아니라 **밝기**가 세기를 말한다.
+   밤낚시는 지도를 통째로 붉게 거르는데(위 --nightF) 흐름선·범례 막대는 뜻을 지키려고 일부러 안 거른다.
+   그 붉은 바탕(실측 rgb(128,30,48)) 위에 파랑→빨강 띠를 그대로 깔아 재 보니
+   맨 끝 '낚시 어려움'이 **1.45:1** — 가장 중요한 칸이 사라졌다. 맨 앞도 1.47:1.
+   그래서 밤낚시만 build-117까지의 띠로 되돌린다. 그 띠는 밝기가 계속 커져(0.21→0.84)
+   같은 바탕에서 2.39~8.29로 전부 살아남는다. 어두운 데서 눈이 색보다 밝기를 먼저 읽는 것과도 맞다.
+   거짓말이 되지 않게 범례 글도 모드를 따라 '가장 밝은 칸=낚시 어려움'으로 바뀐다(drawLegend). */
+html[data-theme=night]{--flow-1:#447fca;--flow-2:#58a9e6;--flow-3:#55c9f0;--flow-4:#54e0d1;--flow-5:#a7ebd3;--flow-6:#e6efad;--flow-7:#f7f176}
 html[data-theme=night] #map,html[data-theme=night] .mapbox>:not(#map):not(.flow-clip):not(.legend),html[data-theme=night] .sheet,html[data-theme=night] .panel,html[data-theme=night] .legend>:not(.bar){filter:var(--nightF)}
 html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{background:var(--night-surface)}
 #nightBtn.on{border:2px solid var(--danger);background:var(--night-active)}
@@ -1784,7 +1813,11 @@ const dirName=d=>DIRS[Math.round(d/22.5)%16];
 const stateOf=s=>Math.abs(s)<0.12?['정조','s']:(s>0?['창조','f']:['낙조','e']);
 // ── 유속 색: 낚시 기준 고정 단계 (11-14 사용자 결정, 빨강 시작 기본 2.0노트 = 낚시 어려움, ⚙️에서 변경) ──
 // 예전: 화면마다 색 범위가 자동으로 바뀌어 '빨강'의 뜻이 화면마다 달랐음 → 고정. 움직임은 유속에 비례
-const COLORS=['#447fca','#58a9e6','#55c9f0','#54e0d1','#a7ebd3','#e6efad',tokenColor('--flow-speed-max')];
+// C-05-2: 색을 코드에 박지 않고 토큰에서 읽는다 — 모드를 바꾸면 띠도 바뀐다.
+//         `const`이던 것을 `let`으로. 바꿀 때는 반드시 flowColorsApply()를 통한다(themeApply가 부른다).
+const FLOW_TOKENS=['--flow-1','--flow-2','--flow-3','--flow-4','--flow-5','--flow-6','--flow-7'];
+const flowColors=()=>FLOW_TOKENS.map(n=>tokenColor(n));
+let COLORS=flowColors();
 const COLOR_NAMES=['거의 정조','약함','적당','조금 셈','셈','매우 셈','낚시 어려움'];
 const RED={kn:2.0};
 // 예보·저장 기록·색 경계는 노트로 유지하고 화면과 CSV에서만 환산한다.
@@ -1813,13 +1846,17 @@ function redBreaks(R){return [0.3,0.6,1.0,1.0+(R-1)*0.4,1.0+(R-1)*0.7,R];}
 const VIEW={breaks:redBreaks(2.0)};
 const bucket=v=>{const B=VIEW.breaks;for(let k=0;k<B.length;k++)if(v<B[k])return k;return B.length;};
 const speedName=v=>COLOR_NAMES[bucket(v)];
-$('#legendBar').innerHTML=COLORS.map(c=>`<span style="background:${c}"></span>`).join('');
+// C-05-2: 띠를 한 번만 그리던 것을 함수로. 모드가 바뀌면 다시 부른다.
+function legendBar(){$('#legendBar').innerHTML=COLORS.map(c=>`<span style="background:${c}"></span>`).join('');}
+legendBar();
 const legendSpeed=kn=>String(+speedNumber(kn));
 function setRed(R){R=Math.min(3,Math.max(1.2,+R||2));RED.kn=R;VIEW.breaks=redBreaks(R);drawLegend();}
 function drawLegend(){
   const B=VIEW.breaks;
-  $('#legendTicks').innerHTML=`<span>0</span><span>${legendSpeed(B[1])}</span><span>${legendSpeed(B[2])}</span><span style="color:var(--status-warn)">${legendSpeed(B[5])}+</span>`;
-  $('#legendTitle').textContent=`유속 (${currentUnitLabel()}) · 노랑=낚시 어려움`;
+  // C-05-2: 마지막 눈금 글자도 띠의 마지막 칸과 같은 색이어야 가리키는 데가 분명하다(전엔 호박색이라 띠에 없는 색이었다)
+  $('#legendTicks').innerHTML=`<span>0</span><span>${legendSpeed(B[1])}</span><span>${legendSpeed(B[2])}</span><span style="color:var(--flow-7)">${legendSpeed(B[5])}+</span>`;
+  // C-05-2: 밤낚시는 띠가 밝기 순서라 '진빨강'이 아니다. 글이 띠를 따라가지 않으면 거짓말이 된다.
+  $('#legendTitle').textContent=`유속 (${currentUnitLabel()}) · ${THEME.night?'가장 밝은 칸':'진빨강'}=낚시 어려움`;
 }
 // ================= 시간 =================
 const t0=new Date(); t0.setHours(0,0,0,0);
@@ -5253,6 +5290,16 @@ function themeApply(){const t=themeName(); document.documentElement.dataset.them
   try{if(NATIVE&&NATIVE.setNight)NATIVE.setNight(THEME.night);}catch(e){}
   if(ROCK.on)drawRocks();
   if(sel)drawTide();
+  flowColorsApply();   // C-05-2: 유속 띠는 모드마다 다르다 — 모드가 바뀌면 띠·범례·흐름선을 같이 다시 칠한다
+}
+// C-05-2: COLORS가 파일 읽을 때 한 번만 계산되던 것을 모드 전환에 맞춰 다시 읽는다.
+//   흐름선 캔버스는 보통 애니메이션이 매 프레임 다시 그리므로 저절로 따라오지만,
+//   '움직임 줄이기'를 켠 화면은 멈춘 그림이라 손으로 한 번 다시 그려야 한다
+//   (250ms 사이 다시 그리기를 막는 빗장이 있어 풀고 부른다).
+function flowColorsApply(){
+  COLORS=flowColors();
+  try{legendBar(); drawLegend();}catch(e){}   // 물때 그래프 막대도 같은 띠를 쓰는데, 부르는 쪽(themeApply)이 바로 위에서 이미 다시 그린다
+  try{if(flowMotion.matches){stillFlowAt=-1e9; drawStillFlow(performance.now());}}catch(e){}
 }
 // 🔴 한 번 = 밤낚시, 다시 = 원래 모드(시스템·밝게·어둡게)
 function setNight(on){THEME.night=!!on; setPref('nightOn',on?'1':''); themeApply(); haptic('tick');}

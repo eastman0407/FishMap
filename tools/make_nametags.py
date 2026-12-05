@@ -148,6 +148,45 @@ def chrome_path():
 
 
 # 기능 아이콘 한 판: 화면에 있는 SVG 아이콘을 그대로 모아 이름을 붙인다 (손으로 그린 그림이 아니라 실제 아이콘).
+# C-05-2 (build-118): 유속 색 띠를 세 모드 나란히 한 판에.
+#   화면 모드 단추를 실제로 눌러 모드를 바꾸고, 그때마다 진짜 범례(#legendBar)에서 색을 읽는다 —
+#   값을 여기에 베껴 두면 앱이 바뀌어도 그림은 안 바뀌어 이름표가 거짓말을 하게 된다.
+#   마지막에 원래 모드로 돌려놓는다(뒤에 오는 캡처에 영향이 없게).
+SPEED_RAMP = r"""
+() => {
+  const old = document.getElementById('rampSheet'); if(old) old.remove();
+  const was = document.documentElement.dataset.theme || 'dark';
+  const modes = [['dark','어둡게'],['light','밝게'],['night','밤낚시']];
+  const rows = modes.map(([t,ko]) => {
+    const b = document.querySelector('#themeSeg button[data-t="'+t+'"]'); if(b) b.click();
+    const cols = [...document.querySelectorAll('#legendBar span')].map(s => getComputedStyle(s).backgroundColor);
+    const title = (document.querySelector('#legendTitle')||{}).textContent || '';
+    return {ko, cols, tail: title.split('·').pop().trim()};
+  });
+  const b0 = document.querySelector('#themeSeg button[data-t="'+was+'"]'); if(b0) b0.click();
+  const names = ['거의 정조','약함','적당','조금 셈','셈','매우 셈','낚시 어려움'];
+  const d = document.createElement('div'); d.id = 'rampSheet';
+  d.style.cssText = 'position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#111;'
+    + 'padding:14px 16px;border-radius:10px;border:1px solid #c7ced6;'
+    + 'font:13px/1.5 system-ui,-apple-system,sans-serif;width:380px';
+  d.innerHTML = '<div style="font-weight:700;margin-bottom:2px">유속 색 띠 (M5 범례)</div>'
+    + '<div style="color:#555;margin-bottom:10px">왼쪽이 느림, 오른쪽이 셈 · 모드마다 다르다</div>'
+    + '<div style="display:flex;font-size:10px;color:#555;margin-bottom:3px">'
+    +   '<span style="width:54px"></span>'
+    +   names.map(n => '<span style="flex:1;text-align:center;line-height:1.15">'+n.replace(' ','<br>')+'</span>').join('')
+    + '</div>'
+    + rows.map(r =>
+        '<div style="display:flex;align-items:center;margin-bottom:6px">'
+        + '<span style="width:54px;color:#333">'+r.ko+'</span>'
+        + r.cols.map(c => '<span style="flex:1;height:18px;background:'+c+'"></span>').join('')
+        + '</div>'
+        + '<div style="margin:0 0 10px 54px;font-size:11px;color:#555">'+r.tail+'</div>').join('');
+  document.body.appendChild(d);
+  const q = d.getBoundingClientRect();
+  return {x: Math.ceil(q.x), y: Math.ceil(q.y), w: Math.floor(q.width), h: Math.floor(q.height)};
+}
+"""
+
 ICON_SHEET = r"""
 () => {
   const old = document.getElementById('iconSheet'); if(old) old.remove();
@@ -287,6 +326,14 @@ with sync_playwright() as p:
                   clip={'x': r['x'], 'y': r['y'], 'width': r['w'], 'height': r['h']})
     shots.append('8_기능아이콘.png')
     print('아이콘 모은 개수:', r['n'])
+    # 9) 유속 색 띠 한 판 (C-05-2, build-118) — 띠는 모드마다 다르다. 글로는 전해지지 않는 것이라 그림으로 모은다.
+    #    메인 화면(그림 1)은 위 300px만 자르므로 지도 아래의 범례가 안 들어간다. 그래서 따로 둔다.
+    #    8번 아이콘판과 같은 방식: 화면의 진짜 범례에서 색을 읽어 와 판을 짜고 그 판을 찍는다.
+    r2 = pg.evaluate(SPEED_RAMP)
+    pg.wait_for_timeout(300)
+    pg.screenshot(path=os.path.join(OUT, '9_유속색띠.png'),
+                  clip={'x': r2['x'], 'y': r2['y'], 'width': r2['w'], 'height': r2['h']})
+    shots.append('9_유속색띠.png')
     ctx.close()
     br.close()
 httpd.shutdown()
