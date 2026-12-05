@@ -48,6 +48,11 @@
 - 번들 수심(**전국, 타일식**): `app/src/main/assets/depth/`(`index.json` + `<bx>_<by>.json` 타일, 0.5°블록·150m·평균해수면). 전국 BADA(`DB/BADA2024_v1.1.txt.gz`, LFS)에서 **CI가 `tools/make_depth_tiles.py`로 생성** — 저장소엔 원본만, 타일은 빌드 산출물(gitignore). 전역 격자(원점 glon0/glat0, 셀 I행 J열, 블록 bx=⌊J/bc⌋). 앱은 **보는 구역 블록만** 메모리(LRU 16, `blkEnsure`). 웹 단일 HTML은 `build_web.py`가 **남해안만 임베드**(전국은 못 넣음). 육지 마스크는 BADA 점이 150m 안에 없으면 육지(-9999). 덮는 구역은 격자(오프라인), 밖은 자연과학용 수심 API. 수심→바닥 마찰(`K=K0+KZ`)은 그대로. 로컬 시험은 `make_depth_tiles.py --bbox`로 일부 타일 생성 후.
 - **같은 `QA_DIR`을 쓰는 QA 배치는 순차로 돌린다.** 로그와 스크린샷의 파일 이름을 공유한다.
 - 알려진 기존 실패(수정 전부터, 환경/하네스 문제라 무관): `qa_realshape` R2·R8, `qa_nest` S1(헤드리스 sim 워커 미완료), `qa_tidechip` C3·C9, `qa_levelbadge` L1·L2(배지 이름 노후화).
+- ⚠️ **위 목록에 없는데 실패하는 넷이 있다 (2026-12-05 드러남 · 백로그 D-08)**: `qa_flow` **T3**,
+  `qa_full` **B1**, `qa_sim` **S2·S8**. build-119 작업분을 `git stash`로 치우고 돌린 기준선에서도
+  똑같이 실패했으니 전부터 있던 것이다. **일부러 위 목록에 넣지 않았다** — 넣으면 기준을 낮추는 것이고,
+  시험이 늦은 것인지 앱 결함인지 아직 안 갈랐다. **`qa_flow`는 `QUICK`에 있어 빠른 시험이 깨진 채 돈다.**
+  그러니 `quick`을 돌려 T3이 빨간 것을 보고 "내가 깼나" 하지 마라 — 먼저 D-08을 보라.
 
 ## 빌드·배포
 - **앱**: `main`에 푸시하면 GitHub Actions(`.github/workflows/build.yml`)가 APK·서명 AAB·단일 HTML을 만들어 `build-<run_number>` 공개 릴리스로 올린다. (수동 실행 `gh workflow run build.yml --ref <branch>` 도 가능.)

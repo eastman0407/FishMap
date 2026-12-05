@@ -8,7 +8,7 @@ from qa_paths import QA_DIR, run_log
 GROUPS={
  '할 일(처음부터 끝까지)':['qa_flow'],
  '디자인 자동 검사':['qa_design'],
- '지도·흐름선·항내 추정':['qa_realshape','qa_full','qa_sim','qa_stage1','qa_stage2','qa_stage4','qa_stage5','qa_h11','qa_nest','qa_levelbadge','qa_tidal','qa_b56'],
+ '지도·흐름선·항내 추정':['qa_realshape','qa_full','qa_sim','qa_stage1','qa_stage2','qa_stage4','qa_stage5','qa_h11','qa_nest','qa_levelbadge','qa_tidal','qa_b56','qa_zoomsweep'],
  '조석·물때':['qa_tidechip','qa_newapi'],
  '위 카드(M3)':['qa_b40','qa_b42','qa_b46','qa_more'],
  '상태창·그래프 시트(F28·M8)·움직임':['qa_b41','qa_b49','qa_b52','qa_b54','qa_b55'],
