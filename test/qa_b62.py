@@ -50,10 +50,10 @@ exec(src+r'''
     E("document.querySelector('#nightBtn').click()"); pg.wait_for_timeout(400)
     st=E("[document.documentElement.dataset.theme, document.querySelector('#nightBtn').getAttribute('aria-pressed'), window.__nb, document.querySelector('#torchBtn').hidden, AndroidBridge.getPref('nightOn')]")
     check('T7 🔴 = 지도 버튼 줄 맨 앞(44×44), 한 번 누르면 밤낚시 + 화면 밝기 낮춤 + 🔦 나타남', nb[0] and nb[1]>=44 and st==['night','true',True,False,'1'], [nb,st])
-    pg.screenshot(path='/tmp/b62_night.png'); im=Image.open('/tmp/b62_night.png').convert('RGB')
+    # 카드 뒤로 비치는 유속선은 유속색을 유지하므로, 카드와 지도 바탕은 흐름선을 숨긴 화면에서 잰다.
     E("document.querySelector('#flow').style.visibility='hidden'"); pg.wait_for_timeout(100); pg.screenshot(path='/tmp/b62_night_noflow.png'); im2=Image.open('/tmp/b62_night_noflow.png').convert('RGB'); E("document.querySelector('#flow').style.visibility=''")
     R0=E("(()=>{const r=document.querySelector('#nowCard').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})()")
-    px=[im.getpixel((x,y)) for x in range(R0[0]+4,R0[2]-4,3) for y in range(R0[1]+4,R0[3]-4,3)]
+    px=[im2.getpixel((x,y)) for x in range(R0[0]+4,R0[2]-4,3) for y in range(R0[1]+4,R0[3]-4,3)]
     bright=[p for p in px if max(p)>60]; red=[p for p in bright if p[0]>=1.6*p[1] and p[0]>=1.6*p[2]]
     check('T8 밤낚시: 지금 카드의 밝은 점(글자·그림)이 모두 붉은색 (초록·파랑이 붉은색의 60% 미만)', bright and len(red)==len(bright), [len(red),len(bright),[p for p in bright if p not in red][:3]])
     # 지도 바탕(시험 지도 타일)도 붉게

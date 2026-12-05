@@ -30,13 +30,34 @@ exec(src+'''
     E("document.querySelector('#simBtn').click()"); go(10,34.882,128.096,300)
     for z in (11,12,13,14):
         E(f"_map._z={z};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(250)
-    go(13,34.882,128.096,0); wait("__QA.SIM.on&&__QA.SIM.done",240)
+    go(13,34.882,128.096,0)
+    # 고정 격자는 확대해도 재사용하므로 첫 계산에서 실제 캔버스의 흰 선을 확인한다.
+    white_frame="""(() => {
+        const s=__QA.SIM, c=document.querySelector('#flow');
+        if(!s.on||s.done||!s.job||!c.width||!c.height||
+           !c.checkVisibility({visibilityProperty:true,opacityProperty:true}))return false;
+        const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        for(let i=0;i<p.length;i+=4)
+            if(p[i]===255&&p[i+1]===255&&p[i+2]===255&&p[i+3]>=64)return true;
+        return false;
+    })()"""
+    white=None
+    finished=False
+    start=time.monotonic()
+    while time.monotonic()-start<240:
+        if E("__QA.SIM.on&&__QA.SIM.done"):
+            finished=True
+            break
+        if white is None and E(white_frame):
+            white=round(time.monotonic()-start,1)
+        pg.wait_for_timeout(200)
     lv=E("[...new Set([...__QA.SIM.tiles.values()].map(t=>t.lv))]")
     check('Z1 두 손가락 확대처럼 빠르게 지나간 단계(11·12)는 계산하지 않음', 11 not in lv and 12 not in lv, f'계산한 단계 {lv}')
-    # ── 대략 표시 + 이어서 계산 ──
+    v=E("__QA.flowAt(34.875,128.10,__QA.tH())"); bd=E("document.querySelector('.samplebadge').textContent")
+    check('Z2 계산 중 흰 예보선을 그리고 완료 후 항내 추정으로 전환',
+          white is not None and finished and bd=='항내 추정' and v and v.get('est') and not v.get('pend'),
+          f'흰 선 관측 {white}초, 배지="{bd}"' if white is not None else f'계산 중 흰 선 미관측, 배지="{bd}"')
     go(16,34.882,128.096,0); pg.wait_for_timeout(1500)
-    rough=E("__QA.SIM.rough"); v=E("__QA.flowAt(34.875,128.10,__QA.tH())"); bd=E("document.querySelector('.samplebadge').textContent")
-    check('Z2 23m 계산 끝나기 전에도 94m 결과로 대략 표시 (빈 화면 없음)', rough and v and v.get('est'), f'배지="{bd}"')
     # 16단계의 좁은 화면에선 동쪽 표본의 보간에 필요한 이웃 구역이 계산 대상에 들지 않는다.
     viewport=pg.viewport_size
     pg.set_viewport_size({'width':1440,'height':1500})
