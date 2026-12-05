@@ -76,11 +76,21 @@
     -RequestPath '<지시서 절대경로>' -ProjectPath '<저장소 루트 절대경로>' -ResultPath '<결과 파일 절대경로>'
   ```
   - `-ResultPath`는 **이미 있는 폴더에 없는 파일 이름**이어야 한다(있으면 바로 실패한다).
-  - 래퍼가 `pwsh`를 가정하지만 **`powershell`(5.1)로 부른다.** 2026-12-05에 PowerShell 7.7.0을
-    `winget install --id Microsoft.PowerShell --silent --scope user`로 깔아 `pwsh`로 바꿔 봤는데 **못 쓴다** —
-    그 설치본이 `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`(**MSIX·스토어 형태**)라 파일 시스템이
-    격리돼 `%APPDATA%\npm`을 못 본다. 같은 경로를 물어도 5.1은 `True`, pwsh 7은 `False`를 준다.
-    그래서 `codex`를 못 찾고 래퍼가 42줄에서 죽는다. **`pwsh`로 바꾸려면 MSI 설치본을 깔아야 한다.**
+  - 래퍼가 `pwsh`를 가정하지만 **`powershell`(5.1)로 부른다.** `pwsh`로는 `codex`를 못 찾아
+    래퍼가 42줄에서 죽는다. **이유는 Claude 앱이 MSIX라서다** — `codex`의 실체는
+    `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\npm\codex.cmd`에 있다.
+    Claude 앱 안에서 `npm i -g`로 깔렸으니 **Claude의 사물함에 들어갔다.** Claude가 띄운 쉘은
+    컨테이너 안이라 그것이 `%APPDATA%\npm`으로 보이지만, 밖에서 따로 뜨는 `pwsh`는
+    진짜 `%APPDATA%\Roaming`을 보고 거기엔 npm이 없다. **격리된 쪽은 pwsh가 아니라 Claude 쉘이다**
+    (2026-12-05에 한 번 거꾸로 적었다 — PowerShell 7 설치본 탓으로 봤는데 아니었다).
+  - ⚠️ **딸림 사실: 사용자가 보통 터미널을 열어 `codex`를 쳐도 안 될 수 있다.** 같은 이유다.
+    래퍼는 **Claude가 띄운 쉘에서만** 확실히 돈다. 사용자 쪽에서도 쓰게 하려면
+    Claude 밖에서 `npm i -g @openai/codex`를 한 번 더 깔아야 한다. 명령을 안내할 때 염두에 둘 것.
+  - **GPT 토큰 잔량은 CLI로 알 수 없다.** `codex`에 `usage`·`limits` 같은 명령이 없고
+    `codex doctor`도 계정 방식(`stored auth mode: chatgpt`)과 모델(`gpt-6.2-sol`)까지만 말한다.
+    대화형 TUI의 `/status`나 Codex 데스크톱 앱에서 **사용자가 직접** 봐야 한다
+    (`codex exec`는 stdin이 없어 TUI를 못 띄운다). 그러니 **업무 분장을 잔량에 걸지 않는다** —
+    한도에 걸리면 래퍼 실행이 그 자리에서 실패하니 그때 내가 받아서 한다.
   - PATH를 안 붙이면 자식이 `codex`를 못 찾는다(이 세션 PATH가 깎여 있어서다).
   - ⚠️ **전과 달리 샌드박스가 `workspace-write`다 — GPT가 파일을 직접 고친다.**
     그러니 **반드시 작업 나무가 깨끗할 때 돌리고**, 끝나면 `git diff --stat`으로 **뭘 건드렸는지 먼저 본다.**
