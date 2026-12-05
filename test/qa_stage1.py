@@ -6,11 +6,12 @@ src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.
 src=src.replace('''BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},''',
 '''BRIDGE=r"""window.__cache=new Map();window.__drops=0;window.__cleans=[];window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(u){if(window.__cache.delete(u))window.__drops++},clearCache(){},shareText(t){window.__shared=t},
  cleanCache(r){window.__cleans.push(r);return '3,4096'},appVersion(){return '시험 (22)'},''')
-src=src.replace("""  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','http://localhost:9098/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};""",
+src=src.replace("""  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};""",
 """  const c=window.__cache.get(url); if(m>0&&c&&Date.now()-c.at<m*60000)return reply(2000000+Math.floor((Date.now()-c.at)/60000),c.body);
-  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','http://localhost:9098/roms')).then(r=>r.text().then(t=>{if(r.status===200&&m>0)window.__cache.set(url,{at:Date.now(),body:t});reply(r.status,t);}));}};""")
+  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms')).then(r=>r.text().then(t=>{if(r.status===200&&m>0)window.__cache.set(url,{at:Date.now(),body:t});reply(r.status,t);}));}};""")
 assert 'window.__cache.get(url)' in src
-mode=lambda q:urllib.request.urlopen('http://localhost:9098/mode?'+q).read()
+from qa_paths import MOCK_URL
+mode=lambda q:urllib.request.urlopen(MOCK_URL+'/mode?'+q).read()
 exec(src+'''
     COV="""(()=>{let h=0,w=0;for(let yy=0;yy<10;yy++)for(let xx=0;xx<6;xx++){const x=(xx+.5)*__QA.W()/6,y=(yy+.5)*__QA.H()/10;if(!__QA.isWater(x,y))continue;w++;
       const ll=_map.containerPointToLatLng([x,y]);if(__QA.baseAt(ll.lat,ll.lng,__QA.tH()))h++;}return [h,w];})()"""

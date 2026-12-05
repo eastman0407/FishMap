@@ -34,4 +34,8 @@ http.createServer((req,res)=>{
       lat,lot:lon,crdir:+(Math.sin(ph)>0?75+lat*10%30:255+lon*10%30).toFixed(2),crsp:+(Math.abs(Math.sin(ph))*0.45+0.02).toFixed(2),wtem:16.3});
   }
   res.end(JSON.stringify({header:{resultCode:'00',resultMsg:'NORMAL_SERVICE'},body:{pageNo:page,numOfRows:rows,totalCount:total,items:{item:items}}}));
-}).listen(9098);
+}).listen(
+  process.env.QA_EPHEMERAL_MOCK ? 0 : 9098,
+  process.env.QA_EPHEMERAL_MOCK ? '127.0.0.1' : undefined,
+  function () { if (process.env.QA_EPHEMERAL_MOCK) console.log(this.address().port); }
+);

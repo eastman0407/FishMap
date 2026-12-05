@@ -1,7 +1,7 @@
 # 5단계 시험: 낚시 기준 고정 색 + 확대 시 계산 줄이기(멈춘 뒤 시작·대략 표시·이어서 계산·폰 저장) (build-23)
 import sys, time, statistics as S
 sys.argv=sys.argv[:1]
-src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
+src=open('test/qa_realshape.py',encoding='utf-8').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
 exec(src+'''
     def wait(js,limit):
         t=time.time()
@@ -27,6 +27,8 @@ exec(src+'''
     check('K4 설정에서 빨강 기준 1.5로 바꾸면 반영·저장', E("__QA.bucket(1.5)")==6 and E("__QA.bucket(1.49)")==5 and E("AndroidBridge.getPref('redKn')")=='1.5')
     E("document.querySelector('#redKn').value='2.0';document.querySelector('#redKn').onchange()")
     # ── 확대 중 헛계산 없음 ──
+    # 13단계의 출발값부터 두 Z3 표본까지 예보 시각의 자동 갱신을 끈다.
+    follow, minute=E("(() => {const follow=__QA.NOWF.on; __QA.NOWF.on=false; return [follow,__QA.tMin()];})()")
     E("document.querySelector('#simBtn').click()"); go(10,34.882,128.096,300)
     for z in (11,12,13,14):
         E(f"_map._z={z};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(250)
@@ -67,20 +69,24 @@ exec(src+'''
         return v&&!v.pend&&Number.isFinite(v.vE)&&Number.isFinite(v.vN)?[v.vE,v.vN]:null;
     })"""
     ready=f"__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough&&({PT}).every(v=>v!==null)"
+    sample=f"[__QA.tMin(),__QA.ROMS.run,{PT}]"
     t_seed=wait(ready,240)
-    A=E(PT)
+    minute_a, run_a, A=E(sample)
     # 같은 계산을 출발값 없이 (비교용)
     E("__QA.SIM.tiles.clear();__QA.simCache.clear();__QA.SIM.lastTile=null;__QA.SIMDB.ok=false;__QA.SIMDB.db=null");
     j0=E("__QA.SIM.jobsRun||0"); E("__QA.SIM.done=false;__QA.SIM.ready=false"); go(16,34.8821,128.0961,0)
     t_cold=wait(f"(__QA.SIM.jobsRun||0)>{j0}&&{ready}",240)
-    B=E(PT)
+    minute_b, run_b, B=E(sample)
     E("__QA.SIMDB.ok=true")
     pg.set_viewport_size(viewport)
+    pg.evaluate("follow => {__QA.NOWF.on=follow;}", follow)
     complete=t_seed is not None and t_cold is not None and all(A) and all(B)
     delta=max(math.dist(a,b) for a,b in zip(A,B)) if complete else None
+    same_forecast=minute_a==minute_b==minute and run_a==run_b and run_a>0
+    forecast=f'시각(분) {minute_a}/{minute_b}, 예보 회차 {run_a}/{run_b}'
     check('Z3 13단계에서 확대해 온 경우와 처음부터 계산한 경우 같은 곳 값 동일 (출발값 고정)',
-          delta is not None and delta<1e-6,
-          f'최대 차이 {delta}, 확대 후 표본 {t_seed}초 / 처음부터 {t_cold}초' if complete else f'표본 준비 실패: 확대 {t_seed}초 {A} / 처음부터 {t_cold}초 {B}')
+          same_forecast and delta is not None and delta<1e-6,
+          f'최대 차이 {delta}, 확대 후 표본 {t_seed}초 / 처음부터 {t_cold}초, {forecast}' if complete else f'표본 준비 실패: 확대 {t_seed}초 {A} / 처음부터 {t_cold}초 {B}, {forecast}')
     # ── 폰 저장 ──
     # (build-50) 위 비교 시험이 저장을 꺼 둔 채 계산했으므로, 저장을 켠 상태로 새로 계산해 폰에 저장되게 한 뒤 다시 켠다
     E("__QA.SIMDB.ok=true;__QA.SIMDB.db=null"); E("__QA.SIMDB.open().then(db=>new Promise(r=>{const t=db.transaction('res','readwrite');t.objectStore('res').clear();t.oncomplete=()=>r(1);}))")  # 저장소 비우기

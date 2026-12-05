@@ -39,13 +39,14 @@
 
 ## 검증(시험)
 - 브라우저 QA: `python3 test/tools/mkqa.py` 로 시험 페이지 만든 뒤 `bash test/tools/run_one.sh <qa_이름>` (가짜 ROMS 서버 + 스텁 Leaflet). 주요: `qa_b56`(흐름선·유향), `qa_flow`, `qa_ui`, `qa_design`, `qa_b69`(포인트), `qa_tidechip`.
-- **윈도우에서 돌릴 때**(build-118부터): `run_one.sh`는 리눅스 전용이라 손으로 띄운다 — `python test/tools/mkqa.py` → `node test/mock_roms_real.js`(9098) + `C:\tmp\qa`에서 `python -m http.server 8094` → `python test/qa_<이름>.py`. **`PYTHONUTF8=1`을 반드시 켤 것** — 안 켜면 시험끼리 서로 읽어들일 때 cp949로 열려 `UnicodeDecodeError`로 터진다. 브라우저는 `test/qa_browser.py`가 알아서 찾는다(`QA_CHROME`으로 지정 가능).
+- **윈도우에서 돌릴 때**: `python test/tools/mkqa.py` → `python test/tools/run_one.py <qa_이름>`. 실행기가 가짜 예보 서버와 시험 페이지 서버를 사용 가능한 로컬 포트에 띄우고 시험이 끝나면 종료한다. 실행기가 시험 프로세스에 `PYTHONUTF8=1`을 설정한다. 직접 실행하는 경우 `PYTHONUTF8=1`을 설정하고 가짜 예보 서버(9098)와 현재 `QA_DIR`의 페이지 서버(8094)를 띄운다. 브라우저는 `test/qa_browser.py`가 찾는다(`QA_CHROME`으로 지정 가능).
+- **산출물**: 기본 경로는 저장소의 `.qa/`다. `QA_DIR`을 설정하면 생성기와 실행기가 같은 경로를 사용한다. 상대 경로는 저장소 루트 기준이다. 로그 `r_<qa_이름>.log`와 배치 요약 `qa_summary.txt`는 이 폴더에, 스크린샷은 `shots/`에, 웹 시험 페이지는 `web/`에 둔다. 예전 리눅스 경로가 필요하면 생성부터 실행까지 `QA_DIR=/tmp/qa`를 설정한다.
 - 물리 단위시험: `node test/qa_current_seam.js`, `node test/qa_current_forcing.js`, `node test/qa_depthgrid.js`(번들 수심 격자 보간·격자→바닥 마찰·육지 벽). 수온: `node test/qa_watertemp.js`(섬 건너편 차단·확대 수준 무관·관측소 경계·위성 보간, TILES_DIR 타일 필요 — `make_depth_tiles.py --bbox 127.5 34.4 128.6 35.3`, BADA 원본은 `git lfs pull`).
 - 이 컨테이너엔 파이썬 playwright가 없을 수 있음 → `pip install playwright==<node playwright 버전>`(브라우저는 /opt/pw-browsers 것 사용, `playwright install` 금지).
 - 미리 계산(다음 시각): `qa_precalc`(가드·토글·한도600). 쉴 때 앞 12시간 치를 SIMDB에 저장, 화면(`T.cur`)은 안 건드림. ⚙️ `⏩ 다음 시각 미리 계산`(기본 켬).
 - 낚시 금지구역: `node test/qa_ban.js`(데이터 무결성·`banAt` 점-다각형 판정). `app/src/main/assets/banzones.json`(zones:[{n,k:'해상'|'어항',b,e?,p:[[lat,lon]…]}]). 지금은 **틀**: 국립해양조사원 해상금지 24곳 + 국가어항 58곳(2010·거침). **전국 정밀본(국가+지방+정주 어항, 토지이음 지형도면)은 GPT가 추후 교체**. 보기 패널 `낚시금지` 토글, 레이어(`banLayer`)·탭 팝업·`select()`에서 구역 안이면 경고. **참고용**(현장 안내판·지자체 고시 우선) 고지 유지.
 - 번들 수심(**전국, 타일식**): `app/src/main/assets/depth/`(`index.json` + `<bx>_<by>.json` 타일, 0.5°블록·150m·평균해수면). 전국 BADA(`DB/BADA2024_v1.1.txt.gz`, LFS)에서 **CI가 `tools/make_depth_tiles.py`로 생성** — 저장소엔 원본만, 타일은 빌드 산출물(gitignore). 전역 격자(원점 glon0/glat0, 셀 I행 J열, 블록 bx=⌊J/bc⌋). 앱은 **보는 구역 블록만** 메모리(LRU 16, `blkEnsure`). 웹 단일 HTML은 `build_web.py`가 **남해안만 임베드**(전국은 못 넣음). 육지 마스크는 BADA 점이 150m 안에 없으면 육지(-9999). 덮는 구역은 격자(오프라인), 밖은 자연과학용 수심 API. 수심→바닥 마찰(`K=K0+KZ`)은 그대로. 로컬 시험은 `make_depth_tiles.py --bbox`로 일부 타일 생성 후.
-- **동시에 두 QA 배치를 돌리지 말 것** — `run_one.sh`가 `pkill chrome`을 해서 서로 죽인다. 순차로.
+- **같은 `QA_DIR`을 쓰는 QA 배치는 순차로 돌린다.** 로그와 스크린샷의 파일 이름을 공유한다.
 - 알려진 기존 실패(수정 전부터, 환경/하네스 문제라 무관): `qa_realshape` R2·R8, `qa_nest` S1(헤드리스 sim 워커 미완료), `qa_tidechip` C3·C9, `qa_levelbadge` L1·L2(배지 이름 노후화).
 
 ## 빌드·배포
@@ -71,11 +72,12 @@
 - **시험을 GPT에게 넘기는 길 (2026-12-05 사용자 지시, 이것을 기본으로)** — 지시서를 UTF-8로 쓰고:
   ```
   $env:PATH = "C:\Program Files\nodejs;$env:APPDATA\npm;$env:PATH"
-  powershell -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
+  pwsh -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
     -RequestPath '<지시서 절대경로>' -ProjectPath '<저장소 루트 절대경로>' -ResultPath '<결과 파일 절대경로>'
   ```
   - `-ResultPath`는 **이미 있는 폴더에 없는 파일 이름**이어야 한다(있으면 바로 실패한다).
-  - 래퍼가 `pwsh`를 가정하지만 이 PC엔 PowerShell 7이 없다 → **`powershell`로 부른다**(5.1에서 돈다).
+  - 2026-12-05에 PowerShell 7.7.0을 깔았다(`winget install --id Microsoft.PowerShell --silent --scope user`)
+    → **`pwsh`로 부른다.** 7이 없는 PC에서는 `powershell`(5.1)로도 돈다.
   - PATH를 안 붙이면 자식이 `codex`를 못 찾는다(이 세션 PATH가 깎여 있어서다).
   - ⚠️ **전과 달리 샌드박스가 `workspace-write`다 — GPT가 파일을 직접 고친다.**
     그러니 **반드시 작업 나무가 깨끗할 때 돌리고**, 끝나면 `git diff --stat`으로 **뭘 건드렸는지 먼저 본다.**

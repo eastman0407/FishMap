@@ -4,15 +4,17 @@ import re, io, math, json, sys, os, subprocess, datetime, urllib.request
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 from qa_browser import launch_chromium
-ROOT='/home/claude/fishmap-gh'
-OUT='/tmp/web/fishmap.html'
-subprocess.run(['python3','tools/build_web.py','--leaflet-js','test/leaflet_stub.js','--leaflet-css','/nonexistent.css','--version','시험','--out',OUT],cwd=ROOT,check=True)
+from qa_paths import MOCK_URL, ROOT, WEB_HTML
+
+OUT=WEB_HTML
+OUT.parent.mkdir(parents=True,exist_ok=True)
+subprocess.run([sys.executable,'tools/build_web.py','--leaflet-js','test/leaflet_stub.js','--leaflet-css',OUT.parent / 'empty.css','--version','시험','--out',OUT],cwd=ROOT,check=True)
 # 시험용 엿보기 창(__QA) 넣기
 L=open(OUT,encoding='utf-8').read().split('\n')
 i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
 L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake,bakApply};")
 open(OUT,'w',encoding='utf-8').write('\n'.join(L))
-APP='file://'+OUT
+APP=OUT.as_uri()
 
 def proj(lat,lng,z):
     s=256*2**z; return ((lng+180)/360*s,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*s)
@@ -45,7 +47,7 @@ def api(route):
     q={k:v[0] for k,v in parse_qs(urlparse(u).query).items()}
     if '/roms/' in u:
         HITS['roms']+=1
-        body=urllib.request.urlopen(u.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','http://localhost:9098/roms')).read()
+        body=urllib.request.urlopen(u.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService',MOCK_URL+'/roms')).read()
         return route.fulfill(body=body,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
     if 'tideFcstHghLw' in u:
         HITS['tide']+=1

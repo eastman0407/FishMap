@@ -1,6 +1,7 @@
 # 출조 계획 시험 (REQ-43). 조석 칩 시험의 가짜 응답을 3주로 늘리고 조차가 사리·조금으로 바뀌게 함
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
+from qa_paths import shot
 import sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
@@ -49,12 +50,12 @@ exec(src+'''
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200)
     dt=E("[document.querySelector('#planCal .pc.on').dataset.pi, document.querySelector('#planDay').textContent, document.querySelector('#pdMap').textContent, document.querySelector('#pdRec').textContent]")
     check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','☀️','조차','음력']) and dt[2]=='🗺️ 이 날 지도로' and dt[3]=='⭐ 이 날 추천', dt[1][:160])
-    pg.screenshot(path='/tmp/shot_cal.png')
+    pg.screenshot(path=shot('shot_cal.png'))
     # U-50 이 날 지도로 / 오늘로 / 이 날 추천
     E(f"document.querySelectorAll('#planCal .pc')[{i0+10}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdMap').click()"); pg.wait_for_timeout(400)
     v=E("[__QA.VDAY.k, document.querySelector('#planPanel').classList.contains('show'), +document.querySelector('#slider').min, +document.querySelector('#slider').max, __QA.tMin(), document.querySelector('#vdayTag').textContent, document.querySelector('#nowBtn').textContent, document.querySelector('#nowSegNow').textContent, __QA.NOWF.on, document.querySelector('#slNow').style.display, document.querySelector('#timeLabel').textContent]")
     check('P12 [🗺️ 이 날 지도로] → 창 닫히고 시간 막대가 그날 0~24시, "📅 날짜 보는 중", 지금→그날·↩ 오늘로, 지금 따라가기 꺼짐', v[0]==10 and not v[1] and v[2]==14400 and v[3]==15840 and 14400<=v[4]<=15840 and '보는 중' in v[5] and v[6]=='↩ 오늘로' and v[7]=='그날' and v[8] is False and v[9]=='none', v)
-    pg.screenshot(path='/tmp/shot_vday.png')
+    pg.screenshot(path=shot('shot_vday.png'))
     E("const s=document.querySelector('#slider'); s.value=99999; s.dispatchEvent(new Event('input'))"); hi=E("__QA.tMin()")
     E("document.querySelector('#play').click()"); pg.wait_for_timeout(300); pl=E("__QA.tMin()"); E("document.querySelector('#play').click()")
     check('P13 그날 막대는 그날 24시를 넘지 않고, 끝에서 ▶ 누르면 그날 0시부터 재생', hi==15840 and 14400<=pl<14460, [hi,pl])
@@ -67,7 +68,7 @@ exec(src+'''
     check('P15 [⭐ 이 날 추천] → 추천 탭이 그 날짜로', r==[True,'2'], r)
     E("while(window.__onBack&&window.__onBack()){}")
     # 기준 바꾸기: 즐겨찾기 추가 후 다시 열기
-    pg.screenshot(path='/tmp/shot_plan.png')
+    pg.screenshot(path=shot('shot_plan.png'))
     E("localStorage.setItem('fishmap.favs.v1',JSON.stringify([{lat:34.85,lng:128.2,name:'테스트포인트'}]))")
     E("__QA.openPlan()"); pg.wait_for_timeout(300)
     opts=E("[...document.querySelectorAll('#planBase option')].map(o=>o.textContent)")

@@ -46,7 +46,7 @@ exec(src+'''
     P=R['pick']
     check('R3 점수 높은 순 + 서로 떨어짐 + 유속 있음', all(P[i]['s']>=P[i+1]['s'] for i in range(4)) and min(dm(a,b) for i,a in enumerate([p for p in P if not p.get('fav')]) for b in [p for p in P if not p.get('fav')][i+1:])>=1200 and all(p['sp'] is not None for p in P), [(round(p['s'],2),p['sp'] and round(p['sp'],2),p['rocks'],p['kind']) for p in P])
     import json
-    rocks=json.load(open('/tmp/qa/rocks.json'))
+    rocks=json.loads((QA_DIR / 'rocks.json').read_text(encoding='utf-8'))
     py=[sum(1 for r in rocks if math.hypot(r[0]-p['la'],(r[1]-p['lo'])*math.cos(math.radians(p['la'])))*111320<=300) for p in P]
     check('R4 바위 개수(300m 안) 계산 확인', py==[p['rocks'] for p in P], [py,[p['rocks'] for p in P]])
     ld=E("__QA.mulddae(Date.now(),false).ld"); m=((ld-1)%15)+1

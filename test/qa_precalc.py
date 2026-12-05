@@ -3,6 +3,7 @@
 import sys, time
 from playwright.sync_api import sync_playwright
 from qa_browser import launch_chromium
+from qa_paths import APP_URL
 
 res=[]
 def check(name, ok, detail=''):
@@ -12,7 +13,7 @@ with sync_playwright() as p:
     br=launch_chromium(p)
     pg=br.new_page()
     errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('http://localhost:8094/index.html', wait_until='domcontentloaded')
+    pg.goto(APP_URL, wait_until='domcontentloaded')
     pg.wait_for_timeout(2000)
     E=lambda js: pg.evaluate(js)
 

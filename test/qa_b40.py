@@ -58,7 +58,7 @@ exec(src+'''
     E("__QA.updateTideChips()")
     TE='⚙⚠⛴🌬🗑🗺🛰🌡🌧☀☁'
     def bad(t): return [m.group(0)+'?' for m in re.finditer('['+TE+'](?!️)',t)]
-    src=open('/tmp/qa/index.html',encoding='utf-8').read().replace('\\\\uFE0F','️')
+    src=(QA_DIR / 'index.html').read_text(encoding='utf-8').replace('\\\\uFE0F','️')
     found=bad(src)
     texts=[]
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(600); texts.append(E("document.body.innerText"))

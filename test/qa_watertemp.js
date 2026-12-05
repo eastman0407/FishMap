@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
-const TILES_DIR = process.env.TILES_DIR || '/tmp/claude-0/-home-user/f66aeebd-2121-50cc-a842-099770923ef8/scratchpad/depthtiles';
+const TILES_DIR = process.env.TILES_DIR || path.join(__dirname, '../app/src/main/assets/depth');
 if (!fs.existsSync(path.join(TILES_DIR, 'index.json'))) { console.log('테스트 타일 없음(' + TILES_DIR + ') → 건너뜀. make_depth_tiles.py로 생성'); process.exit(0); }
 const G = JSON.parse(fs.readFileSync(path.join(TILES_DIR, 'index.json'), 'utf8')); G.set = new Set(G.tiles);
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, '못 찾음: ' + a); return html.slice(i, j); };

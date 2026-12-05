@@ -2,6 +2,7 @@ import re, io, math, json, time
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 from qa_browser import launch_chromium
+from qa_paths import APP_URL, MOCK_URL, QA_DIR
 def proj(lat,lng,z):
     s=256*2**z; return ((lng+180)/360*s,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*s)
 CX,CY=proj(34.92,128.07,15)
@@ -12,7 +13,7 @@ def tile(z,x,y):
     d.rectangle([P(CX+300,CY+40),P(CX+2000,CY+3000)],fill=(242,239,233))
     d.rectangle([P(CX-60,CY+38),P(CX+300,CY+43)],fill=(170,170,170))
     b=io.BytesIO(); im.save(b,'PNG'); return b.getvalue()
-stub=open('/tmp/qa/stub.js').read()
+stub=(QA_DIR / 'stub.js').read_text(encoding='utf-8')
 BRIDGE=r"""
 window.__calls=[];
 window.AndroidBridge={_p:__PREFS__,shareText(t){window.__shared=t},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(u){__calls.push('drop:'+u.slice(0,60))},clearCache(){},
@@ -32,7 +33,7 @@ window.AndroidBridge={_p:__PREFS__,shareText(t){window.__shared=t},getPref(k){re
     for(let h=-30;h<72;h++){const t=new Date(d.getTime()+h*3600e3);const p=n=>String(n).padStart(2,'0');const fd=`${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}`,ft=p(t.getHours())+'00';
       items.push({category:'UUU',fcstDate:fd,fcstTime:ft,fcstValue:'6'},{category:'VVV',fcstDate:fd,fcstTime:ft,fcstValue:'0'});}
     return reply(200,JSON.stringify({response:{header:{resultCode:'00'},body:{totalCount:items.length,items:{item:items}}}}));}
-  const u2=url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','http://localhost:9098/roms');
+  const u2=url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms');
   fetch(u2).then(r=>r.text().then(t=>window.__nativeCb(id,r.status,t))).catch(e=>window.__nativeCb(id,-1,String(e)));}};
 """
 results=[]
@@ -44,7 +45,7 @@ def tool(q):  # build-36: 도구 버튼은 레이어 시트 안에 있음 → �
 def page(br,prefs):
     ctx=br.new_context(viewport={'width':390,'height':760},geolocation={'latitude':34.915,'longitude':128.06},permissions=['geolocation'])
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script(BRIDGE.replace('__PREFS__',json.dumps(prefs)))
+    pg.add_init_script(BRIDGE.replace('__PREFS__',json.dumps(prefs)).replace('__QA_MOCK_URL__',MOCK_URL))
     pg.route('**/leaflet.min.js',lambda r:r.fulfill(body=stub,content_type='text/javascript'))
     pg.route('**/leaflet.min.css',lambda r:r.fulfill(body='',content_type='text/css'))
     def ht(r):
@@ -53,7 +54,7 @@ def page(br,prefs):
         z,x,y=map(int,m.groups()); r.fulfill(body=tile(z,x,y),content_type='image/png',headers={'Access-Control-Allow-Origin':'*'})
     pg.route('**/tile.openstreetmap.org/**',ht)
     pg.route('**/nominatim.openstreetmap.org/**',lambda r:r.fulfill(body=json.dumps([{'name':'신수도','display_name':'신수도, 사천시, 경상남도','lat':'34.905','lon':'128.06'}]),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'}))
-    pg.goto('http://localhost:8094/index.html'); pg.wait_for_timeout(1500)
+    pg.goto(APP_URL); pg.wait_for_timeout(1500)
     return pg,errs
 E=lambda pg,js:pg.evaluate(js)
 
@@ -236,4 +237,4 @@ with sync_playwright() as p:
     br.close()
 
 ok=sum(1 for r in results if r[1]); print(f"\n결과: {ok}/{len(results)} 통과")
-json.dump([[a,b,str(c)] for a,b,c in results],open('/tmp/qa/results.json','w'),ensure_ascii=False)
+(QA_DIR / 'results.json').write_text(json.dumps([[a,b,str(c)] for a,b,c in results],ensure_ascii=False),encoding='utf-8')

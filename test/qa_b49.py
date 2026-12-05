@@ -1,5 +1,6 @@
 # build-49 시험: U-1 바로 앞바다, U-3(H-10) 조석 시험 6가지, U-10 지점 상태창·시트, U-7 그래프, U-11 추천 정리, U-2 입질 위치, U-4 M2, U-5, U-8, U-12 움직임
 # 바탕은 qa_b48 (조석·바람·주소 가짜 응답) + TideBED 가짜 응답(문서 예시 좌표+min=60만 00, 나머지 10)
+from qa_paths import shot
 import sys, time, math
 sys.argv=sys.argv[:1]
 _c=open('test/qa_b48.py').read(); exec(_c.split("exec(src+'''")[0])
@@ -58,7 +59,7 @@ exec(src+r'''
     check('C11 시트: ☆ 저장·🔔·🎣 입질! + 요약 줄 + 그래프 + 자리 정보 2×2(이 자리 바람·위성 수온·조류 지점·달)', all(k in st for k in ['저장','🔔','🎣 입질!','이 자리 바람','위성 수온','조류 지점','달']) and E("document.querySelectorAll('#iMore>div').length")==4 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | ')[:300])
     wcell=E("document.querySelector('#iMore>div').textContent")
     check('C12 이 자리 바람 칸에 세기 숫자(m/s) 함께, 밀림·하늘 문장 없음', 'm/s' in wcell and '밀려요' not in st and E("document.querySelector('#iWind').textContent")=='', wcell)
-    pg.screenshot(path='/tmp/b49_sheet.png')
+    pg.screenshot(path=shot('b49_sheet.png'))
     # 시트 아래로 끌기 → 상태창
     g=E("(()=>{const r=document.querySelector('#infoGrip').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.mouse.move(g[0],g[1]); pg.mouse.down();
@@ -74,7 +75,7 @@ exec(src+r'''
     check('C15 뒤로가기: 시트 → 상태창 → 닫힘', b1 and m1=='card' and b2 and m2=='none' and not E("!!__QA.sel()"), [b1,m1,b2,m2])
     tapn(200,470); E("document.querySelector('#fcClose').click()"); pg.wait_for_timeout(200)
     check('C16 ✕ → 둘 다 닫힘', not shown('#fCard') and not shown('#info') and not E("!!__QA.sel()"))
-    tapn(200,470); pg.screenshot(path='/tmp/b49_card.png')
+    tapn(200,470); pg.screenshot(path=shot('b49_card.png'))
     # 상태창 ☆ (저장 안 된 곳 → 시트에서 이름 칸)
     E("document.querySelector('#fcStar').click()"); pg.wait_for_timeout(300)
     check('C17 상태창 ☆ → 시트 열고 이름 칸', shown('#info') and E("getComputedStyle(document.querySelector('#namebox')).display")=='flex')

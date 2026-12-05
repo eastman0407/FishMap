@@ -1,13 +1,13 @@
 // 번들 수심 격자(타일식)와 index.html의 격자 함수 검증. 물리 공식은 안 건드림.
 // 좌표→수심/육지 변환, 블록 경계 넘는 이중선형, 격자→바닥 마찰(simDepthFromGrid)을 본다.
-// 테스트 타일은 TILES_DIR(기본 scratchpad/depthtiles)에서 읽는다 — 없으면 건너뜀.
+// 테스트 타일은 TILES_DIR(기본 앱 번들 경로)에서 읽는다 — 없으면 건너뜀.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
 
 const TILES_DIR = process.env.TILES_DIR ||
-  '/tmp/claude-0/-home-user/cbc7023a-6de0-5234-968b-22b5be54049f/scratchpad/depthtiles';
+  path.join(__dirname, '../app/src/main/assets/depth');
 if (!fs.existsSync(path.join(TILES_DIR, 'index.json'))) {
   console.log('테스트 타일 없음(' + TILES_DIR + ') → 건너뜀. make_depth_tiles.py로 생성'); process.exit(0);
 }

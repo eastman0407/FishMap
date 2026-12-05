@@ -1,6 +1,7 @@
 # 안전 알림 시험 (REQ-45). 가짜 응답은 출조 계획 시험과 같음. 앱 밖(브라우저)에서는 예약을 window.__alarms에 기록 조석 칩 시험의 가짜 응답을 3주로 늘리고 조차가 사리·조금으로 바뀌게 함
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
+from qa_paths import shot
 import sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
@@ -27,7 +28,7 @@ exec(src+'''
     lat,lng=rk[0]+0.0007,rk[1]   # 약 78m 북쪽
     E(f"__QA.select({lat},{lng},'바위 옆 포인트')"); pg.wait_for_timeout(300)
     E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(1500)
-    pg.screenshot(path='/tmp/shot_card.png')
+    pg.screenshot(path=shot('shot_card.png'))
     A=E("Object.values(window.__alarms||{})")
     S=E("JSON.parse(AndroidBridge.getPref('alertSet')||'null')")
     kinds=sorted(x['kind'] for x in S['items']) if S else []

@@ -3,7 +3,8 @@ import re, io, math, json, sys, urllib.request
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 from qa_browser import launch_chromium
-APP=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8094/index.html'
+from qa_paths import APP_URL, MOCK_URL, QA_DIR
+APP=sys.argv[1] if len(sys.argv)>1 else APP_URL
 def proj(lat,lng,z):
     s=256*2**z; return ((lng+180)/360*s,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*s)
 CX,CY=proj(34.92,128.07,15)
@@ -13,13 +14,13 @@ def tile(z,x,y):  # 위쪽 육지 띠 + 오른쪽 아래 섬, 나머지 바다
     d.rectangle([P(CX-40000,CY-40000),P(CX+40000,CY-1500)],fill=(242,239,233))
     d.ellipse([P(CX+300,CY+400),P(CX+900,CY+900)],fill=(242,239,233))
     b=io.BytesIO(); im.save(b,'PNG'); return b.getvalue()
-stub=open('/tmp/qa/stub.js').read()
+stub=(QA_DIR / 'stub.js').read_text(encoding='utf-8')
 BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},
  httpGet(url,id,m){const reply=(c,b)=>setTimeout(()=>window.__nativeCb(id,c,b),3);
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));
-  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','http://localhost:9098/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};"""
-calls=lambda:int(urllib.request.urlopen('http://localhost:9098/calls').read())
-urllib.request.urlopen('http://localhost:9098/reset')
+  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};"""
+calls=lambda:int(urllib.request.urlopen(MOCK_URL+'/calls').read())
+urllib.request.urlopen(MOCK_URL+'/reset')
 res=[]
 def check(n,c,d=''):
     res.append(c); print(('✅' if c else '❌'),n,('— '+str(d)) if d!='' else '')
@@ -28,7 +29,7 @@ COV="""(()=>{let w=0,h=0;const th=__QA.tMin()/60;for(let yy=0;yy<10;yy++)for(let
 with sync_playwright() as p:
     br=launch_chromium(p)
     pg=br.new_page(viewport={'width':411,'height':700}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script(BRIDGE)
+    pg.add_init_script(BRIDGE.replace('__QA_MOCK_URL__',MOCK_URL))
     pg.route('**/leaflet.min.js',lambda r:r.fulfill(body=stub,content_type='text/javascript'))
     pg.route('**/lib/leaflet.min.css',lambda r:r.fulfill(body='',content_type='text/css'))
     def ht(r):

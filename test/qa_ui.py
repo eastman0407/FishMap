@@ -1,6 +1,7 @@
 # 화면 재배치 시험 (build-36, REQ-57): 지금 카드·레이어 시트·큰 입질 버튼·추천 거리. 바탕은 섬 나누기 시험. 가짜 Overpass: 사천 육지에서 가장 가까운 섬 하나에만 다리. 바탕은 시·군·구 추천 시험(REQ-46). 가짜 응답은 출조 계획 시험과 같음. 조석 칩 시험의 가짜 응답을 3주로 늘리고 조차가 사리·조금으로 바뀌게 함
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
+from qa_paths import shot
 import sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
@@ -30,7 +31,7 @@ exec(src+'''
     E("document.querySelector('#layersBtn').click()")
     ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
     check('U2 보기 시트에 켜고 끄는 도구 8개 + 맨 아래 ⚙️ 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
-    pg.screenshot(path='/tmp/ui_layer.png')
+    pg.screenshot(path=shot('ui_layer.png'))
     on0=E("document.querySelector('#flowBtn').classList.contains('on')"); E("document.querySelector('#flowBtn').click()"); on1=E("document.querySelector('#flowBtn').classList.contains('on')")
     E("document.querySelector('#flowBtn').click()")
     check('U3 시트 안 버튼도 예전처럼 켜고 끔', on0!=on1, [on0,on1])
@@ -62,7 +63,7 @@ exec(src+'''
     def ov(a,b): return not (a[3]<=b[1] or b[3]<=a[1] or a[4]<=b[2] or b[4]<=a[2])
     bad=[(a[0],b[0]) for i,a in enumerate(box) for b in box[i+1:] if ov(a,b)]
     check('U10 카드·버튼·범례·검색창이 서로 안 겹침 (390px 폰)', not bad, [bad, box])
-    pg.screenshot(path='/tmp/ui_main.png')
+    pg.screenshot(path=shot('ui_main.png'))
     # 추천 거리 (build-41: 지점을 고를 때 시트에 가려지면 지도를 올리므로, 추천 지역이 바뀌지 않게 처음 화면으로 되돌림)
     E("while(window.__onBack&&window.__onBack()){}"); go(12,34.92,128.07,0)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(200)

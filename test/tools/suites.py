@@ -1,6 +1,10 @@
 # 시험 묶음 (U-37, 11-21): 빌드 번호가 아니라 '화면·기능'별로 묶음. 빠른 시험은 만드는 도중, 전체 시험은 끝에 한 번.
 # 사용: python3 test/tools/suites.py quick | full | <묶음 이름> | qa_xxx ...
-import sys, subprocess, time, re, os
+import sys, subprocess, time, re
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from qa_paths import QA_DIR, run_log
 GROUPS={
  '할 일(처음부터 끝까지)':['qa_flow'],
  '디자인 자동 검사':['qa_design'],
@@ -19,11 +23,12 @@ QUICK=['qa_flow','qa_design','qa_b56']  # H-15 ⑥: 흐름 방향 지키는 시�
 # 알려진 실패: 고장탐구 번호가 붙은 것만. 여기 있는 것만 실패해도 '⚠️ 알려진 실패'로 표시(새 실패는 ❌)
 KNOWN_FAIL={}  # H-12 고침(build-61): qa_stage5 Z5 통과
 def run(names):
-    here=os.path.dirname(os.path.abspath(__file__)); subprocess.run(['python3',os.path.join(here,'mkqa.py')],check=True)
+    here=Path(__file__).resolve().parent
+    subprocess.run([sys.executable,here / 'mkqa.py'],check=True)
     rows=[]; t00=time.time()
     for n in names:
-        t0=time.time(); subprocess.run([os.path.join(here,'run_one.sh'),n]); dt=time.time()-t0
-        log=open(f'/tmp/r_{n}.log',errors='ignore').read()
+        t0=time.time(); subprocess.run([sys.executable,here / 'run_one.py',n]); dt=time.time()-t0
+        log=run_log(n).read_text(encoding='utf-8',errors='ignore')
         m=re.findall(r'결과[^0-9]*(\d+)\s*/\s*(\d+)',log); ok,tot=(int(m[-1][0]),int(m[-1][1])) if m else (0,0)
         crash='Traceback' in log and not m
         fails=re.findall(r'^❌ (\S+)',log,re.M); kf=KNOWN_FAIL.get(n); known=bool(kf) and tot>0 and fails==[kf[0]]
@@ -32,7 +37,7 @@ def run(names):
         print(f"{mark} {n:16s} {ok}/{tot}  {dt/60:4.1f}분{'  (중간에 멈춤)' if crash else ''}{'  알려진 실패 '+kf[1] if known else ''}",flush=True)
     bad=[r for r in rows if (not r[2] or r[1]!=r[2]) and not r[5]]
     s=f"\n합계 {sum(r[1] for r in rows)}/{sum(r[2] for r in rows)} · {len(rows)}개 묶음 · {(time.time()-t00)/60:.1f}분 · 실패 묶음 {len(bad)}개 {[r[0] for r in bad]}"
-    print(s); open('/tmp/qa_summary.txt','w').write('\n'.join(f"{r[0]} {r[1]}/{r[2]} {r[3]/60:.1f}분" for r in rows)+s)
+    print(s); (QA_DIR / 'qa_summary.txt').write_text('\n'.join(f"{r[0]} {r[1]}/{r[2]} {r[3]/60:.1f}분" for r in rows)+s,encoding='utf-8')
     return not bad
 if __name__=='__main__':
     a=sys.argv[1:] or ['quick']
