@@ -52,6 +52,10 @@
      밝기 차이가 말해 준다. 그래서 둘로 줄였다. 뜻: 1 = 붙어 있는 것, 2 = 떠 있는 것. */
   --shadow-1: 0 1px 4px rgba(0,0,0,.5);
   --shadow-2: 0 6px 18px rgba(0,0,0,.45);
+  /* C-06-6(build-119): 뒤를 가리는 짙기가 .45(.panel) / .55(입질 묻기) / .55(넘겨받기) 셋이었다.
+     같은 뜻인데 값이 달랐고, 모달 둘은 태그에 직접 적혀 있어 모드별로 바꿀 수가 없었다.
+     하나로 모았다. 세 모드 다 같은 값이다 — 밤낚시는 이미 붉은 필터가 따로 걸린다. */
+  --scrim: rgba(0,0,0,.5);
   --bg: #0a1520;
   --surf: 10,21,32;
   --panel: #112131;
@@ -111,7 +115,7 @@
   --panel-highlight: #1c3550;
   --panel-inactive: #3a4652;
   --panel-search: #0c1a27;
-  --panel-selected-light: #e1f4f0;
+  --panel-selected-light: #dde4e9;  /* C-05-1(build-119): 청록 #e1f4f0이었다. 겉은 색을 쓰지 않는다 — 색은 지도 것이다 */
   --slider-track: #2a4560;
   --status-good-bg: #0f3a2e;
   --status-nearby: #ffd98a;
@@ -192,10 +196,9 @@ html[data-theme=light] {
   --danger-outline: #9c4139;
   --glass: rgba(255,255,255,.85);
   --glass-line: rgba(20,32,44,.16);
-  --night-active: #e3dddd;
-  --night-backdrop: #dbdbdb;
-  --night-control: #dfdcdc;
-  --night-surface: #dedcdc;
+  /* C-06-8(build-119): 여기 있던 --night-active/-backdrop/-control/-surface 넷을 지웠다.
+     밤낚시는 data-theme=night라는 별개 모드라 밝은 모드와 겹칠 수 없다 — 쓰이지 않는 회색이었다.
+     어두운 모드(:root)의 네 값만 남는다. */
   --panel-control: #dfe2e6;
   --panel-forecast: #e7f0f7;
   --panel-highlight: #dfe3e6;
@@ -324,7 +327,8 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .side.under{flex-direction:row;transition:top .15s}
 .biteFab{position:absolute;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;width:58px;height:58px;border-radius:var(--radius-circle);border:2px solid var(--accent);background:rgba(var(--surf),.94);color:var(--accent);font-size:calc(var(--fs-lg)*var(--fs));display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer;box-shadow:var(--shadow-2)}
 .biteFab small{font-size:calc(var(--fs-caption)*var(--fs));font-weight:700;margin-top:var(--space-hair)}
-#layerPanel .lsheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom))}
+/* C-06-9(build-119): 떠 있는 판 일곱은 .pbox인데 지도 보기 시트만 .lsheet였다. 그래서 올라오는 움직임 규칙에 둘을 나란히 적어야 했다.
+   값이 .pbox와 같았으므로 규칙을 지우고 몸통을 .pbox로 합쳤다. 아래 #layerPanel .pbox로 높이만 따로 둔다. */
 #layerPanel h3{margin:0 0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;align-items:center}
 .lgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3) var(--space-2)}
 .lcell{display:flex;flex-direction:column;align-items:center;gap:var(--space-1)}.lcell .ibtn{width:var(--ctrl-h-lg);height:var(--ctrl-h-lg)}.lcell .ibtn span{font-size:calc(var(--fs-lg)*var(--fs))}.lcell small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
@@ -473,13 +477,23 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .slw .sldate{position:absolute;left:50%;top:-1px;transform:translateX(-50%);font-size:max(var(--fs-caption),calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slw .slnow{position:absolute;top:50%;width:2px;height:14px;margin:calc(-1 * var(--space-2)) 0 0 calc(-1 * var(--space-hair));background:var(--white);border-radius:var(--radius-sm);pointer-events:none;opacity:.9;box-shadow:var(--shadow-1)}
 /* 즐겨찾기 패널 */
-.panel{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.45);display:none}
+.panel{position:fixed;inset:0;z-index:2000;background:var(--scrim);display:none}
 .panel.show{display:block}
+/* C-06-6(build-119): 묻는 모달 둘(#xferAsk·#biteAsk)이 태그에 직접 style로 적혀 있었다.
+   가림막 짙기가 모드별로 못 바뀌고, 글자·간격도 토큰을 못 썼다. 여기로 뺐다.
+   display:none은 class에 둔다 — JS가 style.display로 여는 것이 class를 덮으므로 그대로 돈다. */
+.askov{display:none;position:fixed;inset:0;z-index:3000;background:var(--scrim);align-items:center;justify-content:center;padding:var(--space-5)}
+/* 처음 안내(#onb) — 13px·15px·14px·16px·10px가 날값으로 박혀 있어 글자 단계(C-05-4)와
+   둥글기(C-05-6) 체계 밖에 혼자 있었다. 토큰으로 옮겼다. */
+.onbox{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;max-width:300px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-4) var(--space-3);box-shadow:var(--shadow-2);font-size:calc(var(--fs-caption)*var(--fs))}
+.onbox .onbH{font-weight:800;font-size:calc(var(--fs-body)*var(--fs));margin-bottom:var(--space-2)}
+.onbox .onbB{line-height:1.65}
+.onbox button{margin-top:var(--space-3);width:100%;min-height:var(--ctrl-h-md);background:var(--accent);color:var(--on-accent);border:none;border-radius:var(--radius-md);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 @media (prefers-reduced-motion:no-preference){  /* T-016: 시트 열림 모션(툭 열림 해소) — 추가만, 닫기·구조 불변 */
   @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
   @keyframes bgFade{from{opacity:0}to{opacity:1}}
   .panel.show{animation:bgFade .2s ease-out}
-  .panel.show>.lsheet,.panel.show .pbox{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
+  .panel.show .pbox{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
 }
 .pbox{position:absolute;left:0;right:0;bottom:0;max-height:75vh;background:var(--panel);border-radius:var(--radius-lg) var(--radius-lg) 0 0;border-top:1px solid var(--line);padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));overflow:auto}
 .pbox h3{margin:0 0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;align-items:center}
@@ -580,6 +594,9 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 .risew{position:fixed;inset:0;z-index:5000;background:rgba(120,10,6,.95);color:var(--white);display:flex;flex-direction:column;padding:var(--space-6) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));overflow:auto}
 .risew[hidden],.riseb[hidden],.risep[hidden]{display:none}
 .risew .ic{font-size:calc(var(--fs-alarm)*var(--fs));line-height:1}.risew h3{font-size:calc(var(--fs-hero)*var(--fs));margin:var(--space-3) 0 var(--space-2)}.risew .big{font-size:calc(var(--fs-alarm)*var(--fs));font-weight:800;font-variant-numeric:tabular-nums;margin:var(--space-1) 0}.risew .big small{font-size:calc(var(--fs-lg)*var(--fs));font-weight:600}
+/* C-06-2 되받음(build-119): 백로그는 이 값을 --panel-sunk로 바꾸라고 적었는데 틀렸다. .risew는 바탕이 rgba(120,10,6,.95)로 박힌 경보 화면이고 글자가 --white다 —
+   모드를 안 따른다. --panel-sunk는 밝은 모드에서 #dde1e3(연회색)이라 흰 글자가 그 위에 놓여 오히려 깨진다. 빨강 위에 얹는 어둡게 깔개라서 반투명 검정이 맞다. 그대로 둔다.
+   (.fcard .stats는 떠 있는 유리 카드라 사정이 달라 이미 --panel-sunk로 갔다.) */
 .risew .row{background:rgba(0,0,0,.28);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);margin-top:var(--space-3);font-size:calc(var(--fs-title)*var(--fs))}.risew .row b{font-variant-numeric:tabular-nums}.risew .est{font-size:calc(var(--fs-body)*var(--fs));opacity:.9;margin-top:var(--space-3)}
 .risew .btns{margin-top:auto;padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}.risew .btns .btn{border-radius:var(--radius-lg);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;width:100%}
 .risew .ok{background:var(--white);color:var(--danger-surface);border:none}.risew .later{background:transparent;color:var(--white);border:2px solid rgba(255,255,255,.7)}
@@ -690,7 +707,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .fishmapIcon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .recpin{background:var(--pin-rec);color:var(--on-pin-rec);border-color:var(--on-pin-rec)}
 .favpin{color:var(--white);background:var(--panel-sunk)}
-#layerPanel .lsheet{max-height:85vh;overflow:auto}
+#layerPanel .pbox{max-height:85vh}  /* C-06-9: overflow:auto는 .pbox가 이미 갖고 있다 */
 .fishmapLayerTitle{margin:var(--space-3) 0 var(--space-1);font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));color:var(--text-muted)}
 /* 검토 12 (build-117): 지도에 뭘 그릴지 고르는 자리가 '보기 시트'와 '설정' 두 집으로 갈려 있었다.
    조류예보 지점·갯벌 범위를 보기 시트로 옮겨 한 집으로 모았다. 설정에는 계산·보정 방식만 남는다. */
@@ -784,13 +801,13 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="btns"><button class="btn btn--lg ok" id="riseOk">확인했어요 · 지금 나갈게요</button><button class="btn btn--lg later" id="riseLater">10분 뒤 다시 알려 주기</button></div></div>
     <button class="torchBtn" id="torchBtn" aria-label="손전등 켜고 끄기" aria-pressed="false" title="손전등" hidden>🔦</button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div id="xferAsk" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:var(--space-5)">
+<div id="xferAsk" class="askov">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);max-width:340px;width:100%;color:var(--text)">
     <div style="font-weight:700;font-size:calc(var(--fs-title)*var(--fs));margin-bottom:var(--space-2)">📥 설정 옮겨 오기</div>
     <div id="xferMsg" style="font-size:calc(var(--fs-title)*var(--fs));line-height:1.5"></div>
     <div style="display:flex;gap:var(--space-2);margin-top:var(--space-4)"><button class="btn" id="xferNo" style="flex:1">취소</button><button class="btn btn--primary" id="xferYes" style="flex:1">저장</button></div>
   </div></div>
-<div id="biteAsk" role="dialog" aria-label="입질 기록 위치 고르기" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:var(--space-5)">
+<div id="biteAsk" class="askov" role="dialog" aria-label="입질 기록 위치 고르기">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);max-width:340px;width:100%;color:var(--text)">
     <div style="font-weight:700;font-size:calc(var(--fs-title)*var(--fs));margin-bottom:var(--space-2)">🎣 어디에 기록할까요?</div>
     <div id="biteAskMsg" style="font-size:calc(var(--fs-title)*var(--fs));line-height:1.5"></div>
@@ -800,7 +817,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
-    <div id="onb" hidden role="dialog" aria-label="처음 안내" style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;max-width:300px;background:var(--panel,#13262f);color:var(--text,#eaf2f4);border:1px solid var(--line,#26404c);border-radius:16px;padding:16px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:calc(13px*var(--fs))"><div style="font-weight:800;font-size:calc(15px*var(--fs));margin-bottom:8px">👋 처음 오셨나요?</div><div style="line-height:1.65">📍 <b>지도를 눌러</b> 볼 자리를 고르고<br>🔍 <b>손가락으로 확대</b>하면 그 자리 물 흐름·물때가 떠요<br>⚙️ <b>설정에 공공데이터 키</b>를 넣으면 실제 예보로 바뀌어요<br><small style="color:var(--text-muted)">지금은 샘플(예시) · 실제 조류·추천 아님</small></div><button id="onbX" style="margin-top:12px;width:100%;min-height:44px;background:var(--accent);color:var(--on-accent);border:none;border-radius:10px;font-weight:700;font-size:calc(14px*var(--fs))">알겠어요</button></div>
+    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB">📍 <b>지도를 눌러</b> 볼 자리를 고르고<br>🔍 <b>손가락으로 확대</b>하면 그 자리 물 흐름·물때가 떠요<br>⚙️ <b>설정에 공공데이터 키</b>를 넣으면 실제 예보로 바뀌어요<br><small style="color:var(--text-muted)">지금은 샘플(예시) · 실제 조류·추천 아님</small></div><button id="onbX">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
     <!-- U-10 (build-49): 자리 카드 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
@@ -855,7 +872,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 
 <!-- 레이어·도구 시트 (11-19, REQ-57): 자주 안 쓰는 버튼을 한곳에 -->
 <div class="panel" id="layerPanel">
-  <div class="lsheet">
+  <div class="pbox">
     <h3>지도 보기 <button class="x" id="layerClose" aria-label="닫기">×</button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 ›</b></button>
     <h4 class="fishmapLayerTitle">바다 상태</h4>
