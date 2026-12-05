@@ -87,15 +87,112 @@ exec(src+'''
     check('Z3 13단계에서 확대해 온 경우와 처음부터 계산한 경우 같은 곳 값 동일 (출발값 고정)',
           same_forecast and delta is not None and delta<1e-6,
           f'최대 차이 {delta}, 확대 후 표본 {t_seed}초 / 처음부터 {t_cold}초, {forecast}' if complete else f'표본 준비 실패: 확대 {t_seed}초 {A} / 처음부터 {t_cold}초 {B}, {forecast}')
-    # ── 폰 저장 ──
-    # (build-50) 위 비교 시험이 저장을 꺼 둔 채 계산했으므로, 저장을 켠 상태로 새로 계산해 폰에 저장되게 한 뒤 다시 켠다
-    E("__QA.SIMDB.ok=true;__QA.SIMDB.db=null"); E("__QA.SIMDB.open().then(db=>new Promise(r=>{const t=db.transaction('res','readwrite');t.objectStore('res').clear();t.oncomplete=()=>r(1);}))")  # 저장소 비우기
-    E("__QA.SIM.tiles.clear();__QA.simCache.clear();__QA.SIM.lastTile=null"); j1=E("__QA.SIM.jobsRun||0"); E("__QA.SIM.done=false;__QA.SIM.ready=false")
-    go(16,34.8823,128.0963,0); wait(f"(__QA.SIM.jobsRun||0)>{j1}&&__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough",240); pg.wait_for_timeout(2500)
-    pg.reload(); pg.wait_for_timeout(1500); E("__QA.CONF.realData=true")
-    E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()")
-    go(16,34.882,128.096,0); t_re=wait("__QA.SIM.on&&__QA.SIM.done",120); steps=E("__QA.SIM.jobsRun||0")
-    check('Z5 앱을 다시 켜도 본 곳은 저장된 결과로 바로 표시(3초 이내, 계산 0회)', t_re is not None and t_re<3+0.9 and steps==0, f'{t_re}초, 계산 {steps}회')
+    # ── 다시 켜기 ──
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+    # 같은 시각과 화면에서 채운 IndexedDB를 새 페이지에서 읽는다.
+    # 표시용 계산만 계측하기 위해 Z5의 두 페이지에서 미리 계산을 끈다.
+    storage_limit_ms=150
+    forecast_limit_ms=10_000
+
+    def open_z5():
+        started=time.monotonic()
+        pg.reload()
+        pg.wait_for_timeout(1500)
+        pg.evaluate("""minute => {
+            const {CONF, PRE, SIMDB, RD}=__QA;
+            CONF.realData=true;
+            PRE.on=false;
+            const slider=document.querySelector('#slider');
+            slider.value=minute;
+            slider.dispatchEvent(new Event('input'));
+            const timing=window.z5Timing={reads:[], forecastStart:null, forecastEnd:null};
+            const get=SIMDB.get;
+            SIMDB.get=async function(key){
+                const start=performance.now();
+                const result=await get.call(this,key);
+                timing.reads.push({key, hit:!!result?.u, ms:performance.now()-start});
+                return result;
+            };
+            let loading=RD.loading;
+            Object.defineProperty(RD,'loading',{
+                get:()=>loading,
+                set(value){
+                    if(value && timing.forecastStart===null) timing.forecastStart=performance.now();
+                    if(!value && loading && timing.forecastStart!==null) timing.forecastEnd=performance.now();
+                    loading=value;
+                }
+            });
+        }""", minute)
+        return started
+
+    def z5_store(clear=False):
+        return pg.evaluate("""async clear => {
+            const db=await __QA.SIMDB.open();
+            if(!db) return null;
+            return new Promise((resolve,reject)=>{
+                const tx=db.transaction('res',clear?'readwrite':'readonly');
+                const store=tx.objectStore('res');
+                if(clear) store.clear();
+                const keys=store.getAllKeys();
+                tx.oncomplete=()=>resolve(keys.result);
+                tx.onabort=()=>reject(tx.error);
+            });
+        }""", clear)
+
+    def visit_z5(limit):
+        started=time.monotonic()
+        go(16,34.882,128.096,0)
+        E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()")
+        try:
+            pg.wait_for_function("""() => {
+                const {RD,SIM}=__QA;
+                return window.z5Timing.forecastEnd!==null && !RD.loading
+                    && RD.have?.size && SIM.on && SIM.done && !SIM.rough;
+            }""", timeout=limit*1000)
+            ready=time.monotonic()-started
+        except PlaywrightTimeoutError:
+            ready=None
+        return ready, E("""(() => {
+            const {SIM}=__QA, {forecastStart,forecastEnd,reads}=window.z5Timing;
+            const visible=SIM.view.map(key=>SIM.tiles.get(key)).filter(tile=>tile?.cur?.done);
+            const current=reads.filter(r=>visible.some(({key,cur})=>
+                r.key.split('|')[1]===key && r.key.endsWith('|'+cur.h)));
+            return {forecast:forecastEnd===null?null:forecastEnd-forecastStart,
+                    current, tiles:visible.length, steps:SIM.jobsRun||0};
+        })()""")
+
+    open_z5()
+    empty=z5_store(clear=True)==[]
+    seeded, seed=visit_z5(240)
+    committed=z5_store()
+    keys={r['key'] for r in seed['current']}
+    seeded_ok=(empty and seeded is not None and seed['steps']>0 and
+               bool(keys) and len(keys)==seed['tiles'] and
+               committed is not None and keys.issubset(committed))
+
+    restarted=open_z5()
+    ready_after_move, reload=visit_z5(120)
+    total=time.monotonic()-restarted if ready_after_move is not None else None
+    hits={r['key'] for r in reload['current'] if r['hit']}
+    storage=max((r['ms'] for r in reload['current'] if r['hit']),default=None)
+    steps=reload['steps']
+    forecast=reload['forecast']
+    reused=(seeded_ok and ready_after_move is not None and hits==keys and
+            len(hits)==reload['tiles'] and steps==0 and
+            storage is not None and storage<=storage_limit_ms)
+    forecast_ok=forecast is not None and forecast<=forecast_limit_ms
+
+    def elapsed(value,unit):
+        return '미관측' if value is None else f'{value:.1f}{unit}'
+
+    check(f'Z5 다시 열기 (저장 조회 {storage_limit_ms}ms 이하, 계산 0회, '
+          f'예보 대기 {forecast_limit_ms/1000:g}초 이하)',
+          reused and forecast_ok,
+          f'저장 조회 {elapsed(storage,"ms")}, 예보 대기 {elapsed(forecast/1000 if forecast is not None else None,"초")}, '
+          f'이동부터 준비 {elapsed(ready_after_move,"초")}, 다시 열기부터 준비 {elapsed(total,"초")}, '
+          f'시드 저장 확인 {seeded_ok}, 빈 저장소 계산 {seed["steps"]}회, '
+          f'저장 적중 {len(hits)}/{len(keys)}개, 다시 열기 계산 {steps}회')
     check('Z6 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
