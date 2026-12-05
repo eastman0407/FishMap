@@ -41,16 +41,22 @@ exec(src+'''
     # 칩·물 상태는 '실제 지금' 기준 → 앱의 현재 시각(Date.now)을 바꿔 가며 확인
     D0=E("__QA.tideDay()")
     def at(m):
-        E(f"Date.now=()=>{D0}+{m}*60000; __QA.updateTideChips()"); return E("document.querySelector('#phaseChip').textContent")
+        E(f"Date.now=()=>{D0}+{m}*60000; __QA.updateTideChips()"); return E("document.querySelector('#tideChip .tmain').textContent.split('·').pop().trim()")
     a=at(low0+60); b=at(low0+P/4); c=at(low0+P/2-10); d=at(low0+P/2+90)
-    check('C3 들물·날물 단계 (간조 1시간 뒤 초들물 → 중들물 → 만조 정조 → 초날물)', a.startswith('초들물') and b.startswith('중들물') and c.startswith('만조') and d.startswith('초날물'), [a,b,c,d])
-    check('C4 물때를 우리말로 (예: 13물→열셋물)', E("__QA.mulWord('13물')")=='열셋물' and E("__QA.mulWord('조금')")=='조금' and '물' in a or '조금' in a or '무시' in a, a)
+    check('C3 들물·날물 단계 (간조 1시간 뒤 초들물 → 중들물 → 만조 정조 → 초날물)', a=='초들물' and b=='중들물' and c=='만조 무렵' and d=='초날물', [a,b,c,d])
+    time_label=E("document.querySelector('#timeLabel').textContent")
+    check('C4 물때를 우리말로 (예: 13물→열셋물)', E("__QA.mulWord('13물')")=='열셋물' and E("__QA.mulWord('조금')")=='조금' and ('물' in time_label or '조금' in time_label or '무시' in time_label), time_label)
     E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.updateTideChips()"); E("document.querySelector('#tideChip').click()"); pg.wait_for_timeout(300)
     items=E("[...document.querySelectorAll('#tideList li')].map(l=>[l.className,l.textContent])")
     nxtli=[x for x in items if 'next' in x[0]]
     check('C5 누르면 오늘 조석 목록(지난 것 흐리게, 다가오는 것 강조)', E("document.querySelector('#tidePanel').classList.contains('show')") and len(items)>=3 and len(nxtli)==1 and any('past' in x[0] for x in items), items)
     E("window.__onBack()"); check('C6 뒤로가기로 닫힘', not E("document.querySelector('#tidePanel').classList.contains('show')"))
-    check('C7 조석 칩이 지금 카드 안에 (build-42부터 물때와 한 줄)', E("!!document.querySelector('#tideChip').closest('.topchips') && document.querySelector('#tideChip').parentElement===document.querySelector('#phaseChip').parentElement"))
+    check('C7 조석 칩에 관측소와 조석 단계가 함께 표시됨', E("""(() => {
+      const chip=document.querySelector('#tideChip'), main=chip && chip.querySelector('.tmain'), stn=chip && chip.querySelector('.stn');
+      return !!(chip && chip.closest('.topchips') && main && stn &&
+        main.textContent.startsWith(__QA.TIDE.cur.st.n+' 기준 · ') &&
+        / · (초들물|중들물|끝들물|초날물|중날물|끝날물|만조 무렵|간조 무렵)$/.test(main.textContent));
+    })()"""))
     t1=E("document.querySelector('#tideChip').textContent"); setT(0); setT(2400); t2=E("document.querySelector('#tideChip').textContent")
     check('C9 아래 시간 막대를 옮겨도 칩은 실제 지금 기준 그대로', t1==t2, [t1,t2])
     check('C10 지금 쓰는 관측소 위치를 지도에 표시', E("!!__QA.tideSt()"), E("__QA.TIDE.cur.st.n"))

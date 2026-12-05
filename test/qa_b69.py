@@ -3,6 +3,7 @@ from pathlib import Path
 
 source = Path('test/qa_realshape.py').read_text().split('    c0=calls()')[0]
 exec(source + r'''
+    pg.locator('#onbX').click()
     go(14,36.3308,126.5107,600)
     pg.locator('#layersBtn').click()
     pg.locator('#fishingLayerBtn').click()
