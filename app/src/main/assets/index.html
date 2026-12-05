@@ -1310,7 +1310,14 @@ const ROMS={
       if(v.b.e<nb.w||v.b.w>nb.e||v.b.n<nb.s||v.b.s>nb.n)continue;out.push(v.items);}return out.flat();},
   // 화면과 계산 타일에 필요한 고정 예보 블록
   // ext: 항내 추정 구역 범위 (구역 테두리에 넣을 바깥 예보가 다 있어야 해서 함께 받음)
-  plan(view,zoom,waterAt,ext){
+  // D-07(build-119): zoom·waterAt을 받아만 놓고 본문에서 안 썼다. GPT가 이력을 캤다(T-W09):
+  //   3a0daa0(build-18)은 확대 수준별로 상세 격자와 성긴 표본을 나눴고, 중심·네 꼭짓점이 육지면 건너뛰었다.
+  //   8daf87b(build-66)가 그 두 분기를 고정 0.1° 블록 + 0.04° 여유로 바꾸면서 forecastPatch()를
+  //   고정 블록 키에 묶고 바다 판별 대기도 없앴다. 즉 요청 방식이 "일부러" 바뀐 것이고,
+  //   인자와 호출부만 남았다. 흘린 것이 아니라서 되살리지 않는다 —
+  //   확대 분기나 화면 기반 육지 거르기를 되살리면 같은 지점의 예보가 보이는 범위·마스크 판정에
+  //   다시 좌우된다(그게 build-66에서 없앤 바로 그 문제다). 인자만 걷었다.
+  plan(view,ext){
     const C=0.1, halo=0.04, bounds=ext?{
       s:Math.min(ext.s,view.s), n:Math.max(ext.n,view.n),
       w:Math.min(ext.w,view.w), e:Math.max(ext.e,view.e)
@@ -1526,7 +1533,7 @@ function requestReal(){
   if(map.getZoom()<REAL_MIN_ZOOM){updateBadge();return;}
   realTimer=setTimeout(async()=>{
       const bb=map.getBounds(), view={s:bb.getSouth(),n:bb.getNorth(),w:bb.getWest(),e:bb.getEast()};
-    const ext=simExtent(), cells=ROMS.plan(view,map.getZoom(),viewWaterAt,ext);
+    const ext=simExtent(), cells=ROMS.plan(view,ext);
     // 화면에 걸치는 칸을 이미 다 받아 두었으면 다시 받지 않음 (조금 움직일 때)
     if(RD.pts.length&&RD.have&&cells.every(c=>RD.have.has(c.key)&&Date.now()-ROMS.mem.get(c.key)?.at<ROMS.mem.get(c.key)?.ttl)){updateBadge();return;}
     const id=++RD.reqId; RD.loading=true; RD.prog=''; updateBadge();
@@ -4247,7 +4254,7 @@ async function runDiag(){
   o.push(`조류자료: 지점 ${RD.pts.length}, 시각 ${RD.times.length}, 보간반경 ${RD.R.toFixed(4)}°, 저장예보 ${RD.staleMin||0}분`);
   if(RD.times.length>1)o.push(`  시각범위 ${new Date(RD.times[0]).toLocaleString('ko-KR')} ~ ${new Date(RD.times[RD.times.length-1]).toLocaleString('ko-KR')}, 간격 ${Math.round((RD.times[1]-RD.times[0])/60000)}분`);
   // 지금 화면이 필요로 하는 칸들의 상태
-  {const bb=map.getBounds(), cells=ROMS.plan({s:bb.getSouth(),n:bb.getNorth(),w:bb.getWest(),e:bb.getEast()},z,viewWaterAt,simExtent());
+  {const bb=map.getBounds(), cells=ROMS.plan({s:bb.getSouth(),n:bb.getNorth(),w:bb.getWest(),e:bb.getEast()},simExtent());
    let ok=0,empty=0,cut=0,fail=[],none=0;
    for(const c of cells){const v=ROMS.stat[c.key]; if(!v){none++;continue;} if(v.fail){fail.push(`${c.key}:${v.fail}`);continue;}
      if(!v.got)empty++;else ok++; if(v.cut)cut++;}
