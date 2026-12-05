@@ -80,13 +80,14 @@
     깜빡이는 시험은 **3번 이상** 돌려야 안다(한 번 보고 통과로 적은 일이 있었다).
 - **시험을 GPT에게 넘기는 길 (2026-12-05 사용자 지시, 이것을 기본으로)** — 지시서를 UTF-8로 쓰고:
   ```
-  $env:PATH = "C:\Program Files\nodejs;$env:APPDATA\npm;$env:PATH"
-  powershell -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
+  $real = "C:\Users\eastm\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\npm"
+  $env:PATH = "C:\Program Files\nodejs;$real;$env:PATH"
+  pwsh -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
     -RequestPath '<지시서 절대경로>' -ProjectPath '<저장소 루트 절대경로>' -ResultPath '<결과 파일 절대경로>'
   ```
   - `-ResultPath`는 **이미 있는 폴더에 없는 파일 이름**이어야 한다(있으면 바로 실패한다).
-  - 래퍼가 `pwsh`를 가정하지만 **`powershell`(5.1)로 부른다.** `pwsh`로는 `codex`를 못 찾아
-    래퍼가 42줄에서 죽는다. **이유는 Claude 앱이 MSIX라서다** — `codex`의 실체는
+  - **`pwsh`에 PATH를 꼭 같이 줘야 하는 이유** — 안 주면 `pwsh`가 `codex`를 못 찾아
+    래퍼가 42줄에서 죽는다. **Claude 앱이 MSIX라서다** — `codex`의 실체는
     `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\npm\codex.cmd`에 있다.
     Claude 앱 안에서 `npm i -g`로 깔렸으니 **Claude의 사물함에 들어갔다.** Claude가 띄운 쉘은
     컨테이너 안이라 그것이 `%APPDATA%\npm`으로 보이지만, 밖에서 따로 뜨는 `pwsh`는
@@ -107,7 +108,10 @@
     5.1이 ANSI로 읽어 한글이 깨지고 파싱이 터진다. 그런데 `pwsh`는 `codex`를 못 찾으니
     **위처럼 진짜 경로(`...\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\npm`)를 PATH에 준다.**
     pwsh는 컨테이너 밖이라 진짜 경로를 보기 때문이다(위 MSIX 항목).
-    **시험을 넘기는 호출은 그대로 `powershell`**(그쪽은 지시서를 stdin으로 넘겨 인코딩이 안 걸린다).
+  - ⚠️⚠️ **2026-12-05 래퍼가 갱신된 뒤로는 시험 넘기기도 `pwsh`다.** 한 파일이라
+    `powershell`로는 **파라미터와 무관하게 파싱 자체가 터진다**(103줄 한글 문장).
+    한때 "시험은 `powershell`"이라고 적었는데 **틀렸다** — T-W09가 그래서 한 번 죽었다.
+    **두 호출 다 위의 `$real` PATH + `pwsh`로 한다.** 위 '`powershell`로 부른다'는 옛 래퍼 얘기다.
   - ⚠️ **어느 한도든 50% 미만이면 사용자에게 알린다** (2026-12-05 사용자 지시).
     해당 한도 이름과 남은 비율을 같이. **정확히 50%는 알리지 않는다**(미만만).
     시험 인계 결과 맨 위에도 같은 기준의 알림이 붙어 온다.

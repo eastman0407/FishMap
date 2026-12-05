@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -10,12 +10,16 @@
 <style>
 :root {
   /* Typography, spacing, shape and elevation */
-  --fs-caption: 11px;
-  --fs-body: 13px;
-  --fs-title: 16px;
-  --fs-lg: 20px;
-  --fs-hero: 26px;
-  --fs-alarm: 40px;
+  /* C-05-4(build-119): 단계 사이가 고르지 않았다 — 11→13→16은 1.18·1.23배로 거의 같아 보이고
+     26→40은 1.54배로 갑자기 뛰었다. 11px은 햇빛 아래 배에서 읽기 어렵다.
+     1.25배 근처로 고르게 깔았다: 12 15 19 24 30 (44는 알림 전용이라 크게 둔다).
+     글꼴 크기 옵션(--fs 0.9~1.6)과 곱해진다 → 제일 크게에서 19.2 24 30.4 38.4 48. */
+  --fs-caption: 12px;
+  --fs-body: 15px;
+  --fs-title: 19px;
+  --fs-lg: 24px;
+  --fs-hero: 30px;
+  --fs-alarm: 44px;
   --space-hair: 2px;
   --space-1: 4px;
   --space-2: 8px;
@@ -30,15 +34,24 @@
   --map-risk-text: var(--map-risk);
   /* 검색창 안내글(= 지금 화면 가운데 지명) 흐린 정도. 1에 가까울수록 진함 (M1 합치기, build-114) */
   --q-hint-alpha: .55;
+  /* C-05-6(build-119): 둥글기에 뜻을 정했다. 새로 쓸 때 이 표를 따른다.
+       sm  8  = 칸·입력·안쪽 상자 (누르는 것이 아니다)
+       md 12  = 누르는 것 (단추·토글·누를 수 있는 칸)
+       lg 16  = 떠 있는 판 (시트·카드·팝업)
+       pill   = 상태를 보여 주는 알약 (누를 수 없다)
+       circle = 지도 위 동그란 표식
+     지금 섞여 쓰이는 것(sm 24·md 35·lg 20·pill 11·circle 13)을 한꺼번에 다시 분류하지는 않았다 —
+     90곳을 손으로 옮기면 눈에 안 보이는 회귀가 생긴다. 뜻을 먼저 못 박고, 건드리는 화면에서 맞춰 간다. */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 99px;
   --radius-circle: 50%;
+  /* C-05-6(build-119): 그림자가 넷이었는데 3번(0 6px 18px/.4)과 4번(0 8px 22px/.45)은 눈으로 구별이 안 됐다.
+     게다가 어두운 바탕 #0a1520에서 검은 그림자는 거의 안 보인다 — 높이는 이미 --panel/--panel2/--panel-sunk의
+     밝기 차이가 말해 준다. 그래서 둘로 줄였다. 뜻: 1 = 붙어 있는 것, 2 = 떠 있는 것. */
   --shadow-1: 0 1px 4px rgba(0,0,0,.5);
-  --shadow-2: 0 2px 8px rgba(0,0,0,.4);
-  --shadow-3: 0 6px 18px rgba(0,0,0,.4);
-  --shadow-4: 0 8px 22px rgba(0,0,0,.45);
+  --shadow-2: 0 6px 18px rgba(0,0,0,.45);
   --bg: #0a1520;
   --surf: 10,21,32;
   --panel: #112131;
@@ -356,7 +369,7 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 /* 하단 시트 */
 .sheet{position:relative;background:var(--panel);border-top:1px solid var(--line);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));z-index:1000}
 /* REQ-70: 자리 시트(M8)는 지도 위에 떠 있는 창 → 펴고 접어도 지도(M4) 크기 그대로 */
-.info{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-2) var(--space-3) var(--space-2);box-shadow:var(--shadow-3);overflow:hidden;z-index:1001;touch-action:none;max-height:72vh}
+.info{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-2) var(--space-3) var(--space-2);box-shadow:var(--shadow-2);overflow:hidden;z-index:1001;touch-action:none;max-height:72vh}
 .info.show{display:block}
 /* REQ-65: 자리 시트 끌어서 접기 — 손잡이(M8-8)·요약 줄(M8-9) */
 .grip{height:18px;margin:calc(-1 * var(--space-2)) 0 var(--space-hair);display:flex;justify-content:center;align-items:center;cursor:grab;touch-action:none}
@@ -388,14 +401,14 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 @keyframes drop{0%{opacity:.95;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
 .splash b{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:var(--radius-circle);border:2px solid var(--splash);opacity:0;animation:ring .4s ease-out forwards}@keyframes ring{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
 /* U-12 ③: 인터넷 끊김 = 그림 + 쉬운 안내 */
-.offbar{position:absolute;left:0;right:0;margin:0 auto;bottom:200px;z-index:1050;display:none;align-items:center;gap:var(--space-2);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3);font-size:calc(var(--fs-body)*var(--fs));color:var(--text);width:max-content;max-width:calc(100% - 24px);box-shadow:var(--shadow-3)}
+.offbar{position:absolute;left:0;right:0;margin:0 auto;bottom:200px;z-index:1050;display:none;align-items:center;gap:var(--space-2);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3);font-size:calc(var(--fs-body)*var(--fs));color:var(--text);width:max-content;max-width:calc(100% - 24px);box-shadow:var(--shadow-2)}
 .offbar.show{display:flex;animation:fcin var(--dMid) var(--ease)}.offbar small{display:block;color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}
 .offbar svg .bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
 /* U-12 ④: 숫자가 바뀔 때 굴러 올라감 */
 .rollin{animation:rollin .25s var(--ease)}@keyframes rollin{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.loadov .wave *,.offbar svg .bob{animation:none!important}.splash{display:none}.rollin{animation:none}.fcard.show,.pinpop.show,.offbar.show{animation:none}}
 .loadov .spin{width:34px;height:34px;border-radius:var(--radius-circle);border:3px solid var(--line-control-contrast);border-top-color:var(--accent);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.pinpop{position:absolute;left:10px;right:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1060;display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3) var(--space-3);box-shadow:var(--shadow-3);font-size:calc(var(--fs-body)*var(--fs))}
+.pinpop{position:absolute;left:10px;right:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1060;display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3) var(--space-3);box-shadow:var(--shadow-2);font-size:calc(var(--fs-body)*var(--fs))}
 .pinpop.show{display:block}.pinpop .pp-h{display:flex;align-items:center;gap:var(--space-2);font-size:calc(var(--fs-title)*var(--fs));font-weight:700}.pinpop .pp-h .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pinpop .pp-l{margin-top:var(--space-1);color:var(--text-hi);line-height:1.45}.pinpop .pp-l.q{color:var(--text-muted)}.pinpop .pp-addr{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-2)}.pinpop .pp-addr span{flex:1;min-width:0}
 .pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.pinpop .navs .btn,.pinpop .acts .btn{padding:var(--space-2) var(--space-1);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
@@ -413,7 +426,7 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 #tide{width:100%;height:200px;display:block;margin-top:var(--space-2);touch-action:none}
 /* U-10 (build-49): 자리 카드(F28)·추천 상태창(P6) — 반투명(85%) 떠 있는 창, 꼬리가 자리를 가리킴, 자리를 가리지 않게 위(안 되면 아래) */
 :root{--fcW:min(286px,calc(100% - 16px));--dFast:.16s;--dMid:.3s;--ease:cubic-bezier(.2,.8,.2,1)}
-.fcard,.pinpop{position:absolute;z-index:1040;display:none;width:var(--fcW);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-2) var(--space-2);box-shadow:var(--shadow-4);font-size:calc(var(--fs-body)*var(--fs));color:var(--text)}
+.fcard,.pinpop{position:absolute;z-index:1040;display:none;width:var(--fcW);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-2) var(--space-2);box-shadow:var(--shadow-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text)}
 .pinpop{left:8px;right:auto;bottom:auto;z-index:1060}
 .fcard.show,.pinpop.show{display:block;animation:fcin var(--dFast) var(--ease)}
 @keyframes fcin{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
@@ -1013,7 +1026,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     </div>
     <div id="tabLog" style="display:none">
       <div class="namebox" style="align-items:center;flex-wrap:wrap">
-        <label style="font-size:calc(var(--fs-body)*var(--fs));display:flex;align-items:center;gap:var(--space-1);flex:1"><input type="checkbox" id="logPins" style="width:auto;height:auto"> 지도에 기록 위치 표시</label>
+        <label style="font-size:calc(var(--fs-body)*var(--fs));display:flex;align-items:center;gap:var(--space-1);flex:1 0 100%"><input type="checkbox" id="logPins" style="width:auto;height:auto"> 지도에 기록 위치 표시</label>
         <button class="btn" id="logCsv">📤 표로 내보내기 <small>(CSV)</small></button>
       </div>
       <div id="logPat"></div>
