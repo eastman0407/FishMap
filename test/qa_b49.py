@@ -21,38 +21,58 @@ exec(src+r'''
     def shown(q): r=rect(q); return bool(r and r[4]!='none' and r[5]!='hidden' and r[2]-r[0]>0)
     def tap(x,y):
         E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
+    def slots(q, attr):
+        return E(f"""[...document.querySelectorAll('{q} .fc-a > button')].map(b=>{{
+            const r=b.getBoundingClientRect(); return [b.getAttribute('{attr}'),r.left,r.top,r.width,r.height];
+        }})""")
+    def three_slots(buttons, order):
+        return ([b[0] for b in buttons]==order and all(b[3]>0 and b[4]>=44 for b in buttons)
+                and all(a[1]+a[3]<=b[1]+1 and abs(a[2]-b[2])<1 for a,b in zip(buttons,buttons[1:])))
+    def selected_pin():
+        return E("(()=>{const p=__QA.map.latLngToContainerPoint([__QA.sel().lat,__QA.sel().lng]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
+    def bottom_anchor():
+        return min(rect(q)[1] for q in ('.legend','#biteFab','.zoomb'))-8
     W=411
     # ── U-10 상태창 ──
     def tapn(x,y):  # U-27(build-52): 떠 있는 창이 있으면 지도 누르기 = 닫기 → 이 시험은 '새 자리 찍기'를 보므로 먼저 닫고 누름
         E("__QA.pinPopClose();__QA.pointView('none')"); tap(x,y)
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
     E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
-    tapn(200,470)
-    fc=rect('#fCard'); inf=shown('#info'); pin=E("(()=>{const p=__QA.map.latLngToContainerPoint([__QA.sel().lat,__QA.sel().lng]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
-    check('C1 바다를 찍으면 시트 대신 상태창(F28)이 뜸', fc and fc[4]=='block' and not inf, [fc,inf])
-    tl=E("(()=>{const t=document.querySelector('#fCard .tail').getBoundingClientRect();return [t.left+t.width/2,t.top+t.height/2]})()")
-    check('C2 상태창이 찍은 자리를 가리지 않고(위쪽), 꼬리가 자리를 가리킴', fc and not (fc[0]<=pin[0]<=fc[2] and fc[1]<=pin[1]<=fc[3]) and abs(tl[0]-pin[0])<10 and abs(tl[1]-pin[1])<22, [fc,pin,tl])
+    # 하단에 찍은 핀은 지도 도구 위에 고정된 카드의 아래쪽에서도 볼 수 있어야 한다.
+    tapn(200,E("__QA.H()")-36)
+    fc=rect('#fCard'); inf=shown('#info'); pin=selected_pin()
+    # C1은 어느 창이 실제로 열리는지 본다. build-124의 표시 상태는 flex다.
+    check('C1 바다를 찍으면 시트 대신 상태창(F28)이 뜸', shown('#fCard') and fc[4]=='flex' and not inf and E("__QA.PV.mode")=='card', [fc,inf])
+    # C2의 핀 가림 판정은 유지하고, 꼬리 정렬 대신 아래 고정선과 꼬리 부재를 잰다.
+    tail=E("!!document.querySelector('#fCard .tail')"); anchor=bottom_anchor()
+    check('C2 F28은 꼬리 없이 아래 고정선에 붙고 선택 핀을 덮지 않음', fc and not tail and abs(fc[3]-anchor)<=1 and (pin[1]+10<=fc[1] or pin[1]-10>=fc[3]), [fc,pin,tail,anchor])
     check('C3 상태창 화면 안 (좌우 8px 이상 여유)', fc[0]>=7 and fc[2]<=W-7, fc)
     bg=E("getComputedStyle(document.querySelector('#fCard')).backgroundColor")
-    check('C4 반투명 85%', '0.85' in bg, bg)
+    # C4는 의도된 카드 표면을 고정한다. F28은 현행 불투명 패널 색을 쓴다.
+    panel=E("(()=>{const e=document.createElement('span');e.style.background='var(--panel)';document.body.append(e);const c=getComputedStyle(e).backgroundColor;e.remove();return c})()")
+    check('C4 F28 표면은 불투명 패널 색', bg==panel and bg.startswith('rgb('), [bg,panel])
     txt=E("document.querySelector('#fCard').innerText")
-    check('C5 (U-43 새 틀) 다음 정조 큰 칸·유속·물높이·[📈 그래프][🚗 길 안내][⭐ 주변 추천]·☆·✕', all(k in txt for k in ['유속','다음 정조','🌊','📈 그래프','🚗 길 안내','⭐ 주변 추천']) and E("!!document.querySelector('#fcStar')&&!!document.querySelector('#fcClose')"), txt.replace('\n',' | '))
-    # 지도 움직이면 따라감
-    # (build-50) 상태창이 오른쪽 버튼 줄(.side)과 겹치면 아래로 비켜가므로, 위에 뜨는 모양에서 비교하려고 먼저 지도를 아래로 밀어 둠
-    E("_map.panBy(0,-150)"); pg.wait_for_timeout(300); fc=rect('#fCard')
-    E("_map.panBy(30,-40)"); pg.wait_for_timeout(300); fc2=rect('#fCard')
-    check('C6 지도를 움직이면 상태창이 자리를 따라감', fc2 and abs((fc2[0]-fc[0])+30)<=2 and abs((fc2[1]-fc[1])-40)<=2, [fc[:2],fc2[:2]])
-    E("_map.panBy(-30,40)"); pg.wait_for_timeout(300)
-    # 위쪽 자리: 아래로
-    tapn(200,175); fc3=rect('#fCard'); p3=E("(()=>{const p=__QA.map.latLngToContainerPoint([__QA.sel().lat,__QA.sel().lng]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
+    # C5는 값과 조작의 자리를 검사한다. 세 단추는 문구가 바뀌어도 동작 순서와 한 줄의 세 칸으로 찾는다.
+    fc_slots=slots('#fCard','id')
+    check('C5 다음 정조·유속 값 칸, 물높이, 아래 세 칸, ☆·✕', all(k in txt for k in ['유속','다음 정조','물높이']) and all(shown(q) for q in ('#iSlack','#iSpeed','#fcStar','#fcClose')) and three_slots(fc_slots,['fcGraph','fcNav','fcNearRec']), [txt.replace('\n',' | '),fc_slots])
+    # C6은 이동 후에도 같은 자리를 읽는지 잰다. 선택 핀만 지도와 움직이고 F28의 고정선은 유지된다.
+    coord=E("[__QA.sel().lat,__QA.sel().lng]")
+    E("_map.panBy(30,40)"); pg.wait_for_timeout(300); fc2=rect('#fCard')
+    pin2=selected_pin()
+    check('C6 이동하면 핀은 지도를 따라가고 F28은 같은 자리 값과 경계 유지', fc2 and all(abs(a-b)<=1 for a,b in zip(fc[:4],fc2[:4])) and abs(pin2[0]-pin[0]+30)<=2 and abs(pin2[1]-pin[1]+40)<=2 and E("[__QA.sel().lat,__QA.sel().lng]")==coord, [fc,fc2,pin,pin2])
+    E("_map.panBy(-30,-40)"); pg.wait_for_timeout(300)
+    # C7은 위쪽 핀에서도 읽을 수 있는 배치인지 잰다. 아래 붙박이는 방향 전환 클래스 없이 위쪽 카드를 피한다.
+    tapn(200,175); fc3=rect('#fCard'); p3=selected_pin()
     nc=rect('#nowCard')
-    check('C7 화면 위쪽 자리는 상태창이 아래로 (지금 카드에 안 가려짐)', fc3 and fc3[1]>p3[1] and E("document.querySelector('#fCard').classList.contains('below')"), [fc3,p3,nc])
+    check('C7 위쪽 핀에서도 F28은 아래 고정선에 있고 지금 카드와 떨어짐', fc3 and fc3[1]>=max(p3[1]+10,nc[3]) and abs(fc3[3]-bottom_anchor())<=1 and E("!document.querySelector('#fCard').classList.contains('below')"), [fc3,p3,nc])
     tapn(200,470)
     # 그래프 → 시트
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
-    check('C8 [📈 그래프] → 상태창 닫히고 시트(그래프) 열림', shown('#info') and not shown('#fCard') and E("__QA.PV.mode")=='sheet')
+    # C8은 첫 칸의 동작을 그대로 검증한다. 단추 문구는 상세 보기로 바뀌었다.
+    check('C8 상세 보기 → 상태창 닫히고 시트(그래프) 열림', shown('#info') and not shown('#fCard') and E("__QA.PV.mode")=='sheet')
     ih=rect('#info');
-    check('C9 시트 높이 화면 절반쯤 (40~62%)', ih and 0.38<=(ih[3]-ih[1])/860<=0.62, round((ih[3]-ih[1])/860,2))
+    # C9는 긴 시트가 화면을 다 차지하지 않는지 본다. 본문 스크롤이 생긴 현행 상한 72vh를 실제 높이로 잰다.
+    check('C9 긴 상세 시트가 화면 높이 72%에서 멈춤', ih and abs((ih[3]-ih[1])-860*.72)<=1, ih)
     lg=rect('.legend'); bf=rect('#biteFab')
     check('C10 시트 펼친 동안 범례·입질 FAB 숨김', lg[6]==0 and bf[6]==0, [lg[6],bf[6]])
     st=E("document.querySelector('#info').innerText")
@@ -81,7 +101,10 @@ exec(src+r'''
     # 상태창 ☆ (저장 안 된 곳 → 시트에서 이름 칸)
     E("document.querySelector('#fcStar').click()"); pg.wait_for_timeout(300)
     check('C17 상태창 ☆ → 시트 열고 이름 칸', shown('#info') and E("getComputedStyle(document.querySelector('#namebox')).display")=='flex')
-    E("window.__onBack()"); E("window.__onBack()"); pg.wait_for_timeout(300)
+    # C18은 보이는 카드의 히트 영역을 잰다. C17에서 시작된 시트 닫기 애니메이션을 마친 뒤 새 자리를 찍는다.
+    E("window.__onBack()")
+    pg.wait_for_function("__QA.PV.mode==='card'", timeout=5000)
+    E("window.__onBack()")
     # 누르는 범위
     tapn(200,470)
     hits=E("""(()=>{const o=[];for(const q of ['#fcStar','#fcClose','#fcGraph','#fcNearRec']){const e=document.querySelector(q),r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');
@@ -96,7 +119,12 @@ exec(src+r'''
     if pt:
         E(f"__QA.select({pt[2]},{pt[3]},'육지 칸')"); pg.wait_for_timeout(400)
         s1=E("[document.querySelector('#iState').textContent,document.querySelector('#iSpeed').textContent,document.querySelector('#iNear').textContent]")
-        check('N1 육지 칸을 찍어도 "자료 없음" 대신 바로 앞바다 값 + "(바로 앞바다)"', s1[0]!='자료 없음' and 'm/s' in s1[1] and s1[2]=='(바로 앞바다)', [t,s1])
+        # A-01(build-125): 딱지가 (바로 앞바다)에서 북서 75m 앞바다 값이 됐다.
+        #   **느슨하게 한 것이 아니다** - 전에는 글자 하나를 못 박았는데, 이제 **어느 쪽 몇 m인지**를
+        #   꼴까지 맞춰 본다. 재는 것이 늘었다. 자세한 것은 qa_near.py가 본다.
+        import re as _re1
+        _m1=_re1.match(r'^(북|북북동|북동|동북동|동|동남동|남동|남남동|남|남남서|남서|서남서|서|서북서|북서|북북서) (50|75|100)m 앞바다 값$', s1[2])
+        check('N1 육지 칸을 찍어도 "자료 없음" 대신 앞바다 값 + "어느 쪽 몇 m" 딱지', s1[0]!='자료 없음' and 'm/s' in s1[1] and bool(_m1), [t,s1])
     else: check('N1 육지 칸(벽) 찾기', False, t)
     nf=E("(()=>{const r=__QA.nearFlow(34.5,129.5,__QA.tH()); return r?r.k:null})()")
     check('N2 근처에 바다 값이 없고 예보도 없으면 null → "자료 없음" 그대로', nf is None, nf)

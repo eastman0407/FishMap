@@ -7,7 +7,9 @@
     g2=E("(()=>{const G=document.querySelector('#tide')._g;return [G.D,G.m0,G.hs.filter(v=>v!=null).length]})()")
     check('G2 재생이 내일로 넘어가면 그래프도 다음 날(0~24시)', g2[0]==1 and g2[1]==1440 and g2[2]>=140, g2)
     pg.screenshot(path=shot('b49_graph_tmr.png'))
-    ih=rect('#info'); check('G3 그래프 넣은 시트 높이 화면 64% 이하', (ih[3]-ih[1])/860<=0.64, round((ih[3]-ih[1])/860,2))
+    # G3의 지도 여유는 긴 본문에도 필요하다. 현행 72vh 상한과 그래프 본문의 스크롤을 함께 확인한다.
+    ih=rect('#info')
+    check('G3 그래프 시트가 72vh 안에 있고 긴 본문은 굴릴 수 있음', (ih[3]-ih[1])<=860*.72+1 and E("(()=>{const b=document.querySelector('.infoBody');return b.contains(document.querySelector('#tide'))&&b.scrollHeight>b.clientHeight})()"), ih)
     E("document.querySelector('#nowBtn').click()"); E("__QA.pointView('none')")
     # ── U-11 추천 정리 + 주변 추천 ──
     import math
@@ -19,17 +21,22 @@
         return False
     go(12,34.93,128.07,0); pg.wait_for_timeout(1500)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(1200)
-    tabs=E("[...document.querySelectorAll('.ptabs button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))")
-    check('R1 출조 도우미 탭 3개: ⭐ 추천 · 📅 날짜별(U-50, 예전 계획) · 📓 기록 (추천 먼저)', tabs==['⭐ 추천*','📅 날짜별','📓 기록'], tabs)
-    bs=E("[[...document.querySelectorAll('#recBasis button')].map(b=>b.textContent),[...document.querySelectorAll('#recKm button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))]")
-    check('R2 기준 3가지(자리 주변·내 위치·지역, build-50 U-42) + 반경 3·5·10km(기본 5)', len(bs[0])==3 and '자리 주변' in bs[0][0] and '내 위치' in bs[0][1] and '지역' in bs[0][2] and bs[1]==['3km','5km*','10km'], bs)
+    # R1은 탭의 순서와 진입 상태를 검사한다. 지도 단추에서 날짜별이 열리고 추천 탭으로 이동할 수 있어야 한다.
+    tabs=E("[...document.querySelectorAll('.ptabs button')].map(b=>[b.dataset.tab,b.getAttribute('aria-selected')])")
+    E("document.querySelector('.ptabs [data-tab=rec]').click()"); wait("document.querySelector('#recSgg').options.length>0",10)
+    check('R1 출조 도우미 탭 순서 추천·날짜별·기록, 날짜별로 열고 추천으로 이동', tabs==[['rec','false'],['plan','true'],['log','false']] and shown('#tabRec') and not shown('#tabPlan'), tabs)
+    # R2는 세 기준과 반경 선택을 그대로 본다. 지역은 반경을 숨기므로 자리 주변을 고른 뒤 기본값을 잰다.
+    E("document.querySelector('#recBasis [data-b=pt]').click()")
+    bs=E("[[...document.querySelectorAll('#recBasis button')].map(b=>b.dataset.b),[...document.querySelectorAll('#recKm button')].map(b=>[Number(b.dataset.km),b.classList.contains('on')])]")
+    check('R2 기준 3가지(자리·내 위치·지역)와 반경 3·5·10km(기본 5)', bs==[['pt','me','area'],[[3,False],[5,True],[10,False]]] and shown('#recRad'), bs)
     E("document.querySelector('#recBasis [data-b=area]').click()"); pg.wait_for_timeout(300)
-    ar=E("[getComputedStyle(document.querySelector('#recAreaBox')).display,getComputedStyle(document.querySelector('#recRad')).display,document.querySelector('#recSgg').selectedOptions[0].textContent,document.querySelector('#recDong').value,[...document.querySelectorAll('#recDong option')].map(o=>o.textContent)]")
+    # R3/R4는 지역 선택과 결과 범위를 그대로 재고, 선택지가 비면 예외 대신 실패를 남긴다.
+    ar=E("[getComputedStyle(document.querySelector('#recAreaBox')).display,getComputedStyle(document.querySelector('#recRad')).display,document.querySelector('#recSgg').selectedOptions[0]?.textContent||'',document.querySelector('#recDong').value,[...document.querySelectorAll('#recDong option')].map(o=>o.textContent)]")
     check('R3 지역: 시·도 → 시·군·구 → 읍·면·동(해안 있는 곳만, 기본 전체)', ar[0]!='none' and ar[1]=='none' and '사천시' in ar[2] and ar[3]=='-1' and len(ar[4])>=5 and ar[4][0]=='읍·면·동 전체', [ar[2],ar[4][:6]])
-    dn=E("(()=>{const s=document.querySelector('#recDong'); s.value=[...s.options].find(o=>o.textContent==='서포면').value; s.dispatchEvent(new Event('change')); return s.selectedOptions[0].textContent})()")
+    dn=E("(()=>{const s=document.querySelector('#recDong'), o=[...s.options].find(o=>o.textContent==='서포면'); if(!o)return null; s.value=o.value; s.dispatchEvent(new Event('change')); return o.textContent})()")
     E("document.querySelector('#recGo').click()"); ok=recwait()
     rr=E("(()=>{const R=__QA.REC.res; return R&&!R.err?[R.Q.label,R.pick.filter(c=>!c.fav).map(c=>c.dong)]:[R&&R.err]})()")
-    check('R4 읍·면·동 하나만 골라 계산 → 추천이 모두 그 동네', ok and len(rr)==2 and len(rr[1])>=1 and all(d==dn for d in rr[1]) and dn in rr[0], [dn,rr])
+    check('R4 읍·면·동 하나만 골라 계산 → 추천이 모두 그 동네', ok and dn and len(rr)==2 and len(rr[1])>=1 and all(d==dn for d in rr[1]) and dn in rr[0], [dn,rr])
     E("document.querySelector('#planClose').click()"); pg.wait_for_timeout(300)
     # 상태창 주변 추천
     go(13,34.93,128.07,0); pg.wait_for_timeout(1500)
@@ -38,39 +45,47 @@
     R=E("(()=>{const R=__QA.REC.res; return R&&!R.err?{q:[R.Q.type,R.Q.km,R.Q.la,R.Q.lo],p:R.pick.filter(c=>!c.fav).map(c=>[c.la,c.lo]),n:R.pick.length,lay:__QA.REC.layer.getLayers().map(l=>l.options&&l.options.dashArray||'')}:R})()")
     tst=E("[document.querySelector('#toast').textContent,getComputedStyle(document.querySelector('#toast')).display]")
     check('R5 상태창 [⭐ 주변 추천] → 그 자리 반경 5km 계산, 추천이 모두 5km 안', ok and R and R.get('q',[None])[0]=='radius' and R['q'][1]==5 and abs(R['q'][2]-cen[0])<1e-9 and len(R['p'])>=1 and all(dm(p[0],p[1],cen[0],cen[1])<=5000 for p in R['p']), [R and R.get('n'), R and [round(dm(p[0],p[1],cen[0],cen[1])) for p in R.get('p',[])]])
-    check('R6 지도에 반경 점선 원 + 핀, 알림 "주변 추천 n곳 · 목록 ›"', R and any(x=='6 6' for x in R['lay']) and '주변 추천' in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [R and R['lay'][:3], tst])
-    E("[...document.querySelectorAll('#toast button')].pop().click()"); pg.wait_for_timeout(600)
+    # R6은 알림 문구가 길어져도 반경 원·실제 표시된 핀·목록 동작을 모두 요구한다.
+    check('R6 지도에 반경 점선 원과 핀, 추천 개수와 목록 알림', R and E("__QA.REC.pinsVisible") and R['lay'].count('6 6')==1 and len(R['lay'])>=R['n']+1 and f"주변 추천 {R['n']}곳" in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [R and R['lay'], tst])
+    E("document.querySelector('#toast button')?.click()"); pg.wait_for_timeout(600)
     li=E("[document.querySelector('#planPanel').classList.contains('show'),document.querySelectorAll('#recList>li').length,document.querySelector('#recSub').textContent]")
-    check('R7 목록 › → 출조 도우미 ⭐ 추천 탭에 같은 목록', li[0] and li[1]==R['n'] and '찍은 자리 주변 5km' in li[2], li)
+    # R7은 같은 개수와 반경의 추천 목록으로 가는지 확인한다. 추천 탭 선택도 직접 확인한다.
+    check('R7 목록 › → 출조 도우미 추천 탭에 같은 목록', R and li[0] and li[1]==R['n'] and '찍은 자리 주변 5km' in li[2] and shown('#tabRec'), li)
     E("document.querySelector('#planClose').click()"); pg.wait_for_timeout(300)
     # M3 오늘 추천 빠른 기준 칩
     tapn(200,470); E("__QA.REC.todayKey=''"); E("document.querySelector('#nowSeg [data-v=rec]').click()"); pg.wait_for_timeout(500); recwait()
     pg.wait_for_timeout(500)
     m3=E("[[...document.querySelectorAll('#nowRec .rchips button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec .more').textContent]")
-    check('R8 M3 오늘 추천: 빠른 기준 칩, 찍은 곳 있으면 📍 기본, 상위 3곳', m3[0]==['◎ 내 주변','📍 찍은 곳 주변*'] and 1<=m3[1]<=3 and '찍은 곳 주변 5km' in m3[2], m3)
+    # R8의 선택 기준과 5km 범위는 유지한다. 현재 문구는 ‘찍은 자리 주변’이다.
+    check('R8 M3 오늘 추천: 빠른 기준 칩, 찍은 자리 기본, 상위 3곳', m3[0]==['◎ 내 주변','📍 찍은 자리 주변*'] and 1<=m3[1]<=3 and '찍은 자리 주변 5km' in m3[2], m3)
     E("document.querySelector('#nowRec .rchips [data-nb=me]').click()"); pg.wait_for_timeout(500); recwait(); pg.wait_for_timeout(300)
     m4=E("document.querySelector('#nowRec .more').textContent")
     check('R9 ◎ 내 주변인데 현위치 꺼짐 → 지도 가운데 지역으로', '지도 가운데' in m4, m4)
-    E("__QA.pointView('none')"); E("document.querySelector('#nowRec .rr').click()"); pg.wait_for_timeout(1300)
+    E("__QA.pointView('none')"); E("document.querySelector('#nowRec .rr')?.click()"); pg.wait_for_timeout(1300)
     pp=rect('#pinPop'); pin=E("(()=>{const P=document.querySelector('#pinPop')._c; if(!P)return null; const p=__QA.map.latLngToContainerPoint([P.c.la,P.c.lo]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
-    check('R10 M3 추천 줄 → 지점 시트 대신 추천 상태창(P6, 자리 위 떠 있는 창, 꼬리) + 길 안내', pp and pp[4]=='block' and not shown('#info') and pin and not (pp[0]<=pin[0]<=pp[2] and pp[1]<=pin[1]<=pp[3]) and E("!!document.querySelector('#pinPop .tail')") and '🚗 길 안내' in E("document.querySelector('#pinPop').textContent"), [pp,pin])
+    # R10은 시트 대신 핀을 가리지 않는 추천 팝업과 길 안내를 확인한다. build-124의 flex와 세 칸 동작을 잰다.
+    pp_slots=slots('#pinPop','data-a')
+    check('R10 M3 추천 줄 → 핀을 덮지 않는 P6와 꼬리·세 단추', shown('#pinPop') and pp[4]=='flex' and not shown('#info') and pin and not (pp[0]<=pin[0]<=pp[2] and pp[1]<=pin[1]<=pp[3]) and E("!!document.querySelector('#pinPop .tail')") and three_slots(pp_slots,['sel','navs','near']), [pp,pin,pp_slots])
     pg.screenshot(path=shot('b49_recpop.png'))
     E("__QA.pinPopClose()"); E("document.querySelector('#nowSeg [data-v=now]').click()")
     # ── U-4 M2 아이콘만 ──
     E("__QA.pointView('none')"); pg.wait_for_timeout(200)
-    m2=E("[...document.querySelectorAll('.side .ibtn')].map(b=>[b.id,b.textContent.trim(),b.getAttribute('aria-label'),Math.round(b.getBoundingClientRect().width),Math.round(b.getBoundingClientRect().height)])")
-    inl=E("!!document.querySelector('#layerPanel #planBtn')")
-    check('U4a M2 = [🔴][◎][📅][☰](build-62 U-46 🔴 밤낚시 추가) 아이콘만 44×44, 접근성 이름, 출조 도우미는 보기 시트에서 빠짐', [x[0] for x in m2]==['nightBtn','locBtn','planBtn','layersBtn'] and [x[1] for x in m2]==['🔴','◎','📅','☰'] and all(x[2] and x[3]>=44 and x[4]>=44 for x in m2) and not inl, m2)
-    check('U4b 보기 시트 제목 "보기"', E("document.querySelector('#layerPanel h3').firstChild.textContent.trim()")=='보기')
+    # U4a는 아이콘 전용 지도 버튼과 접근성을 잰다. C-07의 세 SVG 버튼과 보기 안의 밤낚시 위치를 확인한다.
+    m2=E("[...document.querySelectorAll('.side .ibtn')].map(b=>[b.id,b.textContent.trim(),!!b.querySelector('svg[aria-hidden=true] path'),b.getAttribute('aria-label'),Math.round(b.getBoundingClientRect().width),Math.round(b.getBoundingClientRect().height)])")
+    check('U4a M2의 내 위치·출조 도우미·지도 보기 세 버튼은 SVG·접근성 이름·44px 이상', [x[0] for x in m2]==['locBtn','planBtn','layersBtn'] and all(not x[1] and x[2] and x[3] and x[4]>=44 and x[5]>=44 for x in m2) and E("!!document.querySelector('#layerPanel #nightBtn')&&!document.querySelector('#layerPanel #planBtn')"), m2)
+    # U4b는 보기 시트 제목으로 지도 도구의 목적지를 확인한다. 현행 이름은 ‘지도 보기’다.
+    check('U4b 보기 시트 제목 "지도 보기"', E("document.querySelector('#layerPanel h3').firstChild.textContent.trim()")=='지도 보기')
     b=E("(()=>{const r=document.querySelector('#planBtn').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.mouse.move(b[0],b[1]); pg.mouse.down(); pg.wait_for_timeout(700); tip=E("[document.querySelector('#tip')&&document.querySelector('#tip').textContent,document.querySelector('#tip')&&getComputedStyle(document.querySelector('#tip')).display]"); pg.mouse.up(); pg.wait_for_timeout(200)
     check('U4c 길게 누르면 이름 말풍선 + 출조 도우미는 안 열림', tip==['출조 도우미','block'] and not E("document.querySelector('#planPanel').classList.contains('show')"), tip)
     pg.mouse.click(b[0],b[1]); pg.wait_for_timeout(300)
     check('U4d 짧게 누르면 출조 도우미 열림', E("document.querySelector('#planPanel').classList.contains('show')")); E("document.querySelector('#planClose').click()")
     # ── U-5 ──
-    pc=E("[document.querySelector('#phaseChip').textContent,document.querySelector('#timeLabel').textContent]")
-    mw=E("__QA.mulWord(__QA.mulddae(Date.now(),false).name)")
-    check('U5 위 카드에 물때 이름(예: 다섯물) 없음, 시간 막대에는 있음', mw not in pc[0] and E("__QA.mulddae(Date.now(),false).name") not in pc[0] and ('물' in pc[1] or '조금' in pc[1] or '무시' in pc[1]), [pc,mw])
+    # U5는 물때 이름이 카드에 중복되는지 잰다. 지금 카드 전체와 시간 막대의 숫자 표기를 확인한다.
+    pc=E("[document.querySelector('#nowCard').innerText,document.querySelector('#timeLabel small').innerText]")
+    mt=E("(()=>{const p=__QA.map.getCenter();return __QA.mulddae(Date.now(),__QA.isWestSea(p.lat,p.lng))})()")
+    mw=E(f"__QA.mulWord('{mt['name']}')")
+    check('U5 위 카드에 물때 이름 없음, 시간 막대에는 정확한 날짜와 물때가 표시됨', mw not in pc[0] and mt['name'] not in pc[0] and pc[1]==f"음 {mt['ld']}일 · {mt['name']}", [pc,mt])
     # ── U-8 시간 막대 ──
     sl=E("""(()=>{const s=document.querySelector('#slider').getBoundingClientRect(), m=document.querySelector('.slw .slmid').getBoundingClientRect(), n=document.querySelector('#slNow').getBoundingClientRect(), d=document.querySelector('#slDate');
       const nm=(Date.now()-new Date(new Date().setHours(0,0,0,0)))/60000; return [s.left+11+(s.width-22)/2, m.left+m.width/2, s.left+11+nm/2880*(s.width-22), n.left+n.width/2, d.textContent, getComputedStyle(d).pointerEvents]})()""")

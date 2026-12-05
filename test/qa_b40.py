@@ -45,16 +45,26 @@ exec(src+'''
     check('N1 배지는 상태만 (단계·칸 크기 없음), 단계는 진단에', '칸' not in b and '구역' not in b and '단계' in E("__QA.runDiag()"), b)
     R="(()=>{const r=document.querySelector('#nowCard').getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.bottom)];})()"
     w0=E(R); go(10,34.92,128.07,1500); w1=E(R); go(14,34.92,128.07,1500); w2=E(R)
-    check('N2 카드 폭 고정: 확대 12·10·14 모두 화면 양쪽 끝(10px)까지 같은 폭', len({(a[0],a[1]) for a in [w0,w1,w2]})==1 and w0[0]==10 and w0[1]==401, [w0,w1,w2])
-    sd=E("(()=>{const r=document.querySelector('.side').getBoundingClientRect();return [Math.round(r.top),Math.round(r.left),Math.round(r.bottom)];})()")
-    check('N3 (U-48 접기 없앰) M2(◎·☰)가 카드 바로 아래', w2[2]<=sd[0]<=w2[2]+12, [w2,sd])
-    w4=E(R)
-    sd2=E("(()=>{const r=document.querySelector('.side').getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),Math.round(r.left)];})()")
-    fab=E("(()=>{const r=document.querySelector('#biteFab').getBoundingClientRect();return Math.round(r.top);})()")
-    check('N4 펴면 M2가 카드 아래(겹침 없음), 가로 두 개라 입질 버튼과도 안 겹침', w4[2]<=sd2[0]<=w4[2]+12 and sd2[1]<fab, [w4,sd2,fab])
-    E("document.querySelector('#tideChip').textContent='🌊 '+'아주긴관측소이름'.repeat(8)+' · 만조 05:26'"); pg.wait_for_timeout(200)
-    lc=E("(()=>{const e=document.querySelector('#tideChip');return [e.scrollWidth>e.clientWidth,Math.round(e.getBoundingClientRect().height)];})()"); w5=E(R)
-    check('N5 아주 긴 글은 카드 폭을 유지하면서 같은 페이지에서 줄바꿈', not lc[0] and lc[1]>32 and w5[:2]==w4[:2], [lc,w5])
+    SIDE="(()=>{const r=document.querySelector('.side').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})()"
+    sd=E(SIDE)
+    # N2는 확대에도 M3 폭이 고정되는지 본다. 오른쪽 여백은 이제 M2 세로줄에 준다.
+    check('N2 확대 12·10·14에서 지금 카드 폭 고정, 오른쪽 도구와 10px 간격', all(w[:2]==[10,sd[0]-10] for w in (w0,w1,w2)) and sd[2]==401, [w0,w1,w2,sd])
+    # N3의 목적은 M2가 따로 보이는 것이다. 세 버튼이 카드 오른쪽에서 위를 맞춰 세로로 서는지 잰다.
+    stack=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return [b.id,r.left,r.top,r.bottom]})")
+    top=E("Math.round(document.querySelector('#nowCard').getBoundingClientRect().top)")
+    check('N3 M2 세 버튼은 지금 카드 오른쪽에 세로로 나란함', [b[0] for b in stack]==['locBtn','planBtn','layersBtn'] and sd[1]==top and w2[1]<sd[0] and all(b[1]==sd[0] for b in stack) and all(a[3]<b[2] for a,b in zip(stack,stack[1:])), [w2,sd,stack])
+    # N4는 카드 상태가 바뀌어도 M2가 가려지지 않는지 본다. 접기 대신 실제로 날씨 쪽으로 넘긴다.
+    E("[...document.querySelectorAll('#ncDots button')].find(b=>b.dataset.ncp==='1')?.click()"); pg.wait_for_timeout(300)
+    w4=E(R); sd2=E(SIDE)
+    fab=E("Math.round(document.querySelector('#biteFab').getBoundingClientRect().top)")
+    hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
+    check('N4 날씨 쪽에서도 오른쪽 세 버튼이 지금 카드·입질 버튼과 떨어져 닿음', E("__QA.NCP.i")==1 and sd2==sd and w4[1]<sd2[0] and sd2[3]<fab and hits==[True]*3, [w4,sd2,fab,hits])
+    E("[...document.querySelectorAll('#ncDots button')].find(b=>b.dataset.ncp==='0')?.click()"); pg.wait_for_timeout(300)
+    # N5는 긴 관측소 이름이 M3 폭이나 시각 표시를 밀지 않는지 본다. 이름은 한 줄 말줄임이 현행 규칙이다.
+    E("document.querySelector('#tideChip').innerHTML='<span class=stn>'+ '아주긴관측소이름'.repeat(8)+'</span><span class=tmain>만조 05:26</span>'")
+    lc=E("(()=>{const s=document.querySelector('#tideChip .stn'), t=document.querySelector('#tideChip .tmain');const p=document.querySelector('#ncPg1').getBoundingClientRect(), r=t.getBoundingClientRect();return [s.scrollWidth>s.clientWidth,getComputedStyle(s).textOverflow,r.right<=p.right,t.scrollWidth<=t.clientWidth,t.textContent]})()")
+    w5=E(R)
+    check('N5 아주 긴 관측소 이름만 말줄임, 같은 쪽의 시각과 카드 폭 유지', lc==[True,'ellipsis',True,True,'만조 05:26'] and w5[:2]==w4[:2], [lc,w5])
     E("__QA.updateTideChips()")
     TE='⚙⚠⛴🌬🗑🗺🛰🌡🌧☀☁'
     def bad(t): return [m.group(0)+'?' for m in re.finditer('['+TE+'](?!️)',t)]

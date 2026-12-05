@@ -53,13 +53,16 @@ exec(src+'''
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(600); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(600)
     m0=rect('#map'); c0=E(C); full=rect('#info')[3]
     MODE="__QA.PV.mode"
-    p=mid('#iMore'); drag(p,30,release=False); hmid=rect('#info')[3]
-    check('D1 M8: 시트 가운데를 잡고 30px 내리면 높이가 손가락만큼 줄어듦 (놓기 전)', abs((full-hmid)-30)<=3, [full,hmid])
+    # D1/D2는 시트가 손가락을 따라가고 짧게 놓으면 돌아오는지 본다. 이제 본문을 굴릴 수 있어 손잡이에서 끈다.
+    drag(mid('#infoGrip'),30,release=False); hmid=rect('#info')[3]
+    check('D1 M8: 손잡이를 30px 내리면 높이가 손가락만큼 줄어듦 (놓기 전)', abs((full-hmid)-30)<=3, [full,hmid])
     pg.mouse.up(); pg.wait_for_timeout(350); back=rect('#info')[3]
     check('D2 1/4 덜 끌고 놓으면 원래대로 (시트 그대로)', abs(back-full)<=2 and E(MODE)=='sheet', [full,back])
     mini=E("__QA.infoMiniH()"); trav=full-mini
-    drag(mid('#iMore'),int(trav*0.3)+5)
-    check('D3 1/4 넘게 끌고 놓으면 시트가 내려가고 상태창(F28)이 다시 뜸', E(MODE)=='card' and E("document.querySelector('#fCard').classList.contains('show')") and not E("document.querySelector('#info').classList.contains('show')"), E(MODE))
+    # D3는 같은 자리로 돌아가는 거리 판정을 유지한다. 긴 끌기도 전용 손잡이에서 시작한다.
+    selected=E("[__QA.sel().lat,__QA.sel().lng]")
+    drag(mid('#infoGrip'),int(trav*0.3)+5)
+    check('D3 손잡이를 1/4 넘게 끌고 놓으면 같은 자리의 F28이 다시 뜸', E(MODE)=='card' and E("document.querySelector('#fCard').classList.contains('show')") and not E("document.querySelector('#info').classList.contains('show')") and E("[__QA.sel().lat,__QA.sel().lng]")==selected, E(MODE))
     m1=rect('#map'); c1=E(C)
     check('D4 시트를 내려도 지도(M4) 크기·위치 그대로', m1==m0 and c1==c0, [m0,m1,c0,c1])
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
@@ -82,7 +85,9 @@ exec(src+'''
     drag(mid('#nowHead'),-80); n1=rect('#nowCard'); mi=E("document.querySelector('#nowCard').classList.contains('mini')")
     check('D9 (U-48) M3: 위로 끌어도 접히지 않음 (접기 없앰), 지도 그대로', (not mi) and n1[3]==nf[3] and rect('#map')==m2, [nf,n1,mi])
     sd=rect('.side')
-    check('D10 M2가 카드 바로 아래', n1[4]<=sd[1]<=n1[4]+12, [n1,sd])
+    # D10은 M3 제스처 이후에도 M2가 가려지지 않는지 본다. 오른쪽 세로줄의 위치와 실제 누름 대상을 확인한다.
+    hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
+    check('D10 M3을 끈 뒤에도 오른쪽 도구가 나란히 있고 세 단추에 닿음', n1[0]+n1[2]<sd[0] and n1[1]==sd[1] and hits==[True]*3, [n1,sd,hits])
     pg.mouse.click(*mid('#tideChip')); pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
     drag(mid('#tideChip'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])

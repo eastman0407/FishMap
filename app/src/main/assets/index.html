@@ -4570,15 +4570,49 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcN
   if(m==='sheet'&&sel){$('#namebox').style.display='none'; updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
     if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:true});}catch(e){}});}
   placeBottom(); fcPlace();}
-// 떠 있는 창 자리 잡기: 자리 위쪽(지금 카드 아래까지), 안 되면 아래쪽. 화면 밖으로 안 나감. 자리가 화면 밖이면 숨김
+// P6: 핀 위·아래에서 지금 카드와 지도 도구가 비어 있는 공간을 찾는다.
 function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; let p; try{p=map.latLngToContainerPoint([la,lo]);}catch(e){return;}
-  const M=$('#map'), W=M.clientWidth, H=M.clientHeight, out=p.x<0||p.y<0||p.x>W||p.y>H; box.style.visibility=out?'hidden':''; if(out)return;
-  const w=box.offsetWidth, h=box.offsetHeight, nc=$('#nowCard'); let top=(nc&&nc.offsetHeight?nc.offsetTop+nc.offsetHeight:0)+6, G=16;
-  let x=Math.max(8,Math.min(W-w-8,p.x-w/2)), y=p.y-h-G, below=false;
-  { // 오른쪽 버튼 줄(☰·📅·내 위치)과 가로로 겹치면 그 줄 아래로 (U-13~ 버튼 키운 뒤 3px 겹침, 1차-가)
-    const sd=$('.side'); if(sd&&sd.offsetHeight){const sr=sd.getBoundingClientRect(), mr=M.getBoundingClientRect(); if(mr.left+x<sr.right&&mr.left+x+w>sr.left)top=Math.max(top,sr.bottom-mr.top+6);} }
-  if(y<top){if(p.y+G+h<=H-8){y=p.y+G;below=true;} else y=Math.max(8,Math.min(H-h-8,top));}
-  box.style.left=Math.round(x)+'px'; box.style.top=Math.round(y)+'px'; box.classList.toggle('below',below);
+  const M=$('#map'), W=M.clientWidth, H=M.clientHeight;
+  if(p.x<0||p.y<0||p.x>W||p.y>H){box.style.visibility='hidden'; return;}
+  const w=box.offsetWidth, body=box.querySelector('.cardBody'), margin=8, gap=16;
+  // 현재 높이가 제한된 경우에도 내용 전체 길이로 다음 배치를 판단한다.
+  const fixed=box.offsetHeight-body.clientHeight, full=fixed+body.scrollHeight;
+  const mr=M.getBoundingClientRect();
+  const obstacles=['.top','#nowCard','.side'].map(q=>$(q).getBoundingClientRect())
+    .filter(r=>r.width&&r.height).map(r=>({
+      left:Math.floor(r.left-mr.left)-margin, right:Math.ceil(r.right-mr.left)+margin,
+      top:Math.floor(r.top-mr.top)-margin, bottom:Math.ceil(r.bottom-mr.top)+margin
+    }));
+  const center=Math.round(Math.max(margin,Math.min(W-w-margin,p.x-w/2)));
+  const columns=new Set([center]);
+  for(const r of obstacles)for(const x of [r.left-w,r.right])if(x>=margin&&x+w<=W-margin)columns.add(x);
+  let best=null;
+  for(const x of columns){
+    // 가로로 닿는 장애물만 빼서 위·아래 후보를 같은 기준으로 검사한다.
+    let spans=[[margin,Math.floor(p.y-gap),false],[Math.ceil(p.y+gap),H-margin,true]];
+    for(const r of obstacles){
+      if(x>=r.right||x+w<=r.left)continue;
+      spans=spans.flatMap(([lo,hi,below])=>
+        [[lo,Math.min(hi,r.top),below],[Math.max(lo,r.bottom),hi,below]].filter(([a,b])=>a<b));
+    }
+    for(const [lo,hi,below] of spans){
+      const height=Math.min(full,hi-lo);
+      if(height<=fixed)continue;
+      const y=below?lo:hi-height;
+      const distance=(below?lo-p.y:p.y-hi)+Math.abs(x-center);
+      if(!best||height>best.height||(height===best.height&&distance<best.distance))best={x,y,height,distance,below};
+    }
+  }
+  // build-125 판정(Claude): 자리를 못 찾아도 **숨기지 않는다.**
+  //   320x480에 글자 160%면 지금 카드·오른쪽 줄·지도 도구가 화면을 다 먹어 후보가 없어지는데,
+  //   그때 숨기면 **핀을 눌렀는데 아무것도 안 뜬다** - 사용자는 앱이 고장 난 줄 안다.
+  //   겹쳐서라도 보이는 쪽이 낫다. 지원 폭(360/390/411)에서는 여기까지 오지 않는다(qa_pinplace).
+  if(!best){const height=Math.min(full,H-margin*2);
+    best={x:center,y:Math.max(margin,Math.min(H-height-margin,p.y+gap)),height,distance:0,below:true};}
+  box.style.visibility='';
+  const {x,y,height,below}=best;
+  box.style.maxHeight=height+'px';
+  box.style.left=x+'px'; box.style.top=y+'px'; box.classList.toggle('below',below);
   const t=box.querySelector('.tail'); if(t)t.style.left=Math.round(Math.max(12,Math.min(w-24,p.x-x-6)))+'px';}
 function fcPlace(){const pp=$('#pinPop'); if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);}
 map.on('move moveend zoomend resize',fcPlace);
@@ -4598,7 +4632,7 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   const top=mapBox.top+8;
   card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
   card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');}
-try{const bottomObserver=new ResizeObserver(placeBottom);
+try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace();});
   for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','#nowCard','.side'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
@@ -4747,8 +4781,11 @@ function drawTide(){
   cT._g=G;
 }
 // U-1 (build-49): 찍은 칸이 육지(벽)면 '자료 없음' 대신 바로 앞바다(50~100m) 값, 그것도 없으면 바깥 바다 예보
+// A-01(build-125): 어느 쪽 몇 m에서 가져온 값인지 같이 돌려준다.
+//   `(바로 앞바다)`만 적으면 **얼마나 가까운 앞바다인지**를 사람이 알 수 없다.
+//   50m와 100m는 물골에서 뜻이 다르다. k는 0부터 북쪽, 45도씩 시계 방향이므로 DIR16 칸은 k*2다.
 function nearFlow(la,lo,th){for(const m of [50,75,100])for(let k=0;k<8;k++){const a=k*Math.PI/4, dla=m*Math.cos(a)/111000, dlo=m*Math.sin(a)/(111000*Math.cos(la*Math.PI/180));
-    const v=flowAt(la+dla,lo+dlo,th); if(v&&!v.pend)return {v,k:'sea',m};}
+    const v=flowAt(la+dla,lo+dlo,th); if(v&&!v.pend)return {v,k:'sea',m,dir:DIR16[k*2]};}
   const b=baseAt(la,lo,th); return b?{v:b,k:'outer'}:null;}
 // ── U-12 움직임 (0.2~0.4초, 완료 순간에만, '움직임 줄이기'면 끔) ──
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
@@ -4824,7 +4861,10 @@ function updateUI(){
     cells.push(`<div class="sstrow" data-sst="1" role="button" tabindex="0">🛰️ <b>지도에서 수온 경계(조경) ${SST.on?'보는 중 · 눌러서 끄기':'보기'}</b> ›</div>`);
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; $('#iWind').innerHTML=''; }
   const v0=flowAt(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
-  $('#iNear').textContent=nf?(nf.k==='sea'?'(바로 앞바다)':'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
+  // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
+  //   이 자리에 유속 예보가 없어 **옆 칸 값을 빌려 왔다**는 뜻인데, 전에는 '바로 앞바다'라고만 해서
+  //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
+  $('#iNear').textContent=nf?(nf.k==='sea'?`${nf.dir} ${nf.m}m 앞바다 값`:'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
   updatePointDataStatus(v);
   if(!v){['#iSpeed','#iDir','#iState','#iSlack'].forEach(q=>$(q).textContent='-');
     setSlackIn(null); $('#iState').textContent=CONF.realData?'자료 없음':'-'; renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
