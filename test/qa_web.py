@@ -3,6 +3,7 @@
 import re, io, math, json, sys, os, subprocess, datetime, urllib.request
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
 ROOT='/home/claude/fishmap-gh'
 OUT='/tmp/web/fishmap.html'
 subprocess.run(['python3','tools/build_web.py','--leaflet-js','test/leaflet_stub.js','--leaflet-css','/nonexistent.css','--version','시험','--out',OUT],cwd=ROOT,check=True)
@@ -54,7 +55,7 @@ res=[]
 def check(n,c,d=''):
     res.append(bool(c)); print(('✅' if c else '❌'),n,('— '+str(d)) if d!='' else '')
 with sync_playwright() as p:
-    br=p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    br=launch_chromium(p)
     ctx=br.new_context(viewport={'width':411,'height':700},accept_downloads=True)
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script("if(!localStorage.getItem('dataKey'))localStorage.setItem('dataKey','K');")

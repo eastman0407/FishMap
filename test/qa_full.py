@@ -1,6 +1,7 @@
 import re, io, math, json, time
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
 def proj(lat,lng,z):
     s=256*2**z; return ((lng+180)/360*s,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*s)
 CX,CY=proj(34.92,128.07,15)
@@ -57,7 +58,7 @@ def page(br,prefs):
 E=lambda pg,js:pg.evaluate(js)
 
 with sync_playwright() as p:
-    br=p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    br=launch_chromium(p)
     # ===== A. 키 없는 샘플 모드 =====
     print('\n[A] 샘플 모드 (키 없음)')
     pg,errs=page(br,{})

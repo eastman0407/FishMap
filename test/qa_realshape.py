@@ -2,6 +2,7 @@
 import re, io, math, json, sys, urllib.request
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
 APP=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8094/index.html'
 def proj(lat,lng,z):
     s=256*2**z; return ((lng+180)/360*s,(1-math.log(math.tan(math.radians(lat))+1/math.cos(math.radians(lat)))/math.pi)/2*s)
@@ -25,7 +26,7 @@ def check(n,c,d=''):
 COV="""(()=>{let w=0,h=0;const th=__QA.tMin()/60;for(let yy=0;yy<10;yy++)for(let xx=0;xx<6;xx++){const x=(xx+.5)*__QA.W()/6,y=(yy+.5)*__QA.H()/10;
   if(!__QA.isWater(x,y))continue;w++;const ll=_map.containerPointToLatLng([x,y]);if(__QA.baseAt(ll.lat,ll.lng,th))h++;}return [h,w];})()"""
 with sync_playwright() as p:
-    br=p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    br=launch_chromium(p)
     pg=br.new_page(viewport={'width':411,'height':700}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.add_init_script(BRIDGE)
     pg.route('**/leaflet.min.js',lambda r:r.fulfill(body=stub,content_type='text/javascript'))

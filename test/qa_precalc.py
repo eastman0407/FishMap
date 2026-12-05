@@ -2,13 +2,14 @@
 # 확인 가능한 '안전장치'만 본다(미리 계산이 화면을 안 건드리고, 쉴 때만·끄면 안 함·상태 바뀌면 비움).
 import sys, time
 from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
 
 res=[]
 def check(name, ok, detail=''):
     res.append(bool(ok)); print(('✅ ' if ok else '❌ ')+name+(' — '+str(detail) if detail else ''))
 
 with sync_playwright() as p:
-    br=p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    br=launch_chromium(p)
     pg=br.new_page()
     errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('http://localhost:8094/index.html', wait_until='domcontentloaded')
