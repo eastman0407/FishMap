@@ -212,7 +212,7 @@ ICON_SHEET = r"""
     + 'display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;align-content:start');
   const head = document.createElement('div');
   head.setAttribute('style','grid-column:1/-1;font-weight:700;font-size:15px;border-bottom:1px solid #d8dde3;padding-bottom:6px');
-  head.textContent = '기능 아이콘 (build-117)';
+  head.textContent = '기능 아이콘 (build-120 · 해도 기호)';
   host.appendChild(head);
   const cell = (node, label) => {
     const d = document.createElement('div');
@@ -265,7 +265,8 @@ with sync_playwright() as p:
     pg.evaluate("document.getElementById('layersBtn').click()")
     pg.wait_for_timeout(500)
     # 시트 요소 전체를 찍어 제목·지도 종류 줄까지 들어가게 한다 (build-112: 토글이 3묶음으로 늘어 고정 clip으론 잘림)
-    pg.locator('.lsheet').screenshot(path=os.path.join(OUT, '2_지도보기시트.png'))
+    # build-120: C-06-9(build-119)로 .lsheet가 .pbox에 합쳐졌다. 바꾸지 않아 그림 생성이 조용히 깨져 있었다.
+    pg.locator('#layerPanel .pbox').screenshot(path=os.path.join(OUT, '2_지도보기시트.png'))
     shots.append('2_지도보기시트.png')
     pg.evaluate("window.__onBack&&window.__onBack()")
     pg.wait_for_timeout(300)

@@ -20,7 +20,7 @@ exec(src+r'''
     # 요소 이름(위반을 알아보는 열쇠): id → 조상 id + 태그/클래스
     KEYJS=r"""const key=e=>{if(e.id)return '#'+e.id; const c=(e.className&&typeof e.className==='string')?'.'+e.className.trim().split(/\s+/)[0]:''; let p=e.parentElement,pid=''; while(p&&!pid){if(p.id)pid='#'+p.id; else if(p.className&&typeof p.className==='string'&&/^(fcard|igrid|legend|lcell|stats|rchips|ticks|tl)$/.test(p.className.split(' ')[0]))pid='.'+p.className.split(' ')[0]; p=p.parentElement;} return (pid?pid+' ':'')+(c||e.tagName)+(e.dataset&&e.dataset.go?'[data-go]':'');};
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};"""
-    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,.lsheet .lcell small'))continue;
+    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,#layerPanel .lcell small'))continue;
       const r=e.getBoundingClientRect(), a=getComputedStyle(e,'::after'); let w=Math.max(r.width,parseFloat(a.width)||0), h=Math.max(r.height,parseFloat(a.height)||0);
       const lab=e.tagName==='INPUT'&&e.closest('label'); if(lab){const q=lab.getBoundingClientRect(); w=Math.max(w,q.width); h=Math.max(h,q.height);}
       if(w<43.5||h<43.5)o.push([key(e),Math.round(w),Math.round(h)]);} return o;"""
