@@ -1,6 +1,6 @@
 import re, io, math, json, time
 from PIL import Image, ImageDraw
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 from qa_browser import launch_chromium
 from qa_paths import APP_URL, MOCK_URL, QA_DIR
 def proj(lat,lng,z):
@@ -42,6 +42,13 @@ def check(name,cond,detail=''):
 
 def tool(q):  # build-36: 도구 버튼은 레이어 시트 안에 있음 → 시트를 열고 누름
     E(pg,"document.querySelector('#layerPanel').classList.add('show')"); pg.click(q); E(pg,"document.querySelector('#layerPanel').classList.remove('show')")
+
+def open_favorites(pg):
+    if pg.locator('#info.show #infoDown').is_visible():
+        pg.locator('#infoDown').click()
+    pg.locator('#planBtn').click()
+    pg.locator('#planPanel #favBtn').click()
+
 def page(br,prefs):
     ctx=br.new_context(viewport={'width':390,'height':760},geolocation={'latitude':34.915,'longitude':128.06},permissions=['geolocation'])
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -55,6 +62,8 @@ def page(br,prefs):
     pg.route('**/tile.openstreetmap.org/**',ht)
     pg.route('**/nominatim.openstreetmap.org/**',lambda r:r.fulfill(body=json.dumps([{'name':'신수도','display_name':'신수도, 사천시, 경상남도','lat':'34.905','lon':'128.06'}]),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'}))
     pg.goto(APP_URL); pg.wait_for_timeout(1500)
+    if pg.locator('#onbX').is_visible():
+        pg.locator('#onbX').click()
     return pg,errs
 E=lambda pg,js:pg.evaluate(js)
 
@@ -74,7 +83,12 @@ with sync_playwright() as p:
     # ===== B. 실제 예보 모드 =====
     print('\n[B] 실제 예보 모드 (키 있음)')
     pg,errs=page(br,{'dataKey':'TESTKEY'})
-    check('B1 실제 예보 배지', any(w in pg.inner_text('.samplebadge') for w in ('실제','확대','항내','정밀')), pg.inner_text('.samplebadge'))
+    try:
+        pg.wait_for_function("document.querySelector('.samplebadge').textContent === '실제 예보'", timeout=30000)
+    except PlaywrightTimeoutError:
+        pass
+    badge=pg.inner_text('.samplebadge')
+    check('B1 실제 예보 배지', badge=='실제 예보', badge)
     E(pg,"_map._z=11;_map.fire('moveend')"); pg.wait_for_timeout(4000)
     check('B2 ROMS 자료 수신·보간(REQ-07)', E(pg,"__QA.RD.pts.length")>0 and E(pg,"__QA.RD.times.length")>0, f"{E(pg,'__QA.RD.pts.length')}지점 {E(pg,'__QA.RD.times.length')}시각")
     v=E(pg,"(()=>{const f=__QA.flowAt(34.9,128.05,__QA.tMin()/60);return f?Math.hypot(f.vE,f.vN):null})()")
@@ -97,7 +111,7 @@ with sync_playwright() as p:
     # 즐겨찾기
     pg.evaluate("document.querySelector('#info').classList.contains('show')||document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); pg.click('#starBtn'); pg.fill('#favName','테스트포인트'); pg.click('#favSave'); pg.wait_for_timeout(300)
     check('B10 즐겨찾기 저장(REQ-06)', any(f['name']=='테스트포인트' for f in E(pg,"__QA.loadFavs()")))
-    pg.click('#favBtn'); pg.wait_for_timeout(300)
+    open_favorites(pg)
     check('B11 즐겨찾기 목록에 현재 흐름', 'm/s' in pg.inner_text('#favList') or '불러와요' in pg.inner_text('#favList'), pg.inner_text('#favList')[:60])
     pg.click('[data-del="0"]'); pg.wait_for_timeout(200)
     check('B12 즐겨찾기 삭제', len(E(pg,"__QA.loadFavs()"))==0)
@@ -214,14 +228,14 @@ with sync_playwright() as p:
     check('H7 지도 손으로 움직이면 따라가기 꺼짐', not E(pg,"__QA.FOLLOW.on"))
     # 즐겨찾기 백업
     pg.evaluate("document.querySelector('#info').classList.contains('show')||document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); pg.click('#starBtn'); pg.fill('#favName','백업시험A'); pg.click('#favSave'); pg.wait_for_timeout(200)
-    pg.click('#favBtn'); pg.click('#favExport'); pg.wait_for_timeout(300)
+    open_favorites(pg); pg.click('#favExport'); pg.wait_for_timeout(300)
     shared=E(pg,"window.__shared||''")
     check('H8 즐겨찾기 백업 보내기(REQ-25)', shared.startswith('바다흐름지도-즐겨찾기:') and '백업시험A' in shared, shared[:60])
     check('H9 스크립트 오류 없음', not errs, errs[:2])
     pg.close()
     # 새 폰(빈 앱)에 복원
     pg,errs=page(br,{})
-    pg.click('#favBtn'); pg.click('#favImportOpen'); pg.fill('#favImportText','카톡에서 복사:\n'+shared); pg.click('#favImport'); pg.wait_for_timeout(300)
+    open_favorites(pg); pg.click('#favImportOpen'); pg.fill('#favImportText','카톡에서 복사:\n'+shared); pg.click('#favImport'); pg.wait_for_timeout(300)
     check('H10 백업 넣기(복원)', any(f['name']=='백업시험A' for f in E(pg,"__QA.loadFavs()")), pg.inner_text('#toast'))
     pg.click('#favImportOpen'); pg.fill('#favImportText',shared); pg.click('#favImport'); pg.wait_for_timeout(300)
     check('H11 같은 백업 두 번 넣어도 중복 안 생김', len(E(pg,"__QA.loadFavs()"))==1, pg.inner_text('#toast'))

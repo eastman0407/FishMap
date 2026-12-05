@@ -2,6 +2,7 @@
 # 화면·기능 이름표 이미지 생성 (검토 5, build-77~): 앱 HTML을 Chromium으로 띄워 주요 화면을 캡처해
 # docs/이름표/*.png 로 저장한다. docs/이름표.md 가 이 이미지를 표와 함께 보여준다(깃허브 인라인 렌더).
 # 사용: python3 tools/make_nametags.py   (Chromium 필요, 네트워크 불필요 — 지도 타일은 바다색으로 대체)
+# NAMETAG_LEAFLET_DIR: 로컬 Leaflet 파일 폴더 (기본 assets/lib), NAMETAG_OUT: 검증용 출력 폴더.
 #
 # build-112 (2026-12-04): 두 번 띄운다.
 #   1차 — 키 없는 '샘플' 모드: 1 메인 · 2 지도 보기(P1) · 3 설정(P2)
@@ -16,12 +17,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, 'app/src/main/assets')
-OUT = os.path.join(ROOT, 'docs/이름표')
+OUT = os.environ.get('NAMETAG_OUT') or os.path.join(ROOT, 'docs/이름표')
+LEAFLET = os.environ.get('NAMETAG_LEAFLET_DIR') or os.path.join(A, 'lib')
 os.makedirs(OUT, exist_ok=True)
 SITE = tempfile.mkdtemp()
 for f in os.listdir(A):
     if f.endswith(('.html', '.json')):
         shutil.copy(os.path.join(A, f), SITE)
+if os.path.isdir(LEAFLET):
+    shutil.copytree(LEAFLET, os.path.join(SITE, 'lib'))
 
 Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=SITE)
 # 포트 0 = 비어 있는 포트를 OS가 골라 줌 (윈도우에서 고정 포트가 예약돼 막히는 것 회피)
@@ -242,10 +246,9 @@ def new_page(br, prefs, favs_on, center=None):
     pg.add_init_script(bridge(prefs, favs_on))
     pg.route('**/*', route)
     pg.goto(f'http://127.0.0.1:{PORT}/index.html', wait_until='domcontentloaded')
-    pg.wait_for_function("document.getElementById('nowCard')", timeout=8000)
+    pg.wait_for_function("!!window.__fmMap", timeout=8000)
     if center:
         # 조석을 받기 '전에' 옮겨야 한다. 받은 뒤에 옮기면 관측소까지 거리가 처음 자리 기준으로 남는다.
-        pg.wait_for_function("!!window.__fmMap", timeout=8000)
         pg.evaluate("c => window.__fmMap.setView([c[0],c[1]],c[2])", center)
     pg.wait_for_timeout(1800)
     pg.evaluate(HIDE_ONB)
@@ -258,10 +261,11 @@ with sync_playwright() as p:
 
     # ───────── 1차: 샘플 모드 ─────────
     ctx, pg = new_page(br, PREFS_SAMPLE, False)
-    # 1) 메인 화면 (검색·지도 중심·지금 카드·네 도구 아이콘)
+    # 1) 메인 화면 (검색·지도 중심·지금 카드·세 도구 아이콘)
     pg.screenshot(path=os.path.join(OUT, '1_메인화면.png'), clip={'x': 0, 'y': 0, 'width': 411, 'height': 300})
     shots.append('1_메인화면.png')
     # 2) 지도 보기 시트 (P1): 지도 종류·레이어 토글
+    pg.set_viewport_size({'width': 411, 'height': 1000})
     pg.evaluate("document.getElementById('layersBtn').click()")
     pg.wait_for_timeout(500)
     # 시트 요소 전체를 찍어 제목·지도 종류 줄까지 들어가게 한다 (build-112: 토글이 3묶음으로 늘어 고정 clip으론 잘림)
@@ -269,6 +273,7 @@ with sync_playwright() as p:
     pg.locator('#layerPanel .pbox').screenshot(path=os.path.join(OUT, '2_지도보기시트.png'))
     shots.append('2_지도보기시트.png')
     pg.evaluate("window.__onBack&&window.__onBack()")
+    pg.set_viewport_size({'width': 411, 'height': 760})
     pg.wait_for_timeout(300)
     # 3) 설정 (P2): 글자 크기·화면 모드·물때 등
     pg.evaluate("document.getElementById('layersBtn').click()")
@@ -300,12 +305,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     pg.locator('#planPanel .pbox').screenshot(path=os.path.join(OUT, '5_출조도우미.png'))
     shots.append('5_출조도우미.png')
-    pg.evaluate("document.getElementById('planClose').click()")
     pg.set_viewport_size({'width': 411, 'height': 760})
     pg.wait_for_timeout(500)
-    # 6) 즐겨찾기 (P5) — 표본 즐겨찾기를 넣고 연다 (목록은 열 때마다 저장소에서 다시 읽는다)
+    # 6) 즐겨찾기 (P5) — 출조 도우미 안에서 연다 (목록은 열 때마다 저장소에서 다시 읽는다)
     pg.evaluate("f => localStorage.setItem('fishmap.favs.v1', f)", FAVS)
-    pg.evaluate("document.getElementById('favBtn').click()")
+    pg.locator('#planPanel #favBtn').click()
     pg.wait_for_timeout(600)
     pg.locator('#favPanel .pbox').screenshot(path=os.path.join(OUT, '6_즐겨찾기.png'))
     shots.append('6_즐겨찾기.png')
@@ -341,3 +345,5 @@ httpd.shutdown()
 print('이름표 이미지 생성:', OUT)
 for s in shots:
     print(' -', s)
+if len(shots) != 9:
+    raise SystemExit(f'이름표 이미지 누락: {len(shots)}/9')

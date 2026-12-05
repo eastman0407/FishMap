@@ -2,6 +2,7 @@
 # 버튼은 가능한 한 '보이는 글자'로 찾아 실제 손가락처럼 누름(화면 모양이 바뀌어도 덜 깨지게). 누른 횟수도 잼.
 # 각 과업의 통과 기준은 형상관리.md '1-3. 통과 기준(H-9)'의 같은 번호와 맞춤.
 import sys, time, re
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 sys.argv=sys.argv[:1]
 _c=open('test/qa_b48.py').read(); exec(_c.split("exec(src+'''")[0])
 src=src+_c.split("exec(src+'''")[1].split("    go(13,34.92,128.07,0); pg.wait_for_timeout(800)\n    btn=")[0]
@@ -15,6 +16,13 @@ exec(src+r'''
         return None
     def tapmap(x,y):
         TAPS[0]+=1; E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
+    def tap(locator):
+        try:
+            locator.click(timeout=3000)
+        except PlaywrightTimeoutError:
+            return False
+        TAPS[0]+=1
+        return True
     def press(text, within='body'):
         """보이는 버튼·칩·줄 가운데 글자가 들어 있는 것을 손가락으로 누름. 못 찾으면 False"""
         r=E(f"""(()=>{{const els=[...document.querySelectorAll('{within} button, {within} .rr, {within} li, {within} [data-go], {within} label, {within} .fav')].filter(e=>e.checkVisibility&&e.checkVisibility({{opacityProperty:true,visibilityProperty:true}})&&e.getBoundingClientRect().width>0);
@@ -26,29 +34,49 @@ exec(src+r'''
     go(13,34.93,128.07,0); pg.wait_for_timeout(1200); E("document.querySelector('#nowSeg [data-v=now]').click()")
     # ── T1 찍은 자리의 '언제 물이 멈추나'를 한 번에 ──
     TAPS[0]=0; tapmap(200,470)
+    ready=wait(r"""(() => {
+      const card=document.querySelector('#fCard');
+      return card.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
+        /\d\d:\d\d/.test(document.querySelector('#iSlack').innerText) &&
+        document.querySelector('#iSpeed').innerText.includes('m/s');
+    })()""",3)
     c=text('#fCard')
-    check('T1 바다를 한 번 누르면 유속·방향·다음 정조 시각이 바로 보임 (누름 1번)', TAPS[0]==1 and shown('#fCard') and re.search(r'다음 정조\s*\n?\s*(?:\S+\s+)?\d\d:\d\d',c) and 'm/s' in c, [TAPS[0], c.replace('\n',' | ')[:120]])
+    check('T1 바다를 한 번 누르면 유속·방향·다음 정조 시각이 바로 보임 (누름 1번)', TAPS[0]==1 and ready is not None and re.search(r'다음 정조\s*\n?\s*(?:\S+\s+)?\d\d:\d\d',c) and 'm/s' in c, [TAPS[0], c.replace('\n',' | ')[:120]])
     # ── T2 그래프로 하루 흐름 보고, 시각을 옮기면 값이 따라옴, 내리면 같은 자리 상태창 ──
-    s0=text('#iSum') if shown('#info') else ''
-    TAPS[0]=0; ok=press('상세 보기')
+    TAPS[0]=0; ok=tap(pg.locator('#fcGraph'))
     g1=E("[document.querySelector('#tide')._g&&document.querySelector('#tide')._g.hs.filter(v=>v!=null).length, document.querySelector('#iSum').innerText]")
     E("const s=document.querySelector('#slider');s.value=+s.value+240;s.dispatchEvent(new Event('input'))"); pg.wait_for_timeout(400)
     g2=E("document.querySelector('#iSum').innerText")
-    pg.mouse.click(*E("(()=>{const r=document.querySelector('#infoGrip').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")); pg.wait_for_timeout(600)
-    check('T2 [그래프] → 하루 물높이·유속 그래프, 시각을 옮기면 요약이 바뀌고, 손잡이를 누르면 같은 자리 상태창으로', ok and g1[0]>=140 and g1[1]!=g2 and shown('#fCard') and not shown('#info'), [ok,g1[0],g1[1][:30],g2[:30]])
+    down=tap(pg.locator('#infoGrip'))
+    card_ready=wait("document.querySelector('#fCard').checkVisibility({opacityProperty:true,visibilityProperty:true}) && !document.querySelector('#info').classList.contains('show')",3)
+    check('T2 [그래프] → 하루 물높이·유속 그래프, 시각을 옮기면 요약이 바뀌고, 손잡이를 누르면 같은 자리 상태창으로', ok and down and g1[0] is not None and g1[0]>=140 and g1[1]!=g2 and card_ready is not None, [ok,g1[0],g1[1][:30],g2[:30]])
     E("document.querySelector('#nowBtn').click()")
     # ── T3 즐겨찾기 저장 → 목록에서 다시 열기 ──
     TAPS[0]=0; press('☆','#fCard'); E("document.querySelector('#favName').value='흐름 시험 자리'"); press('저장','#namebox')
-    E("__QA.pointView('none')"); press('★','.top'); ok=press('흐름 시험 자리','#favPanel')
-    check('T3 ☆ → 이름 → 저장 → ★ 목록에서 누르면 그 자리 상태창 (누름 5번 이하)', ok and shown('#fCard') and '흐름 시험 자리' in text('#fcName') and TAPS[0]<=5, [TAPS[0], text('#fcName')])
     E("__QA.pointView('none')")
+    ok=(tap(pg.locator('#planBtn')) and tap(pg.locator('#planPanel #favBtn'))
+        and tap(pg.locator('#favList .fav b',has_text='흐름 시험 자리')))
+    reopened=E("""(() => {
+      const saved=__QA.loadFavs()[0], selected=__QA.sel();
+      return __QA.PV.mode==='card' && !!saved && !!selected &&
+        selected.name==='흐름 시험 자리' && selected.lat===saved.lat && selected.lng===saved.lng;
+    })()""")
+    check('T3 ☆ → 이름 → 저장 → 출조 도우미 → 즐겨찾기 목록에서 같은 자리 열기 (누름 5번 이하)', ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
+    E("while(window.__onBack()){}; __QA.pointView('none')")
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──
     E("__QA.saveLog([])"); E("__QA.placeMe(34.93,128.07,10)")
-    TAPS[0]=0; press('입질','.mapbox'); n=E("__QA.loadLog().length")
-    opened=press('기록 보기','#toast'); press('이름 없는','#logList') or press('내 위치','#logList')
-    E("(()=>{const i=document.querySelector('#logList [data-f=fish]'); i.value='갑오징어'; i.dispatchEvent(new Event('change',{bubbles:true}));})()"); pg.wait_for_timeout(200)
+    TAPS[0]=0
+    recorded=tap(pg.get_by_role('button',name='입질 기록',exact=True))
+    n=E("__QA.loadLog().length")
+    opened=recorded and tap(pg.locator('#toast').get_by_role('button',name='기록 보기'))
+    if opened:
+        press('이름 없는','#logList') or press('내 위치','#logList')
+    fish=pg.locator('#logList [data-f=fish]').first
+    if opened and fish.count():
+        fish.evaluate("(i)=>{i.value='갑오징어'; i.dispatchEvent(new Event('change',{bubbles:true}));}")
     E("document.querySelector('#planClose').click()"); E("document.querySelector('#planBtn').click()"); press('기록','.ptabs')
-    check('T4 🎣 한 번에 기록 → 📓 기록 탭에서 어종 적기 → 다시 열어도 남음', opened and n==1 and E("__QA.loadLog()[0].fish")=='갑오징어' and '갑오징어' in text('#logList'), [n, E("__QA.loadLog()[0].fish")])
+    saved_fish=E("__QA.loadLog()[0]?.fish || ''")
+    check('T4 🎣 한 번에 기록 → 📓 기록 탭에서 어종 적기 → 다시 열어도 남음', opened and n==1 and saved_fish=='갑오징어' and '갑오징어' in text('#logList'), [n, saved_fish])
     E("document.querySelector('#planClose').click()")
     # ── T5 주변 추천 → 핀 → 길 안내 앱이 그 자리로 ──
     go(13,34.93,128.07,0); pg.wait_for_timeout(800)
@@ -69,9 +97,18 @@ exec(src+r'''
         seq.append([r, E("document.querySelector('#planPanel').classList.contains('show')"), E("__QA.PV.mode")])
     check('T6 뒤로가기: 출조 도우미 → 그래프 시트 → 상태창 → 끝(앱 뒤로)', seq==[[True,False,'sheet'],[True,False,'card'],[True,False,'none'],[False,False,'none']], seq)
     # ── T7 인터넷이 끊겨도 본 곳의 흐름·조석은 계속 보임 ──
-    E("window.dispatchEvent(new Event('offline'))"); tapmap(200,470)
-    c=text('#fCard')
-    check('T7 인터넷이 끊겨도 안내가 뜨고, 본 곳의 유속·조석은 그대로', shown('#offBar') and 'm/s' in c and '🌊' in c, c.replace('\n',' | ')[:100])
+    go(13,34.93,128.07,0)
+    wait("!__QA.RD.loading && __QA.RD.pts.length>0 && !!__QA.TIDE.cur",20)
+    tapmap(200,470)
+    tap(pg.locator('#fcExtras summary'))
+    before,after=E("""(() => {
+      const read=()=>['#iSpeed','#fcTide'].map(q=>document.querySelector(q).innerText);
+      const before=read();
+      window.dispatchEvent(new Event('offline'));
+      return [before,read()];
+    })()""")
+    banner=wait("document.querySelector('#offBar').checkVisibility({opacityProperty:true})",3)
+    check('T7 인터넷이 끊겨도 안내가 뜨고, 본 곳의 유속·조석은 그대로', banner is not None and 'm/s' in after[0] and bool(after[1]) and before==after, after)
     E("window.dispatchEvent(new Event('online'))")
     check('Z 스크립트 오류 없음', not errs, errs[:3])
     br.close()

@@ -26,11 +26,20 @@ exec(src+'''
     for _ in range(60):
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
-    side=E("[...document.querySelectorAll('.side .ibtn')].map(b=>b.id)")
-    check('U1 오른쪽 버튼은 🔴·◎·📅·☰ 4개 (+ 위 ★) — build-49 U-4, build-62 🔴 추가', side==['nightBtn','locBtn','planBtn','layersBtn'] and E("!!document.querySelector('.top #favBtn')"), side)
+    side, inset, gaps, widths=E("""(() => {
+      const side=document.querySelector('.side');
+      const buttons=[...side.querySelectorAll('.ibtn')];
+      const bounds=buttons.map(b=>b.getBoundingClientRect());
+      return [buttons.map(b=>b.id), bounds[0].top-side.getBoundingClientRect().top,
+        bounds.slice(1).map((r,i)=>r.top-bounds[i].bottom),
+        ['#q','.top'].map(s=>document.querySelector(s).getBoundingClientRect().width)];
+    })()""")
+    check('U1 지도 도구 셋은 첫 칸부터 일정한 간격, 검색 입력은 검색줄 전체를 채움',
+          side==['locBtn','planBtn','layersBtn'] and inset==0 and gaps[0]==gaps[1]>0 and widths[0]==widths[1],
+          [side,inset,gaps,widths])
     E("document.querySelector('#layersBtn').click()")
     ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
-    check('U2 보기 시트에 켜고 끄는 도구 8개 + 맨 아래 ⚙️ 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
+    check('U2 보기 시트에 밤낚시 포함 토글 9개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
     pg.screenshot(path=shot('ui_layer.png'))
     on0=E("document.querySelector('#flowBtn').classList.contains('on')"); E("document.querySelector('#flowBtn').click()"); on1=E("document.querySelector('#flowBtn').classList.contains('on')")
     E("document.querySelector('#flowBtn').click()")
@@ -46,7 +55,9 @@ exec(src+'''
     card=E("(()=>{const c=document.querySelector('#nowCard');return [c.classList.contains('topchips'),!!c.querySelector('#tideChip'),!!c.querySelector('#windChip'),!!c.querySelector('.samplebadge'),getComputedStyle(document.querySelector('#tideChip')).display]})()")
     check('U6 지금 카드 하나에 조석·물때·바람·상태', card[:4]==[True,True,True,True] and card[4]!='none', card)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
-    check('U7 출조 도우미 열림 (build-42부터 머리 줄 대신 P1 📅·오늘 추천 자세히 ›)', E("document.querySelector('#planPanel').classList.contains('show')"))
+    pg.locator('#planPanel #favBtn').click()
+    check('U7 출조 도우미에서 즐겨찾기를 열면 출조 도우미는 닫힘',
+          E("!!document.querySelector('#favPanel.show') && !document.querySelector('#planPanel.show')"))
     E("window.__onBack()"); pg.wait_for_timeout(200)
     for _ in range(100):
         if E("!__QA.REC.busy"): break

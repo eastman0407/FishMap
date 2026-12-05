@@ -64,12 +64,20 @@ exec(src+'''
     check('M12 기록이 적으면 "아직 자료가 적어요"', '자료가 적어요' in E("document.querySelector('#scOut').textContent"))
     E("window.AndroidBridge._p.dataKey='SeCrEtKeY12+/=abc'")
     E("document.querySelector('#tbTest').click()")
-    t=''
     for _ in range(40):
-        t=E("document.querySelector('#tbOut').textContent")
-        if '── xml' in t: break
+        if E("window.__tbRes?.length===6"):
+            break
         pg.wait_for_timeout(250)
-    check('M13 ⚙ 조석 시험: 6가지 모양 응답코드·앞부분 표시, 키는 안 보임 (build-49 H-10)', '① 문서 예시' in t and '⑥ 지금 방식' in t and '결과코드' in t and 'SeCrEtKeY' not in t and ('되는 모양' in t or '모두 안 됨' in t), t[:200])
+    t=E("document.querySelector('#tbOut').textContent")
+    responses=[line for line in t.splitlines() if '결과코드' in line]
+    # 어떤 결과코드가 오는지는 **시험이 정할 일이 아니다**. 지금 바깥 API가 03(자료 없음)을
+    #   내주지만 자료가 돌아오면 00이 온다. 특정 코드를 못 박으면 **고쳐진 날 시험이 떨어진다**.
+    #   M13이 지켜야 하는 것은 ① 여섯 모양을 다 두드렸나 ② 저마다 결과를 적었나
+    #   ③ **키가 안 새나** ④ 되는 모양이 있는지 없는지 사람에게 말해 주나, 이 넷이다.
+    check('M13 ⚙ 조석 시험: 여섯 모양을 다 두드려 결과를 적고, 키는 가린다 (build-49 H-10)',
+          len(responses)==6 and '① 문서 예시' in t and '⑥ 지금 방식' in t
+          and 'SeCrEtKeY' not in t and ('되는 모양' in t or '모두 안 됨' in t),
+          responses)
     mk=E("__QA.keyMask('a?serviceKey=SeCrEtKeY12%2B%2F%3Dabc&x=1 SeCrEtKeY12+/=abc')")
     check('M14 키 가리기 (원문·인코딩 둘 다)', 'SeCrEtKeY' not in mk, mk)
     E("window.AndroidBridge._p.dataKey='K'")
@@ -86,8 +94,20 @@ exec(src+'''
     for _ in range(100):
         if E("!!__QA.PLAN.res&&!__QA.PLAN.busy"): break
         pg.wait_for_timeout(300)
-    pl=E("(()=>{const c=[...document.querySelectorAll('#planCal .pc:not(:disabled)')].slice(0,3), o=[]; for(const b of c){b.click(); o.push(document.querySelector('#planDay .chips').textContent);} return o;})()")
-    check('M17 (U-50) 📅 날짜별 고른 날 카드마다 달 밝기 (가까운 날은 하늘)', bool(pl) and all('🌙' in x for x in pl) and any('흐림' in x for x in pl), pl)
+    pl=E("""(() => {
+      const ids=[...document.querySelectorAll('#planCal .pc:not(:disabled)')].slice(0,3).map(b=>b.dataset.pi);
+      return ids.map(id=>{
+        const selector='#planCal [data-pi="'+id+'"]';
+        // 날짜 선택 때 달력 전체가 다시 그려져 이전 버튼은 DOM에서 떨어진다.
+        document.querySelector(selector).click();
+        const day=__QA.PLAN.res.days[+id].d;
+        const chip=[...document.querySelectorAll('#planDay .chip')].find(el=>el.textContent.startsWith('🌙'));
+        return [new Date(day).toISOString(), __QA.PLAN.sel===+id && document.querySelector(selector).getAttribute('aria-pressed')==='true',
+                chip?.textContent.trim(), '🌙 '+__QA.moonPhase(day+21*3600e3).pct+'%'];
+      });
+    })()""")
+    check('M17 (U-50) 📅 날짜별로 고른 날의 달 밝기 표시',
+          len(pl)==3 and len({row[0] for row in pl})==3 and all(selected and actual==expected for _,selected,actual,expected in pl), pl)
     check('M18 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

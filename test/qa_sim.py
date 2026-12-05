@@ -3,7 +3,15 @@ import sys, time, statistics as S
 sys.argv=sys.argv[:2]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0]
 src=src.replace("BRIDGE=r\"\"\"window.AndroidBridge={","BRIDGE=r\"\"\"window.__failN=0;window.__failBox=null;window.AndroidBridge={")
-src=src.replace("  if(!url.includes('/roms/'))return reply(200,","  if(url.includes('/roms/')&&window.__failBox&&(()=>{const q=new URL(url).searchParams;return +q.get('ymin')>=window.__failBox[0]&&+q.get('ymax')<=window.__failBox[1]&&+q.get('xmin')>=window.__failBox[2]&&+q.get('xmax')<=window.__failBox[3]})())return reply(-1,'timeout');\n  if(!url.includes('/roms/'))return reply(200,")
+src=src.replace("  if(!url.includes('/roms/'))return reply(200,", """  if(url.includes('/roms/')&&window.__failBox){
+    const q=new URL(url).searchParams;
+    const lat=(Number(q.get('ymin'))+Number(q.get('ymax')))/2;
+    const lon=(Number(q.get('xmin'))+Number(q.get('xmax')))/2;
+    const [south,north,west,east]=window.__failBox;
+    // 요청 범위에는 블록 밖 여유분이 있으므로 블록 중심으로 고른다.
+    if(lat>south&&lat<north&&lon>west&&lon<east){window.__failN++;return reply(-1,'timeout');}
+  }
+  if(!url.includes('/roms/'))return reply(200,""")
 exec(src+'''
     def wait(js,limit):
         t=time.time()
@@ -52,13 +60,16 @@ exec(src+'''
     E("document.querySelector('#simBtn').click()"); go(13,34.882,128.096,3000)
     check('S7 OFF로 되돌리면 13단계 계산 꺼짐', not E("__QA.SIM.on"))
     # S8~S10 받기 실패: 특정 칸 계속 실패 → 표시 → 복구 후 다시 받기
-    E("__QA.ROMS.mem.clear()"); E("window.__failBox=[34.70,34.80,128.20,128.30]")
-    go(12,34.75,128.25,15000)
-    f=E("__QA.RD.failed.length"); b=E("document.querySelector('.samplebadge').textContent")
-    check('S8 실패 칸을 기록하고 배지에 표시', f>0 and '못 받음' in b, f'{f}칸, 배지="{b}"')
-    check('S9 실패 칸은 받음 목록에서 빠짐', E("__QA.RD.failed.every(k=>!__QA.RD.have.has(k))"))
-    E("window.__failBox=null"); E("_map.panBy(20,10)"); pg.wait_for_timeout(9000)
-    check('S10 인터넷 복구 후 조금 움직이면 다시 받아 채움', E("__QA.RD.failed.length")==0, E("document.querySelector('.samplebadge').textContent"))
+    E("__QA.ROMS.mem.clear(); window.__failN=0; window.__failBox=[34.70,34.80,128.20,128.30]")
+    go(12,34.75,128.25,0)
+    t=wait("window.__failN>0 && !__QA.RD.loading",60)
+    failed=E("__QA.RD.failed.slice()"); b=E("document.querySelector('.samplebadge').textContent")
+    check('S8 실패 칸을 기록하고 배지에 표시', t is not None and bool(failed) and '못 받음' in b,
+          [t, E("window.__failN"), failed, b])
+    check('S9 실패 칸은 받음 목록에서 빠짐', bool(failed) and E("__QA.RD.failed.every(k=>!__QA.RD.have.has(k))"))
+    E("window.__failBox=null"); E("_map.panBy(20,10)")
+    recovered=bool(failed) and wait(f"!__QA.RD.loading && {failed!r}.every(k=>__QA.RD.have?.has(k))",60) is not None
+    check('S10 인터넷 복구 후 조금 움직이면 다시 받아 채움', recovered and E("__QA.RD.failed.length")==0, E("document.querySelector('.samplebadge').textContent"))
     check('S11 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

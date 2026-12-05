@@ -25,12 +25,14 @@ exec(src+r'''
           v==['butt','miter','butt','miter'], v)
 
     # ---- I3 다섯이 다 그려지나 (빈 path를 넣고도 시험이 통과하면 안 된다) ----
+    pg.locator('#layersBtn').click()
     five=['#nightBtn .navIcon','#locBtn .navIcon','#planBtn .navIcon','#layersBtn .navIcon','#biteFab .fishmapIcon']
     v=E("(()=>{return "+str(five).replace("'",'"')+".map(s=>{const e=document.querySelector(s);"
         "if(!e)return null;const b=e.getBBox();"
         "return [Math.round(b.width),Math.round(b.height),e.querySelectorAll('.hair').length,e.querySelectorAll('path,circle,rect').length]})})()")
     check('I3 1차 다섯이 다 그려지고 저마다 가는 획을 가진다',
           len(v)==5 and all(x and x[0]>=10 and x[1]>=10 and x[2]>=1 and x[3]>=2 for x in v), v)
+    pg.locator('#layerClose').click()
 
     # ---- I4 아이콘 안의 획 굵기가 딱 두 가지인가 (어휘 규칙 2) ----
     v=E("(()=>{const o={};document.querySelectorAll('.navIcon,.fishmapIcon').forEach(s=>{"

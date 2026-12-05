@@ -561,7 +561,6 @@ html[data-theme=night]{--nightF:grayscale(1) brightness(.55) sepia(1) saturate(1
 html[data-theme=night]{--flow-1:#447fca;--flow-2:#58a9e6;--flow-3:#55c9f0;--flow-4:#54e0d1;--flow-5:#a7ebd3;--flow-6:#e6efad;--flow-7:#f7f176}
 html[data-theme=night] #map,html[data-theme=night] .mapbox>:not(#map):not(.flow-clip):not(.legend),html[data-theme=night] .sheet,html[data-theme=night] .panel,html[data-theme=night] .legend>:not(.bar){filter:var(--nightF)}
 html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{background:var(--night-surface)}
-#nightBtn.on{border:2px solid var(--danger);background:var(--night-active)}
 .torchBtn{position:absolute;right:14px;bottom:92px;z-index:1000;width:54px;height:54px;border-radius:var(--radius-circle);border:2px solid var(--danger);background:var(--night-control);color:var(--danger-outline);font-size:calc(var(--fs-hero)*var(--fs));display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .torchBtn.on{background:var(--danger);box-shadow:0 0 18px var(--danger)}.torchBtn[hidden]{display:none}
 /* build-117: 글자 크기 칸이 5개로 늘어 한 줄에 다 안 들어간다 → 줄을 넘긴다 */
@@ -775,7 +774,6 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
         <button class="go" type="submit" aria-label="검색">⌕</button>
         <div class="results" id="results"></div>
       </form>
-      <button class="ibtn btn btn--icon" id="favBtn" title="즐겨찾기" aria-label="즐겨찾기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
     </div>
 
     <!-- M1 합치기 (build-114): 보이는 지명 줄은 없애고 검색창 안내글로 옮겼다.
@@ -783,7 +781,6 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <div class="side">
-      <button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-label="밤낚시 화면 켜고 끄기" aria-pressed="false" data-name="밤낚시"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.6h5.2v4.2H9.4z"/><path d="M9.8 10.8 7.3 21.2h9.4l-2.5-10.4z"/><path class="hair" d="M12 5.4V2.2M9 5.9 7.2 3.1M15 5.9l1.8-2.8M8.6 8.7 4.8 7.6M15.4 8.7l3.8-1.1"/></svg></button>
       <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle class="hair" cx="12" cy="12" r="7.5"/><path d="M12 1.5v4.5M12 18v4.5M1.5 12H6M18 12h4.5"/><path class="crs" d="M12 6v6"/><circle class="dot" cx="12" cy="12" r="2.2"/></svg></button>
       <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z"/><path d="M8 2.5v4M16 2.5v4"/><path class="hair" d="M4 10.5h16M4 15.8h16M9.33 10.5v10.5M14.67 10.5v10.5"/><circle class="dot" cx="12" cy="18.4" r="1.5"/></svg></button>
       <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h17v16h-17z"/><path class="hair" d="M3.5 9.6c3.2-2.4 5.6 1.4 8.6.2s5.6-1.8 8.4.6M3.5 15.2c3.6-2 5.4 1.4 8.8.4s5.4-1.4 8.2 1"/><circle class="dot" cx="8.2" cy="12.4" r="1"/><circle class="dot" cx="15.6" cy="17.6" r="1"/></svg></button>
@@ -892,6 +889,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
   <div class="pbox">
     <h3>지도 보기 <button class="x" id="layerClose" aria-label="닫기">×</button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 ›</b></button>
+    <div class="lcell" style="margin-top:var(--space-2)"><button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-pressed="false"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.6h5.2v4.2H9.4z"/><path d="M9.8 10.8 7.3 21.2h9.4l-2.5-10.4z"/><path class="hair" d="M12 5.4V2.2M9 5.9 7.2 3.1M15 5.9l1.8-2.8M8.6 8.7 4.8 7.6M15.4 8.7l3.8-1.1"/></svg> 밤낚시</button></div>
     <h4 class="fishmapLayerTitle">바다 상태</h4>
     <div class="lgrid">
       <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" aria-pressed="true" title="흐름선">흐름선</button></div>
@@ -1033,6 +1031,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
   <div class="pbox">
     <h3>출조 도우미 <button class="x" id="planClose" aria-label="닫기">×</button></h3>
     <div class="ptabs" role="tablist" aria-label="출조 도우미 탭"><button data-tab="rec" class="btn btn--secondary on" role="tab" aria-selected="true">추천</button><button class="btn btn--secondary" data-tab="plan" role="tab" aria-selected="false">📅 날짜별</button><button class="btn btn--secondary" data-tab="log" role="tab" aria-selected="false">📓 기록</button></div>
+    <div class="namebox"><button class="btn" id="favBtn" title="즐겨찾기" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 즐겨찾기 ›</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -2004,7 +2003,24 @@ function isWater(x,y){
 // 화면이 아니라 '지도에 고정된 구역(약 4km 네모)'을 계산 → 화면을 옮겨도 결과가 같음.
 // 방파제·해안선 모양 안에서, 구역 가장자리의 실제(또는 샘플) 흐름을 넣고 물리 법칙대로 계산.
 // 계산은 별도 일꾼(Web Worker)이 해서 화면이 버벅이지 않고, 흔들림은 시간 평균으로 없앰. 숫자는 '추정'.
-const SC=12, DOM=171*SC, OVC=24, STRIDE=DOM-OVC*SC;   // 구역 171칸×12px, 이웃 구역과 24칸 겹침
+const SC=12, DOM=171*SC, OVC=24, STRIDE=DOM-OVC*SC;
+// A-01(build-121): 바깥 바다와 길이 끊긴 물칸 찾기.
+//   타일 가장자리의 물칸에서 여덟 방향으로 번져 나가, 못 닿은 물칸을 갇힌 것으로 본다.
+//   여덟 방향인 이유: 풀개가 D2Q9라 대각선으로도 흐른다. 네 방향으로 세면
+//   실제로는 통하는 칸을 갇혔다고 잘못 지운다 — 0.00보다 나쁜 거짓말이다.
+//   따로 떼어 둔 이유: 시험이 손으로 만든 격자로 직접 재야 하기 때문이다(`qa_trap` A7·A8).
+function simTrapped(solid,gx,gy){
+  const N=gx*gy, trapped=new Uint8Array(N), reach=new Uint8Array(N), q=[];
+  for(let i=0;i<N;i++){if(solid[i])continue; const X=i%gx,Y=(i/gx)|0;
+    if(X===0||Y===0||X===gx-1||Y===gy-1){reach[i]=1;q.push(i);}}
+  while(q.length){const c=q.pop(),X=c%gx,Y=(c/gx)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue; const bx=X+dx,by=Y+dy;
+      if(bx<0||by<0||bx>=gx||by>=gy)continue;
+      const j=by*gx+bx; if(solid[j]||reach[j])continue; reach[j]=1;q.push(j);}}
+  for(let i=0;i<N;i++)if(!solid[i]&&!reach[i])trapped[i]=1;
+  return trapped;
+}   // 구역 171칸×12px, 이웃 구역과 24칸 겹침
 // ── 항내 추정: 고정 바둑판 구역 (11-14 개선) ──
 // 예전: 화면 위치에 맞춰 구역을 새로 잡음 → 옮길 때마다 테두리가 달라져 같은 곳 결과가 바뀜
 // 지금: 지도를 고정된 바둑판 구역으로 나눠 '같은 곳은 언제나 같은 구역·같은 계산'. 이웃 구역과 겹친 부분은 부드럽게 섞음
@@ -2220,6 +2236,17 @@ async function simBuildTile(T){
   if(DGRID.landMask){const GR=await depthGridReady(); if(GR&&simTileInGrid(GR,T)){await simDepthEnsureBlocks(GR,T);
     for(let i=0;i<N;i++){if(solid[i])continue; const X=i%gx,Y=(i/gx)|0, ll=map.unproject([ox+(X+0.5)*SC,oy+(Y+0.5)*SC],lv);
       if(depthGridIsLand(GR,ll.lat,ll.lng))solid[i]=1;}}}
+  // A-01(build-121): 바깥 바다와 길이 끊긴 물칸을 찾아 표시한다.
+  //   왜: 항내 격자가 칸 47m라, 삼천포항 안쪽 좁은 물목이 이 해상도에서 '사방이 벽인 한두 칸짜리
+  //   물주머니'가 된다. 물이 드나들 수 없으니 풀개가 속도를 정확히 0으로 수렴시킨다 —
+  //   자료 없음이 아니라 **모델이 계산해 낸 0**이다. 사천 동서동 앞 0.00 m/s가 이것이었다.
+  //   (250m 옆 칸은 열려 있어 0.25 m/s 174°가 제대로 나왔다.)
+  // 벽(solid)으로 돌리지 않는다 — 그러면 지도에 없는 육지가 생기고 흐름선·물 판별까지 거짓이 된다.
+  //   대신 **읽는 쪽에서만 뺀다**(currentAtWorld). 빼면 그 자리는 예보값으로 되돌아간다.
+  // 이웃은 **여덟 방향**으로 센다. 풀개가 D2Q9라 대각선으로도 흐르므로, 네 방향으로 세면
+  //   실제로는 통하는 칸을 갇혔다고 잘못 표시한다 — 그쪽이 더 나쁜 거짓말이다.
+  const trapped=simTrapped(solid,gx,gy); let trapN=0;
+  for(let i=0;i<N;i++)if(trapped[i])trapN++;
   let water=0; for(let i=0;i<N;i++)if(!solid[i])water++;
   if(water<N*0.05||water===N){simDomPut(key,null);T.state='skip';simTimeChanged(true);return;} // 물이 거의 없거나 장애물 없는 먼바다 → 예보 그대로
   const bc=[]; for(let i=0;i<N;i++){if(solid[i])continue;const X=i%gx,Y=(i/gx)|0;if(X===0||Y===0||X===gx-1||Y===gy-1)bc.push(i);}
@@ -2228,7 +2255,7 @@ async function simBuildTile(T){
   const bcIdx=Int32Array.from(bc), bcN=new Int8Array(bc.length*2), bcNb=new Int32Array(bc.length);
   for(let q=0;q<bc.length;q++){const i=bc[q],X=i%gx,Y=(i/gx)|0,nx=(X===0)-(X===gx-1),ny=(Y===0)-(Y===gy-1);
     bcN[q*2]=nx;bcN[q*2+1]=ny; const j=(Y+ny)*gx+(X+nx); bcNb[q]=solid[j]?-1:j;}
-  const g={solid,bcIdx,bcN,bcNb}; simDomPut(key,g); Object.assign(T,g); await simDepthWait(T); T.state='ready';
+  const g={solid,trapped,trapN,bcIdx,bcN,bcNb}; simDomPut(key,g); Object.assign(T,g); await simDepthWait(T); T.state='ready';
   simTimeChanged(true);
 }
 // ── 수심 반영 (11-19, REQ-54): 국립해양조사원 '자연과학용 수심정보'(150m 간격) → 칸마다 바닥 마찰 ──
@@ -2593,7 +2620,10 @@ function currentAtWorld(x,y,lat,lon,th){
   const pending={pend:true,est:true,nobase:true,real:CONF.realData};
   if(currentTileUnavailable(owner))return null;
   if(owner?.state!=='skip'&&!currentTileReady(owner,t))return pending;
-  if(owner.solid?.[Math.floor((y-owner.oy)/SC)*owner.gx+Math.floor((x-owner.ox)/SC)])return null;
+  // A-01: 벽이거나 **갇힌 물칸**이면 이 구역에서 값을 읽지 않는다 → 예보값으로 되돌아간다.
+  //   trapped는 ?.로 본다 — 세션에 남은 옛 격자(simDomCache)에는 없을 수 있다.
+  const oi=Math.floor((y-owner.oy)/SC)*owner.gx+Math.floor((x-owner.ox)/SC);
+  if(owner.solid?.[oi]||owner.trapped?.[oi])return null;
 
   const ix=Math.floor(x/STRIDE), iy=Math.floor(y/STRIDE);
   const taper=q=>{const u=Math.min(1,Math.max(0,q/overlap)); return u*u*(3-2*u);};
@@ -2614,12 +2644,12 @@ function currentAtWorld(x,y,lat,lon,th){
     const X=Math.floor(cx), Y=Math.floor(cy), fx=cx-X, fy=cy-Y;
     // 각 셀 중심에서 보간한다. 육지 칸과 끊긴 대각선 물길은 제외한다.
     const ax=Math.floor(cx+0.5), ay=Math.floor(cy+0.5);
-    if(tile.solid[ay*tile.gx+ax])continue;
+    if(tile.solid[ay*tile.gx+ax]||tile.trapped?.[ay*tile.gx+ax])continue;   // A-01
     for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
       const px=X+dx,py=Y+dy;
       if(px<0||py<0||px>=tile.gx||py>=tile.gy)continue;
       const k=py*tile.gx+px;
-      if(tile.solid[k]||(px!==ax&&py!==ay&&
+      if(tile.solid[k]||tile.trapped?.[k]||(px!==ax&&py!==ay&&   // A-01: 갇힌 물칸은 보간에도 안 넣는다
           (tile.solid[ay*tile.gx+px]||tile.solid[py*tile.gx+ax])))continue;
       const w=weight*(dx?fx:1-fx)*(dy?fy:1-fy);
       if(!w)continue;
@@ -4968,7 +4998,7 @@ function renderFavList(){
     return `<div class="fav" data-i="${i}"><div class="fn"><b>${f.name}</b><small>${fmt(tMin)} 기준 ${spdText(sp)} · ${dirName(bearing(v.vE,v.vN))}쪽 <span class="tag ${cls}">${st}</span></small></div><button class="del" data-del="${i}">✕</button></div>`;}).join('')
     :'<div class="empty">아직 즐겨찾기가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
 }
-$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#favPanel').classList.add('show');};
+$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
 // ── 백업 내보내기·가져오기 (REQ-50): 안드로이드 앱 ↔ HTML 버전 사이 옮기기 ──
 const TRIP_KEY='fishmap.trips.v1';
