@@ -72,12 +72,15 @@
 - **시험을 GPT에게 넘기는 길 (2026-12-05 사용자 지시, 이것을 기본으로)** — 지시서를 UTF-8로 쓰고:
   ```
   $env:PATH = "C:\Program Files\nodejs;$env:APPDATA\npm;$env:PATH"
-  pwsh -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
+  powershell -NoProfile -File 'C:\Users\eastm\Documents\Codex\2026-12-05\gpt\Invoke-CodexTest.ps1' `
     -RequestPath '<지시서 절대경로>' -ProjectPath '<저장소 루트 절대경로>' -ResultPath '<결과 파일 절대경로>'
   ```
   - `-ResultPath`는 **이미 있는 폴더에 없는 파일 이름**이어야 한다(있으면 바로 실패한다).
-  - 2026-12-05에 PowerShell 7.7.0을 깔았다(`winget install --id Microsoft.PowerShell --silent --scope user`)
-    → **`pwsh`로 부른다.** 7이 없는 PC에서는 `powershell`(5.1)로도 돈다.
+  - 래퍼가 `pwsh`를 가정하지만 **`powershell`(5.1)로 부른다.** 2026-12-05에 PowerShell 7.7.0을
+    `winget install --id Microsoft.PowerShell --silent --scope user`로 깔아 `pwsh`로 바꿔 봤는데 **못 쓴다** —
+    그 설치본이 `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`(**MSIX·스토어 형태**)라 파일 시스템이
+    격리돼 `%APPDATA%\npm`을 못 본다. 같은 경로를 물어도 5.1은 `True`, pwsh 7은 `False`를 준다.
+    그래서 `codex`를 못 찾고 래퍼가 42줄에서 죽는다. **`pwsh`로 바꾸려면 MSI 설치본을 깔아야 한다.**
   - PATH를 안 붙이면 자식이 `codex`를 못 찾는다(이 세션 PATH가 깎여 있어서다).
   - ⚠️ **전과 달리 샌드박스가 `workspace-write`다 — GPT가 파일을 직접 고친다.**
     그러니 **반드시 작업 나무가 깨끗할 때 돌리고**, 끝나면 `git diff --stat`으로 **뭘 건드렸는지 먼저 본다.**
