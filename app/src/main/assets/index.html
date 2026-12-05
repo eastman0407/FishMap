@@ -825,7 +825,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center">
       <span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span> ·
       <span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b><span data-banrule="항만"></span> ·
-      <span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span> · <span>어항 추정 범위 · 현장 확인</span> · <span>1 추천 순위</span></div>
+      <span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span><span id="banLegSoon"></span> · <span>1 추천 순위</span></div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span>⚙️ 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -2778,7 +2778,7 @@ function banEnsure(){
   BAN.pending=loadAsset('banzones.json')
     .then(data=>{if(!Array.isArray(data?.zones))throw new Error('Invalid zone data');BAN.data=data;return data;})
     .catch(()=>{BAN.error=true;return null;})
-    .finally(()=>{BAN.pending=null;updateBanStatus();});
+    .finally(()=>{BAN.pending=null;updateBanStatus();try{banLegSoon();}catch(e){}});  // C-06-10: 자료가 오면 범례 어항 줄을 만든다
   return BAN.pending;
 }
 function syncBanToggles(){
@@ -2793,7 +2793,16 @@ function banBBox(z){
   for(const [lat,lon] of z.p){south=Math.min(south,lat);north=Math.max(north,lat);west=Math.min(west,lon);east=Math.max(east,lon);}
   return z._b=[south,north,west,east];
 }
-const banKindText=k=>k==='해상'?'해상 낚시금지구역':k==='어항점'?'어항(정확한 경계는 현장 확인)':k==='항만'?'항만구역(낚시 제한 가능·항만청 확인)':k==='통제'?'낚시통제구역(조건·고시 확인)':k==='해경'?'해경 출입통제구역':k==='위험'?'사고 위험구역 (금지 아님 · 안전 주의)':'어항구역 (2027.4 낚시금지 예정 · 고시 확인)';
+// C-06-10: 어항 두 종류는 시행일이 지나면 글도 '예정'에서 '금지'로 넘어간다. 색만 바뀌고 글이 그대로면 거짓말이 된다.
+const banKindText=(k,z)=>{ const kind=typeof k==='string'?k:(k&&k.k); const zone=z||(typeof k==='object'?k:null);
+  const soon=zone?banSoon(zone):true;   // 구역을 안 넘겨준 옛 호출은 전처럼 '예정'으로 본다
+  if(kind==='해상')return '해상 낚시금지구역';
+  if(kind==='항만')return '항만구역(낚시 제한 가능·항만청 확인)';
+  if(kind==='통제')return '낚시통제구역(조건·고시 확인)';
+  if(kind==='해경')return '해경 출입통제구역';
+  if(kind==='위험')return '사고 위험구역 (금지 아님 · 안전 주의)';
+  if(kind==='어항점')return soon?'어항 (낚시금지 예정 · 정확한 경계는 현장 확인)':'어항구역 낚시금지 (정확한 경계는 현장 확인)';
+  return soon?'어항구역 (낚시금지 예정 · 고시 확인)':'어항구역 낚시금지 (고시 확인)'; };
 // 검토 14 (build-117): 같은 세 가지(금지·제한·위험)를 범례에서는 그린 아이콘으로,
 // 글줄에서는 그림글자(⛔⚓⚠️)로 보여 아이콘 체계가 둘이었다. 범례 쪽 하나로 모은다.
 // 글만 들어가는 자리(알림 띠)에는 아이콘을 넣지 않고 말로 적는다.
@@ -2801,21 +2810,41 @@ const BAN_SVG={
   ban:'<circle cx="12" cy="12" r="8.5"/><path d="M6.2 6.2l11.6 11.6"/>',
   limit:'<circle cx="12" cy="4.6" r="1.9"/><path d="M12 6.5V20"/><path d="M8.5 9.5h7"/><path d="M4.6 13a7.4 7.4 0 0 0 14.8 0"/>',
   risk:'<path d="M12 4.2l8 14.6H4z"/><path d="M12 10v4.2"/><circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"/>'};
-const banIconKey=k=>k==='위험'?'risk':(k==='항만'||k==='어항점')?'limit':'ban';
-const banIconColor=k=>k==='위험'?'var(--map-risk)':(k==='항만'||k==='어항점')?'var(--map-limit)':'var(--map-ban)';
+// ── C-06-10 (2026-12-05 사용자 결정): 아직 시행 전인 구역은 노랑, 시행일이 지나면 저절로 빨강 ──
+// 어항·어항점 611곳은 `e:'2027-04-22'`를 들고 있다. 그날부터 낚시금지지 지금은 낚시가 되는 곳인데
+// 지도엔 금지와 똑같은 빨강으로 칠하고 있었다. 날짜를 코드에 박지 않고 **데이터의 e를 그대로 읽는다** —
+// 그래서 그날이 오면 앱을 안 고쳐도 저절로 바뀌고, 나중에 다른 시행일이 생겨도 똑같이 따라간다.
+// (e가 앞으로 당겨지거나 늦춰져도 데이터만 갈면 된다.)
+const banSoon=z=>{ if(!z||!z.e)return false; const t=Date.parse(z.e+'T00:00:00'); return !isNaN(t)&&Date.now()<t; };
+// 한 구역이 어떤 모양·색을 쓰는지 정하는 **단 하나의 함수**. 색·무늬·아이콘이 모두 여기서 갈린다.
+const banStyleKey=z=>{ const k=typeof z==='string'?z:(z&&z.k);
+  if(k==='위험')return 'risk';
+  if(k==='항만')return 'limit';
+  if(typeof z!=='string'&&banSoon(z))return 'soon';   // 시행 전 = 예정
+  return 'ban'; };
+const banIconKey=z=>{const s=banStyleKey(z); return s==='soon'?'limit':s;};   // 예정도 그림은 닻(어항)
+const BAN_COLOR={ban:'var(--map-ban)',limit:'var(--map-limit)',soon:'var(--map-limit)',risk:'var(--map-risk)'};
+const banIconColor=z=>BAN_COLOR[banStyleKey(z)];
 function banIconSvg(k){return '<svg class="banico" viewBox="0 0 24 24" aria-hidden="true" style="color:'+banIconColor(k)+';stroke:currentColor">'+BAN_SVG[banIconKey(k)]+'</svg>';}
 // C-06-5: 지도 테두리 무늬를 한 군데서 정하고 지도와 범례가 같이 쓴다. 두 곳이 어긋나면 범례가 거짓말이 된다.
-// 매김은 지금 지도 색과 똑같이 둔다(위험·항만만 따로, 나머지는 금지). banIconKey는 어항점을 limit으로 보지만
-// 지도 색은 어항점을 ban(빨강)으로 칠한다 — 그 불일치는 따로 결정할 일이라 여기서 건드리지 않는다(백로그 C-06-10).
-const BAN_RULE={ban:{w:2,dash:null},limit:{w:1.6,dash:'8 5'},risk:{w:1.6,dash:'2 3'}};
-const banStyleKey=k=>k==='위험'?'risk':k==='항만'?'limit':'ban';
+// 예정(soon)은 노랑이되 **제한(항만)과 무늬가 달라야 한다** — 둘 다 노랑인데 뜻이 다르기 때문이다.
+// 일점쇄선(선-점-선)은 도면에서 '아직 아닌 것·계획선'을 뜻하는 오랜 관례다.
+const BAN_RULE={ban:{w:2,dash:null},limit:{w:1.6,dash:'8 5'},soon:{w:1.6,dash:'9 4 2 4'},risk:{w:1.6,dash:'2 3'}};
 function banRuleSvg(k){const r=BAN_RULE[banStyleKey(k)];
   return '<svg class="banrule" viewBox="0 0 17 6" aria-hidden="true" style="color:'+banIconColor(k)+'"><line x1="0" y1="3" x2="17" y2="3" stroke="currentColor" stroke-width="'+r.w+'"'+(r.dash?' stroke-dasharray="'+r.dash+'"':'')+'/></svg>';}
 // 범례도 같은 그림에서 뽑아 쓴다 — 한 군데만 고치면 둘 다 바뀜다.
 try{document.querySelectorAll('[data-banico]').forEach(el=>{el.innerHTML=banIconSvg(el.dataset.banico);});}catch(e){}  // 금지=⛔ / 제한(항만)=⚓ / 위험=⚠️ (⛔를 '금지 아님'에 붙이던 모순 수정, FE0F 포함)
 try{document.querySelectorAll('[data-banrule]').forEach(el=>{el.innerHTML=banRuleSvg(el.dataset.banrule);});}catch(e){}
-function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
-  toast(`${z.n||'(이름 없음)'} — ${banKindText(z.k)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
+// C-06-10: 어항 줄은 자료의 시행일을 읽어 스스로 만든다. 날짜가 지나면 이 줄은 사라지고
+// 어항은 위 '금지' 줄에 흡수된다 — 범례를 사람이 다시 고칠 일이 없다.
+function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)return;
+  const z=BAN.data&&BAN.data.zones&&BAN.data.zones.find(x=>x.e);
+  if(!z||!banSoon(z)){el.innerHTML='';return;}
+  const ym=z.e.slice(0,7).replace('-0','.').replace('-','.');   // 2027-04-22 → 2027.4
+  el.innerHTML=' · '+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'
+    +banRuleSvg(z)+'<span> · 추정 범위 · 현장 확인</span>'; }
+function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
+  toast(`${z.n||'(이름 없음)'} — ${banKindText(z)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){
   banLayer.clearLayers();
   if(!BAN.on&&!BAN.risk)return;
@@ -2830,8 +2859,9 @@ async function drawBan(){
     if(isRisk?(!BAN.risk||z0<13):!BAN.on)continue;
     if(!z.p&&z0<11)continue;
     if(++cnt>600)break;
-    const col=tokenColor(isRisk?'--map-risk':isPort?'--map-limit':'--map-ban',style);
-    const rule=BAN_RULE[banStyleKey(z.k)];          // C-06-5: 범례와 같은 무늬를 쓴다
+    const sk=banStyleKey(z);                        // C-06-5·10: 색·무늬·아이콘이 한 함수에서 갈린다
+    const col=tokenColor(sk==='risk'?'--map-risk':sk==='ban'?'--map-ban':'--map-limit',style);
+    const rule=BAN_RULE[sk];
     const dash=rule.dash||undefined;
     const fillOpacity=isRisk?.10:isPort?.07:.12;
     const opts={color:col,fillColor:col,fillOpacity};
@@ -2869,7 +2899,7 @@ function banStatusText(z){
   if(!z)return '등록된 통제구역엔 없음 · 현장 안내판·고시 확인(안전 보장 아님)';
   if(z.k==='어항점')return `${z.n} · 어항 위치 · 경계 미확인`;
   if(!z.p)return `${z.n} · 통제 위치 · 경계 현장 확인`;
-  return `${z.n} · ${banKindText(z.k)}${z.e?' · '+z.e+' 시행 표기':''}`;
+  return `${z.n} · ${banKindText(z)}${z.e?' · '+z.e+' 시행 표기':''}`;
 }
 // ── REQ-78 L13·F27 위성 수온: NASA MUR(여러 위성을 합친 0.01°≈1km 매일 수온, 1~4일 늦음), NOAA ERDDAP에서 키 없이 받음 ──
 // 지금 화면(+20%)만 받아 유속 점(#flow, z450) 아래 지도 겹침층(z400)에 45% 반투명 색 + 0.5℃ 경계선(흰 선). 색 기준 = 화면 안 최저~최고
@@ -3521,7 +3551,9 @@ function biteSave(lat,lng,name){const a=loadLog(); a.unshift(biteRecord(lat,lng,
     if(row){row.scrollIntoView({block:'center'});row.querySelector('[data-f="fish"]').focus();}
   }); $('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 $('#biteFab').onclick=()=>biteDo();
-$('#layersBtn').onclick=()=>$('#layerPanel').classList.add('show');
+$('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show');
+  // C-06-10: 범례 어항 줄은 자료의 시행일로 만든다. 시트를 열 때 받아 둔다(낚시금지를 안 켰어도).
+  try{if(!BAN.data)banEnsure(); else banLegSoon();}catch(e){}};
 $('#layerClose').onclick=()=>$('#layerPanel').classList.remove('show');
 $('#layerPanel').addEventListener('click',e=>{if(e.target.id==='layerPanel')$('#layerPanel').classList.remove('show');});
 // 출조 도우미·설정은 레이어 시트를 닫고 열기
