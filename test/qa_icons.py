@@ -30,8 +30,16 @@ exec(src+r'''
     v=E("(()=>{return "+str(five).replace("'",'"')+".map(s=>{const e=document.querySelector(s);"
         "if(!e)return null;const b=e.getBBox();"
         "return [Math.round(b.width),Math.round(b.height),e.querySelectorAll('.hair').length,e.querySelectorAll('path,circle,rect').length]})})()")
-    check('I3 1차 다섯이 다 그려지고 저마다 가는 획을 가진다',
-          len(v)==5 and all(x and x[0]>=10 and x[1]>=10 and x[2]>=1 and x[3]>=2 for x in v), v)
+    # build-122에 바꿨다: **"저마다 가는 획을 가진다"는 어휘 규칙이 아니었다.**
+    #   규칙 2는 "굵기가 두 가지뿐"이지 "둘을 다 써야 한다"가 아니다. 사용자가 고른 안에서
+    #   내 위치·지도 보기는 굵은 획만으로 선다 — 24px에서 더 세다. 규칙에 없는 것으로 떨어뜨리면
+    #   시험이 설계를 가로막는다. 대신 **가는 획이 어디에도 안 남는 것**은 막는다(아래 한 줄).
+    #   '조각 둘 이상'도 뺐다 — 지도 보기는 **path 하나로 선다**. 빈 아이콘을 막는 건
+    #   조각 수가 아니라 **그려진 넓이(bbox)**다. 조각 수로 막으면 단순한 그림을 벌준다.
+    check('I3 다섯이 다 그려진다 (빈 path를 넣고도 통과하면 안 된다)',
+          len(v)==5 and all(x and x[0]>=10 and x[1]>=10 and x[3]>=1 for x in v), v)
+    check('I3b 가는 획이 적어도 한 아이콘에는 남아 있다 (둘 중 하나가 죽으면 어휘가 아니다)',
+          sum(x[2] for x in v)>=1, [x[2] for x in v])
     pg.locator('#layerClose').click()
 
     # ---- I4 아이콘 안의 획 굵기가 딱 두 가지인가 (어휘 규칙 2) ----
@@ -42,17 +50,24 @@ exec(src+r'''
     check('I4 획 굵기가 두 가지뿐이다 (2.1 뜻 / 1.2 둘레)', ws==[1.2,2.1], v)
 
     # ---- I5 내 위치 네 상태가 서로 갈리나 ----
+    # build-122: 상태를 **보이는 조각 묶음**으로 가른다(사용자가 고른 안).
+    #   굵기 한 값을 보던 옛 방식은 못 쓴다 — 이제 모양 자체가 바뀐다.
+    #   '따라가기'는 앱에서 `.on` 위에 얹히므로(locDim이 on을 안 뗀다) 거기까지 재현해서 잰다.
     def loc():
-        return E("(()=>{"+G+"return [g('#locBtn .navIcon .hair','stroke-width'),g('#locBtn .navIcon .crs','display'),"
-                 "!!document.querySelector('#locBtn.locating')]})()")
-    E("document.querySelector('#locBtn').className='ibtn btn btn--icon'"); base=loc()
-    E("document.querySelector('#locBtn').classList.add('on')"); on=loc()
-    E("document.querySelector('#locBtn').classList.remove('on');document.querySelector('#locBtn').classList.add('follow')"); fol=loc()
-    E("document.querySelector('#locBtn').classList.remove('follow');document.querySelector('#locBtn').classList.add('locating')"); lcg=loc()
-    E("document.querySelector('#locBtn').classList.remove('locating')")
-    check('I5 내 위치 네 상태가 다 다르다 (기본/찾는 중/현위치 이동/따라가기)',
-          base==['1.2px','none',False] and on==['2.1px','none',False] and
-          fol==['2.1px','inline',False] and lcg==['1.2px','none',True], [base,lcg,on,fol])
+        return E("(()=>{const o=[];document.querySelectorAll('#locBtn .navIcon > *').forEach(e=>{"
+                 "if(getComputedStyle(e).display!=='none')o.push(e.getAttribute('class'))});return o.sort()})()")
+    S='document.querySelector("#locBtn")'
+    E(S+".className='ibtn btn btn--icon'"); base=loc()
+    E(S+".classList.add('locating')"); lcg=loc()
+    E(S+".classList.remove('locating');"+S+".classList.add('on')"); on=loc()
+    E(S+".classList.add('follow')"); fol=loc()          # follow는 on 위에 얹힌다
+    E(S+".className='ibtn btn btn--icon'")
+    seen=[tuple(x) for x in (base,lcg,on,fol)]
+    check('I5 내 위치 네 상태가 서로 다른 조각을 보인다 (기본/찾는 중/현위치 이동/따라가기)',
+          len(set(seen))==4 and all(len(x)>=2 for x in seen),
+          {'기본':base,'찾는 중':lcg,'현위치 이동':on,'따라가기':fol})
+    check('I5b 찾는 중에는 내 자리 점을 안 찍는다 (아직 모르는 값을 찍으면 거짓말이다)',
+          not any('dOff' in c or 'dMid' in c or 'dLow' in c for c in lcg), lcg)
 
     # ---- I6 채운 점만 채운다 (어휘 규칙 4) ----
     v=E("(()=>{const bad=[];document.querySelectorAll('.navIcon,.fishmapIcon').forEach(s=>{"

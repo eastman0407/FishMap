@@ -216,7 +216,7 @@ ICON_SHEET = r"""
     + 'display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;align-content:start');
   const head = document.createElement('div');
   head.setAttribute('style','grid-column:1/-1;font-weight:700;font-size:15px;border-bottom:1px solid #d8dde3;padding-bottom:6px');
-  head.textContent = '기능 아이콘 (build-120 · 해도 기호)';
+  head.textContent = '기능 아이콘 (build-122 · 사용자가 고른 안)';
   host.appendChild(head);
   const cell = (node, label) => {
     const d = document.createElement('div');

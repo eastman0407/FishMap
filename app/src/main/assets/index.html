@@ -381,9 +381,11 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 /* 하단 시트 */
 .sheet{position:relative;background:var(--panel);border-top:1px solid var(--line);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));z-index:1000}
 /* REQ-70: 자리 시트(M8)는 지도 위에 떠 있는 창 → 펴고 접어도 지도(M4) 크기 그대로 */
-.info{display:none;position:absolute;left:0;right:0;bottom:100%;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-2) var(--space-3) var(--space-2);box-shadow:var(--shadow-2);overflow:hidden;z-index:1001;touch-action:none;max-height:72vh}
-.info.show{display:block}
-/* REQ-65: 자리 시트 끌어서 접기 — 손잡이(M8-8)·요약 줄(M8-9) */
+.info{display:none;position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));box-shadow:var(--shadow-2);overflow:hidden;z-index:1001;max-height:72vh}
+.info.show{display:flex;flex-direction:column}
+.info>.ihead,.info>.grip{flex-shrink:0;touch-action:none}
+.infoBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+/* REQ-65: 자리 시트 손잡이(M8-8)를 끌어서 접기 */
 .grip{height:18px;margin:calc(-1 * var(--space-2)) 0 var(--space-hair);display:flex;justify-content:center;align-items:center;cursor:grab;touch-action:none}
 .grip span{width:42px;height:4px;border-radius:var(--radius-sm);background:var(--grip)}
 .nowcard{touch-action:none;overflow:hidden;flex-wrap:nowrap!important;padding-bottom:var(--space-2)!important}
@@ -458,12 +460,11 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .pinpop .pp-addr span{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pinpop .pp-addr .btn{height:auto;min-height:0;min-width:0;background:none;border:none;text-decoration:underline;color:var(--accent);padding:var(--space-1) var(--space-1);position:relative} /* 시안처럼 글자 링크, 누르는 범위는 ::after 44px */.pinpop .pp-addr .btn::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}.pinpop .pp-h .star{height:34px}.pinpop .pp-sc{display:flex;flex-wrap:wrap;gap:var(--space-hair) var(--space-1);align-items:center;margin-top:var(--space-1)}.pinpop .pp-sc .sc{color:var(--status-score);font-size:calc(var(--fs-title)*var(--fs))}
 /* 검토 7 (build-117): 상세 시트가 요약 카드(F28, 20px)보다 같은 수치를 작게(13px) 보여 위계가 뒤집혔다.
    상세로 들어오면 숫자가 가장 커야 한다 — 요약 20px < 상세 26px. 글자는 16px. */
-.isum{font-size:calc(var(--fs-title)*var(--fs));color:var(--text);margin-top:var(--space-2);line-height:1.45}
-.isum .num{font-weight:800;font-size:calc(var(--fs-hero)*var(--fs));line-height:1.2}
 .igrid{display:grid!important;grid-template-columns:1fr 1fr;gap:var(--space-1);margin-top:var(--space-2)}.igrid[style*="none"]{display:none!important}
 .igrid>div{background:var(--panel2);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2);font-size:calc(var(--fs-title)*var(--fs));color:var(--text-hi);line-height:1.4;min-width:0}  /* 검토 7 */
 .igrid>div>i{display:block;font-style:normal;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-hair)}.igrid>div small{color:var(--text-muted)}
 .mapbox.sheeton .legend,.mapbox.sheeton #biteFab{opacity:0;pointer-events:none}
+.mapbox.sheeton #onb{visibility:hidden}
 .legend,#biteFab{transition:opacity var(--dFast)}
 .tag{font-size:calc(var(--fs-caption)*var(--fs));padding:var(--space-hair) var(--space-1);border-radius:var(--radius-sm);font-weight:600}
 .tag.f{background:color-mix(in srgb,var(--dir-flood) 15%,transparent);color:var(--dir-flood)}
@@ -537,8 +538,6 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .sstOn{color:var(--accent);font-weight:600}#iMore [data-sst]{cursor:pointer;min-height:44px}
 .lsep{border:0;border-top:1px solid var(--line);margin:var(--space-3) 0 0}.lrow{width:100%;margin-top:var(--space-3);display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--fs-title)*var(--fs));min-height:48px;height:48px;padding:0 var(--space-4)}.lrow .lgo{opacity:.7;font-size:calc(var(--fs-lg)*var(--fs))}
 .cfst,.cfst *{pointer-events:none}
-/* U-15 (build-50 2차): 시트 이름은 버튼 줄 위 한 줄을 통째로 씀 → 큰 글씨에서도 이름이 안 사라짐 */
-.ihead{flex-wrap:wrap;row-gap:var(--space-hair)}.ihead .nm{flex:1 0 100%}
 .fcard .stats b .calc{font-size:calc(var(--fs-title)*var(--fs));color:var(--text-muted)}.okck{color:var(--status-good)}
 .mwv{vertical-align:-2px;margin-right:var(--space-1);color:var(--accent);overflow:hidden;display:inline-block}.mwv .mw{animation:mwv 1.2s linear infinite}@keyframes mwv{to{transform:translateX(-16px)}}
 @media (prefers-reduced-motion:reduce){.mwv .mw{animation:none}}
@@ -647,7 +646,6 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 #layerPanel .lcell .ibtn{width:100%;min-height:44px;display:flex;gap:var(--space-1);font-size:calc(var(--fs-title)*var(--fs));border-radius:var(--radius-md);overflow:hidden;padding:var(--space-1) var(--space-2);white-space:normal;line-height:1.2;text-align:center;background:var(--panel2);border-color:var(--line)}
 #layerPanel .lcell .ibtn::after{content:"꺼짐";font-size:calc(var(--fs-body)*var(--fs));position:static;transform:none;width:auto;height:auto;color:var(--text-muted)}
 #layerPanel .lcell .ibtn.on::after{content:"켜짐";color:var(--accent)}
-#infoDown{width:auto;min-width:44px;font-size:calc(var(--fs-body)*var(--fs))}
 
 .side .ibtn,.side .ibtn *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .side.under .ibtn{width:46px;padding:0}
@@ -658,14 +656,24 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
      .hair = 가는 획, .dot = 값이 있는 자리를 찍는 점(어휘 규칙 4의 유일한 예외라 채운다). */
   .navIcon .hair,.fishmapIcon .hair{stroke-width:var(--ink-hair)}
   .navIcon .dot,.fishmapIcon .dot{fill:currentColor;stroke:none}
-  .navIcon .crs{display:none}
+  /* C-05-3(build-122): 내 위치 네 상태 — 조각을 끼우고 빼서 가른다.
+     사용자가 고른 안이다(2026-12-05, 시안 비교판). 뜻은 '화면 안에서 내가 어디 있나':
+       기본=모서리 넷 + 점이 가운데에서 비껴 있다 / 찾는 중=점이 없고 가로줄이 훑는다
+       현위치 이동=모서리가 좁혀지고 점이 **가운데로** / 따라가기=점 위로 진행 화살표.
+     색으로 가르지 않는다(어휘 규칙 5). 각 상태는 보이는 조각 묶음이 다르다. */
+  .navIcon .bkIn,.navIcon .dMid,.navIcon .seekL,.navIcon .arw,.navIcon .dLow{display:none}
 /* 내 위치 4상태: 기본(윤곽) · 찾는 중(둘레 깜박임) · 현위치 이동(.on=속 채움·강조색) · 따라가기(.follow=바탕 채움). 화살표 방향 고정. */
 #locBtn{position:relative}
 /* C-05-3: 전에는 켜짐을 fill:currentColor로 알렸다 — 선위 기호는 가는 원이 있어서
      통째로 칠하면 뜻이 뭉개진다. 기본=가는 원 / 현위치 이동=원이 굵어진다 /
      따라가기=원 굵고 침로선(.crs)이 중심까지 그어진다(해도에서 선위에 침로를 긋는 것). */
-  #locBtn.on .navIcon .hair,#locBtn.follow .navIcon .hair{stroke-width:var(--ink-bold)}
-  #locBtn.follow .navIcon .crs{display:inline}
+  #locBtn.locating .navIcon .dOff{display:none}
+  #locBtn.locating .navIcon .seekL{display:inline}
+  #locBtn.on .navIcon .bkOut,#locBtn.on .navIcon .dOff{display:none}
+  #locBtn.on .navIcon .bkIn,#locBtn.on .navIcon .dMid{display:inline}
+  /* 따라가기는 .on 위에 얹힌다(locDim이 on을 안 뗀다) — 그래서 뒤에 둬야 이긴다. */
+  #locBtn.follow .navIcon .bkIn,#locBtn.follow .navIcon .dMid,#locBtn.follow .navIcon .dOff{display:none}
+  #locBtn.follow .navIcon .bkOut,#locBtn.follow .navIcon .arw,#locBtn.follow .navIcon .dLow{display:inline}
 #locBtn.locating::after{content:"";position:absolute;inset:-3px;border-radius:var(--radius-lg);border:2px solid var(--accent);opacity:.6;animation:locPulse 1.1s ease-out infinite}
 @keyframes locPulse{0%{transform:scale(.9);opacity:.6}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#locBtn.locating::after{animation:none;opacity:.6}}
@@ -743,6 +751,13 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .pointMetric .lb{font-size:max(var(--fs-body),calc(var(--fs-body)*var(--fs)));color:var(--text-muted)}
 .pointMetric .pointValue{display:block;font-size:calc(var(--fs-lg)*var(--fs));line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
 .pointMetric .pointMeta{font-size:calc(var(--fs-body)*var(--fs));color:var(--text);line-height:1.35}
+#info .pointMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#info .pointValue{font-size:calc(var(--fs-hero)*var(--fs))}
+#info .fc-a{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+#info .fc-a .btn{min-height:48px;white-space:normal}
+#tripSave{grid-column:1/-1}
+#pointTime{margin-top:var(--space-2)}
+#info #slider{touch-action:pan-y}
 #fCard .fc-a{grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr));margin-top:var(--space-2)}
 #fCard .fc-a .btn{min-height:48px;white-space:normal}
 #fCard button:active{opacity:.75}
@@ -781,9 +796,9 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <div class="side">
-      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><circle class="hair" cx="12" cy="12" r="7.5"/><path d="M12 1.5v4.5M12 18v4.5M1.5 12H6M18 12h4.5"/><path class="crs" d="M12 6v6"/><circle class="dot" cx="12" cy="12" r="2.2"/></svg></button>
-      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z"/><path d="M8 2.5v4M16 2.5v4"/><path class="hair" d="M4 10.5h16M4 15.8h16M9.33 10.5v10.5M14.67 10.5v10.5"/><circle class="dot" cx="12" cy="18.4" r="1.5"/></svg></button>
-      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4h17v16h-17z"/><path class="hair" d="M3.5 9.6c3.2-2.4 5.6 1.4 8.6.2s5.6-1.8 8.4.6M3.5 15.2c3.6-2 5.4 1.4 8.8.4s5.4-1.4 8.2 1"/><circle class="dot" cx="8.2" cy="12.4" r="1"/><circle class="dot" cx="15.6" cy="17.6" r="1"/></svg></button>
+      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="bkOut" d="M3 8V3H8 M16 3H21V8 M21 16V21H16 M8 21H3V16"/><path class="bkIn" d="M5 10V5H10 M14 5H19V10 M19 14V19H14 M10 19H5V14"/><path class="seekL" d="M6 12H18"/><path class="arw" d="M8 9L12 5L16 9 M12 5V12"/><circle class="dot dOff" cx="9" cy="15" r="2"/><circle class="dot dMid" cx="12" cy="12" r="2"/><circle class="dot dLow" cx="12" cy="17" r="2"/></svg></button>
+      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg></button>
+      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg></button>
     </div>
     <!-- 검토 8 (build-117): 한 손으로는 지도를 줄일 수 없었다(두 손가락으로 모으기뿐).
          낱장 아이콘이 늘지 않게 둘을 한 칸에 붙여 뒀다. -->
@@ -857,29 +872,41 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="ihead">
         <div class="nm" id="iname">-</div>
         <button class="star" id="starBtn">☆ 저장</button>
-        <button class="star" id="alertBtn" title="안전 알림 (만조·바위 잠김 전)">🔔</button>
-        <button class="star" id="biteBtn" title="입질 기록 (지금 시각·물때·유속 자동 저장)" style="color:var(--accent);border-color:var(--accent)">🎣 입질!</button>
-        <button class="x" id="infoDown" title="상태창으로 줄이기" aria-label="상태창으로 줄이기">접기</button>
         <button class="x" id="closeInfo" aria-label="닫기">×</button>
       </div>
-      <div class="namebox" id="namebox" style="display:none">
-        <input id="favName" maxlength="30" placeholder="이름">
-        <button class="btn" id="favSave">저장</button>
+      <div class="infoBody">
+        <div class="namebox" id="namebox" style="display:none">
+          <input id="favName" maxlength="30" placeholder="이름">
+          <button class="btn" id="favSave">저장</button>
+        </div>
+        <div class="pointMetrics" id="iSum">
+          <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="detailSpeed">—</b><div class="fc-near" id="detailNear" hidden></div></div>
+          <div class="pointMetric"><span class="lb">다음 정조</span><b class="pointValue" id="detailSlack">—</b></div>
+        </div>
+        <div id="detailBan" class="fishmapStatus" style="display:none"></div>
+        <div class="fishmapStatus" id="pointDataStatus"></div>
+        <div id="pointTime">
+          <canvas id="tide"></canvas>
+          <div class="winfo" id="iTide"></div>
+        </div>
+        <div class="winfo" id="iWind" style="display:none"></div>
+        <div class="igrid" id="iMore" style="display:none"></div>
+        <div class="fc-a">
+          <button class="btn" id="biteBtn" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록">🎣 입질!</button>
+          <button class="btn" id="alertBtn" title="안전 알림 (만조·바위 잠김 전)" aria-label="안전 알림" aria-pressed="false">🔔</button>
+          <button class="btn" id="compareAdd">비교에 담기</button>
+          <button class="btn" id="infoDown" title="상태창으로 줄이기" aria-label="상태창으로 줄이기">접기</button>
+          <button class="btn" id="tripSave">출조 요약 저장</button>
+        </div>
       </div>
-      <div id="detailBan" class="fishmapStatus" style="display:none"></div>
-      <div class="isum" id="iSum"></div>
-      <div class="fishmapStatus" id="pointDataStatus"></div>
-      <div class="fc-a"><button class="btn" id="tripSave">출조 요약 저장</button><button class="btn" id="compareAdd">비교에 담기</button><button class="btn" id="compareOpen">두 자리 비교</button></div>
-      <canvas id="tide"></canvas>
-      <div class="winfo" id="iTide"></div>
-      <div class="winfo" id="iWind" style="display:none"></div>
-      <div class="igrid" id="iMore" style="display:none"></div>
     </div>
-    <div class="trow">
-      <span class="tl" id="timeLabel">-</span>
-      <button class="btn btn--primary play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
-      <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><span class="sldate" id="slDate"></span><i class="slnow" id="slNow" title="지금"></i></div>
-      <button class="btn" id="nowBtn">현재로</button>
+    <div id="mapTime">
+      <div class="trow" id="timeControls">
+        <span class="tl" id="timeLabel">-</span>
+        <button class="btn btn--primary play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
+        <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><span class="sldate" id="slDate"></span><i class="slnow" id="slNow" title="지금"></i></div>
+        <button class="btn" id="nowBtn">현재로</button>
+      </div>
     </div>
   </div>
 </div>
@@ -889,7 +916,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
   <div class="pbox">
     <h3>지도 보기 <button class="x" id="layerClose" aria-label="닫기">×</button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 ›</b></button>
-    <div class="lcell" style="margin-top:var(--space-2)"><button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-pressed="false"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 6.6h5.2v4.2H9.4z"/><path d="M9.8 10.8 7.3 21.2h9.4l-2.5-10.4z"/><path class="hair" d="M12 5.4V2.2M9 5.9 7.2 3.1M15 5.9l1.8-2.8M8.6 8.7 4.8 7.6M15.4 8.7l3.8-1.1"/></svg> 밤낚시</button></div>
+    <div class="lcell" style="margin-top:var(--space-2)"><button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-pressed="false"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3C10 4 8 7 9 10C10 14 15 15 19 11C15 12 12 8 14 3Z M3 17H21"/><path class="hair" d="M8 21H16"/></svg> 밤낚시</button></div>
     <h4 class="fishmapLayerTitle">바다 상태</h4>
     <div class="lgrid">
       <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" aria-pressed="true" title="흐름선">흐름선</button></div>
@@ -4490,7 +4517,8 @@ function sheetDrag(o){ // o: el, mini(), full(), isFold(), apply(fold), down(+1:
     clearTimeout(el._snapT); el._snapT=setTimeout(()=>{el.classList.remove('snap','snapfold','snapopen'); o.apply(fold); o.moved&&o.moved();},320);
     if(fold!==prev)haptic('tick');}
   return {animate};}
-// M8 자리 시트: 접으면 머리 줄(M8-1) + 숫자 4칸(M8-3)까지만 보임 (M8-9 요약 줄은 없앰)
+// 본문 스크롤과 그래프 조작은 시트를 접는 제스처와 구분한다.
+$('.infoBody').addEventListener('pointerdown',e=>e.stopPropagation());
 function infoMiniH(){return 64;} // U-10: 끝까지 내리면 시트는 닫히고 상태창(F28)이 다시 뜸 (두 모습만 오감)
 function infoFullH(){const el=$('#info'), keep=el.style.height; el.style.height='auto'; const h=Math.min(el.scrollHeight,innerHeight*0.72); el.style.height=keep; return Math.round(h);}
 function infoApply(fold,temp){if(temp)return; $('#info').style.height=''; if(!fold)return;
@@ -4503,8 +4531,15 @@ const PV={mode:'none'};
 // U-28: P6에서 연 시트의 '돌아갈 곳'. 시트가 아닌 모습으로 바뀌면 버림(그 자리 추천 핀 하나도 지움)
 function pvBackDrop(){const b=PV.back; PV.back=null; if(b&&b.one){try{map.removeLayer(b.one);}catch(e){}}}
 function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; {const n=$('#fcNavs'); if(n)n.style.display='none';} const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
+  const time=$('#timeControls'), mapTime=$('#mapTime');
+  const opening=m==='sheet'&&time.parentElement===mapTime;
+  if(opening){
+    // 지도 영역의 높이를 유지하면서 같은 시간 조작부를 그래프 위로 옮긴다.
+    mapTime.style.height=getComputedStyle(mapTime).height; $('#pointTime').prepend(time);
+  }else if(m!=='sheet'&&time.parentElement!==mapTime){mapTime.append(time); mapTime.style.height=''; slDeco();}
   if(m!=='card')$('#fcExtras').open=false;
   fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
+  if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
   if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
   if(m==='sheet'&&sel){$('#namebox').style.display='none'; updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
@@ -4701,6 +4736,11 @@ function updatePointDataStatus(v){
   const age=CONF.realData&&v&&!v.pend&&RD.receivedAt?` · 자료 ${RD.staleMin?'저장':'수신'} ${dstr(RD.receivedAt)} ${hhmm(RD.receivedAt)}`:'';
   $('#pointDataStatus').textContent=`예보 대상 ${dstr(vNow())} ${hhmm(vNow())} · ${pointSource(v)}${age}`;
 }
+function renderDetailValues(){
+  $('#detailSpeed').textContent=$('#iSpeed').textContent.replace(' ✓','');
+  $('#detailSlack').textContent=$('#iSlack').textContent;
+  const near=$('#detailNear'); near.textContent=$('#iNear').textContent; near.hidden=!near.textContent;
+}
 function updateUI(){
   const d=new Date(t0.getTime()+tMin*60000);
   updateTideChips();
@@ -4720,7 +4760,7 @@ function updateUI(){
   $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); wtEnsure(sel.lat,sel.lng,fcTempRefresh); // U-49
   // 저장·알림 버튼 상태는 유속 자료가 없는 곳에서도 갱신 (11-16: 자료 없는 곳에서 버튼이 안 바뀌던 문제)
   const fav=findFav(sel.lat,sel.lng); $('#starBtn').textContent=fav?'★ 저장됨':'☆ 저장'; $('#starBtn').classList.toggle('on',!!fav); $('#fcStar').textContent=fav?'★':'☆'; $('#fcStar').classList.toggle('on',!!fav);
-  const al=alertHere(sel.lat,sel.lng); $('#alertBtn').textContent=al?'🔔 켜짐':'🔔'; $('#alertBtn').classList.toggle('on',!!al);
+  const al=alertHere(sel.lat,sel.lng), alertBtn=$('#alertBtn'); alertBtn.textContent=al?'🔔 켜짐':'🔔'; alertBtn.classList.toggle('on',!!al); alertBtn.setAttribute('aria-pressed',String(!!al));
   // U-6 정보 정리: 바람 밀림·하늘은 빼고(M3에 있음), 자리 정보 2×2 = 이 자리 바람(세기 포함)·위성 수온·조류 지점·달. 재생 시각을 따라 바뀜
   { const ws=windSide(tH(),sel.lat,sel.lng), dd=new Date(t0.getTime()+tH()*3600e3); dd.setHours(0,0,0,0);
     const sa=SST.on?sstAt(sel.lat,sel.lng):null, cf=cfNear(sel.lat,sel.lng,tH());
@@ -4734,12 +4774,12 @@ function updateUI(){
   $('#iNear').textContent=nf?(nf.k==='sea'?'(바로 앞바다)':'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
   updatePointDataStatus(v);
   if(!v){['#iSpeed','#iDir','#iState','#iSlack'].forEach(q=>$(q).textContent='-');
-    setSlackIn(null); $('#iState').textContent=CONF.realData?'자료 없음':'-'; $('#iSum').textContent=CONF.realData?'이 자리 유속 자료가 없어요':''; $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
+    setSlackIn(null); $('#iState').textContent=CONF.realData?'자료 없음':'-'; renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
   // U-38 (build-52): ⚓ 계산이 덜 끝난 값(덜 된 결과·다른 단계 대략 값)은 숫자 대신 '계산 중', 끝나면 숫자 + ✓ 0.6초. ROMS·조류예보 값은 바로 표시
   const sk=selKey();
   if(v.pend){const sp0=$('#iSpeed'); sp0.innerHTML='<span class="calc">🐟 계산 중…</span>'; sp0._k=sk; $('#iDir').textContent='—'; $('#iState').innerHTML='<span class="tag s">계산 중</span>';
     const ns0=EV.slack.find(x=>x>tMin); $('#iSlack').textContent=ns0!=null?(Math.floor(ns0/1440)!==Math.floor(tMin/1440)?dayTag(ns0)+' ':'')+fmt(ns0):'-'; setSlackIn(ns0);
-    $('#iTide').innerHTML=tideSummary(); $('#iSum').innerHTML=MWAVE+numHtml(`유속 계산 중 · 다음 정조 ${$('#iSlack').textContent}`);
+    $('#iTide').innerHTML=tideSummary(); renderDetailValues();
     $('#fcTide').innerHTML=tideShort(); updateUI._pend=sk; drawTide(); fcPlace(); return;}
   const justDone=updateUI._pend===sk; updateUI._pend=null;
   const sp=Math.hypot(v.vE,v.vN), deg=bearing(v.vE,v.vN);
@@ -4753,7 +4793,7 @@ function updateUI(){
   $('#iState').innerHTML=`<span class="tag ${cls}">${st}</span>`;
   const ns=EV.slack.find(x=>x>tMin); $('#iSlack').textContent=ns!=null?(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns):'-'; setSlackIn(ns);
   $('#iTide').innerHTML=tideSummary();
-  $('#iSum').innerHTML=numHtml(`${$('#iSpeed').textContent.replace(' ✓','')} ${$('#iDir').textContent} · ${st} · 다음 정조 ${$('#iSlack').textContent}`)+(nf?` <small style="color:var(--status-nearby)">${$('#iNear').textContent}</small>`:'');
+  renderDetailValues();
   $('#fcTide').innerHTML=tideShort();
   drawTide(); fcFit(); fcPlace();
 }
@@ -5058,13 +5098,16 @@ $('#tripSave').onclick=async()=>{
 };
 $('#compareAdd').onclick=()=>{
   if(!sel)return;
-  if(comparePoints.some(p=>pointId(p)===pointId(sel))){toast('이미 비교에 담긴 자리예요');return;}
-  if(comparePoints.length===2)comparePoints.shift();
-  comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
-  haptic('tick');
-  if(comparePoints.length===2)$('#compareOpen').click();else toast('한 곳을 담았어요. 지도에서 두 번째 자리를 골라 주세요.');
+  const hadPoints=comparePoints.length>0;
+  if(!comparePoints.some(p=>pointId(p)===pointId(sel))){
+    if(comparePoints.length===2)comparePoints.shift();
+    comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
+    $('#compareAdd').textContent=`두 자리 비교(${comparePoints.length})`;
+    haptic('tick');
+  }
+  if(hadPoints)openComparison();else toast('한 곳을 담았어요. 지도에서 두 번째 자리를 골라 주세요.');
 };
-$('#compareOpen').onclick=async()=>{
+async function openComparison(){
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
   panel.classList.add('show');
   if(comparePoints.length<2){box.textContent=`비교할 자리 ${comparePoints.length}/2 · 자리 상세에서 비교에 담아 주세요`;return;}
@@ -5073,7 +5116,7 @@ $('#compareOpen').onclick=async()=>{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot(p,at)));
     if(run===compareRun&&panel.classList.contains('show'))box.replaceChildren(...rows.map(p=>snapshotCard(p,at)));
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
-};
+}
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#comparePanel').onclick=e=>{if(e.target.id==='comparePanel')$('#compareClose').click();};
 const BAK_PRIVATE=new Set(['dataKey','romsUrl','vworldKey','nifsKey']);
