@@ -237,6 +237,8 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .banlbl.warn{color:var(--status-warn)} .banlbl.port{color:var(--status-port)}
 :focus-visible{outline:2.5px solid var(--line-focus);outline-offset:2px;border-radius:var(--radius-sm)}  /* 키보드·스위치 접근 초점(T-015) */
 .banico{width:calc(var(--fs-body)*var(--fs));height:calc(var(--fs-body)*var(--fs));vertical-align:-2px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:var(--space-hair)}  /* 낚시금지 범례 커스텀 아이콘 */
+/* C-06-5: 지도에서 구역을 가르는 것은 테두리 무늬다. 범례가 그 무늬를 보여 줘야 배울 수 있다 — 밤낚시 모드에서 색이 한 색이 돼도 무늬는 남는다 */
+.banrule{width:17px;height:6px;vertical-align:1px;margin:0 var(--space-hair) 0 1px;overflow:visible}
 .legend .bar{display:flex;margin-top:var(--space-1)}.legend .bar span{width:22px;height:6px}
 .legend .ticks{display:flex;justify-content:space-between;width:154px;margin-top:var(--space-hair)}
 /* REQ-75 터치·감성 (공통 표준 3·4장): 보이는 크기는 그대로, 눌리는 범위만 44 이상 */
@@ -820,10 +822,10 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <label><input type="checkbox" id="cfChk"> 조류예보 지점 <small>보라색 화살표 · 10단계 이상</small></label>
       <label><input type="checkbox" id="tidalChk"> 갯벌 범위 점선 <small>11단계 이상 · 일부 지역만</small></label>
     </div>
-    <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center;white-space:nowrap">
-      <span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b> ·
-      <span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b> ·
-      <span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b> · <span>어항 추정 범위 · 현장 확인</span> · <span>1 추천 순위</span></div>
+    <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center">
+      <span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span> ·
+      <span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b><span data-banrule="항만"></span> ·
+      <span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span> · <span>어항 추정 범위 · 현장 확인</span> · <span>1 추천 순위</span></div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span>⚙️ 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -2697,7 +2699,8 @@ $('#flowBtn').onclick=e=>{showFlow=!showFlow;syncToggle($('#flowBtn'),showFlow);
 
 
 // ================= 간출암·노출암 (국립해양조사원 전자해도 자료, 앱에 내장) =================
-// 간출암(주황): 썰물 때만 드러나는 바위 — 낚시 자리이자 밀물 때 위험. 노출암(흰색): 항상 드러난 바위.
+// 간출암: 썰물 때만 드러나는 바위 — 낚시 자리이자 밀물 때 위험. 노출암: 항상 드러난 바위.
+// 모양으로 가른다(C-06-5, 밤낚시 모드에서 색이 한 색이 돼도 남는다): 채운 주황 원=지금 드러남 · 속 빈 파란 원=지금 잠김 · 작은 흰 점=노출암.
 // ── 갯벌 범위 (국립해양조사원 조간대 구역 → tidal.json: [남,서,북,동,[[위,경,위,경…] 바깥, 구멍…]]) ──
 const TIDAL={on:true,data:null,loading:false,MIN:11};
 const tidalPane=map.createPane('tidal'); tidalPane.style.zIndex=410; tidalPane.style.pointerEvents='none';
@@ -2741,7 +2744,9 @@ async function drawRocks(){
     if(++n>1500)break;
     const gan=r[2]===1, tide=gan?tideNow():null, exp=gan?(r[3]!=null&&r[3]>0?false:(r[3]!=null?rockExposed(r[3],tide):null)):null;
     const state=!gan?0:exp===false?1:2, col=rockColors[state], fill=rockColors[state+3];
-    L.circleMarker([r[0],r[1]],{renderer:rockRenderer,pane:'rocks',radius:gan?5:4,color:col,weight:1.5,fillColor:fill,fillOpacity:exp===false?.6:.85})
+    // C-06-5: 잠긴 간출암과 드러난 간출암이 색·투명도만 달라 밤낚시 모드에서 한 색이 되면 구분이 사라졌다.
+    //        잠김 = 속 빈 테두리 원 / 드러남·모름 = 채운 원 — 색이 뭉개져도 모양으로 가른다.
+    L.circleMarker([r[0],r[1]],{renderer:rockRenderer,pane:'rocks',radius:gan?5:4,color:col,weight:exp===false?2:1.5,fillColor:fill,fillOpacity:exp===false?.12:.9})
       .on('click',ev=>{L.DomEvent.stopPropagation(ev); closeFloats(); // U-27: 바위를 눌러도 열린 상태창은 닫고 알림만
         let msg;
         if(!gan)msg='노출암 — 항상 드러나 있는 갯바위예요';
@@ -2799,8 +2804,16 @@ const BAN_SVG={
 const banIconKey=k=>k==='위험'?'risk':(k==='항만'||k==='어항점')?'limit':'ban';
 const banIconColor=k=>k==='위험'?'var(--map-risk)':(k==='항만'||k==='어항점')?'var(--map-limit)':'var(--map-ban)';
 function banIconSvg(k){return '<svg class="banico" viewBox="0 0 24 24" aria-hidden="true" style="color:'+banIconColor(k)+';stroke:currentColor">'+BAN_SVG[banIconKey(k)]+'</svg>';}
+// C-06-5: 지도 테두리 무늬를 한 군데서 정하고 지도와 범례가 같이 쓴다. 두 곳이 어긋나면 범례가 거짓말이 된다.
+// 매김은 지금 지도 색과 똑같이 둔다(위험·항만만 따로, 나머지는 금지). banIconKey는 어항점을 limit으로 보지만
+// 지도 색은 어항점을 ban(빨강)으로 칠한다 — 그 불일치는 따로 결정할 일이라 여기서 건드리지 않는다(백로그 C-06-10).
+const BAN_RULE={ban:{w:2,dash:null},limit:{w:1.6,dash:'8 5'},risk:{w:1.6,dash:'2 3'}};
+const banStyleKey=k=>k==='위험'?'risk':k==='항만'?'limit':'ban';
+function banRuleSvg(k){const r=BAN_RULE[banStyleKey(k)];
+  return '<svg class="banrule" viewBox="0 0 17 6" aria-hidden="true" style="color:'+banIconColor(k)+'"><line x1="0" y1="3" x2="17" y2="3" stroke="currentColor" stroke-width="'+r.w+'"'+(r.dash?' stroke-dasharray="'+r.dash+'"':'')+'/></svg>';}
 // 범례도 같은 그림에서 뽑아 쓴다 — 한 군데만 고치면 둘 다 바뀜다.
 try{document.querySelectorAll('[data-banico]').forEach(el=>{el.innerHTML=banIconSvg(el.dataset.banico);});}catch(e){}  // 금지=⛔ / 제한(항만)=⚓ / 위험=⚠️ (⛔를 '금지 아님'에 붙이던 모순 수정, FE0F 포함)
+try{document.querySelectorAll('[data-banrule]').forEach(el=>{el.innerHTML=banRuleSvg(el.dataset.banrule);});}catch(e){}
 function banPopup(z){ const eff=z.e?` · ${z.e}부터 낚시금지 예정`:'';
   toast(`${z.n||'(이름 없음)'} — ${banKindText(z.k)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){
@@ -2818,11 +2831,12 @@ async function drawBan(){
     if(!z.p&&z0<11)continue;
     if(++cnt>600)break;
     const col=tokenColor(isRisk?'--map-risk':isPort?'--map-limit':'--map-ban',style);
-    const dash=isRisk?'2 3':isPort?'8 5':undefined;
+    const rule=BAN_RULE[banStyleKey(z.k)];          // C-06-5: 범례와 같은 무늬를 쓴다
+    const dash=rule.dash||undefined;
     const fillOpacity=isRisk?.10:isPort?.07:.12;
     const opts={color:col,fillColor:col,fillOpacity};
     const lyr=z.p
-      ? L.polygon(z.p,{...opts,weight:isRisk||isPort?1.6:2,dashArray:dash})
+      ? L.polygon(z.p,{...opts,weight:rule.w,dashArray:dash})
       : L.circle(z.pt,{...opts,radius:180,weight:1.4,dashArray:dash||'4 4'});
     lyr.on('click',ev=>{
       L.DomEvent.stopPropagation(ev);closeFloats();
@@ -2925,7 +2939,7 @@ $('#sstTest').onclick=async()=>{const out=$('#tbOut'); out.style.display='block'
   out.textContent='🛰️ 위성 수온 (NASA MUR jplMURSST41)\n범위 '+[b.s,b.n,b.w,b.e].join(', ')+' · 건너뛰기 '+b.st+'\n'+lines.join('\n');};
 $('#rockBtn').onclick=async()=>{
   ROCK.on=!ROCK.on; setPref('rockOn',ROCK.on?'1':'0'); syncToggle($('#rockBtn'),ROCK.on);
-  if(ROCK.on)toast(map.getZoom()<ROCK_ZOOM?'바위 표시 켬 — 지도를 더 확대하면 보여요':'주황=간출암(썰물 때만 드러남), 흰색=노출암',3500);
+  if(ROCK.on)toast(map.getZoom()<ROCK_ZOOM?'바위 표시 켬 — 지도를 더 확대하면 보여요':'채운 주황 원=지금 드러난 간출암 · 속 빈 파란 원=지금 잠긴 간출암 · 작은 흰 점=노출암(항상 드러남)',4500);
   drawRocks();
 };
 $('#banBtn').onclick=async()=>{
