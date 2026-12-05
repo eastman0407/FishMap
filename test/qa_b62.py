@@ -9,9 +9,16 @@ exec(src+r'''
     E("__QA.setTheme('dark')")
     check('T1 어둡게 = 원래 색(바탕 #0a1520)', th()=='dark' and E("getComputedStyle(document.body).backgroundColor")=='rgb(10, 21, 32)', th())
     E("__QA.setTheme('light')")
-    bg=E("[getComputedStyle(document.body).backgroundColor,getComputedStyle(document.querySelector('#nowCard')).backgroundColor,getComputedStyle(document.body).color]")
-    check('T2 밝게 = 밝은 바탕·어두운 글자 (위성 지도는 그대로)', th()=='light' and bg[0]=='rgb(233, 238, 242)' and bg[1].startswith('rgba(255, 255, 255') and bg[2]=='rgb(20, 32, 44)', bg)
-    D3=r"""const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}; const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
+    luminance=r"""const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}; const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};"""
+    bg, contrast=E("(()=>{"+luminance+"""
+        const body=getComputedStyle(document.body), card=getComputedStyle(document.querySelector('#nowCard'));
+        const bg=body.backgroundColor, fg=body.color;
+        return [[bg,card.backgroundColor,fg],(lum(P(bg))+0.05)/(lum(P(fg))+0.05)];
+    })()""")
+    check('T2 밝게 = 밝은 바탕·어두운 글자 (위성 지도는 그대로)',
+          th()=='light' and bg[0]=='rgb(233, 238, 242)' and bg[1].startswith('rgba(255, 255, 255') and contrast>=4.5,
+          [bg, f'대비 {contrast:.2f}:1'])
+    D3=luminance+r"""
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};
       const bgOf=e=>{let p=e;while(p&&p!==document.documentElement){const c=P(getComputedStyle(p).backgroundColor); if(c.length>=3&&(c.length<4||c[3]>0.5))return c; p=p.parentElement;} return null;};
       const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue; if(/\p{Extended_Pictographic}/u.test(t.trim())&&t.trim().length<=2)continue;

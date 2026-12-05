@@ -37,17 +37,29 @@ exec(src+'''
     go(16,34.882,128.096,0); pg.wait_for_timeout(1500)
     rough=E("__QA.SIM.rough"); v=E("__QA.flowAt(34.875,128.10,__QA.tH())"); bd=E("document.querySelector('.samplebadge').textContent")
     check('Z2 23m 계산 끝나기 전에도 94m 결과로 대략 표시 (빈 화면 없음)', rough and v and v.get('est'), f'배지="{bd}"')
-    t_seed=wait("__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough",240); t_seed=t_seed and t_seed+1.5; seeded=E("__QA.SIM.lastSeeded")
-    PT="JSON.stringify([[34.885,128.09],[34.878,128.10],[34.889,128.085],[34.870,128.11]].map(([a,o])=>{const v=__QA.flowAt(a,o,__QA.tH());return v?[v.vE,v.vN]:null}))"
-    import json
-    A=json.loads(E(PT))
+    # 16단계의 좁은 화면에선 동쪽 표본의 보간에 필요한 이웃 구역이 계산 대상에 들지 않는다.
+    viewport=pg.viewport_size
+    pg.set_viewport_size({'width':1440,'height':1500})
+    go(16,34.882,128.096,0)
+    PT="""[[34.885,128.09],[34.878,128.10],[34.889,128.085],[34.870,128.11]].map(([a,o])=>{
+        const v=__QA.flowAt(a,o,__QA.tH());
+        return v&&!v.pend&&Number.isFinite(v.vE)&&Number.isFinite(v.vN)?[v.vE,v.vN]:null;
+    })"""
+    ready=f"__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough&&({PT}).every(v=>v!==null)"
+    t_seed=wait(ready,240)
+    A=E(PT)
     # 같은 계산을 출발값 없이 (비교용)
     E("__QA.SIM.tiles.clear();__QA.simCache.clear();__QA.SIM.lastTile=null;__QA.SIMDB.ok=false;__QA.SIMDB.db=null");
     j0=E("__QA.SIM.jobsRun||0"); E("__QA.SIM.done=false;__QA.SIM.ready=false"); go(16,34.8821,128.0961,0)
-    t_cold=wait(f"(__QA.SIM.jobsRun||0)>{j0}&&__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough",240); cold_seeded=E("__QA.SIM.lastSeeded"); B=json.loads(E(PT)); E("__QA.SIMDB.ok=true")
-    d=[ (( (a[0]-b[0])**2+(a[1]-b[1])**2)**.5)/max(0.05,(b[0]**2+b[1]**2)**.5) for a,b in zip(A,B) if a and b]
-    d=[ (( (a[0]-b[0])**2+(a[1]-b[1])**2)**.5) for a,b in zip(A,B) if a and b]
-    check('Z3 13단계에서 확대해 온 경우와 처음부터 계산한 경우 같은 곳 값 동일 (출발값 고정)', d and max(d)<1e-6, f'최대 차이 {max(d) if d else None}, 확대 경로 {t_seed}초 / 처음부터 {t_cold}초')
+    t_cold=wait(f"(__QA.SIM.jobsRun||0)>{j0}&&{ready}",240)
+    B=E(PT)
+    E("__QA.SIMDB.ok=true")
+    pg.set_viewport_size(viewport)
+    complete=t_seed is not None and t_cold is not None and all(A) and all(B)
+    delta=max(math.dist(a,b) for a,b in zip(A,B)) if complete else None
+    check('Z3 13단계에서 확대해 온 경우와 처음부터 계산한 경우 같은 곳 값 동일 (출발값 고정)',
+          delta is not None and delta<1e-6,
+          f'최대 차이 {delta}, 확대 후 표본 {t_seed}초 / 처음부터 {t_cold}초' if complete else f'표본 준비 실패: 확대 {t_seed}초 {A} / 처음부터 {t_cold}초 {B}')
     # ── 폰 저장 ──
     # (build-50) 위 비교 시험이 저장을 꺼 둔 채 계산했으므로, 저장을 켠 상태로 새로 계산해 폰에 저장되게 한 뒤 다시 켠다
     E("__QA.SIMDB.ok=true;__QA.SIMDB.db=null"); E("__QA.SIMDB.open().then(db=>new Promise(r=>{const t=db.transaction('res','readwrite');t.objectStore('res').clear();t.oncomplete=()=>r(1);}))")  # 저장소 비우기
