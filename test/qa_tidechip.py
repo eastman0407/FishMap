@@ -29,7 +29,12 @@ exec(src+'''
     ext=sorted([(m,'만조') for m in hi]+[(m,'간조') for m in lo])
     def nxt(m): return next(e for e in ext if e[0]>m)
     hm=lambda m:f"{int(m//60)%24:02d}:{int(round(m%60))%60:02d}"
-    D0=E("__QA.tideDay()"); E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.updateTideChips()")
+    # 🔴 2026-12-06: Date.now를 바꿔도 칩은 안 따라온다 — 칩은 `vNow()`(= 자정 t0 + 시간 막대 tMin)를
+    #   본다(index.html:2112·3517). 그래서 이 판정은 **실제 시각의 다음 조석**과 14:40의 기대를
+    #   견주고 있었고, 둘의 종류가 우연히 같을 때만 통과했다(밤에는 만조, 기대는 간조 → 실패).
+    #   시간 막대를 14:40으로 **직접 옮긴다.** 이제 시각과 무관하게 같은 것을 잰다.
+    D0=E("__QA.tideDay()")
+    E(f"__QA.setT({14*60+40}); __QA.updateTideChips()")
     t=E("document.querySelector('#tideChip').textContent"); want=nxt(14*60+40)
     check('C1 다가오는 조석 표시 (삼천포·종류·시각)', '삼천포' in t and want[1] in t, f'{t} / 기대 {want[1]} {hm(want[0])}')
     got=E("__QA.tideExtremes(__QA.TIDE.cur.ser,__QA.tideDay(),__QA.tideDay()+86400e3).map(e=>[(e.ms-__QA.tideDay())/60000,e.hi])")

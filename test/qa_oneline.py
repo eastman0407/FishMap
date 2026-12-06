@@ -51,11 +51,35 @@ exec(source + r'''
         got = E(SCAN)
         check(f'{label} 글이 두 줄로 흐르지 않는다', got == [], got)
 
+    # 한 줄로 만든 대가: 글이 **잘릴** 수 있다. 값·이름이 잘리는 것은 뜻한 바지만
+    # **내가 쓴 글귀가 잘리면** 접히는 것보다 나쁘다 — 그래서 따로 잰다.
+    CUTS = """(()=>{
+      const out=[];
+      for(const e of document.querySelectorAll('body *')){
+        if(e.closest('[hidden]')) continue;
+        const cs=getComputedStyle(e);
+        if(cs.display==='none'||cs.visibility==='hidden') continue;
+        const r=e.getBoundingClientRect(); if(!r.width||!r.height) continue;
+        if(cs.textOverflow!=='ellipsis') continue;
+        if(e.scrollWidth<=e.clientWidth+1) continue;
+        const t=(e.textContent||'').replace(/\s+/g,' ').trim();
+        out.push({where:(e.id?'#'+e.id:e.tagName.toLowerCase()+
+          (e.className?'.'+String(e.className).split(' ').filter(Boolean).slice(0,2).join('.'):'')),
+          cut:e.scrollWidth-e.clientWidth, text:t.slice(0,44)});
+      }
+      return out;})()"""
+
+    def cuts(label):
+        return E(CUTS)
+
+    seen = []
+
     def look(w, h, fs, label):
         pg.set_viewport_size({'width': w, 'height': h})
         E(f"document.documentElement.style.setProperty('--fs','{fs}')")
         pg.wait_for_timeout(500)
         scan(label)
+        seen.extend([dict(x, at=label) for x in cuts(label)])
 
     pg.wait_for_timeout(4000)
 
@@ -79,6 +103,17 @@ exec(source + r'''
     E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)
     scan('O9 지도 보기 시트@360/160%')
     E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
+
+    seen.extend([dict(x, at='O7 처음 안내') for x in cuts('onb')])
+
+    # 내가 쓴 글귀가 잘리는 것만 잡는다. 값·이름(자리 이름·좌표·주소·물때·시각·경고)은
+    #   길이를 앱이 못 정하므로 줄임표가 맞다 — 그것은 빼고 센다.
+    #   `#dataModeBadge`는 머리 줄 안의 **상태 칩**이다 — 글이 자료에 따라 길어지고
+    #   누르면 설명이 뜬다(index.html:1742). 그래서 값과 같이 줄임표를 뜻한 바로 본다.
+    VALUE = ('#timeLabel', '.nm', '.co', '#ppAddr', '#iSlackIn', '#biteP', '.warn',
+             '.tide', '.pp-l', '#dataModeBadge', '#tideChip')
+    copy_cut = [x for x in seen if not any(v in x['where'] for v in VALUE)]
+    check('내가 쓴 글귀는 잘리지 않는다 (값·이름의 줄임표는 뜻한 바다)', copy_cut == [], copy_cut)
 
     check('스크립트 오류 없음', not errs, errs)
     br.close()

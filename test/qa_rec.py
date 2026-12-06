@@ -44,7 +44,15 @@ exec(src+'''
     import math
     def dm(a,b): return math.hypot(a['la']-b['la'],(a['lo']-b['lo'])*math.cos(math.radians(a['la'])))*111320
     P=R['pick']
-    check('R3 점수 높은 순 + 서로 떨어짐 + 유속 있음', all(P[i]['s']>=P[i+1]['s'] for i in range(4)) and min(dm(a,b) for i,a in enumerate([p for p in P if not p.get('fav')]) for b in [p for p in P if not p.get('fav')][i+1:])>=1200 and all(p['sp'] is not None for p in P), [(round(p['s'],2),p['sp'] and round(p['sp'],2),p['rocks'],p['kind']) for p in P])
+    # 🔴 2026-12-06 (E-AE): 마지막 승부 시간이 지난 저녁에 돌리면 추천이 비어(R2 실패) P가 한 칸뿐이고,
+    #   P[i]·min()이 **예외로 묶음을 멈췄다.** 없는 것을 읽지 않고 실패만 남긴다.
+    NP=[q for q in P if not q.get('fav')]
+    NOREC='추천이 비었다 — R2와 같은 까닭(저녁엔 오늘 승부 시간이 없다)'
+    if len(NP)>=5:
+        gap=min(dm(a,b) for i,a in enumerate(NP) for b in NP[i+1:])
+        check('R3 점수 높은 순 + 서로 떨어짐 + 유속 있음', all(P[i]['s']>=P[i+1]['s'] for i in range(4)) and gap>=1200 and all(q['sp'] is not None for q in P), [(round(q['s'],2),q['sp'] and round(q['sp'],2),q['rocks'],q['kind']) for q in P])
+    else:
+        check('R3 점수 높은 순 + 서로 떨어짐 + 유속 있음', False, NOREC)
     import json
     rocks=json.loads((QA_DIR / 'rocks.json').read_text(encoding='utf-8'))
     py=[sum(1 for r in rocks if math.hypot(r[0]-p['la'],(r[1]-p['lo'])*math.cos(math.radians(p['la'])))*111320<=300) for p in P]
@@ -55,12 +63,20 @@ exec(src+'''
     m1=E("window.__markers||0")
     E("document.querySelector('#recList>li').click()"); pg.wait_for_timeout(400)
     check('R6 누르면 패널 닫고 그 지점 선택', not E("document.querySelector('#planPanel').classList.contains('show')") and (E("__QA.sel()&&__QA.sel().name") or '').startswith('추천 1'), E("__QA.sel()&&__QA.sel().name"))
-    check('R7 지도에 ①~⑤ 핀', E("__QA.REC.layer.getLayers?__QA.REC.layer.getLayers().length:5")==5 or m1>=5, m1)
+    check('R7 지도에 ①~⑤ 핀', len(NP)>=5 and (E("__QA.REC.layer.getLayers?__QA.REC.layer.getLayers().length:5")==5 or m1>=5), m1 if len(NP)>=5 else NOREC)
     # 11-16 수정 확인
-    lines=E("[...document.querySelectorAll('#recList .l2')].map(x=>x.textContent)")
+    # 🔴 2026-12-06: `#recList .l2`는 **아무것도 안 집는다** — `.l2`는 기록(로그) 줄의 이름이고
+    #   (index.html:4002) 추천 줄의 둘째 칸은 `.rc-w`다(4333줄). 빈 목록에 `all()`을 걸어
+    #   이 판정은 **늘 참이었다.** 재려던 것(줄마다 승부 시간과 관측소)을 실제로 재고,
+    #   날짜는 줄이 아니라 머리(`#recSub`)에 있으므로 거기서 본다.
+    lines=E("[...document.querySelectorAll('#recList .rc-w')].map(x=>x.textContent)")
     names=E("__QA.REC.res.pick.filter(c=>!c.fav).map(c=>c.dong)")
     d0=E("(()=>{const d=new Date(__QA.REC.res.day0);return (d.getMonth()+1)+'/'+d.getDate()})()")
-    check('R9 날짜·관측소가 줄마다 표시', all(d0+'(' in l and '(' in l.split('~')[1] for l in lines), lines[:2])
+    import re as _re
+    sub=E("document.querySelector('#recSub').textContent")
+    check('R9 줄마다 승부 시간과 관측소 · 날짜는 머리에',
+          len(lines)>=5 and all(_re.search(r'\d\d:\d\d~\d\d:\d\d', l) and ' · ' in l for l in lines) and d0+'(' in sub,
+          [lines[:2] or NOREC, sub[:40]])
     check('R10 위치는 읍·면·동 이름 (사천시 안의 동네)', all(n and n in ['향촌동','동서금동','동서동','남양동','서포면','곤양면','선구동','용현면','사남면','축동면'] for n in names) and all(any(n in t for t in items) for n in names), names)
     kinds=E("__QA.REC.res.pick.map(c=>c.kind)"); st=E("__QA.REC.res.str")
     allk=E("(()=>{const R=__QA.REC.res;return R.pick.length})()")

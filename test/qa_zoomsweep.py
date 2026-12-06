@@ -77,8 +77,10 @@ exec(src + r'''
 
     # Z3: 8단계 아래는 안 그리는 것이 설계다 — 대신 왜 없는지 배지가 말해야 한다
     low = [r for r in rows if r['z'] < 8]
-    check('Z3 8단계 아래는 배지가 왜 없는지 말한다 ("확대하면 실제 조류")',
-          bool(low) and all('확대하면' in r['badge'] for r in low), [(r['z'], r['badge']) for r in low])
+    # 2026-12-06: '확대하면 실제 조류' → '확대 필요'(한 줄 규칙). 재는 뜻은 그대로다 —
+    #   **왜 안 그리는지 딱지가 말하는가.** 누르면 설명이 뜬다(index.html:1742).
+    check('Z3 8단계 아래는 배지가 왜 없는지 말한다 ("확대 필요")',
+          bool(low) and all('확대' in r['badge'] for r in low), [(r['z'], r['badge']) for r in low])
 
     # Z4: 핀치처럼 중간을 건너뛰어도 비지 않는다
     print()

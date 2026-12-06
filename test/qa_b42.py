@@ -78,12 +78,20 @@ exec(src+'''
       return {h:Math.round(r.height), mapH:Math.round(mm.height), share:Math.round(r.height/mm.height*100)};})()""")
     check('K7 추천 보기도 카드 폭 안 · 폭 그대로 · 지도를 절반 넘게 덮지 않는다',
           fit2 and c2[2]==c[2] and nc['share']<=50, [c,c2,nc])
-    pg.mouse.click(*mid('#nowRec .rr')); pg.wait_for_timeout(600)
-    sh=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show')]")
+    # 🔴 2026-12-06 (E-AE): 저녁에 돌리면 K6의 추천 줄이 비고, 없는 줄을 누르려다
+    #   **예외로 묶음이 멈춰** 뒤의 판정 다섯을 잃었다. 없는 것은 누르지 않고 실패만 남긴다.
+    if rr:
+        pg.mouse.click(*mid('#nowRec .rr')); pg.wait_for_timeout(600)
+        sh=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show')]")
+    else:
+        sh='추천 줄이 없다(K6 실패와 같은 까닭)'
     check('K8 추천 줄 누르면 추천 상태창(P6) — build-49 U-10', sh==[True,False], sh)
     E("__QA.pinPopClose()")
-    pg.mouse.click(*mid('#nowRec .more b')); pg.wait_for_timeout(500)
-    pp=E("[document.querySelector('#planPanel').classList.contains('show'), document.querySelector('.ptabs [data-tab=rec]').classList.contains('on')]")
+    if rr:
+        pg.mouse.click(*mid('#nowRec .more b')); pg.wait_for_timeout(500)
+        pp=E("[document.querySelector('#planPanel').classList.contains('show'), document.querySelector('.ptabs [data-tab=rec]').classList.contains('on')]")
+    else:
+        pp='추천 줄이 없어 자세히 › 도 없다(K6 실패와 같은 까닭)'
     check('K9 자세히 › = 출조 도우미 ⭐ 추천 탭 (build-49 탭 합침)', pp==[True,True], pp)
     E("while(window.__onBack&&window.__onBack()){}")
     m2=E("[document.querySelector('#nowCard').classList.contains('mini'),document.querySelector('#nowCard').classList.contains('recv')]")

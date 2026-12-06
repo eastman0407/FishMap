@@ -35,6 +35,10 @@
     ar=E("[getComputedStyle(document.querySelector('#recAreaBox')).display,getComputedStyle(document.querySelector('#recRad')).display,document.querySelector('#recSgg').selectedOptions[0]?.textContent||'',document.querySelector('#recDong').value,[...document.querySelectorAll('#recDong option')].map(o=>o.textContent)]")
     check('R3 지역: 시·도 → 시·군·구 → 읍·면·동(해안 있는 곳만, 기본 전체)', ar[0]!='none' and ar[1]=='none' and '사천시' in ar[2] and ar[3]=='-1' and len(ar[4])>=5 and ar[4][0]=='읍·면·동 전체', [ar[2],ar[4][:6]])
     dn=E("(()=>{const s=document.querySelector('#recDong'), o=[...s.options].find(o=>o.textContent==='서포면'); if(!o)return null; s.value=o.value; s.dispatchEvent(new Event('change')); return o.textContent})()")
+    # 2026-12-06: 저녁에 돌리면 '오늘 남은 승부 시간이 없어요'가 와서 추천이 비고, 그 빈 값을
+    #   읽다 R6이 예외로 묶음을 멈췄다(같은 커밋이 몇 시간 전엔 57/57). **시각에 딸린 시험**이었다.
+    #   재는 뜻(고른 동네 · 반경)은 날짜와 무관하므로 **날짜를 내일로 고정**해 시각에서 떼어 놓는다.
+    E("(()=>{const s=document.querySelector('#recDay'); if(s){s.value='1'; s.dispatchEvent(new Event('change'));}})()")
     E("document.querySelector('#recGo').click()"); ok=recwait()
     rr=E("(()=>{const R=__QA.REC.res; return R&&!R.err?[R.Q.label,R.pick.filter(c=>!c.fav).map(c=>c.dong)]:[R&&R.err]})()")
     check('R4 읍·면·동 하나만 골라 계산 → 추천이 모두 그 동네', ok and dn and len(rr)==2 and len(rr[1])>=1 and all(d==dn for d in rr[1]) and dn in rr[0], [dn,rr])
@@ -47,11 +51,14 @@
     tst=E("[document.querySelector('#toast').textContent,getComputedStyle(document.querySelector('#toast')).display]")
     check('R5 상태창 [⭐ 주변 추천] → 그 자리 반경 5km 계산, 추천이 모두 5km 안', ok and R and R.get('q',[None])[0]=='radius' and R['q'][1]==5 and abs(R['q'][2]-cen[0])<1e-9 and len(R['p'])>=1 and all(dm(p[0],p[1],cen[0],cen[1])<=5000 for p in R['p']), [R and R.get('n'), R and [round(dm(p[0],p[1],cen[0],cen[1])) for p in R.get('p',[])]])
     # R6은 알림 문구가 길어져도 반경 원·실제 표시된 핀·목록 동작을 모두 요구한다.
-    check('R6 지도에 반경 점선 원과 핀, 추천 개수와 목록 알림', R and E("__QA.REC.pinsVisible") and R['lay'].count('6 6')==1 and len(R['lay'])>=R['n']+1 and f"주변 추천 {R['n']}곳" in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [R and R['lay'], tst])
+    # 🔴 2026-12-06: R5가 빈 결과를 받으면 R6이 R['lay']를 읽다 **예외로 묶음을 멈췄다** —
+    #   판정 하나가 아니라 **뒤의 판정 스물여섯을 잃었다.** 없는 것을 읽지 않고 실패만 남긴다.
+    lay = R.get('lay') if isinstance(R, dict) else None
+    check('R6 지도에 반경 점선 원과 핀, 추천 개수와 목록 알림', lay is not None and E("__QA.REC.pinsVisible") and lay.count('6 6')==1 and len(lay)>=R['n']+1 and f"주변 추천 {R.get('n')}곳" in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [lay, tst])
     E("document.querySelector('#toast button')?.click()"); pg.wait_for_timeout(600)
     li=E("[document.querySelector('#planPanel').classList.contains('show'),document.querySelectorAll('#recList>li').length,document.querySelector('#recSub').textContent]")
     # R7은 같은 개수와 반경의 추천 목록으로 가는지 확인한다. 추천 탭 선택도 직접 확인한다.
-    check('R7 목록 › → 출조 도우미 추천 탭에 같은 목록', R and li[0] and li[1]==R['n'] and '찍은 자리 주변 5km' in li[2] and shown('#tabRec'), li)
+    check('R7 목록 › → 출조 도우미 추천 탭에 같은 목록', R and li[0] and li[1]==R.get('n') and '찍은 자리 주변 5km' in li[2] and shown('#tabRec'), li)
     E("document.querySelector('#planClose').click()"); pg.wait_for_timeout(300)
     # M3 오늘 추천 빠른 기준 칩
     tapn(200,470); E("__QA.REC.todayKey=''"); E("document.querySelector('#nowSeg [data-v=rec]').click()"); pg.wait_for_timeout(500); recwait()

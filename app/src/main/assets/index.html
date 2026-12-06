@@ -314,7 +314,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .nowcard.mini>*:not(.nchead):not(.ncgrip){display:none!important}.nowcard.mini .ncmini{display:inline}
 .nowcard .tchip,.nowcard .windchip{border:none;background:none;padding:var(--space-hair) 0;font-size:calc(var(--fs-body)*var(--fs));border-radius:0}
 .sctab{width:100%;border-collapse:collapse;font-size:calc(var(--fs-body)*var(--fs))}.sctab td,.sctab th{padding:var(--space-1) var(--space-1);border-bottom:1px solid var(--line);text-align:left}.scbar{display:inline-block;height:8px;background:var(--accent);border-radius:var(--radius-sm);vertical-align:middle}
-.nowcard .tchip.wx{color:var(--text-hi)}.nowcard .num{font-weight:700;color:var(--text-hi)}.nowcard .emo{font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif}.nowcard .dd{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}.nowcard .tchip.warn{color:var(--status-weather);white-space:normal;font-weight:600}.nowcard .wl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowcard .tchip.wx{color:var(--text-hi)}.nowcard .num{font-weight:700;color:var(--text-hi)}.nowcard .emo{font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif}.nowcard .dd{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}.nowcard .tchip.warn{color:var(--status-weather);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;max-width:100%}.nowcard .wl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nowcard .samplebadge{align-self:flex-start;font-size:calc(var(--fs-caption)*var(--fs));max-width:100%}
 /* REQ-71: 지금 카드 재배치 — 머리 줄 = 보기 토글(M3-8) + 상태 배지(M3-1, 점) + ▴. 조석|물때, 바람|경고를 한 줄에 */
 .nowcard .nchead{gap:var(--space-2)}.nowcard .nchead .samplebadge{background:none!important;border:none!important;padding:0;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
@@ -333,7 +333,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .nowcard>*:not(.nchead):not(.ncgrip){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
 .side.under{flex-direction:row;transition:top .15s}
 .biteFab{position:absolute;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;width:58px;height:58px;border-radius:var(--radius-circle);border:2px solid var(--accent);background:rgba(var(--surf),.94);color:var(--accent);font-size:calc(var(--fs-lg)*var(--fs));display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer;box-shadow:var(--shadow-2)}
-.biteFab small{font-size:calc(var(--fs-caption)*var(--fs));font-weight:700;margin-top:var(--space-hair)}
+.biteFab small{font-size:calc(var(--fs-caption)*var(--fs));font-weight:700;margin-top:var(--space-hair);white-space:nowrap}
 /* C-06-9(build-119): 떠 있는 판 일곱은 .pbox인데 지도 보기 시트만 .lsheet였다. 그래서 올라오는 움직임 규칙에 둘을 나란히 적어야 했다.
    값이 .pbox와 같았으므로 규칙을 지우고 몸통을 .pbox로 합쳤다. 아래 #layerPanel .pbox로 높이만 따로 둔다. */
 #layerPanel h3{margin:0 0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;align-items:center}
@@ -505,9 +505,13 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .askov{display:none;position:fixed;inset:0;z-index:3000;background:var(--scrim);align-items:center;justify-content:center;padding:var(--space-5)}
 /* 처음 안내(#onb) — 13px·15px·14px·16px·10px가 날값으로 박혀 있어 글자 단계(C-05-4)와
    둥글기(C-05-6) 체계 밖에 혼자 있었다. 토큰으로 옮겼다. */
-.onbox{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;max-width:300px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-4) var(--space-3);box-shadow:var(--shadow-2);font-size:calc(var(--fs-caption)*var(--fs))}
+.onbox{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;max-width:min(320px,calc(100vw - 24px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-4) var(--space-3);box-shadow:var(--shadow-2);font-size:calc(var(--fs-caption)*var(--fs))}
 .onbox .onbH{font-weight:800;font-size:calc(var(--fs-body)*var(--fs));margin-bottom:var(--space-2)}
 .onbox .onbB{line-height:1.65}
+/* 2026-12-06: 한 문장이 다음 줄로 흐르던 곳이다. **줄마다 한 문장**으로 끊고 접지 않는다.
+   300px 고정이라 글씨 160%에서 열한 자밖에 안 들어갔으므로 화면 폭까지 넓혔다. */
+.onbox .onbB>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.onbox .onbH{white-space:nowrap}
 .onbox button{margin-top:var(--space-3);width:100%;min-height:var(--ctrl-h-md);background:var(--accent);color:var(--on-accent);border:none;border-radius:var(--radius-md);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 @media (prefers-reduced-motion:no-preference){  /* T-016: 시트 열림 모션(툭 열림 해소) — 추가만, 닫기·구조 불변 */
   @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
@@ -546,7 +550,8 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .nowcard .windchip{position:relative}
 .rchips button,.ptabs button,.seg button,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .slw .sldate{font-size:calc(var(--fs-body)*var(--fs))}
-.legend,#legendTitle,#legendTicks span{font-size:calc(var(--fs-body)*var(--fs))}
+.legend,#legendTitle,#legendHint,#legendTicks span{font-size:calc(var(--fs-body)*var(--fs))}
+#legendTitle,#legendHint{display:block;white-space:nowrap}#legendHint{color:var(--text-muted)}
 .samplebadge,.nowcard .samplebadge{font-size:calc(var(--fs-body)*var(--fs))}
 .stats div{font-size:calc(var(--fs-body)*var(--fs))}
 .fc-near{font-size:calc(var(--fs-body)*var(--fs))}
@@ -660,7 +665,7 @@ html[data-fs=l] #themeSeg,html[data-fs=xl] #themeSeg,html[data-fs=xxl] #themeSeg
 #layerPanel .lcell{display:block;min-width:0}#layerPanel .lcell small{display:none}
 /* 큰 글씨·좁은 폭에서도 테두리가 안 닿게: 반경 축소·내용 넘침 숨김·글자 줄 간격 허용 (검토 8) */
 /* 토글 버튼이 흰 시트 위에서 붙어 보이지 않게 옅은 바탕색을 줘 또렷이 분리 (검토 8 후속) */
-#layerPanel .lcell .ibtn{width:100%;min-height:44px;display:flex;gap:var(--space-1);font-size:calc(var(--fs-title)*var(--fs));border-radius:var(--radius-md);overflow:hidden;padding:var(--space-1) var(--space-2);white-space:normal;line-height:1.2;text-align:center;background:var(--panel2);border-color:var(--line)}
+#layerPanel .lcell .ibtn{width:100%;min-height:44px;display:flex;gap:var(--space-1);font-size:calc(var(--fs-title)*var(--fs));border-radius:var(--radius-md);overflow:hidden;padding:var(--space-1) var(--space-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;text-align:center;background:var(--panel2);border-color:var(--line)}
 #layerPanel .lcell .ibtn::after{content:"꺼짐";font-size:calc(var(--fs-body)*var(--fs));position:static;transform:none;width:auto;height:auto;color:var(--text-muted)}
 #layerPanel .lcell .ibtn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 #layerPanel .lcell .ibtn.on::after{content:"켜짐";color:inherit}
@@ -705,7 +710,7 @@ html[data-fs=l] #themeSeg,html[data-fs=xl] #themeSeg,html[data-fs=xxl] #themeSeg
 .nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncpg>.ncgrp{flex:0 1 auto;min-width:0}
 .nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{padding:var(--space-1) var(--space-1);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:center;justify-content:center}
 /* 조석 칩만 2줄: 윗줄 관측소 이름(작게·흐리게·이름 길면 …), 아랫줄 만조/간조·시각(안 잘림) */
-.nowcard .ncpg>.tchip.tide{white-space:normal;padding-top:var(--space-hair);padding-bottom:var(--space-hair)}
+.nowcard .ncpg>.tchip.tide{padding-top:var(--space-hair);padding-bottom:var(--space-hair)}  /* 2026-12-06: white-space:normal을 뺐다 — 702줄의 nowrap을 물려받아 한 줄로 끝난다 */
 .nowcard .tchip.tide .stn{display:block;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowcard .tchip.tide .tmain{display:block;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ncdots{height:8px}.ncdots i,.ncdots button{width:8px;height:8px;border:1px solid var(--text-muted);background:transparent}
@@ -747,12 +752,12 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .topchips.nowcard{right:68px}
 @media(max-height:600px){.side.under{gap:var(--space-1)}}
 .trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-1) var(--space-2)}
-.trow .tl{grid-column:1/-1;min-width:0;white-space:normal}
+.trow .tl{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trow .slw{min-width:0;width:100%}
 .trow .btn{min-height:48px}
 .biteFab{border-radius:var(--radius-lg);gap:var(--space-1)}
 .biteFab:active,.side.under .ibtn:active{opacity:.78}
-.fc-h .nm{white-space:normal;overflow-wrap:anywhere}
+.fc-h .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #nowCard .tmain{font-weight:700}
 .fishmapIcon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:var(--ink-bold);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3;vertical-align:middle}
 .dataIcon{width:1em;height:1em;vertical-align:-.16em}
@@ -771,7 +776,8 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .lchecks input[role=switch]:checked{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .lchecks input[role=switch]:checked::before{inset-inline-start:auto;inset-inline-end:3px}
 .lchecks input[role=switch]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-#banLeg{white-space:normal!important;line-height:1.5}
+#banLeg{white-space:nowrap!important;line-height:1.5}
+#cfSwitchHint,#cfSwitchHint2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#banLeg span.bl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
 #fCard{left:10px;right:var(--point-card-right, 10px);top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
 #pinPop{max-height:calc(100% - 16px)}
@@ -783,7 +789,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 :is(#fCard,#pinPop) .fc-h .nm{font-weight:800;line-height:1.25;white-space:nowrap}
 #fCard .fc-h .nm{overflow:visible}
 #fCard .fc-h .fc-title{display:block;overflow:hidden;text-overflow:ellipsis}
-#fCard .fc-h .co{white-space:normal;overflow-wrap:anywhere}
+#fCard .fc-h .co{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 :is(#fCard,#pinPop) .fc-h button{min-width:44px;min-height:44px}
 .cardSafety{font-weight:700;padding:var(--space-1) var(--space-2);border-inline-start:3px solid var(--text-muted);background:var(--panel2);border-radius:var(--radius-sm)}
 .cardSafety[data-tone=warning]{border-inline-start-color:var(--map-limit)}
@@ -797,19 +803,19 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #info .pointMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 #info .pointValue{font-size:calc(var(--fs-hero)*var(--fs))}
 #info .fc-a{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
-#info .fc-a .btn{min-height:48px;white-space:normal}
+#info .fc-a .btn{min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripSave{grid-column:1/-1}
 #pointTime{margin-top:var(--space-2)}
 #info #slider{touch-action:pan-y}
 :is(#fCard,#pinPop) .fc-a{grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.1fr)}
-:is(#fCard,#pinPop) .fc-a .btn{height:auto;min-height:48px;min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+:is(#fCard,#pinPop) .fc-a .btn{height:auto;min-height:48px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(#fCard,#pinPop) .fc-a [aria-controls]{padding-inline:0}
 :is(#fCard,#pinPop) .fc-a{margin-inline:calc(-1 * var(--space-1))}
 :is(#fCard,#pinPop) .navs{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#fCard,#pinPop) .navs[hidden]{display:none}
-:is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-.pinpop .pp-win .tmx{flex-wrap:wrap}.pinpop .pp-win .tm{white-space:normal;line-height:1.15}
-#fCard #iSlackIn{display:inline-block;max-width:100%;white-space:normal}
+:is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinpop .pp-win .tmx{flex-wrap:nowrap;min-width:0}.pinpop .pp-win .tm{white-space:nowrap;line-height:1.15}
+#fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard button:active{opacity:.75}
 @media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}@keyframes pointCardIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
 @media(prefers-reduced-motion:reduce){:is(#fCard,#pinPop).show{animation:none}}
@@ -870,7 +876,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
       <div class="ncrow wrap"><span class="tchip warn" id="warnChip"></span></div>
       <div class="ncrec" id="nowRec"></div>
     </div>
-    <div class="legend"><span id="legendTitle">유속 (m/s)</span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
+    <div class="legend"><span id="legendTitle">유속 (m/s)</span><span id="legendHint"></span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
       <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegIcon"></span> <span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
     <button class="biteFab" id="biteFab" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg><small>입질</small></button>
     <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))"><span data-chart-icon="warning"></span></span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
@@ -891,13 +897,13 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);max-width:340px;width:100%;color:var(--text)">
     <div style="font-weight:700;font-size:calc(var(--fs-title)*var(--fs));margin-bottom:var(--space-2)"><span data-chart-icon="bite"></span> 어디에 기록할까요?</div>
     <div id="biteAskMsg" style="font-size:calc(var(--fs-title)*var(--fs));line-height:1.5"></div>
-    <button class="btn" id="biteP" style="width:100%;height:46px;margin-top:var(--space-3);font-weight:700;white-space:normal"></button>
+    <button class="btn" id="biteP" style="width:100%;height:46px;margin-top:var(--space-3);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></button>
     <button class="btn btn--primary" id="biteMe" style="width:100%;margin-top:var(--space-2)"></button>
     <button class="btn" id="biteNo" style="width:100%;height:44px;margin-top:var(--space-2)">취소</button>
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
-    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB">📍 <b>지도를 눌러</b> 볼 자리를 고르고<br>🔍 <b>손가락으로 확대</b>하면 그 자리 물 흐름·물때가 떠요<br>⚙️ <b>설정에 공공데이터 키</b>를 넣으면 실제 예보로 바뀌어요<br><small style="color:var(--text-muted)">지금은 샘플(예시) · 실제 조류·추천 아님</small></div><button id="onbX">알겠어요</button></div>
+    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB"><span>📍 <b>지도를 눌러</b> 자리 고르기</span><span>🔍 <b>확대</b>하면 물 흐름이 떠요</span><span>⚙️ <b>설정에 키</b>를 넣으면</span><span>실제 예보로 바뀌어요</span><span><small style="color:var(--text-muted)">지금은 샘플이에요</small></span><span><small style="color:var(--text-muted)">실제 조류·추천이 아닙니다</small></span></div><button id="onbX">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
     <!-- U-10 (build-49): 자리 카드 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
@@ -991,13 +997,15 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
     </div>
     <h4 class="fishmapLayerTitle">그 밖에 지도에 표시</h4>
     <div class="lchecks">
-      <label><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName">조류예보 지점</span><small id="cfSwitchHint">보라색 화살표 · 10단계 이상</small></label>
+      <label><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName">조류예보 지점</span><small id="cfSwitchHint">보라색 화살표</small><small id="cfSwitchHint2">10단계 이상에서 보여요</small></label>
       <label><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName">갯벌 범위 점선</span><small id="tidalSwitchHint">11단계 이상 · 일부 지역만</small></label>
     </div>
     <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center">
-      <span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span> ·
-      <span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b><span data-banrule="항만"></span> ·
-      <span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span><span id="banLegSoon"></span> · <span>1 추천 순위</span></div>
+      <span class="bl"><span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span></span>
+      <span class="bl"><span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b><span data-banrule="항만"></span></span>
+      <span class="bl"><span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span></span>
+      <span id="banLegSoon"></span>
+      <span class="bl">1 추천 순위</span></div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span><span data-chart-icon="settings"></span> 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -1745,10 +1753,13 @@ function updateBadge(){
   if(!CONF.realData){el.textContent=SIM.view.length&&!SIM.done?simProg():SIM.on?'샘플·항내':'샘플';el.style.cssText='';return;}
   if(RD.staleMin&&!RD.loading&&map.getZoom()>=REAL_MIN_ZOOM){
     el.style.cssText='background:var(--status-warn-bg);color:var(--status-sample);border-color:#6a4a1c';
-    el.textContent=`📴 저장된 예보 ${staleText(RD.staleMin)}`; return;}
+    el.textContent=`📴 저장분 ${staleText(RD.staleMin)}`; return;}
   el.style.cssText='background:var(--status-good-bg);color:var(--status-good);border-color:#1f6b52';
-  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대하면 실제 조류':RD.loading?('조류 받는 중'+(RD.prog?' '+RD.prog:'')):RD.empty?'예보 없는 구역':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
-    (SIM.on?(SIM.done?'항내 추정':simProg()):'실제 예보'); // REQ-69: 상태만 (단계·칸 크기는 진단에)
+  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):RD.empty?'예보 없음':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
+    (SIM.on?(SIM.done?'항내 추정':simProg()):'실제'); // REQ-69: 상태만 (단계·칸 크기는 진단에)
+  // 2026-12-06 (한 줄 규칙): 딱지는 머리 줄 안의 좁은 칩이라 긴 상태가 잘렸다. 넷을 줄였다 —
+  //   '실제 예보'→'실제'('샘플'과 한 쌍이 된다) · '확대하면 실제 조류'→'확대 필요' ·
+  //   '조류 받는 중'→'받는 중' · '예보 없는 구역'→'예보 없음'. 누르면 설명이 뜬다(1742줄).
 }
 // 지금 항내 추정 계산 단계 표시 (11-14 요청): 단계 이름 + 칸 한 변 길이(m) + 구역 한 변(km)
 // 단계 16 = 칸 약 23m·구역 4km(15단계 이상) / 14 = 약 94m·16km(⚓ON 13~15) / 12 = 약 375m(11~13) / 11(10~11)
@@ -2084,7 +2095,9 @@ function drawLegend(){
   // C-05-2: 마지막 눈금 글자도 띠의 마지막 칸과 같은 색이어야 가리키는 데가 분명하다(전엔 호박색이라 띠에 없는 색이었다)
   $('#legendTicks').innerHTML=`<span>0</span><span>${legendSpeed(B[1])}</span><span>${legendSpeed(B[2])}</span><span style="color:var(--flow-7)">${legendSpeed(B[5])}+</span>`;
   // C-05-2: 밤낚시는 띠가 밝기 순서라 '진빨강'이 아니다. 글이 띠를 따라가지 않으면 거짓말이 된다.
-  $('#legendTitle').textContent=`유속 (${currentUnitLabel()}) · ${THEME.night?'가장 밝은 칸':'진빨강'}=낚시 어려움`;
+  // 2026-12-06: 한 줄에 안 들어가 접히던 것을 **두 줄로 나눴다** — 제목과 색 설명.
+  $('#legendTitle').textContent=`유속 (${currentUnitLabel()})`;
+  $('#legendHint').textContent=`${THEME.night?'가장 밝은 칸':'진빨강'}=낚시 어려움`;
 }
 // ================= 시간 =================
 const t0=new Date(); t0.setHours(0,0,0,0);
@@ -3188,8 +3201,10 @@ function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)re
   const z=BAN.data&&BAN.data.zones&&BAN.data.zones.find(x=>x.e);
   if(!z||!banSoon(z)){el.innerHTML='';return;}
   const ym=z.e.slice(0,7).replace('-0','.').replace('-','.');   // 2027-04-22 → 2027.4
-  el.innerHTML=' · '+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'
-    +banRuleSvg(z)+'<span> · 추정 범위 · 현장 확인</span>'; }
+  // 2026-12-07 (한 줄 규칙): 전에는 이 글을 '위험' 줄 뒤에 이어 붙여 한 줄이 360px을 넘었다
+  //   (qa_design D5). 문장을 **둘로 나눠** 각자 한 줄로 둔다.
+  el.innerHTML='<span class="bl">'+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'+banRuleSvg(z)+'</span>'
+    +'<span class="bl">추정 범위 · 현장 확인</span>'; }
 function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
   toast(`${z.n||'(이름 없음)'} — ${banKindText(z)}${eff}\n참고용 · 최종은 현장 안내판·지자체 고시 확인`,5000); }
 async function drawBan(){
@@ -3243,7 +3258,8 @@ function banMatches(lat,lon){
 }
 function banStatusText(z){
   if(!BAN.data)return BAN.error?'통제 정보를 확인하지 못했어요':'통제 정보 확인 중';
-  if(!z)return '등록된 통제구역엔 없음 · 현장 안내판·고시 확인(안전 보장 아님)';
+  if(!z)return '';   // 2026-12-06 사용자 지시: 걸리는 것이 없으면 **아무 말도 안 한다**
+  //   (전에는 '등록된 통제구역엔 없음 · 현장 안내판·고시 확인(안전 보장 아님)'을 띄웠다.)
   if(z.k==='어항점')return `${z.n} · 어항 위치 · 경계 미확인`;
   if(!z.p)return `${z.n} · 통제 위치 · 경계 현장 확인`;
   return `${z.n} · ${banKindText(z)}${z.e?' · '+z.e+' 시행 표기':''}`;
@@ -3504,7 +3520,10 @@ function updateTideChips(){
   const tc=$('#tideChip'), now=vNow();
   const c=map.getCenter(), md=mulddae(now,isWestSea(c.lat,c.lng)), mw=mulWord(md.name);
   if(!CONF.realData||!TIDE.cur){const scanning=CONF.realData&&TIDE.scan;tc.style.display=CONF.realData&&(TIDE.err||scanning)?'inline-block':'none';
-    tc.textContent=scanning?`🌊 조석 찾는 중 ${TIDE.prog||0}/${TIDE_CODES.length}`:TIDE.err?'🌊 조석: '+TIDE.err:'';
+    // 2026-12-06 (한 줄 규칙): 칩은 글씨 160%에서 열한 자쯤이라 '조석 관측소를 못 찾았어요'가
+    //   153px 잘렸다. 칩에는 **못 받았다는 사실만** 적고 **까닭은 출조 도우미와 진단에 그대로** 둔다
+    //   (3826·4555줄). 짧게 줄인 것이 아니라 **긴 설명을 자리를 옮긴 것**이다.
+    tc.textContent=scanning?`🌊 조석 ${TIDE.prog||0}/${TIDE_CODES.length}`:TIDE.err?'🌊 조석 못 받음':'';
     tc.disabled=true;return;} // U-5: 물때 이름은 시간 막대(M9)에만
   const ex=tideExtremes(TIDE.cur.ser,now,now+30*3600e3), nx=ex[0];
   tc.style.display=nx?'inline-block':'none';
@@ -4761,7 +4780,15 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   //   반만 보이고 굴러야 했다**(760에서도 232px로 굴렀다). 카드는 좌우 꽉 찬 폭인데 오른쪽 세로줄은
   //   오른쪽에만 있다 - 그걸 피하려고 **세로로 줄이면 값이 잘린다.** 값이 잘리는 것은 C-08-3이
   //   고치라고 한 바로 그 문제다. 오른쪽 줄과 겹치는 것(C-08-4)은 **승인 대기**라 규칙 3대로 안 건드린다.
-  const top=mapBox.top+8;
+  // 🔴 2026-12-06 사용자 지시: **임의 지점 상태창과 추천 상태창을 비슷하게** 한다.
+  //   build-130에서 추천 핀 팝업만 '먼저 있던 것을 안 덮는다'로 바꿔 둘이 어긋났다.
+  //   지점 카드도 **지금 카드 아래에서 멈춘다.** build-124가 이 제한을 걷은 까닭은 '값 칸이
+  //   반만 보이고 굴러야 한다'였는데, 그 뒤 본문이 구르게 되어(.cardBody, C-08-3) **값은 남고
+  //   닿을 수 있다** — E-AB에서 승인하신 방식과 같다. E-AD(지점 카드가 지금 카드를 덮는 것)도
+  //   이것으로 구조적으로 사라진다.
+  const nc=$('#nowCard');
+  const ncBottom=(nc&&nc.offsetHeight>0&&getComputedStyle(nc).display!=='none')?nc.getBoundingClientRect().bottom:0;
+  const top=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0);
   card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
   card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');
   // E-X (사용자 지시 "알아서 마무리해", 2026-12-06): 카드는 아래에 붙어 **위로** 자란다. 폭 360에서
@@ -4794,7 +4821,10 @@ function select(lat,lng,name,opts){
   updateBanStatus();
 }
 function renderCardSafety(summary,zones){
-  const z=zones[0], text=banStatusText(z)+(zones.length>1?` · 외 ${zones.length-1}건`:'');
+  const z=zones[0], base=banStatusText(z);
+  const text=base?base+(zones.length>1?` · 외 ${zones.length-1}건`:''):'';
+  // 2026-12-06: 할 말이 없으면 **줄을 지운다.** 빈 줄을 남기면 카드만 길어진다.
+  if(!text){summary.textContent=''; summary.hidden=true; return '';}
   summary.innerHTML=(z?banIconSvg(z.k):'')+escH(text);
   summary.dataset.tone=z&&['해상','어항','해경','통제'].includes(z.k)?'restricted':z?.k==='위험'?'risk':z||!BAN.data?'warning':'neutral';
   summary.hidden=false;
@@ -4815,7 +4845,8 @@ function updateBanStatus(){
     }
     detail.append(list);
   }else detail.textContent=text;
-  detail.style.display='';
+  // 2026-12-06: 걸리는 것이 없으면 상세에서도 줄을 안 만든다.
+  detail.style.display=(zones.length||text)?'':'none';
 }
 let EV={slack:[],peaks:[]};
 function computeEvents(){
@@ -5357,7 +5388,7 @@ async function pointSnapshot(p,at){
   const safety=banMatches(p.lat,p.lng);
   return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
     tide:phase&&tide.st?`${tide.st.n} 기준 · ${phase.name}`:'이 자리 조석 자료 없음',
-    safety:safety.length?safety.map(z=>banStatusText(z)+(z.b?' · '+z.b:'')):[banStatusText()]};
+    safety:safety.map(z=>banStatusText(z)+(z.b?' · '+z.b:''))};   // 2026-12-06: 없으면 빈 목록
 }
 function snapshotCard(p,at){
   const el=document.createElement('article');el.className='pointMetric';

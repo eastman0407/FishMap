@@ -306,7 +306,7 @@ with sync_playwright() as p:
     # 바다 쪽(여수 돌산 앞)에서 띄운다 → 앱이 스스로 가까운 조위 관측소를 찾아 조석을 받는다
     ctx, pg = new_page(br, PREFS_REAL, True, center=[34.72, 127.805, 11])
     pg.wait_for_function("""() => document.querySelector('#tideChip .stn')?.textContent.trim()
-        && document.querySelector('#dataModeBadge').textContent === '실제 예보'""", timeout=25000)
+        && document.querySelector('#dataModeBadge').textContent === '실제'""", timeout=25000)  # build-131: 딱지가 '실제 예보'→'실제'로 짧아졌다(한 줄 규칙)
     pg.evaluate("document.getElementById('nowBtn').click()")
     pg.wait_for_function("""() => document.querySelector('#mnSpd').textContent.trim() === '0.31 m/s'
         && document.querySelector('#mnState').textContent.trim()

@@ -84,11 +84,12 @@ with sync_playwright() as p:
     print('\n[B] 실제 예보 모드 (키 있음)')
     pg,errs=page(br,{'dataKey':'TESTKEY'})
     try:
-        pg.wait_for_function("document.querySelector('.samplebadge').textContent === '실제 예보'", timeout=30000)
+        # 2026-12-06: 딱지 글귀가 '실제 예보' → '실제'로 짧아졌다(한 줄 규칙). '샘플'과 한 쌍이다.
+        pg.wait_for_function("document.querySelector('.samplebadge').textContent === '실제'", timeout=30000)
     except PlaywrightTimeoutError:
         pass
     badge=pg.inner_text('.samplebadge')
-    check('B1 실제 예보 배지', badge=='실제 예보', badge)
+    check('B1 실제 예보 배지', badge=='실제', badge)
     E(pg,"_map._z=11;_map.fire('moveend')"); pg.wait_for_timeout(4000)
     check('B2 ROMS 자료 수신·보간(REQ-07)', E(pg,"__QA.RD.pts.length")>0 and E(pg,"__QA.RD.times.length")>0, f"{E(pg,'__QA.RD.pts.length')}지점 {E(pg,'__QA.RD.times.length')}시각")
     v=E(pg,"(()=>{const f=__QA.flowAt(34.9,128.05,__QA.tMin()/60);return f?Math.hypot(f.vE,f.vN):null})()")
@@ -274,7 +275,7 @@ with sync_playwright() as p:
     BR0=BRIDGE; BRIDGE=OFF; pg,errs=page(br,{'dataKey':'TESTKEY'}); BRIDGE=BR0
     E(pg,"_map._z=11;_map.fire('moveend')"); pg.wait_for_timeout(4000)
     b=pg.inner_text('.samplebadge')
-    check('H12 인터넷 없을 때 저장 예보 표시(REQ-23)', '저장된 예보' in b and '2시간 전' in b, b)
+    check('H12 인터넷 없을 때 저장 예보 표시(REQ-23)', '저장분' in b and '2시간 전' in b, b)
     check('H13 저장 예보로도 흐름 계산', E(pg,"__QA.RD.pts.length")>0, E(pg,"__QA.RD.pts.length"))
     pg.close()
     br.close()

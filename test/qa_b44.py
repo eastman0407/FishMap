@@ -54,32 +54,46 @@ exec(src+'''
         pg.wait_for_timeout(300)
     E("while(window.__onBack&&window.__onBack()){}")
     n=E("__QA.REC.res.pick.length")
-    # 추천 2번을 즐겨찾기로 만들고 다시 그림
-    E("""(()=>{const R=__QA.REC.res,c=R.pick[1]; c.fav='테스트포인트'; __QA.saveFavs([{lat:c.la,lng:c.lo,name:'테스트포인트'}]); __QA.recRender(document.querySelector('#recList'),R);})()""")
-    pins=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).length"); favs=E("__QA.favLayer._items.length")
-    html=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).map(m=>m.options.icon.options.html).join('')")
-    check('B1 즐겨찾기 추천은 숫자 핀을 안 그림 (겹침 없음)', pins==n-1 and '⭐' not in html and 'recpin fav' not in html, [n,pins])
-    check('B2 그 자리에는 ⭐ 핀 하나만', favs==1, favs)
-    # build-112: 즐겨찾기는 목록에서 단색 별 + 저장된 이름으로 구분한다.
-    labels=E("[...document.querySelectorAll('#recList li.fav .rcn')].map(e=>e.innerText)")
-    check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].endswith('★ 테스트포인트'), labels)
-    E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
-    pp=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#pinPop').textContent]")
-    check('B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)', pp[0] and '테스트포인트' in pp[1] and 'TMAP' in pp[1], pp[1][:60])
-    # 뒤로가기: 팝업 → 시트 → 끝(false)
-    E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(400)
-    E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(400)
-    S="[document.querySelector('#pinPop').classList.contains('show'),document.querySelector('#fCard').classList.contains('show')||document.querySelector('#info').classList.contains('show')]"
-    seq=[E(S)]
-    r1=E("window.__onBack()"); seq.append(E(S))
-    r2=E("window.__onBack()")
-    # build-49: 추천 상태창(P6)을 열면 지점 상태창·시트는 닫힘(떠 있는 창 하나만) → 뒤로가기 한 번이면 끝
-    check('B5 뒤로가기: 추천 상태창 먼저 닫힘 → 열린 창 없으면 false(앱 뒤로)', seq==[[True,False],[False,False]] and r1 and r2 is False, [seq,r1,r2])
-    E("document.querySelector('#recClear').click()"); pg.wait_for_timeout(200)
-    E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
-    st=E("[document.querySelector('#pinPop').classList.contains('show'),document.querySelector('#fCard').classList.contains('show'),document.querySelector('#fcName').textContent]")
-    check('B6 추천을 지우면 ⭐ 누를 때 지점 상태창(F28, build-49)', st[0] is False and st[1] and '테스트포인트' in st[2], st)
-    check('B7 스크립트 오류 없음', not errs, errs[:2])
+    # 🔴 2026-12-06 (E-AE): 마지막 승부 시간이 지난 저녁에는 추천이 비어 `pick[1]`이 없고,
+    #   거기에 'fav'를 넣다 **예외로 묶음이 멈췄다** — 판정 일곱을 다 잃었다.
+    #   없으면 **실패를 남기고 끝까지 간다.**
+    if n>=2:
+        # 추천 2번을 즐겨찾기로 만들고 다시 그림
+        E("""(()=>{const R=__QA.REC.res,c=R.pick[1]; c.fav='테스트포인트'; __QA.saveFavs([{lat:c.la,lng:c.lo,name:'테스트포인트'}]); __QA.recRender(document.querySelector('#recList'),R);})()""")
+        pins=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).length"); favs=E("__QA.favLayer._items.length")
+        html=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).map(m=>m.options.icon.options.html).join('')")
+        check('B1 즐겨찾기 추천은 숫자 핀을 안 그림 (겹침 없음)', pins==n-1 and '⭐' not in html and 'recpin fav' not in html, [n,pins])
+        check('B2 그 자리에는 ⭐ 핀 하나만', favs==1, favs)
+        # build-112: 즐겨찾기는 목록에서 단색 별 + 저장된 이름으로 구분한다.
+        labels=E("[...document.querySelectorAll('#recList li.fav .rcn')].map(e=>e.innerText)")
+        check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].endswith('★ 테스트포인트'), labels)
+        E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
+        pp=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#pinPop').textContent]")
+        check('B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)', pp[0] and '테스트포인트' in pp[1] and 'TMAP' in pp[1], pp[1][:60])
+        # 뒤로가기: 팝업 → 시트 → 끝(false)
+        E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(400)
+        E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(400)
+        S="[document.querySelector('#pinPop').classList.contains('show'),document.querySelector('#fCard').classList.contains('show')||document.querySelector('#info').classList.contains('show')]"
+        seq=[E(S)]
+        r1=E("window.__onBack()"); seq.append(E(S))
+        r2=E("window.__onBack()")
+        # build-49: 추천 상태창(P6)을 열면 지점 상태창·시트는 닫힘(떠 있는 창 하나만) → 뒤로가기 한 번이면 끝
+        check('B5 뒤로가기: 추천 상태창 먼저 닫힘 → 열린 창 없으면 false(앱 뒤로)', seq==[[True,False],[False,False]] and r1 and r2 is False, [seq,r1,r2])
+        E("document.querySelector('#recClear').click()"); pg.wait_for_timeout(200)
+        E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
+        st=E("[document.querySelector('#pinPop').classList.contains('show'),document.querySelector('#fCard').classList.contains('show'),document.querySelector('#fcName').textContent]")
+        check('B6 추천을 지우면 ⭐ 누를 때 지점 상태창(F28, build-49)', st[0] is False and st[1] and '테스트포인트' in st[2], st)
+        check('B7 스크립트 오류 없음', not errs, errs[:2])
+    else:
+        _why='추천이 비어 즐겨찾기를 얹을 줄이 없다 — 저녁엔 오늘 승부 시간이 없다(qa_b49 R5와 같은 까닭)'
+        for _id in ('B1 즐겨찾기 추천은 숫자 핀을 안 그림 (겹침 없음)',
+                    'B2 그 자리에는 ⭐ 핀 하나만',
+                    'B3 목록에는 별과 저장된 이름 표시',
+                    'B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)',
+                    'B5 뒤로가기: 추천 상태창 먼저 닫힘 → 열린 창 없으면 false(앱 뒤로)',
+                    'B6 추천을 지우면 ⭐ 누를 때 지점 상태창(F28, build-49)'):
+            check(_id, False, _why)
+        check('B7 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
 ''')

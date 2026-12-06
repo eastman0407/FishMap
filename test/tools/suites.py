@@ -15,7 +15,7 @@ GROUPS = {
     '할 일(처음부터 끝까지)': ['qa_flow'],
     '디자인 자동 검사': ['qa_design', 'qa_b67'],
     '지도·흐름선·항내 추정': ['qa_realshape', 'qa_full', 'qa_sim', 'qa_stage1', 'qa_stage2', 'qa_stage4', 'qa_stage5',
-                          'qa_h11', 'qa_levelbadge', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
+                          'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
                           'qa_near', 'qa_precalc', 'qa_trap'],
     '조석·물때': ['qa_tidechip', 'qa_newapi'],
     '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_b46', 'qa_more'],
@@ -49,9 +49,6 @@ KNOWN_FAIL = {
     'qa_b45': {
         'H4': KnownFailure('1e09b0a', 'E-T', '지점 시트 즐겨찾기 단추의 전환 시간과 button:active 축소 규칙을 확인'),
         'H11': KnownFailure('1e09b0a', 'E-T', '추천에서 저장한 핀을 지우고 되돌려 핀 수 1→0→1 확인'),
-    },
-    'qa_design': {
-        'D6': KnownFailure('bfedd5b', 'E-AD', '조석 관측소 조회가 실패한 상태(TIDE.err, 30분 동안 기억됨)에서만 나온다 — 그때 지점 카드가 길어져 지금 카드를 282×51px 덮는다. 앱 수정이라 승인 대기'),
     },
     'qa_island': {
         'I8': KnownFailure('3672412', 'E-V', '가짜 사천시 자료로 세 종류를 함께 추천하면 상위 다섯 곳이 모두 육지라 배 섬 길게 누르기 표본이 없음'),
