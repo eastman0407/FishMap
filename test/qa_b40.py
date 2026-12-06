@@ -79,8 +79,13 @@ exec(src+'''
     fr=[x for t in texts for x in bad(t)]
     check('N6 FE0F 빠진 그림 글자 없음 (코드 전체 + 메인·시트·P1~P5·탭 화면 글 전체)', not found and not fr, [found[:5],fr[:5]])
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(600)
-    iw=E("document.querySelector('#iMore').innerHTML")
-    check('N7 지점 시트 바람·달 줄: 그림·숫자를 따로 (흐림 방지)', 'class="num"' in iw and 'class="emo"' in iw, iw[:160])
+    weather=E("""['wind','moon'].map(symbol=>{
+      const icon=document.querySelector('#iMore > div > i > svg[data-symbol="'+symbol+'"]');
+      const cell=icon?.closest('#iMore > div');
+      return [!!icon,[...(cell?.querySelectorAll(':scope > b.num')||[])].map(n=>n.textContent)];
+    })""")
+    check('N7 지점 시트 바람·달 줄: 그림·숫자를 따로 (흐림 방지)',
+          all(icon and any(re.search(r'[0-9]',num) for num in numbers) for icon,numbers in weather), weather)
     E("""(()=>{const now=Date.now(); __QA.CF.on=true; __QA.CF.st=[{c:'TT01',n:'시험지점',la:34.9216,lo:128.07}]; __QA.CF.ser.set('TT01',{t:[now-7200e3,now+7200e3],vE:[-1,-1],vN:[1,1]});})()""")
     t1=E("__QA.cfNearText(34.92,128.07,__QA.tH())"); t2=E("__QA.cfNearText(34.928,128.07,__QA.tH())")
     check('N8 근처(500m 안) 조류예보 지점 값·방향·거리, 멀면 안 보임', '시험지점 0.73 m/s' in t1 and '북서쪽' in t1 and '180m' in t1 and t2=='', [t1,t2])
@@ -95,6 +100,11 @@ exec(src+'''
     check('항내 진단에 기본·항내 벡터, 예보 시각, 지점 앞뒤 포함',
           all(k in diagnostic for k in ['항내 추정 시각','기본 예보','-250m','250m',' · 기본 ',' · 항내 ','위성 수온 표시']), diagnostic[:220])
     # N11~N14(예전 M8 끌기)는 build-41 REQ-70에서 방식이 바뀌어 qa_b41로 옮김
+    E("__QA.pointView('none')")
+    go(13,34.882,128.096,6000)
+    E("document.querySelector('#slider').dispatchEvent(new Event('input'))")
+    line=E("document.querySelector('#mnSpd').textContent")
+    check('K2 유속 줄에 숫자가 실제로 들어간다(빈 줄이 아니다)', bool(re.search(r'[0-9]',line)), line)
     check('N15 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

@@ -18,6 +18,11 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
 # 기준 만조: 오늘 0시(KST)+11시41분
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
 assert 'tideFcstHghLw' in src
+# E-W: 만조 4분 전으로 시계를 고정해 평상시 들물·날물로 우연히 통과하지 않게 한다.
+src=src.replace("    pg.add_init_script(BRIDGE",
+                "    pg.clock.set_fixed_time('2026-12-06T11:37:00+09:00')\n"
+                "    pg.add_init_script(BRIDGE")
+src=src.replace("br.new_page(viewport=", "br.new_page(timezone_id='Asia/Seoul',viewport=")
 exec(src+'''
     go(13,34.92,128.07,0)
     for _ in range(60):

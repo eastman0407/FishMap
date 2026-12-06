@@ -41,7 +41,10 @@ exec(src+'''
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
     ch=E("[document.querySelector('#wxChip').textContent, document.querySelector('#wxChip').innerHTML]")
     check('M1 수온 줄: 내일 ±x 문구(U-48), 하루 글자 없음', '내일' in ch[0] and '하루' not in ch[0], ch[0])
-    check('M2 그림 글자 뒤 FE0F + 숫자는 따로(고정폭 굵게)', '️' in ch[1] and 'class="num"' in ch[1] and 'class="emo"' in ch[1], ch[1][:120])
+    # build-127 아이콘 3차에서 수온 그림 글자(🌡️)가 해도 기호 SVG로 바뀌었다. FE0F는 그림 글자에만 있는 것이라
+    #   더 잴 것이 없고, 대신 SVG에는 **읽어 줄 이름**(srOnly)이 있어야 한다 — 그것까지 잰다.
+    check('M2 수온 줄: 기호는 SVG + 읽어 줄 이름, 숫자는 따로(고정폭 굵게)',
+          'data-symbol' in ch[1] and 'srOnly' in ch[1] and 'class="num"' in ch[1] and '️' not in ch[1], ch[1][:160])
     ws=E("(()=>{const th=__QA.tH(); return ['290','110','200'].map(f=>{const r=__QA.windSide(th,34.92,128.07,+f);return r&&r.k;});})()")
     check('M5 바람 판정: 서북서풍(가짜 예보) → 바다가 서쪽이면 앞바람, 동쪽이면 뒷바람, 남쪽이면 옆바람', ws==['앞','뒤','옆'], ws)
     far=E("__QA.windSide(__QA.tH()+24*10,34.92,128.07,290)")
@@ -52,7 +55,9 @@ exec(src+'''
     check('M8 달: 2026-11-24 보름(98%↑), 11-09 그믐(2%↓), 뜨고 지는 시각 계산', mp[0]['pct']>=98 and mp[0]['name']=='보름달' and mp[1]['pct']<=2 and mp[2]['rise'] and mp[2]['set'], [mp[0]['pct'],mp[1]['pct']])
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(500)
     im=E("document.querySelector('#iMore').innerHTML")
-    check('M9 지점 시트에 바람(앞/뒷/옆)·달 (build-49: 하늘은 M3에만 — 정보는 한 집)', '🌙' in im and any(x in im for x in ['앞바람','뒷바람','옆바람','바람 약함']) and '흐림' not in im, im[:200])
+    # build-127 아이콘 3차에서 🌙이 해도 기호 SVG로 바뀌었다. 글자가 아니라 기호를 본다.
+    moonsvg=E("!!document.querySelector('#iMore svg[data-symbol=moon]')")
+    check('M9 지점 시트에 바람(앞/뒷/옆)·달 (build-49: 하늘은 M3에만 — 정보는 한 집)', bool(moonsvg) and any(x in im for x in ['앞바람','뒷바람','옆바람','바람 약함']) and '흐림' not in im, [moonsvg,im[:160]])
     E("while(window.__onBack()){}")
     E("__QA.placeMe(34.93,128.06,20); while(window.__onBack()){}"); E("document.querySelector('#biteFab').click()"); pg.wait_for_timeout(800)
     L=E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]')")
@@ -101,9 +106,10 @@ exec(src+'''
         // 날짜 선택 때 달력 전체가 다시 그려져 이전 버튼은 DOM에서 떨어진다.
         document.querySelector(selector).click();
         const day=__QA.PLAN.res.days[+id].d;
-        const chip=[...document.querySelectorAll('#planDay .chip')].find(el=>el.textContent.startsWith('🌙'));
+        // build-127: 달 칩이 '🌙 10%'에서 '<svg data-symbol="moon"> 10%'로 바뀌었다
+        const chip=[...document.querySelectorAll('#planDay .chip')].find(el=>el.querySelector('svg[data-symbol="moon"]'));
         return [new Date(day).toISOString(), __QA.PLAN.sel===+id && document.querySelector(selector).getAttribute('aria-pressed')==='true',
-                chip?.textContent.trim(), '🌙 '+__QA.moonPhase(day+21*3600e3).pct+'%'];
+                chip?.textContent.trim(), __QA.moonPhase(day+21*3600e3).pct+'%'];
       });
     })()""")
     check('M17 (U-50) 📅 날짜별로 고른 날의 달 밝기 표시',

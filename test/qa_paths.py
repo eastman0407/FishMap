@@ -1,3 +1,4 @@
+# 묶음지원: 브라우저 시험의 생성물·로그 경로
 """브라우저 QA의 생성물과 로그 경로."""
 import os
 from pathlib import Path

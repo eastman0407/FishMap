@@ -131,4 +131,5 @@ exec(src+r'''
     #   진단 줄(`갇힌 물칸: N칸 …`)은 사람이 폰에서 읽는 용도다. docs/실기기점검.md에 적어 둔다.
 
     check('Z 스크립트 오류 없음', E("window.__qaErrors||[]")==[], E("window.__qaErrors||[]"))
+    print(f'결과 {sum(res)}/{len(res)}')
 ''')

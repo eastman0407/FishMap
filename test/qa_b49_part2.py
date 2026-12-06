@@ -1,3 +1,4 @@
+# 묶음지원: qa_b49가 이어 붙여 실행하는 시험 조각
     # ── U-7 그래프 ──
     go(13,34.92,128.07,0); pg.wait_for_timeout(800); tapn(200,470); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
     g=E("(()=>{const c=document.querySelector('#tide'),G=c._g;return [c.clientHeight,G.sp.filter(v=>v!=null).length,G.hs.filter(v=>v!=null).length,G.ex.length,G.sl.length,G.D]})()")

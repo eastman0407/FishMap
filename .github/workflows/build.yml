@@ -17,11 +17,43 @@ on:
       - 'tools/make_nametags.py'
       - 'tools/check_nametag.py'
       - 'tools/team/**'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
+  browser-qa:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QA_DIR: .qa/ci
+      PYTHONIOENCODING: utf-8
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 시험 묶음 등록 확인
+        run: python3 tools/check_suites.py
+      - name: 브라우저 시험 준비
+        run: |
+          python3 -m pip install playwright pillow
+          python3 -m playwright install --with-deps chromium
+      - name: 전체 브라우저 시험
+        run: python3 test/tools/suites.py full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qa-summary
+          path: .qa/ci/qa_summary.txt
+          include-hidden-files: true
   build:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +65,8 @@ jobs:
       # 화면이 실제로 안 바뀌는 수정이면 커밋 글에 [이름표 생략]을 넣으면 건너뛴다.
       - name: 이름표 갱신 확인 (규칙 6)
         run: python3 tools/check_nametag.py --base "${{ github.event.before }}" --head "${{ github.sha }}"
+      - name: 시험 묶음 등록 확인
+        run: python3 tools/check_suites.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

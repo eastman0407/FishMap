@@ -12,7 +12,7 @@ subprocess.run([sys.executable,'tools/build_web.py','--leaflet-js','test/leaflet
 # 시험용 엿보기 창(__QA) 넣기
 L=open(OUT,encoding='utf-8').read().split('\n')
 i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
-L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake,bakApply};")
+L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake};")
 open(OUT,'w',encoding='utf-8').write('\n'.join(L))
 APP=OUT.as_uri()
 
@@ -39,7 +39,8 @@ def tide(q):
               'predcTdlvVl':'%.1f'%(150+(130 if hi else -130)),'extrSe':str((3 if pm else 1) if hi else (4 if pm else 2))})
     items.sort(key=lambda a:a['predcDt'])
     return {'response':{'header':{'resultCode':'00','resultMsg':'NORMAL_SERVICE'},'body':{'items':{'item':items[:int(q.get('numOfRows','10'))]},'totalCount':len(items)}}}
-HITS={'roms':0,'tide':0,'json':0}; OFFLINE=[False]
+HITS={'roms':0,'tide':0}; OFFLINE=[False]
+ASSET_REQUESTS=[]
 from urllib.parse import urlparse, parse_qs
 def api(route):
     u=route.request.url
@@ -60,14 +61,19 @@ with sync_playwright() as p:
     br=launch_chromium(p)
     ctx=br.new_context(viewport={'width':411,'height':700},accept_downloads=True)
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.add_init_script("if(!localStorage.getItem('dataKey'))localStorage.setItem('dataKey','K');")
+    # W7/W10 exercise downloads on a browser without native file sharing.
+    pg.add_init_script("""if(!localStorage.getItem('dataKey'))localStorage.setItem('dataKey','K');
+        Object.defineProperty(navigator, 'canShare', {value:()=>false});""")
     pg.route('https://apis.data.go.kr/**',api)
     def ht(r):
         m=re.search(r'/(\d+)/(\d+)/(\d+)\.png',r.request.url)
         if not m: return r.abort()
         r.fulfill(body=tile(*map(int,m.groups())),content_type='image/png',headers={'Access-Control-Allow-Origin':'*'})
     pg.route('**/tile.openstreetmap.org/**',ht)
-    pg.route('**/*.json',lambda r:(HITS.__setitem__('json',HITS['json']+1),r.abort()))
+    def block_json(route):
+        ASSET_REQUESTS.append(urlparse(route.request.url).path.rsplit('/', 1)[-1])
+        route.abort()
+    pg.route('**/*.json', block_json)
     pg.route('**/arcgisonline.com/**',lambda r:r.abort())
     pg.goto(APP); pg.wait_for_timeout(1500)
     E=lambda js:pg.evaluate(js)
@@ -108,18 +114,43 @@ with sync_playwright() as p:
     npts2=E("__QA.RD.pts.length")
     check('W4 인터넷 끊겨도 저장해 둔 예보로 흐름 표시', stale==['off'] and npts2>0, [stale,npts2])
     OFFLINE[0]=False
-    E("__QA.ROCK.data=null"); rk=E("(async()=>{const r=await fetch?1:0;return 1})()")
-    E("document.querySelector('#rockBtn')&&document.querySelector('#rockBtn').click()"); pg.wait_for_timeout(500)
-    E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(2500)
-    check('W5 바위·행정구역 자료는 파일 안에서 읽음 (따로 받기 없음)', HITS['json']==0 and E("!!(__QA.REC.data&&__QA.REC.data.length>70)"), [HITS['json'], E("__QA.REC.data&&__QA.REC.data.length")])
+    E("if(!__QA.ROCK.on)document.querySelector('#rockBtn').click()")
+    E("document.querySelector('#planBtn').click()")
+    pg.wait_for_function("Array.isArray(__QA.ROCK.data) && Array.isArray(__QA.REC.data)")
+    rocks, districts, rocks_embedded, districts_embedded = E("""[
+        __QA.ROCK.data.length, __QA.REC.data.length,
+        __QA.ROCK.data === window.__EMBED['rocks.json'],
+        __QA.REC.data === window.__EMBED['sgg.json']]""")
+    external_assets = [name for name in ASSET_REQUESTS if name in ('rocks.json', 'sgg.json')]
+    check('W5 바위·행정구역 자료는 파일 안에서 읽음 (따로 받기 없음)',
+          rocks>0 and districts>70 and rocks_embedded and districts_embedded and not external_assets,
+          [rocks, districts, external_assets])
     E("window.__onBack()")
-    E("localStorage.setItem('fishmap.favs.v1',JSON.stringify([{lat:34.91,lng:128.04,name:'실안 포인트'}]));localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:Date.now(),name:'실안',mul:'조금',fish:'갑오징어'}]));localStorage.setItem('redKn','2.4')")
-    bak=E("__QA.bakMake()")
+    E("""localStorage.setItem('fishmap.favs.v1',JSON.stringify([{lat:34.91,lng:128.04,name:'실안 포인트'}]));
+         localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:Date.now(),lat:34.92,lng:128.07,name:'실안',mul:'조금',fish:'갑오징어'}]));
+         localStorage.setItem('redKn','2.4')""")
+    keys = ['fishmap.favs.v1', 'fishmap.log.v1', 'redKn', 'dataKey']
+    stored = "(keys)=>keys.map(k=>localStorage.getItem(k))"
+    before = pg.evaluate(stored, keys)
+    bak = E("__QA.bakMake()")
+    prefix = '바다흐름지도-백업:'
     E("localStorage.removeItem('fishmap.favs.v1');localStorage.removeItem('fishmap.log.v1');localStorage.setItem('redKn','2.0');localStorage.removeItem('dataKey')")
-    r=E(f"__QA.bakApply({json.dumps(bak)})")
-    ok=E("[JSON.parse(localStorage.getItem('fishmap.favs.v1')||'[]').length,JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length,localStorage.getItem('redKn'),localStorage.getItem('dataKey')]")
-    check('W6 백업 내보내기 → 가져오기 (키·설정·즐겨찾기·조과 기록)', bak.startswith('바다흐름지도-백업:') and ok==[1,1,'2.4','K'], [r,ok])
-    E("document.querySelector('#setBtn').click()"); pg.wait_for_timeout(200)
+    E("document.querySelector('#setBtn').click()")
+    pg.locator('#grpBak > summary').click()
+    pg.locator('#bakIn').click()
+    pg.locator('#bakText').fill(bak)
+    pg.locator('#bakApply').click()
+    preview = pg.locator('#bakPreview').inner_text()
+    with pg.expect_event('load'):
+        pg.locator('#bakReplace').click()
+        restored = pg.evaluate(stored, keys)
+    check('W6 백업 내보내기 → 가져오기 (설정·즐겨찾기·조과 기록 복원, 키 제외)',
+          bak.startswith(prefix) and 'dataKey' not in json.loads(bak[len(prefix):])['prefs']
+          and before[3]=='K' and '즐겨찾기 1곳 · 입질 1건' in preview
+          and restored==before[:3]+[None], [preview, restored])
+    go(13,34.92,128.07,0)
+    pg.wait_for_function("!!__QA.TIDE.cur")
+    E("document.querySelector('#setBtn').click()")
     with pg.expect_download() as dl: E("document.querySelector('#bakOut').click()")
     bname=dl.value.suggested_filename; btxt=open(dl.value.path(),encoding='utf-8').read()
     check('W7 백업은 파일로 내려받음 (공유 창 없을 때)', bname.endswith('.json') and btxt.startswith('바다흐름지도-백업:'), bname)

@@ -1,3 +1,4 @@
+# 묶음지원: 브라우저 시험의 Chromium 실행 도우미
 import os
 
 
