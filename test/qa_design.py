@@ -108,6 +108,68 @@ exec(src+r'''
     missing_vs16=re.findall(r'[⚠👁🌡🌧⏸](?!\uFE0F|\\u[Ff][Ee]0[Ff])',css)
     check('D9 그림 글자 FE0F 누락 없음', not missing_vs16, missing_vs16)
     ids=['flowBtn','windBtn','simBtn','sstBtn','rockBtn']
+    switch_ok=E("""() => [...document.querySelectorAll('#layerPanel input[role=switch]')].map(e=>{
+        const initial=e.checked;
+        e.closest('label').querySelector('span').click();
+        const changed=e.checked!==initial;
+        e.closest('label').querySelector('span').click();
+        return changed&&e.checked===initial&&!!e.getAttribute('aria-labelledby');
+    })""")
+    pg.emulate_media(reduced_motion='reduce')
+    contrast={}
+    for theme in ('dark','light'):
+        for on in (False,True):
+            pairs=pg.evaluate("""({theme,on})=>{
+                const root=document.documentElement, previous=root.getAttribute('data-theme');
+                const panel=document.querySelector('#layerPanel');
+                const background=e=>{
+                    for(;e;e=e.parentElement){
+                        const bg=getComputedStyle(e).backgroundColor;
+                        if(bg!=='rgba(0, 0, 0, 0)')return bg;
+                    }
+                };
+                root.dataset.theme=theme;
+                try{
+                    const pairs=[];
+                    for(const e of panel.querySelectorAll('.lcell .ibtn')){
+                        const initial=e.classList.contains('on');
+                        e.classList.toggle('on',on);
+                        const style=getComputedStyle(e), state=getComputedStyle(e,'::after');
+                        pairs.push([e.id,style.color,background(e),4.5]);
+                        pairs.push([e.id+' 상태 글자',state.color,background(e),4.5]);
+                        pairs.push([e.id+' 면·✓',style.backgroundColor,null,
+                            getComputedStyle(e,'::before').content!=='"✓"'&&
+                            (!on||state.color===style.color&&style.backgroundColor===
+                              (theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 20, 32)'))]);
+                        e.classList.toggle('on',initial);
+                    }
+                    for(const e of panel.querySelectorAll('.lchecks input[role=switch]')){
+                        const initial=e.checked;
+                        e.checked=on;
+                        for(const label of e.parentElement.querySelectorAll('span,small')){
+                            pairs.push([label.id,getComputedStyle(label).color,background(label),4.5]);
+                        }
+                        const track=getComputedStyle(e), thumb=getComputedStyle(e,'::before');
+                        pairs.push([e.id+' 손잡이',thumb.backgroundColor,background(e),3]);
+                        pairs.push([e.id+' 크기·위치',track.width,null,track.width==='40px'&&track.height==='24px'
+                           && thumb[on?'right':'left']==='3px'&&thumb[on?'left':'right']==='auto']);
+                        e.checked=initial;
+                    }
+                    return pairs;
+                }finally{
+                    if(previous===null)root.removeAttribute('data-theme');
+                    else root.dataset.theme=previous;
+                }
+            }""", {'theme':theme,'on':on})
+            contrast[(theme,on)]=[(name,cr(rgb(fg),rgb(bg)),threshold) if bg else (name,threshold,None)
+                                  for name,fg,bg,threshold in pairs]
+    contrast_ok=all(all(value>=limit if limit else value for _,value,limit in items)
+                    for items in contrast.values())
+    for (theme,on),items in contrast.items():
+        print('   지도 보기', theme, '켜짐' if on else '꺼짐',
+              '글자 최소', min(v for _,v,n in items if n==4.5), ':1',
+              '스위치 손잡이 최소', min(v for _,v,n in items if n==3), ':1',
+              '실패', [(k,v,n) for k,v,n in items if not (v>=n if n else v)])
     def toggle_matches(button):
         return button.evaluate("(e) => e.getAttribute('aria-pressed') === String(e.classList.contains('on'))")
     for id_ in ids:
@@ -119,8 +181,12 @@ exec(src+r'''
             button.evaluate('(e) => e.click()')
             states.append(button.get_attribute('aria-pressed'))
             matches.append(toggle_matches(button))
-        check(f'D10 {id_} 켜짐 상태 동기화',
-              all(matches) and states==[initial,str(initial=='false').lower(),initial],states)
+        signal_ok=all(matches) and states==[initial,str(initial=='false').lower(),initial]
+        if id_=='flowBtn':
+            check('D10 흐름선·두 스위치 상태와 지도 보기 켜짐/꺼짐 대비 4.5:1',
+                  signal_ok and contrast_ok and switch_ok==[True,True], [states,switch_ok])
+        else:
+            check(f'D10 {id_} 켜짐 상태 동기화', signal_ok,states)
     names=['#layerClose','#setClose','#tideClose','#planClose','#favClose','button.go']
     check('D11 닫기·검색 버튼 이름', all(pg.locator(q).get_attribute('aria-label') for q in names))
     slider=pg.locator('#slider')

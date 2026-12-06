@@ -76,8 +76,8 @@
     # U4b는 보기 시트 제목으로 지도 도구의 목적지를 확인한다. 현행 이름은 ‘지도 보기’다.
     check('U4b 보기 시트 제목 "지도 보기"', E("document.querySelector('#layerPanel h3').firstChild.textContent.trim()")=='지도 보기')
     b=E("(()=>{const r=document.querySelector('#planBtn').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
-    pg.mouse.move(b[0],b[1]); pg.mouse.down(); pg.wait_for_timeout(700); tip=E("[document.querySelector('#tip')&&document.querySelector('#tip').textContent,document.querySelector('#tip')&&getComputedStyle(document.querySelector('#tip')).display]"); pg.mouse.up(); pg.wait_for_timeout(200)
-    check('U4c 길게 누르면 이름 말풍선 + 출조 도우미는 안 열림', tip==['출조 도우미','block'] and not E("document.querySelector('#planPanel').classList.contains('show')"), tip)
+    pg.mouse.move(b[0],b[1]); pg.mouse.down(); pg.wait_for_timeout(700); tip=E("[document.querySelector('#toast').textContent,getComputedStyle(document.querySelector('#toast')).display]"); pg.mouse.up(); pg.wait_for_timeout(200)
+    check('U4c 길게 누르면 토스트에 이름 + 출조 도우미는 안 열림', tip==['출조 도우미','block'] and not E("document.querySelector('#planPanel').classList.contains('show')"), tip)
     pg.mouse.click(b[0],b[1]); pg.wait_for_timeout(300)
     check('U4d 짧게 누르면 출조 도우미 열림', E("document.querySelector('#planPanel').classList.contains('show')")); E("document.querySelector('#planClose').click()")
     # ── U-5 ──

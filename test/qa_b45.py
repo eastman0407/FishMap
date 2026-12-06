@@ -87,10 +87,52 @@ exec(src+'''
     E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
     E("document.querySelector('#starBtn').click()"); m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
     check('H9 즐겨찾기 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
-    E("document.querySelector('#favPanel').classList.add('show'); __QA.renderFavList()"); pg.wait_for_timeout(200)
-    fd=hit('#favPanel .del')
-    E("document.querySelector('#favPanel .del').click()"); k1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); k2=E("__QA.loadFavs().length")
-    check('H10 즐겨찾기 창 ✕: 누르는 범위 44+, 지우면 되돌리기', fd and all(x[1]>=44 and x[2]>=44 for x in fd) and k1==1 and k2==2, [fd,k1,k2])
+    E("""()=>{
+        __QA.saveFavs([{name:'A',lat:35.5,lng:127.6},{name:'시험 자리',lat:34.92,lng:128.07},
+                      {name:'C',lat:36,lng:129}]);
+        __QA.placeMe(34.93,128.07,10);
+        const st=__QA.nearestStation(34.92,128.07), now=Date.now(), h=3600000;
+        if(st)__QA.TIDE.series.set(st.c,{at:now,unit:1,ex:[{ms:now-h,h:0,hi:false},{ms:now+h,h:2,hi:true}]});
+        document.querySelector('#favBtn').click();
+    }""")
+    pg.wait_for_timeout(350)
+    fd=hit('#favList .favMore')
+    lines=pg.locator('#favList small').all_text_contents()
+    colors=E("""()=>[...document.querySelectorAll('#favList .favDot')].map(e=>{
+        const v=__QA.baseAt(34.92,128.07,__QA.nowMin()/60);
+        return [getComputedStyle(e).backgroundColor,v?getComputedStyle(e).getPropertyValue('--flow-'+(__QA.bucket(Math.hypot(v.vE,v.vN))+1)).trim():''];
+    })""")
+    expected=pg.evaluate("""color=>{
+        const e=document.createElement('span');e.style.color=color;document.body.append(e);
+        const value=getComputedStyle(e).color;e.remove();return value;
+    }""", colors[1][1])
+    check('H10a 즐겨찾기 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
+          lines[0].startswith('예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
+          and ('들물' in lines[1] or '정조' in lines[1]) and '다음 정조' in lines[1]
+          and 'km' in lines[1] and colors[0][0]==colors[2][0]!=colors[1][0]==expected, [lines,colors])
+    more=pg.locator('#favList .favMore').nth(1)
+    remove=pg.locator('#favList [data-del="1"]')
+    hidden=not remove.is_visible()
+    more.click()
+    exposed=remove.is_visible() and more.get_attribute('aria-expanded')=='true'
+    E("window.dispatchEvent(new Event('offline'))")
+    remove.click()
+    names=lambda: E("__QA.loadFavs().map(f=>f.name)")
+    k1=names()
+    undo=pg.locator('#toast .undo')
+    a,b=pg.locator('#toast').bounding_box(), pg.locator('#offBar').bounding_box()
+    separated=a and b and (a['y']+a['height']<=b['y'] or b['y']+b['height']<=a['y'])
+    undo.click()
+    k2=names()
+    check('H10 즐겨찾기 ⋮ 44px, 오프라인 띠와 겹침 없이 기존 토스트로 원래 순서 복원',
+          len(fd)==3 and all(w>=44 and h>=44 for _,w,h,_ in fd) and hidden and exposed
+          and separated and k1==['A','C'] and k2==['A','시험 자리','C'], [fd,k1,k2,separated])
+    more.click()
+    remove.click()
+    pg.wait_for_timeout(4500)
+    visible=undo.is_visible()
+    pg.wait_for_timeout(650)
+    check('H10b 되돌리기 띠 5초 후 닫힘', visible and not undo.is_visible() and names()==['A','C'])
     E("document.querySelector('#favPanel').classList.remove('show')")
     E("__QA.REC.res={pick:[{la:34.91,lo:128.05,score:.7,isl:'l',dong:'향촌동',kind:'갯바위',wins:[]}],sg:{n:'사천시',s:'경남',c:'x'},kindSrc:'osm'}; __QA.recRender(document.querySelector('#recList'),__QA.REC.res)")
     p0=E("__QA.REC.layer._items.length"); E("document.querySelector('#recClear').click()"); p1=E("__QA.REC.layer._items.length")

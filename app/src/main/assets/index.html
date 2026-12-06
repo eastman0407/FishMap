@@ -273,7 +273,6 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .zoomb .btn:active{background:rgba(255,255,255,.08)}
 .side .ibtn{font-size:calc(var(--fs-body)*var(--fs));font-weight:600;flex-direction:column;line-height:1.15}
 .side .ibtn span{font-size:calc(var(--fs-lg)*var(--fs))}
-.tip{position:absolute;z-index:1100;display:none;background:rgba(232,240,247,.95);color:var(--bg);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);pointer-events:none;box-shadow:var(--shadow-2)}
 .legend{position:absolute;left:10px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:1000;background:rgba(var(--surf),.85);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);font-size:max(var(--fs-caption),calc(var(--fs-caption)*var(--fs)));color:var(--text-muted)}
 .banlbl{background:none!important;border:none!important;box-shadow:none!important;color:var(--white);font-weight:700;font-size:calc(var(--fs-caption)*var(--fs));text-shadow:0 0 3px var(--black),0 1px 3px var(--black);white-space:nowrap;padding:0;pointer-events:none}
 .banlbl::before{display:none!important}
@@ -289,7 +288,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .ncfold::after,.x::after,.seg button::after,.star::after,.del::after,.go::after,.pinpop .x::after,.recpin::after,.favpin::after,.logpin::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .grip::after{content:'';position:absolute;left:50%;top:50%;width:120px;height:44px;transform:translate(-50%,-50%)}
 label:has(>input[type=checkbox]){min-height:44px}
-input[type=checkbox]{width:20px!important;height:20px!important;accent-color:var(--accent)}
+input[type=checkbox]:not([role=switch]){width:20px!important;height:20px!important;accent-color:var(--accent)}
 /* 눌린 모양: 0.1초 안에 살짝 작아지고 밝아짐 */
 button,.fav,.plan li{transition:transform .08s,filter .08s}
 .btn:active:not(:disabled),button:not(.btn):active:not(:disabled),.fav:active{transform:scale(.96);filter:brightness(1.3)}
@@ -298,6 +297,8 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .toast .undo{margin-left:var(--space-3);background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;cursor:pointer;position:relative}
 .toast .undo::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1100;background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;max-width:86%;text-align:center}
+#toast[data-fav-undo]{position:fixed;z-index:2001}
+body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) + var(--space-2));bottom:auto!important}
 .windchip{font-size:calc(var(--fs-caption)*var(--fs));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(var(--surf),.88);color:var(--text-hi);border:1px solid var(--line-emphasis);display:none;align-items:center;gap:var(--space-1)}
 .windchip .wa{display:inline-block;transition:transform .3s}
 .winfo{font-size:calc(var(--fs-title)*var(--fs));color:var(--text-muted);margin-top:var(--space-2)}  /* 검토 7: 상세의 글·숫자를 요약보다 크게 */
@@ -472,9 +473,18 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .tag.e{background:color-mix(in srgb,var(--dir-ebb) 15%,transparent);color:var(--dir-ebb)}
 .tag.s{background:rgba(139,164,185,.15);color:var(--text-muted)}
 .trow{display:flex;align-items:center;gap:var(--space-2)}
-.tl{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:118px;line-height:1.15}
-.tl small{display:block;font-size:calc(var(--fs-caption)*var(--fs));font-weight:600;color:var(--accent);margin-top:var(--space-hair)}
+.tl{font-size:calc(var(--fs-body)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:118px;line-height:1.15}
+.tl small{display:inline;font-size:calc(var(--fs-caption)*var(--fs));font-weight:600;color:var(--accent);margin-top:0}
 .btn.play{font-size:calc(var(--fs-title)*var(--fs))}
+/* E-2(build-126): 지금 유속 줄. 숫자가 이 줄에서 가장 크다 — 시계(.tl)는 그보다 작다.
+   줄 높이를 늘리지 않는다: 늘리면 지도가 짧아져 자리 카드가 오른쪽 줄을 덮는다(qa_design D6). */
+.mnow{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 var(--space-2);margin-bottom:var(--space-hair);line-height:1.15}
+.mnow>b{font-size:calc(var(--fs-lg)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.mnow .mnx{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
+.mnow .mnx b{color:var(--text-hi);font-weight:600;font-variant-numeric:tabular-nums}
+/* E-10(build-126): ▶가 72px 검정 덩어리로 화면에서 가장 무거웠다. 되감기는 주 기능이 아니다.
+   누르는 범위 44는 지킨다 — 작게 만든다는 것이 누르기 어렵게 만든다는 뜻은 아니다. */
+.btn.play{min-width:44px;width:44px;height:44px;padding:0}
 input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 /* U-8 (build-49): 시간 막대 — 가운데 자정에 살짝 끊김 + 다음 날 날짜, 진짜 지금 흰 눈금. 끌 때 걸리지 않음(멈춤 없음) */
 .slw{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center;--th:22px}
@@ -511,7 +521,13 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .fav .fn{flex:1;min-width:0}
 .fav .fn b{display:block;font-size:calc(var(--fs-title)*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fav .fn small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
-.fav .del{background:none;border:none;color:var(--text-muted);font-size:calc(var(--fs-lg)*var(--fs));cursor:pointer;padding:var(--space-1) var(--space-1)}
+#favList .fav{flex-wrap:wrap;padding-block:var(--space-1);cursor:default}
+#favList .fav:active{transform:none;filter:none}
+#favList .fn{display:block;border:0;background:none;color:var(--text);font:inherit;text-align:start;padding:var(--space-1) 0;min-height:44px;cursor:pointer}
+.favDot{width:8px;height:8px;flex:none;border-radius:var(--radius-circle);background:var(--text-muted)}
+.favMore{min-width:44px;font-size:calc(var(--fs-lg)*var(--fs))}
+.favActions{flex-basis:100%;text-align:end}
+.favActions .btn{min-width:44px;min-height:44px}
 .empty{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));line-height:1.6;padding:var(--space-2) var(--space-hair)}
 .namebox{display:flex;gap:var(--space-1);margin-top:var(--space-2)}
 #currentDisplayUnit{border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)}
@@ -586,11 +602,6 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
 #themeSeg{display:grid;grid-template-columns:repeat(4,1fr)}
 html[data-fs=l] #themeSeg,html[data-fs=xl] #themeSeg,html[data-fs=xxl] #themeSeg{grid-template-columns:repeat(2,1fr)}
 .tseg button.on{border:2px solid var(--accent);font-weight:700}
-/* 검토 9 (build-117): 켜짐을 색으로만 알리던 지도 보기 버튼에 ✓와 채운 바탕을 더했다.
-   색을 못 가리는 사람·햇빛 아래에서도 켜졌는지 보이게 — 모양으로도 알려 준다. */
-.lcell .ibtn.on{background:rgba(79,209,197,.16);font-weight:700}
-.lcell .ibtn.on::before{content:'✓';margin-inline-end:var(--space-hair);font-weight:900}
-html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 /* 모션 폴리시 (D-잔여, build-117) — 세 가지만 쓴다.
    ① 상태가 바뀌는 것(켜짐·고름·눌림) = --dFast .16s  ② 자리를 차지하거나 비키는 것(시트·띠·탭) = --dMid .3s
    ③ 곡선은 --ease 하나. 움직임 줄이기를 켠 사람에겐 전부 끈다(아래 reduce 묶음). */
@@ -627,10 +638,11 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 .plg{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-2)}.plg i{display:inline-block;width:14px;height:5px;border-radius:var(--radius-sm);margin-right:var(--space-1);vertical-align:middle}
 .pwk{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--space-1);margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);text-align:center}
 .pcal{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--space-hair);margin-top:var(--space-1)}
-.pc{position:relative;height:58px;min-width:0;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;padding:var(--space-1) 0 0;font:inherit;cursor:pointer}
-.pc .dn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.pc .ml{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);line-height:1.3;white-space:nowrap}
-.pc .bar{position:absolute;left:6px;right:6px;bottom:5px;height:5px;border-radius:var(--radius-sm)}.pc.s .bar{background:var(--tide-spring)}.pc.m .bar{background:var(--tide-mid)}.pc.w .bar{background:var(--tide-neap)}
-.pc em{position:absolute;right:2px;top:1px;font-style:normal;font-size:calc(var(--fs-caption)*var(--fs))}.pc.we .dn{color:var(--danger-calendar)}.pc.today{border:2px solid var(--accent)}.pc.on{border:2px solid var(--status-score);background:var(--panel-highlight)}
+.pc{min-height:63px;min-width:0;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;padding:var(--space-hair) 0;font:inherit;cursor:pointer}
+.pc .dn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.pc .ml{max-width:100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);line-height:1.1;overflow-wrap:anywhere}
+.pc .bar{align-self:stretch;margin:auto 6px 0;min-height:5px;border-radius:var(--radius-sm)}.pc.s .bar{background:var(--tide-spring)}.pc.m .bar{background:var(--tide-mid)}.pc.w .bar{background:var(--tide-neap)}
+.pc em{display:flex}.fishmapIcon.sunIcon{width:16px;height:16px}
+.pc.we .dn{color:var(--danger-calendar)}.pc.today{border:2px solid var(--accent)}.pc.on{border:2px solid var(--status-score);background:var(--panel-highlight)}
 .pc.nf{opacity:.72}.pc:disabled{opacity:.3;cursor:default}
 .pday{margin-top:var(--space-3);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3)}.pday h4{margin:0;font-size:calc(var(--fs-title)*var(--fs))}.pday h4 small{font-size:calc(var(--fs-body)*var(--fs));color:var(--danger-calendar);margin-left:var(--space-1)}.pday .sub{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-hair)}
 .pday .win{margin-top:var(--space-2);background:var(--panel-forecast);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2)}.pday .win b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.pday .win small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -650,11 +662,11 @@ html[data-theme=light] .lcell .ibtn.on{background:var(--panel-selected-light)}
 /* 토글 버튼이 흰 시트 위에서 붙어 보이지 않게 옅은 바탕색을 줘 또렷이 분리 (검토 8 후속) */
 #layerPanel .lcell .ibtn{width:100%;min-height:44px;display:flex;gap:var(--space-1);font-size:calc(var(--fs-title)*var(--fs));border-radius:var(--radius-md);overflow:hidden;padding:var(--space-1) var(--space-2);white-space:normal;line-height:1.2;text-align:center;background:var(--panel2);border-color:var(--line)}
 #layerPanel .lcell .ibtn::after{content:"꺼짐";font-size:calc(var(--fs-body)*var(--fs));position:static;transform:none;width:auto;height:auto;color:var(--text-muted)}
-#layerPanel .lcell .ibtn.on::after{content:"켜짐";color:var(--accent)}
+#layerPanel .lcell .ibtn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+#layerPanel .lcell .ibtn.on::after{content:"켜짐";color:inherit}
 
 .side .ibtn,.side .ibtn *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .side.under .ibtn{width:46px;padding:0}
-#planCal .pc em{font-size:calc(var(--fs-body)*var(--fs))}
 /* 지도 도구 네 아이콘: 같은 규격의 윤곽 SVG (viewBox 24, 선 1.8px, 둥근 연결). build-77 통일 */
 .navIcon{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:var(--ink-bold);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3}
   /* C-05-3: 끝은 각지게(butt), 꺾임은 miter — 둥근 끝이 제도(製圖) 느낌을 지운다(어휘 규칙 3).
@@ -734,15 +746,20 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .fc-h .nm{white-space:normal;overflow-wrap:anywhere}
 #nowCard .tmain{font-weight:700}
 .fishmapIcon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:var(--ink-bold);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:3;vertical-align:middle}
+.dataIcon{width:1em;height:1em;vertical-align:-.16em}
 .recpin{background:var(--pin-rec);color:var(--on-pin-rec);border-color:var(--on-pin-rec)}
 .favpin{color:var(--white);background:var(--panel-sunk)}
 #layerPanel .pbox{max-height:85vh}  /* C-06-9: overflow:auto는 .pbox가 이미 갖고 있다 */
 .fishmapLayerTitle{margin:var(--space-3) 0 var(--space-1);font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));color:var(--text-muted)}
 /* 검토 12 (build-117): 지도에 뭘 그릴지 고르는 자리가 '보기 시트'와 '설정' 두 집으로 갈려 있었다.
    조류예보 지점·갯벌 범위를 보기 시트로 옮겨 한 집으로 모았다. 설정에는 계산·보정 방식만 남는다. */
-.lchecks label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--ctrl-h-md);font-size:calc(var(--fs-title)*var(--fs));cursor:pointer}
-.lchecks label small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
-.lchecks input{width:auto;height:auto;flex:none;margin:0}
+.lchecks label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--space-2);min-height:var(--ctrl-h-md);padding-block:var(--space-1);font-size:calc(var(--fs-title)*var(--fs));cursor:pointer}
+.lchecks label small{grid-column:2;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.lchecks input[role=switch]{grid-row:span 2;appearance:none;width:40px;height:24px;margin:0;position:relative;border:1px solid var(--text-muted);border-radius:var(--radius-pill);background:var(--panel2);color:var(--text-muted);cursor:pointer}
+.lchecks input[role=switch]::before{content:'';position:absolute;inset-block-start:3px;inset-inline-start:3px;width:16px;height:16px;border-radius:var(--radius-circle);background:currentColor}
+.lchecks input[role=switch]:checked{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lchecks input[role=switch]:checked::before{inset-inline-start:auto;inset-inline-end:3px}
+.lchecks input[role=switch]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 #banLeg{white-space:normal!important;line-height:1.5}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
 #fCard{left:10px;right:10px;top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
@@ -843,7 +860,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       <div class="ncrec" id="nowRec"></div>
     </div>
     <div class="legend"><span id="legendTitle">유속 (m/s)</span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
-      <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
+      <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegIcon"></span> <span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
     <button class="biteFab" id="biteFab" title="입질 기록 (지금 시각·물때·유속 자동 저장)" aria-label="입질 기록"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg><small>입질</small></button>
     <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))">⚠️</span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
     <button class="risep" id="risePill" hidden aria-label="물 차오름 경고 다시 보기">⚠️ <b id="risePillT"></b></button>
@@ -925,9 +942,12 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
       </div>
     </div>
     <div id="mapTime">
+      <!-- E-2(build-126): 이 줄에서 가장 큰 글자가 **시계**였다. 이 앱이 답해야 할 질문은
+           "지금 나가도 되나"이고, 그 답은 유속이다. 시계는 그 아래 작은 줄로 내렸다. -->
+      <div class="mnow" id="mapNow"><b id="mnSpd">—</b><span class="tag s" id="mnState"></span><span class="mnx"><span id="mnWhere"></span><span id="mnNext"></span></span></div>
       <div class="trow" id="timeControls">
         <span class="tl" id="timeLabel">-</span>
-        <button class="btn btn--primary play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
+        <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
         <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><span class="sldate" id="slDate"></span><i class="slnow" id="slNow" title="지금"></i></div>
         <button class="btn" id="nowBtn">현재로</button>
       </div>
@@ -960,8 +980,8 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     </div>
     <h4 class="fishmapLayerTitle">그 밖에 지도에 표시</h4>
     <div class="lchecks">
-      <label><input type="checkbox" id="cfChk"> 조류예보 지점 <small>보라색 화살표 · 10단계 이상</small></label>
-      <label><input type="checkbox" id="tidalChk"> 갯벌 범위 점선 <small>11단계 이상 · 일부 지역만</small></label>
+      <label><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName">조류예보 지점</span><small id="cfSwitchHint">보라색 화살표 · 10단계 이상</small></label>
+      <label><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName">갯벌 범위 점선</span><small id="tidalSwitchHint">11단계 이상 · 일부 지역만</small></label>
     </div>
     <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center">
       <span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span> ·
@@ -1050,7 +1070,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="tbChk" style="width:auto;height:auto"> 조석을 이 자리 좌표로 보정 (TideBED) <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(끄면 예전 관측소 방식)</span></label></div>
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="depthChk" style="width:auto;height:auto"> ⚓ 항내 추정에 수심 반영 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(가장 확대한 단계)</span></label></div>
     <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="preChk" style="width:auto;height:auto"> ⏩ 다음 시각 미리 계산 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(쉴 때 앞 12시간 치, 시간 막대가 바로 뜸)</span></label></div>
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="divfChk" style="width:auto;height:auto"> 🌊 흐름 보정 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(관측점 사이를 메꿀 때 생기는 '물이 솟는' 오류 줄임 · 숫자는 그대로)</span></label></div>
+    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="divfChk" style="width:auto;height:auto"> <span><span id="divfIcon"></span> 흐름 보정</span> <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(관측점 사이를 메꿀 때 생기는 '물이 솟는' 오류 줄임 · 숫자는 그대로)</span></label></div>
       </div></details>
       <details class="sgrp" id="grpTest"><summary><span>🧪 시험·진단</span><em>문제 생길 때</em></summary><div class="sbody">
         <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="diagBtn" style="flex:1">🔍 진단 보내기</button></div>
@@ -1086,12 +1106,12 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
-      <div class="plg"><span><i style="background:#ff8a5c"></i>사리 쪽</span><span><i style="background:#f6c445"></i>중간</span><span><i style="background:#3fa7c9"></i>조금 쪽</span><span>🌅 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div>
+      <div class="plg"><span><i style="background:#ff8a5c"></i>사리 쪽</span><span><i style="background:#f6c445"></i>중간</span><span><i style="background:#3fa7c9"></i>조금 쪽</span><span><span id="planSunLegend"></span> 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div>
       <div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
       <div class="pcal" id="planCal" role="grid" aria-label="3주 달력"></div>
       <div id="planDay"></div>
       <details><summary>저장한 출조 요약</summary><div id="tripList"></div></details>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))" data-plannote>승부 시간 = 만조·간조 앞뒤 1시간 30분 · 🌅 = 해뜰녘·해질녘과 겹침 · 조차 세기는 이 3주 안에서 비교 · 유속은 예보가 있는 약 7일, 바람은 약 3일만</div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))" data-plannote>승부 시간 = 만조·간조 앞뒤 1시간 30분 · 조차 세기는 이 3주 안에서 비교 · 유속은 예보가 있는 약 7일, 바람은 약 3일만</div>
     </div>
     <div id="tabRec">
       <!-- U-11 (build-49): 어디 기준으로 — 찍은 자리 주변 · 내 위치 주변 · 지역(시·도 → 시·군·구 → 읍·면·동) -->
@@ -1185,7 +1205,15 @@ $('#layerBtn').onclick=()=>{
   else if(mode==='esri'){esriSat.addTo(map);esriLbl.addTo(map);$('#layerName').textContent='Esri 위성 ›';toast('Esri 위성 (브이월드 사진이 빈 구역용)',2000);}
   else{street.addTo(map);$('#layerName').textContent='일반지도 ›';}
 };
-function toast(msg,ms){const t=$('#toast');delete t.dataset.record;t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||2600);}
+const toastHome=$('#toast').parentElement;
+function favUndoVisible(t){return t.hasAttribute('data-fav-undo')&&t.style.display==='block';}
+function toast(msg,ms,favUndo=false){const t=$('#toast');
+  if(favUndoVisible(t)&&!favUndo)return false;
+  const host=favUndo?document.body:toastHome; if(t.parentElement!==host)host.appendChild(t);
+  delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
+  clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
+    if(t.parentElement!==toastHome)toastHome.appendChild(t);},ms||2600);
+  return true;}
 // 검토 11 (build-117): 알림 띠에 영문 오류 글(Failed to fetch, Unexpected token …)이 그대로 뜨던 걸 사람 말로 바꾼다.
 // 원문은 버리지 않는다 — 설정 → 🧪 시험·진단에 그대로 남겨 두니 원인은 거기서 본다.
 function errText(e){const m=String((e&&e.message)||e||'');
@@ -1196,10 +1224,10 @@ function errText(e){const m=String((e&&e.message)||e||'');
   if(/json|parse|xml|unexpected|형식|구조/i.test(m))return '받은 자료 모양이 달라요';
   return '문제가 생겼어요 (설정 → 🧪 시험·진단에서 자세히)';}
 // REQ-75 F25: 지운 뒤 5초 동안 [되돌리기] (확인 창 대신)
-function toastUndo(msg,undo){const t=$('#toast'); toast(msg,5000); const b=document.createElement('button'); b.className='undo'; b.textContent='되돌리기';
+function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,5000,favUndo))return; const b=document.createElement('button'); b.className='undo'; b.textContent='되돌리기';
   b.onclick=e=>{e.stopPropagation(); t.style.display='none'; try{undo();}catch(_){} haptic('tick'); toast('되돌렸어요');}; t.appendChild(b);}
-function toastAct(msg,label,fn,ms){const t=$('#toast'); toast(msg,ms||6000); const b=document.createElement('button'); b.className='undo'; b.textContent=label;
-  b.onclick=e=>{e.stopPropagation(); t.style.display='none'; try{fn();}catch(_){}}; t.appendChild(b);}
+function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,ms||6000))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
+  b.onclick=e=>{e.stopPropagation(); t.style.display='none'; try{fn();}catch(_){}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
 function haptic(k){if(pref('haptic','1')!=='1')return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
   try{if(NATIVE&&NATIVE.haptic){NATIVE.haptic(k||'tick');return;} if(navigator.vibrate)navigator.vibrate(k==='done'?[12,60,12]:12);}catch(e){}}
@@ -1584,7 +1612,15 @@ function tempAt(lat,lon,th){
 function tempDelta(lat,lon,th){const a=tempAt(lat,lon,th); if(a==null)return null; const y=tempAt(lat,lon,th-24); if(y!=null)return {d:a-y,w:'어제보다'}; const n=tempAt(lat,lon,th+24); return n!=null?{d:n-a,w:'내일'}:null;}
 const sgn=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1);
 // 그림 글자 뒤에 FE0F(그림으로 보이게)를 붙여 숫자가 흐리게 붙어 보이는 것 막기 (REQ-59)
-const E_T='🌡\uFE0F', E_R='🌧\uFE0F', E_W='⚠\uFE0F';
+const CURRENT_ICON='<svg class="fishmapIcon dataIcon" data-symbol="current" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20 M14 6L20 12L14 18"/><path class="hair" d="M3 7L7 12L3 17 M7 7L11 12L7 17"/></svg>';
+const WIND_ICON='<svg class="fishmapIcon dataIcon" data-symbol="wind" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3V21"/><path class="hair" d="M8 3L19 8 M8 8L19 13"/></svg>';
+const TEMP_ICON='<svg class="fishmapIcon dataIcon" data-symbol="temperature" viewBox="0 0 24 24" aria-hidden="true"><path class="hair" d="M3 8C7 4 11 4 15 7S19 10 21 8 M3 17C7 13 11 13 15 16S19 19 21 17"/><circle class="dot" cx="12" cy="10" r="1.5"/></svg>';
+const TEMP_VALUE_ICON=TEMP_ICON+'<span class="srOnly">수온</span>';
+const SUN_ICON='<svg class="fishmapIcon sunIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V5 M12 19V22 M2 12H5 M19 12H22"/><path class="hair" d="M5 5L7 7 M17 7L19 5 M5 19L7 17 M17 17L19 19"/><circle class="dot" cx="12" cy="12" r="4"/></svg>';
+$('#planSunLegend').innerHTML=SUN_ICON;
+$('#divfIcon').innerHTML=CURRENT_ICON;
+$('#sstLegIcon').innerHTML=TEMP_ICON;
+const E_R='🌧\uFE0F', E_W='⚠\uFE0F';
 function tempChange(lat,lon,th){const a=tempAt(lat,lon,th); if(a==null)return null; const y=tempAt(lat,lon,th-24); if(y!=null)return a-y; const n=tempAt(lat,lon,th+24); return n!=null?n-a:null;}
 let realTimer=null;
 function viewWaterAt(lat,lon){ // 화면 안이면 바다판별 결과(true/false), 밖이거나 판별 전이면 undefined
@@ -1821,7 +1857,7 @@ function wtemp(lat,lon,th){const f=tempAt(lat,lon,th); if(f==null)return null; c
   if(!top||sw<1e-12)return out; const K=g*wm, b=sb/sw;
   return {v:f+K*b,f,K,b,src:'섞음',st:top.n.st.n,km:top.n.d/1000,obs:top.o.wtem,fs:top.fs,dt:th-top.tho,ns:wtNearAll(lat,lon).length};}
 const wtV=(lat,lon,th)=>{const w=wtemp(lat,lon,th); return w?w.v:null;}; // 화면·점수용 수온 값 하나 (T-002: 모든 화면 통일)
-const wtText=(lat,lon,th)=>{const w=wtemp(lat,lon,th); return w?'<span class="dt"> · </span>'+numHtml(`${E_T} ${w.v.toFixed(1)}℃`):'';};
+const wtText=(lat,lon,th)=>{const w=wtemp(lat,lon,th); return w?`<span class="dt"> · </span>${TEMP_VALUE_ICON} ${numHtml(`${w.v.toFixed(1)}℃`)}`:'';};
 function fcTempRefresh(){if(!sel)return; $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); fcFit(); fcPlace();}
 // 큰 글씨 등으로 버튼 글자가 넘치면 그림 글자를 뺌 (U-43)
 function fcFit(){for(const a of document.querySelectorAll('.fc-a')){a.classList.remove('noemo'); if(!a.offsetParent)continue; if([...a.children].some(b=>b.scrollWidth>b.clientWidth+1))a.classList.add('noemo');}}
@@ -1844,7 +1880,7 @@ function updateWxChip(){
   const wt=$('#wtChip'), wv=$('#wvChip'), sk=$('#skyChip'), wn=$('#warnChip'); if(!wt)return; const c=map.getCenter(), th=tH();
   wtEnsure(c.lat,c.lng,updateWxChip);
   const T=wtV(c.lat,c.lng,th), Tn=T!=null?wtV(c.lat,c.lng,th+24):null, dd=Tn!=null?Tn-T:null, w=wxAt(th), N=x=>`<b class="num">${x}</b>`;
-  wt.innerHTML=T!=null?`<span class="emo">${E_T}</span> ${N(T.toFixed(1)+'℃')}${dd!=null?` <span class="dd">내일 ${N(sgn(dd))}</span>`:''}`:''; wt.style.display=T!=null?'inline-block':'none';
+  wt.innerHTML=T!=null?`${TEMP_VALUE_ICON} ${N(T.toFixed(1)+'℃')}${dd!=null?` <span class="dd">내일 ${N(sgn(dd))}</span>`:''}`:''; wt.style.display=T!=null?'inline-block':'none';
   const hasW=w&&w.wav!=null; wv.innerHTML=hasW?`〰 ${N(w.wav.toFixed(1)+'m')}`:''; wv.style.display=hasW?'inline-block':'none';
   const ic=wxIcon(w,th); sk.innerHTML=ic?`<span class="wic emo">${ic.e}</span>${ic.t?' '+ic.t:''}`:''; sk.style.display=ic?'inline-block':'none'; sk.title=ic?(w.pty?ic.t:(SKYW[w.sky]||'')):''; sk.setAttribute('aria-label',ic?(ic.t||SKYW[w.sky]||''):'');
   $('#wxChip').style.display=(T!=null||hasW)?'flex':'none';
@@ -3176,8 +3212,8 @@ function sstDraw(g){const [a,b]=sstRange(g), K=Math.max(2,Math.min(6,Math.floor(
   if(SST.ov)map.removeLayer(SST.ov); SST.ov=L.imageOverlay(cv.toDataURL(),bb,{opacity:.24,interactive:false}).addTo(map); SST.ovOpacity=.24; sstLegend();}
 const sstDay=g=>g&&g.date&&!isNaN(g.date)?`${g.date.getMonth()+1}/${g.date.getDate()}`:'?';
 function sstLegend(){const L0=$('#sstLeg'); if(!SST.on){L0.style.display='none';return;} L0.style.display='block';
-  if(!SST.g){$('#sstLegT').textContent=SST.err?'🌡️ 위성 수온: 못 받음':'🌡️ 위성 수온: 받는 중…'; $('#sstBar').innerHTML=''; $('#sstTicks').innerHTML=''; return;}
-  const [a,b]=sstRange(SST.g); $('#sstLegT').textContent=`🌡️ 위성 수온 ℃ · ${sstDay(SST.g)} 기준 · 흰 선 0.5℃`;
+  if(!SST.g){$('#sstLegT').textContent=SST.err?'위성 수온: 못 받음':'위성 수온: 받는 중…'; $('#sstBar').innerHTML=''; $('#sstTicks').innerHTML=''; return;}
+  const [a,b]=sstRange(SST.g); $('#sstLegT').textContent=`위성 수온 ℃ · ${sstDay(SST.g)} 기준 · 흰 선 0.5℃`;
   $('#sstBar').innerHTML=SST_COL.map(c=>`<span style="background:${c}"></span>`).join('');
   $('#sstTicks').innerHTML=[a,(a+b)/2,b].map(v=>`<span>${v.toFixed(1)}</span>`).join('');}
 async function sstFetch(b){let last='';
@@ -3679,7 +3715,7 @@ function renderPlan(){
   if(PLAN.sel==null||!R.days[PLAN.sel]||R.days[PLAN.sel].d<today)PLAN.sel=Math.max(0,R.days.findIndex(d=>d.d===today));
   C.innerHTML=R.days.map((d,i)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',i===PLAN.sel?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-pi="${i}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${i===PLAN.sel}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${k<0?'':'<i class="bar"></i>'}${gold&&k>=0?'<em>🌅</em>':''}</button>`;}).join('');
+    return `<button class="${cls}" data-pi="${i}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${i===PLAN.sel}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   renderPlanDay();
 }
 // 고른 날 카드: 승부 시간(⭐ 먼저, 2개까지)·도착 권장·유속·바람·수온·해 + [🗺️ 이 날 지도로][이 날 추천]
@@ -3688,12 +3724,15 @@ const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Mat
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now();
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
-  const wins=W.map((w,j)=>`<div class="win">${w.gold?'🌅 ':''}승부 <b>${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">오늘 남은 승부 시간이 없어요</div>';
+  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">오늘 남은 승부 시간이 없어요</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
-  const ch=[fl==='after'||fl==null?'🌊 유속 예보 전':`🌊 유속 최대 ${spdText(fl)}`,wd!=null?`🌬️ 바람 최대 ${wd.toFixed(0)}m/s`:'🌬️ 바람 예보 전',T!=null?`${E_T} ${T.toFixed(1)}℃`:'',bw?skyText(((bw.s+bw.t)/2-t0.getTime())/3600000):'',d.sun?`☀️ ${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`:'',moonText(d.d,b.la,b.lo,true)].filter(Boolean);
+  const ch=[`${CURRENT_ICON} ${numHtml(fl==='after'||fl==null?'유속 예보 전':`유속 최대 ${spdText(fl)}`)}`,
+    `${WIND_ICON} ${numHtml(wd!=null?`바람 최대 ${wd.toFixed(0)}m/s`:'바람 예보 전')}`];
+  if(T!=null)ch.push(`${TEMP_VALUE_ICON} ${numHtml(`${T.toFixed(1)}℃`)}`);
+  ch.push(...[bw?skyText(((bw.s+bw.t)/2-t0.getTime())/3600000):'',d.sun?`☀️ ${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`:'',moonText(d.d,b.la,b.lo,true)].filter(Boolean).map(numHtml));
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
-    +`<div class="chips">${ch.map(x=>`<span class="chip">${numHtml(x)}</span>`).join('')}</div>`
+    +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">🗺️ 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const at=bw?Math.round((bw.s-t0.getTime())/600000)*10:k*1440+360; $('#planPanel').classList.remove('show'); vdaySet(k,at); haptic('tick');};
   $('#pdRec').onclick=()=>{if(k>6)return; showTab('rec'); const s=$('#recDay'); if(s){s.value=String(k);} recRun(); haptic('tick');};
@@ -3790,11 +3829,11 @@ function biteAsk(P,me,d){const box=$('#biteAsk'); $('#biteAskMsg').textContent=`
   $('#biteNo').onclick=()=>{box.style.display='none';}; box.style.display='flex';}
 function biteSave(lat,lng,name){const a=loadLog(); a.unshift(biteRecord(lat,lng,name)); saveLog(a); drawLogPins(); biteObsFill(a[0].t,lat,lng);
   const saved=a[0].t;
-  toastAct('🎣 '+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
+  if(toastAct('🎣 '+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
     openPlan();showTab('log');
     const i=loadLog().findIndex(r=>r.t===saved), row=$('#logList').children[i];
     if(row){row.scrollIntoView({block:'center'});row.querySelector('[data-f="fish"]').focus();}
-  }); $('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
+  }))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 $('#biteFab').onclick=()=>biteDo();
 $('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show');
   // C-06-10: 범례 어항 줄은 자료의 시행일로 만든다. 시트를 열 때 받아 둔다(낚시금지를 안 켰어도).
@@ -3803,17 +3842,13 @@ $('#layerClose').onclick=()=>$('#layerPanel').classList.remove('show');
 $('#layerPanel').addEventListener('click',e=>{if(e.target.id==='layerPanel')$('#layerPanel').classList.remove('show');});
 // 출조 도우미·설정은 레이어 시트를 닫고 열기
 ['planBtn','setBtn'].forEach(id=>$('#'+id).addEventListener('click',()=>$('#layerPanel').classList.remove('show')));
-// U-4: M2 아이콘만 — 길게 누르면 이름(말풍선), 길게 누른 뒤엔 눌림 안 됨
-document.querySelectorAll('.side .ibtn').forEach(b=>{let tm=null; b.addEventListener('pointerdown',()=>{b._lp=false; clearTimeout(tm); tm=setTimeout(()=>{b._lp=true; const selection=getSelection();
+// M2: 길게 누르면 토스트에 이름을 보여 주고 손을 뗄 때 단추 동작을 막는다.
+document.querySelectorAll('.side .ibtn').forEach(b=>{let tm=null; b.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return; b._lp=false; clearTimeout(tm); tm=setTimeout(()=>{b._lp=true; const selection=getSelection();
     if(selection?.anchorNode&&b.contains(selection.anchorNode))selection.removeAllRanges();
-    tipShow(b);},500);});
+    toast(b.id==='locBtn'&&b.classList.contains('follow')?b.getAttribute('aria-label'):b.title,1500); haptic('tick');},500);});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
   b.addEventListener('contextmenu',e=>e.preventDefault());
   b.addEventListener('click',e=>{const held=b._lp; b._lp=false; if(held&&e.detail>0){e.stopImmediatePropagation(); e.preventDefault();}},true);});
-function tipShow(b){let t=$('#tip'); if(!t){t=document.createElement('div'); t.id='tip'; t.className='tip'; $('.mapbox').appendChild(t);}
-  t.textContent=b.id==='locBtn'&&b.classList.contains('follow')?'내 위치 따라가는 중':b.dataset.name; const r=b.getBoundingClientRect(), m=$('.mapbox').getBoundingClientRect(); t.style.display='block';
-  t.style.top=(r.bottom-m.top+6)+'px'; t.style.left=Math.max(8,Math.min(m.width-t.offsetWidth-8,r.left-m.left+r.width/2-t.offsetWidth/2))+'px';
-  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',1500); haptic('tick');}
 // REQ-71: 보기 토글(M3-8) — 지금 ↔ 오늘 추천(M3-9). 마지막 보기를 기억
 function nowView(v){const prev=pref('nowView','now'); if(v)setPref('nowView',v); v=pref('nowView','now'); const c=$('#nowCard'); c.classList.toggle('recv',v==='rec');
   document.querySelectorAll('#nowSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); if(v!==prev)ncReset(); if(v==='rec')nowRecRender(true);else todayPins.clearLayers(); nowMini();}
@@ -4197,14 +4232,14 @@ function renderRecCards(ul,R,P){
   const sg=R.sg;
   ul.innerHTML=P.map((c,i)=>{const w=c.best&&c.best.w, sc=shownScore(c.score), g=scoreGrade(sc), mix=R.kinds&&R.kinds.size>1;
     // U-45: 자리마다 카드 — 순위 동그라미·이름·점수 크게·등급 / ⏰ 승부 시간 크게 + 조석 지점 + 딱지 / 이유 칩
-    const ch=[c.best?[`🌊 ${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'']:null,
+    const ch=[c.best?[`${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'',CURRENT_ICON+'<span class="srOnly">유속</span>']:null,
       c.rocks?[`🪨 바위 ${c.rocks}${c.gan?`(간출암 ${c.gan})`:''}`,'']:null, c.ch>=0.4?['〰 물골','']:null,
-      c.T!=null?[`${E_T} ${c.T.toFixed(1)}℃${c.tnote?' '+c.tnote:''}`,'']:null, c.wav!=null&&c.wav>=1.5?[`⚠️ 파고 ${c.wav.toFixed(1)}m`,'']:null,
+      c.T!=null?[`${c.T.toFixed(1)}℃${c.tnote?' '+c.tnote:''}`,'',TEMP_VALUE_ICON]:null, c.wav!=null&&c.wav>=1.5?[`⚠️ 파고 ${c.wav.toFixed(1)}m`,'']:null,
       c.km!=null?[`🧭 ${c.km<10?c.km.toFixed(1):Math.round(c.km)}km`,'']:null, c.isl&&!c.fav&&mix?[`${KIND_NAME[c.isl]}${c.isl!=='l'&&!/^(osm|pre)$/.test(R.kindSrc)?'(추정)':''}`,'']:null,
       c.kind?[c.kind,/잔잔/.test(c.kind)?'ok':'']:null, c.pb>0?['🎣 내 패턴과 맞음','ok']:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${escH(recName(Object.assign({},c,{ri:''}),sg))}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs"><b>${sc}</b><small class="grade g${g.k}">${g.t}</small></span></div>`
       +(w?`<div class="rc-w"><span class="tm">⏰ ${hhmm(w.s)}~${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}${c.best.st?` · ${escH(c.best.st)}`:''}</span>${bdgHtml(winBadge(w))}</div>`:'')
-      +`<div class="rc-c">${ch.map(x=>`<span class="chip chip--pill${x[1]?' '+x[1]:''}">${numHtml(x[0])}</span>`).join('')}</div></li>`;}).join('');
+      +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
 }
 function recRender(ul,R){
   const sg=R.sg, me=recMe(); ul._R=R; REC.layer.clearLayers(); let k=0; if(ul.id==='recList')$('#recShow').style.display=R.pick&&R.pick.length?'':'none';
@@ -4243,7 +4278,7 @@ async function addrOf(la,lo){const k=pref('vworldKey',''); if(!k){ADDR.last='브
     if(R&&R.status==='OK'&&R.result&&R.result.length){const road=R.result.find(x=>x.type==='road'), par=R.result.find(x=>x.type==='parcel'); out={road:road&&road.text||'',parcel:par&&par.text||''};}
     else cacheDrop(url);}catch(e){ADDR.last='인터넷·응답 오류'; cacheDrop(url);}
   ADDR.cache.set(key,out); return out;}
-function pinPop(c,i,sg){{const t=$('#toast'); if(t){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=c.best&&c.best.w, me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
+function pinPop(c,i,sg){{const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=c.best&&c.best.w, me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
   const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
   const thW=w?(w.ms-t0.getTime())/3600000:tH(), spT=c.best?spTag(c.best.sp,c.best.f):'', spC=c.best?spCls(c.best.sp,c.best.f):'s';
   const sub=[c.isl&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`🧭 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
@@ -4820,13 +4855,40 @@ function renderDetailValues(){
   $('#detailSlack').textContent=$('#iSlack').textContent;
   const near=$('#detailNear'); near.textContent=$('#iNear').textContent; near.hidden=!near.textContent;
 }
+// E-2(build-126): 하단 줄의 '지금 유속'. 자리를 골랐으면 그 자리, 아니면 화면 가운데.
+//   자리 카드와 **같은 함수**(flowAt·nearFlow·spdText·isSlack·speedName)를 쓴다 —
+//   같은 값을 두 곳이 다르게 보이면 둘 다 안 믿긴다.
+//   들물/썰물은 여기 안 쓴다. 그 말은 **물높이 어휘**이고 지금 카드의 조석 칩이 이미 맡고 있다.
+//   유속 계산에는 손대지 않는다. **읽기만** 한다 — 한 번 읽는 데 0.56마이크로초, 화면 한 판이 0.75밀리초다(qa_cost).
+function mapNowLine(){
+  const el=$('#mnSpd'), st=$('#mnState'), nx=$('#mnNext'); if(!el||!st||!nx)return;
+  const c=sel||map.getCenter(), la=c.lat, lo=c.lng!==undefined?c.lng:c.lon, th=tH();
+  const v0=flowAt(la,lo,th), nf=v0?null:nearFlow(la,lo,th), v=v0||(nf&&nf.v);
+  const ns=EV.slack.find(x=>x>tMin);
+  // 이 숫자가 **어디 것인지**를 밝힌다. 아무 말이 없으면 사람은 '내가 있는 곳'으로 읽는다 —
+  //   갯바위에서 그렇게 잘못 읽으면 위험한 쪽으로 틀린다.
+  //   자리 이름은 안 쓴다. 길면 줄이 접히고, 접히면 지도가 짧아져 자리 카드가 밀린다(qa_design D6).
+  $('#mnWhere').textContent=sel?'고른 자리':'화면 가운데';
+  nx.innerHTML=ns!=null?` · 다음 정조 <b>${(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns)}</b>`:'';
+  if(!v){el.textContent='—'; st.className='tag s'; st.textContent=CONF.realData?'이 자리 예보 없음':'샘플'; return;}
+  if(v.pend){el.textContent='…'; st.className='tag s'; st.textContent='계산 중'; return;}
+  const sp=Math.hypot(v.vE,v.vN);
+  el.textContent=(v.est?'약 ':'')+spdText(sp,displaySpeed(sp)<1?2:undefined);
+  if(isSlack(sp)){st.className='tag s'; st.textContent='정조 · 물 거의 안 움직임'+(v.est?' · 추정':'');}
+  else{st.className='tag '+(sp>=RED.kn?'e':sp>=VIEW.breaks[3]?'f':'s');
+    st.textContent=speedName(sp)+(v.est?' · 추정':'')+(nf?` · ${nf.k==='sea'?nf.dir+' '+nf.m+'m 앞바다 값':'바깥 바다 예보'}`:'');}
+}
 function updateUI(){
   const d=new Date(t0.getTime()+tMin*60000);
   updateTideChips();
   { const c=sel||map.getCenter(); const la=c.lat, lo=c.lng!==undefined?c.lng:c.lon;
-    $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)}<small>${mulText(d.getTime(),la,lo)}</small>`; }
+    // E-2(build-126): 시계와 물때를 **한 줄**로 합쳤다. 위에 유속 줄이 생겼는데 바닥 줄이 높아지면
+    //   지도가 짧아지고 자리 카드가 위로 밀려 오른쪽 세로줄을 덮는다(qa_design D6가 잡아냈다).
+    $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)} · <small>${mulText(d.getTime(),la,lo)}</small>`; }
   $('#nowSegNow').textContent=NOWF.on?'지금':fmt(tMin)+' 예보';
-  $('#nowBtn').textContent='현재로';
+  mapNowLine();
+  // E-10(build-126): 지금에 있으면 '현재로'는 눌러도 아무 일이 없다. 아무 일 없는 단추는 안 보인다.
+  $('#nowBtn').textContent='현재로'; $('#nowBtn').hidden=NOWF.on&&!VDAY.k;
   const slider=$('#slider');
   slider.value=tMin;
   const timeText=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${fmt(tMin)}`;
@@ -4850,10 +4912,10 @@ function updateUI(){
     //   위성 수온은 버리지 않는다. 물 경계(조경)를 흰 선으로 보는 일은 쓸 데가 있다.
     //   다만 그것은 **지도에서 할 일**이라 칸이 아니라 아래 줄로 내렸다.
     const wt=wtemp(sel.lat,sel.lng,tH()), cf=cfNear(sel.lat,sel.lng,tH());
-    const cell=(t,v)=>`<div><i>${numHtml(t)}</i>${v}</div>`; // 칸이 스스로 data-sst를 달던 길(U-18)은 끝났다 — 아래 줄이 그 일을 한다
+    const cell=(t,v,icon='')=>`<div><i>${icon?icon+' ':''}${numHtml(t)}</i>${v}</div>`; // 칸이 스스로 data-sst를 달던 길(U-18)은 끝났다 — 아래 줄이 그 일을 한다
     // 수온이 맨 앞 칸이다 — 위성 수온이 있던 자리가 아니라. 물을 고르는 사람이 유속 다음으로 보는 값이다.
-    const cells=[cell('🌡️ 수온',wt?numHtml(`${wt.v.toFixed(1)}℃`)+`<br><small>${wt.src==='섞음'?`${wt.st} 관측 보정`:'예보'}</small>`:'<small>수온 예보 밖</small>'),
-      cell('🌬️ 이 자리 바람',ws?numHtml(ws.k==='약'?'바람 약함 · '+ws.base:`${ws.short} ${ws.base}`)+(ws.hint?`<br><small>${ws.hint}</small>`:''):'<small>바람 예보 밖</small>'),
+    const cells=[cell('수온',wt?numHtml(`${wt.v.toFixed(1)}℃`)+`<br><small>${wt.src==='섞음'?`${wt.st} 관측 보정`:'예보'}</small>`:'<small>수온 예보 밖</small>',TEMP_ICON),
+      cell('이 자리 바람',ws?numHtml(ws.k==='약'?'바람 약함 · '+ws.base:`${ws.short} ${ws.base}`)+(ws.hint?`<br><small>${ws.hint}</small>`:''):'<small>바람 예보 밖</small>',WIND_ICON),
       cell('📍 조류 지점',cf?numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`:'<small>500m 안에 없음</small>'),
       cell('🌙 달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'')))];
     // 위성 수온으로 가는 길을 끊지 않는다 — 전에는 꺼진 칸을 눌러서 켰다(U-18).
@@ -5137,11 +5199,30 @@ $('#favSave').onclick=()=>{
 };
 $('#favName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#favSave').click();});
 function renderFavList(){
-  const a=loadFavs(), th=tH();
-  $('#favList').innerHTML=a.length?a.map((f,i)=>{const v=flowAt(f.lat,f.lng,th);
-    if(!v)return `<div class="fav" data-i="${i}"><div class="fn"><b>${f.name}</b><small>누르면 그곳 조류를 불러와요</small></div><button class="del" data-del="${i}">✕</button></div>`;
-    const sp=Math.hypot(v.vE,v.vN),[st,cls]=v.real?['예보','f']:stateOf(v.s);
-    return `<div class="fav" data-i="${i}"><div class="fn"><b>${f.name}</b><small>${fmt(tMin)} 기준 ${spdText(sp)} · ${dirName(bearing(v.vE,v.vN))}쪽 <span class="tag ${cls}">${st}</span></small></div><button class="del" data-del="${i}">✕</button></div>`;}).join('')
+  const a=loadFavs(), th=nowMin()/60, now=t0.getTime()+th*3600e3, me=recMe();
+  const tides=new Map();
+  $('#favList').innerHTML=a.length?a.map((f,i)=>{
+    const v=CONF.realData?baseAt(f.lat,f.lng,th):null;
+    const sp=v?Math.hypot(v.vE,v.vN):null;
+    const info=[sp==null?'예보 없음':`유속 ${spdText(sp)}`];
+    if(sp!=null){
+      const st=nearestStation(f.lat,f.lng), code=st?.c;
+      if(!tides.has(code)){
+        const ser=TIDE.series.get(code);
+        const ex=ser&&Date.now()-ser.at<6*3600e3?tideExtremes(ser,now-14*3600e3,now+14*3600e3):[];
+        tides.set(code,tidePhaseFrom(ex,now));
+      }
+      const phase=tides.get(code);
+      if(isSlack(sp))info.push('정조');
+      else if(phase)info.push(phase.prev.hi?'썰물':'들물');
+      info.push(phase?`다음 정조 ${hhmm(phase.next.ms)} (조석 기준)`:'조석 예보 없음');
+    }
+    if(me){
+      const km=distM(me.lat,me.lng,f.lat,f.lng)/1000;
+      info.push(`${km<10?km.toFixed(1):Math.round(km)}km`);
+    }
+    const name=escH(f.name), dot=sp==null?'':` style="background:${COLORS[bucket(sp)]}"`;
+    return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b><small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name} 더보기" aria-expanded="false" aria-controls="favActions${i}">⋮</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
     :'<div class="empty">아직 즐겨찾기가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
 }
 $('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
@@ -5490,10 +5571,42 @@ window.__onBack=()=>{
 $('#favClose').onclick=()=>$('#favPanel').classList.remove('show');
 $('#favPanel').addEventListener('click',e=>{
   if(e.target.id==='favPanel'){$('#favPanel').classList.remove('show');return;}
-  const del=e.target.closest('[data-del]'); const a=loadFavs();
-  if(del){const old=a.slice(); a.splice(+del.dataset.del,1);saveFavs(a);renderFavList();updateUI();
-    toastUndo('즐겨찾기를 지웠어요',()=>{saveFavs(old); renderFavList(); updateUI();}); return;}
-  const it=e.target.closest('.fav'); if(it){const f=a[+it.dataset.i];$('#favPanel').classList.remove('show');map.flyTo([f.lat,f.lng],12,{duration:1});select(f.lat,f.lng,f.name);}
+  const row=e.target.closest('#favList .fav'); if(!row)return;
+  const more=row.querySelector('.favMore');
+  if(e.target.closest('.favMore')){
+    const open=more.getAttribute('aria-expanded')==='false';
+    $('#favList').querySelectorAll('.favMore[aria-expanded=true]').forEach(b=>{
+      b.setAttribute('aria-expanded','false'); b.nextElementSibling.hidden=true;
+    });
+    if(open){more.setAttribute('aria-expanded','true');more.nextElementSibling.hidden=false;}
+    return;
+  }
+  const a=loadFavs(), i=+row.dataset.i, f=a[i]; if(!f)return;
+  if(e.target.closest('[data-del]')){
+    a.splice(i,1);const next=a[i];saveFavs(a);renderFavList();updateUI();updatePinStar();
+    toastUndo('즐겨찾기를 지웠어요',()=>{
+      const list=loadFavs();
+      if(!findFav(f.lat,f.lng)){
+        const nextIndex=next?list.findIndex(p=>p.lat===next.lat&&p.lng===next.lng):-1;
+        list.splice(nextIndex<0?Math.min(i,list.length):nextIndex,0,f);
+        saveFavs(list);
+      }
+      renderFavList(); updateUI(); updatePinStar();
+      if($('#favPanel').classList.contains('show')){
+        const index=loadFavs().findIndex(p=>p.lat===f.lat&&p.lng===f.lng);
+        $(`#favList [data-i="${index}"] .favMore`)?.focus();
+      }
+    },true);
+    $('#toast .undo').focus({preventScroll:true});
+  }else if(e.target.closest('[data-fav-open]')){
+    $('#favPanel').classList.remove('show');map.flyTo([f.lat,f.lng],12,{duration:1});select(f.lat,f.lng,f.name);
+  }
+});
+$('#favList').addEventListener('keydown',e=>{
+  const row=e.target.closest('.fav'), more=row?.querySelector('.favMore');
+  if(e.key==='Escape'&&more?.getAttribute('aria-expanded')==='true'){
+    e.preventDefault(); e.stopPropagation(); more.click(); more.focus();
+  }
 });
 
 
