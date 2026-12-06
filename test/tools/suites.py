@@ -56,6 +56,9 @@ KNOWN_FAIL = {
     'qa_design': {
         'D6': KnownFailure('7e2b1e0', 'E-X', '폭 360에서 지도를 눌러 지점 상태창을 띄우고 #fCard와 .side의 겹침을 확인'),
     },
+    'qa_pinplace': {
+        'K1': KnownFailure('7e2b1e0', 'E-Y', '360x520에서 추천 핀을 눌러 팝업과 .side의 겹친 넓이를 확인'),
+    },
 }
 
 

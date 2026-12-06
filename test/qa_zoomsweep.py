@@ -97,4 +97,5 @@ exec(src + r'''
           jbad or [(a, b, r['painted']) for a, b, r in jumps])
 
     check('Z 스크립트 오류 없음', E("window.__qaErrors||[]") == [], E("window.__qaErrors||[]"))
+    print(f'결과 {sum(res)}/{len(res)}')
 ''')

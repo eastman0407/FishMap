@@ -23,7 +23,10 @@ exec(src+r'''
     nm=E("document.querySelector('#fcName').innerText"); co=E("(document.querySelector('#fcName .co')||{}).innerText||''")
     check('A1 바다를 찍으면 이름이 읍·면·동 + 앞바다/바깥 바다, 좌표는 아래 작은 글씨', re.search(r'[가-힣]+(동|면|읍|리)\s*(앞바다|바깥 바다)',nm) and re.match(r'\d+\.\d{3}, \d+\.\d{3}$',co), nm.replace('\n',' | '))
     fs=E("[getComputedStyle(document.querySelector('#fcName .co')).fontSize, getComputedStyle(document.querySelector('#fcName')).fontSize]")
-    check('A2 좌표 글씨 12px(최소 글씨 기준) · 이름보다 작음', fs[0]=='12px' and float(fs[1][:-2])>12, fs)
+    # build-119에서 글자 단계가 전부 올라갔다(11 없앰, 12 15 19 24 30 44). '12px 딱 그 값'을 재던 것은
+    #   그 전 단계를 못 박은 것이다. 재던 **뜻**은 그대로 둔다 — 좌표는 바닥(12px) 이상이고 이름보다 작다.
+    co,nm=float(fs[0][:-2]),float(fs[1][:-2])
+    check('A2 좌표 글씨: 바닥 12px 이상 · 이름보다 작음', co>=12 and co<nm, fs)
     nmS=E("[document.querySelector('#iname').textContent, document.querySelector('#fcName').textContent]")
     check('A3 그래프 시트 이름도 같음', nmS[0]==nmS[1], nmS)
     pn=E("[__QA.placeName(34.90,128.07), __QA.placeName(37.5,127.0), __QA.placeName(34.5,128.07)]")
