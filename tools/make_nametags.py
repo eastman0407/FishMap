@@ -5,9 +5,8 @@
 # NAMETAG_LEAFLET_DIR: 로컬 Leaflet 파일 폴더 (기본 assets/lib), NAMETAG_OUT: 검증용 출력 폴더.
 #
 # build-112 (2026-12-04): 두 번 띄운다.
-#   1차 — 키 없는 '샘플' 모드: 1 메인 · 2 지도 보기(P1) · 3 설정(P2)
-#   2차 — 가짜 다리가 조석 고·저조 API 모양으로 **시험용 표본 조석**을 돌려주는 모드:
-#          4 오늘 조석(P3) · 5 출조 도우미(P4) · 6 즐겨찾기(P5) · 7 자리 카드(F28) · 8 기능 아이콘
+#   1차 — 키 없는 샘플 모드: 2 지도 보기(P1) · 3 설정(P2)
+#   2차 — 시험용 표본 조석·유속을 주는 모드: 1 메인 · 4~9
 #   실 공공데이터 키(test/.datakey)는 쓰지 않는다 — 이름표는 화면 구성을 보여주는 그림이라 실 숫자가 필요 없고,
 #   공개 저장소에 키가 섞여 들어갈 위험도 없다. 숫자가 실제 예보가 아니라는 점은 이름표.md에 적어 둔다.
 #   앱 스크립트 전체가 (function(){…})() 안이라 내부 함수는 밖에서 부를 수 없다 →
@@ -19,13 +18,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, 'app/src/main/assets')
 OUT = os.environ.get('NAMETAG_OUT') or os.path.join(ROOT, 'docs/이름표')
 LEAFLET = os.environ.get('NAMETAG_LEAFLET_DIR') or os.path.join(A, 'lib')
+if not all(os.path.isfile(os.path.join(LEAFLET, f'leaflet.min.{ext}')) for ext in ('js', 'css')):
+    raise SystemExit(f'Leaflet JS/CSS 없음: {LEAFLET} — NAMETAG_LEAFLET_DIR에 설치 폴더를 지정하세요.')
 os.makedirs(OUT, exist_ok=True)
 SITE = tempfile.mkdtemp()
 for f in os.listdir(A):
     if f.endswith(('.html', '.json')):
         shutil.copy(os.path.join(A, f), SITE)
-if os.path.isdir(LEAFLET):
-    shutil.copytree(LEAFLET, os.path.join(SITE, 'lib'))
+shutil.copytree(LEAFLET, os.path.join(SITE, 'lib'))
 
 Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=SITE)
 # 포트 0 = 비어 있는 포트를 OS가 골라 줌 (윈도우에서 고정 포트가 예약돼 막히는 것 회피)
@@ -67,7 +67,7 @@ GRAB_MAP = r"""
 """
 
 # ── 가짜 다리: 앱은 모든 통신을 AndroidBridge.httpGet으로 한다 ──
-# 조석 고·저조(tideFcstHghLw)만 표본 값을 만들어 주고 나머지는 빈 응답.
+# 조석 고·저조와 ROMS에 표본 값을 주고 나머지는 빈 응답.
 # 표본 조석: 반주기 6.2103시간마다 만조·간조가 번갈아 오고, 조차는 14.765일(사리↔조금)로 커졌다 작아진다.
 BRIDGE_TMPL = r"""
 window.__fmST = __STATIONS__;
@@ -97,6 +97,23 @@ window.__fmST = __STATIONS__;
     return {response:{header:{resultCode:'00',resultMsg:'NORMAL SERVICE'},body:{items:{item:items}}}};
   };
   window.__fmFake = function(u){
+    if(u.includes('/roms/')){
+      const q = new URL(u).searchParams, items = [];
+      const start = new Date();
+      start.setUTCHours(0,0,0,0);
+      for(const lat of [34.705,34.725,34.745]){
+        for(const lot of [127.785,127.805,127.825]){
+          if(lat < +q.get('ymin') || lat > +q.get('ymax') || lot < +q.get('xmin') || lot > +q.get('xmax')) continue;
+          for(let h=-24;h<=72;h++){
+            items.push({lat,lot,predcDt:new Date(+start+h*3600e3).toISOString(),crdir:80,crsp:0.31});
+          }
+        }
+      }
+      const rows = +q.get('numOfRows'), offset = (+q.get('pageNo')-1)*rows;
+      return JSON.stringify({response:{header:{resultCode:'00'},body:{
+        totalCount:items.length,items:{item:items.slice(offset,offset+rows)}
+      }}});
+    }
     if(u.indexOf('tideFcstHghLw') >= 0){
       var c = /obsCode=([^&]+)/.exec(u), r = /reqDate=(\d{8})/.exec(u);
       return JSON.stringify(window.__fmTide(c?decodeURIComponent(c[1]):'', r?r[1]:''));
@@ -132,11 +149,11 @@ TILE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
 def route(r):
     u = r.request.url
-    if u.startswith(f'http://127.0.0.1:{PORT}') or u.endswith('.js') and 'leaflet' in u:
+    if u.startswith(f'http://127.0.0.1:{PORT}'):
         return r.continue_()
     if any(u.endswith(e) for e in ('.png', '.jpg', '.jpeg')) or any(s in u for s in ('tile', 'vworld', 'arcgis')):
         return r.fulfill(body=TILE, content_type='image/png', headers={'Access-Control-Allow-Origin': '*'})
-    return r.continue_()
+    return r.abort()
 
 
 def chrome_path():
@@ -196,7 +213,7 @@ ICON_SHEET = r"""
   const old = document.getElementById('iconSheet'); if(old) old.remove();
   const seen = new Set(), rows = [];
   document.querySelectorAll('svg.navIcon, svg.fishmapIcon').forEach(sv => {
-    const b = sv.closest('button'); if(!b) return;
+    const b = sv.closest('button'); if(!b || b.matches('.pc, #risePill')) return;
     const lab = (b.title || b.dataset.name || b.getAttribute('aria-label') || '').split(' (')[0].trim();
     if(!lab || seen.has(lab)) return; seen.add(lab);
     rows.push([sv.cloneNode(true), lab]);
@@ -207,8 +224,13 @@ ICON_SHEET = r"""
     const nb = own.nextElementSibling;
     rows.push([sv.cloneNode(true), (nb ? nb.textContent : '').trim() + ' 구역']);
   });
-  const extra = [['📍','검색창 안내글 = 지금 화면 가운데 (M1)'],['⚠️','물 차오름 경고'],['🔦','손전등 (밤낚시)'],
-                 ['🌊','조석 관측소 · 흐름 보정'],['⚙️','설정 · 키 · 백업'],['🌅','해뜰·해질녘 겹침']];
+  const extra = [['#riseBand svg','물 차오름 경고'],['.tidest svg','조위 관측소'],
+                 ['#setPanel [data-symbol="clock"]','안전 알림 시각'],
+                 ['.ptabs [data-symbol="date"]','날짜별'],['#planSunLegend svg','해뜰·해질녘 겹침']];
+  for(const [selector, label] of extra){
+    const icon=document.querySelector(selector);
+    if(icon) rows.push([icon.cloneNode(true),label]);
+  }
   const host = document.createElement('div');
   host.id = 'iconSheet';
   host.setAttribute('style','position:fixed;left:0;top:0;z-index:99999;width:411px;box-sizing:border-box;'
@@ -216,7 +238,7 @@ ICON_SHEET = r"""
     + 'display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;align-content:start');
   const head = document.createElement('div');
   head.setAttribute('style','grid-column:1/-1;font-weight:700;font-size:15px;border-bottom:1px solid #d8dde3;padding-bottom:6px');
-  head.textContent = '기능 아이콘 (build-122 · 사용자가 고른 안)';
+  head.textContent = '기능 아이콘';
   host.appendChild(head);
   const cell = (node, label) => {
     const d = document.createElement('div');
@@ -227,8 +249,7 @@ ICON_SHEET = r"""
     const t = document.createElement('span'); t.textContent = label;
     d.append(ic, t); host.appendChild(d);
   };
-  for(const [sv, lab] of rows){ sv.setAttribute('width','23'); sv.setAttribute('height','23'); cell(sv, lab); }
-  for(const [em, lab] of extra){ const s = document.createElement('span'); s.textContent = em; cell(s, lab); }
+  for(const [sv, lab] of rows){ sv.style.width='24px'; sv.style.height='24px'; cell(sv, lab); }
   document.body.appendChild(host);
   const r = host.getBoundingClientRect();
   return {n: rows.length, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.floor(r.height)};
@@ -261,9 +282,6 @@ with sync_playwright() as p:
 
     # ───────── 1차: 샘플 모드 ─────────
     ctx, pg = new_page(br, PREFS_SAMPLE, False)
-    # 1) 메인 화면 (검색·지도 중심·지금 카드·세 도구 아이콘)
-    pg.screenshot(path=os.path.join(OUT, '1_메인화면.png'), clip={'x': 0, 'y': 0, 'width': 411, 'height': 300})
-    shots.append('1_메인화면.png')
     # 2) 지도 보기 시트 (P1): 지도 종류·레이어 토글
     pg.set_viewport_size({'width': 411, 'height': 1000})
     pg.evaluate("document.getElementById('layersBtn').click()")
@@ -286,10 +304,17 @@ with sync_playwright() as p:
 
     # ───────── 2차: 표본 조석 모드 ─────────
     # 바다 쪽(여수 돌산 앞)에서 띄운다 → 앱이 스스로 가까운 조위 관측소를 찾아 조석을 받는다
-    ctx, pg = new_page(br, PREFS_REAL, True, center=[34.72, 127.80, 11])
-    pg.wait_for_function("!!document.querySelector('#tideChip') && document.querySelector('#tideChip').textContent.trim().length>0",
-                         timeout=25000)
-    pg.wait_for_timeout(1200)
+    ctx, pg = new_page(br, PREFS_REAL, True, center=[34.72, 127.805, 11])
+    pg.wait_for_function("""() => document.querySelector('#tideChip .stn')?.textContent.trim()
+        && document.querySelector('#dataModeBadge').textContent === '실제 예보'""", timeout=25000)
+    pg.evaluate("document.getElementById('nowBtn').click()")
+    pg.wait_for_function("""() => document.querySelector('#mnSpd').textContent.trim() === '0.31 m/s'
+        && document.querySelector('#mnState').textContent.trim()
+        && document.querySelector('#mnWhere').textContent === '화면 가운데'""", timeout=5000)
+    # 1) 메인 화면 전체: 위쪽 지금 카드와 아래쪽 유속 줄·시간 막대를 함께 담는다.
+    pg.locator('#slider').wait_for(state='visible')
+    pg.screenshot(path=os.path.join(OUT, '1_메인화면.png'))
+    shots.insert(0, '1_메인화면.png')
     # 4) 오늘 조석 (P3) — 지금 카드의 조석 칩을 눌러서 연다
     pg.evaluate("document.getElementById('tideChip').click()")
     pg.wait_for_timeout(700)
@@ -332,7 +357,7 @@ with sync_playwright() as p:
     shots.append('8_기능아이콘.png')
     print('아이콘 모은 개수:', r['n'])
     # 9) 유속 색 띠 한 판 (C-05-2, build-118) — 띠는 모드마다 다르다. 글로는 전해지지 않는 것이라 그림으로 모은다.
-    #    메인 화면(그림 1)은 위 300px만 자르므로 지도 아래의 범례가 안 들어간다. 그래서 따로 둔다.
+    #    메인 화면(그림 1)과 별도로 세 화면 모드의 범례를 비교한다.
     #    8번 아이콘판과 같은 방식: 화면의 진짜 범례에서 색을 읽어 와 판을 짜고 그 판을 찍는다.
     r2 = pg.evaluate(SPEED_RAMP)
     pg.wait_for_timeout(300)

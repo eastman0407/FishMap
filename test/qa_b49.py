@@ -78,7 +78,10 @@ exec(src+r'''
     st=E("document.querySelector('#info').innerText")
     # C-03-2(build-124)에 네 칸의 내용이 바뀌었다: 위성 수온(멈춘 값) → 수온(wtemp, 슬라이더를 따라간다).
     #   위성 수온은 칸 아래 **지도로 가는 줄**(.sstrow)이 됐다. 칸은 여전히 넷이므로 `.sstrow`는 세어서 뺀다.
-    check('C11 시트: ☆ 저장·🔔·🎣 입질! + 요약 줄 + 그래프 + 자리 정보 2×2(수온·이 자리 바람·조류 지점·달)', all(k in st for k in ['저장','🔔','🎣 입질!','이 자리 바람','수온','조류 지점','달']) and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==4 and E("document.querySelectorAll('#iMore>.sstrow').length")==1 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | ')[:300])
+    check('C11 시트: 저장·안전 알림·입질 + 요약 줄 + 그래프 + 자리 정보 2×2(수온·이 자리 바람·조류 지점·달)',
+          all(k in st for k in ['저장','입질!','이 자리 바람','수온','조류 지점','달'])
+          and pg.locator('#alertBtn svg[data-symbol="bell"], #biteBtn svg[data-symbol="bite"]').count()==2
+          and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==4 and E("document.querySelectorAll('#iMore>.sstrow').length")==1 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | ')[:300])
     wcell=E("[...document.querySelectorAll('#iMore>div')].find(d=>d.textContent.includes('이 자리 바람')).textContent")
     check('C12 이 자리 바람 칸에 세기 숫자(m/s) 함께, 밀림·하늘 문장 없음', 'm/s' in wcell and '밀려요' not in st and E("document.querySelector('#iWind').textContent")=='', wcell)
     pg.screenshot(path=shot('b49_sheet.png'))

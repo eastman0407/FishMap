@@ -130,7 +130,8 @@ with sync_playwright() as p:
     ics=open(dl.value.path(),encoding='utf-8').read(); nm=dl.value.suggested_filename
     trig=re.findall(r'TRIGGER:-PT(\d+)M',ics)
     check('W8 🔔 안전 알림 → 달력 일정 파일(.ics, 알림 1시간 전)', nm.endswith('.ics') and 'BEGIN:VALARM' in ics and '만조' in ics and trig and all(t in ('60','0') or int(t)<60 for t in trig), [nm, trig, ics.count('BEGIN:VEVENT')])
-    check('W9 🔔 버튼이 켜짐으로', E("document.querySelector('#alertBtn').textContent")=='🔔 켜짐')
+    check('W9 알림 버튼이 켜짐으로', E("document.querySelector('#alertBtn').textContent.trim()")=='켜짐'
+          and E("document.querySelector('#alertBtn').getAttribute('aria-pressed')")=='true')
     # CSV
     E("document.querySelector('#biteBtn').click()"); pg.wait_for_timeout(200)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300); E("document.querySelector('.ptabs [data-tab=log]').click()")

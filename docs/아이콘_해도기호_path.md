@@ -143,11 +143,320 @@ SVG는 24×24 격자와 1차의 `.fishmapIcon` 획 규칙을 공유한다. 앱�
 
 24×24 격자에서 중심 점과 광선 사이를 비웠다. Chromium 1배 렌더에서 16px로 표시한 중심 점과 여덟 광선을 확인했다. 16px 기호는 달력의 물때 아래에 놓인다.
 
-## 아직 안 그린 것
+## T-W19 아이콘 3차
 
-- **3차**: ⚙ 설정 · ⏰ 시각 · 📅 날짜 · 🔦 손전등과 나머지 아이콘에 1차의 획 규칙을 적용한다.
-- ⚓ 항구(닻)와 ⚠ 금지(`BAN_SVG`)는 그대로 두고 획 규칙만 맞춘다.
-- ★ 즐겨찾기는 별을 지킨다 — 사람이 더한 표시라 자홍 쪽이다(규칙 5).
+설정의 가로 조절 눈금, 조위 표식의 세로 눈금, 입질 통계의 공통 수면선을 구분했다. 조위 표식은 해도의 눈금형 조위계 T32.1을 바탕으로 했다. [NOAA U.S. Chart No. 1, T32.1](https://www.nauticalcharts.noaa.gov/publications/docs/us-chart-1/ChartNo1.pdf#page=109)
+
+해·밤낚시·지도·입질은 앞에 기록한 기존 경로를 재사용한다. 아래 식별자는 앱의 `CHART_INK` 키다.
+
+### `settings` · 조절 눈금
+
+```
+<path d="M4 6H20 M4 12H20 M4 18H20"/>
+<path class="hair" d="M8 3V9 M16 9V15 M11 15V21"/>
+```
+
+### `clock` · 알림·승부 시각
+
+```
+<path d="M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4Z M12 7V12H16"/>
+<path class="hair" d="M5 3L2 6 M19 3L22 6"/>
+```
+
+### `date` · 날짜
+
+```
+<path d="M4 5H20V21H4Z M8 2V6 M16 2V6"/>
+<path class="hair" d="M5 8H19 M8 12H11 M13 12H16 M8 16H11 M13 16H16"/>
+```
+
+### `torch` · 손전등
+
+```
+<path d="M2 10L3 9H9V6H14V18H9V15H3L2 14Z M9 9V15"/>
+<path class="hair" d="M4 12H7 M17 9L23 5 M17 12H23 M17 15L23 19"/>
+```
+
+### `gauge` · 조위 관측소
+
+```
+<path d="M10 3V18 M10 5H17 M10 9H15 M10 13H17"/>
+<path class="hair" d="M3 19C6 16 9 22 12 19S18 16 21 19"/>
+```
+
+### `tide-in` · 들물
+
+```
+<path d="M4 16L19 6 M12 6H19V13"/>
+<path class="hair" d="M3 20C6 17 9 22 12 20S18 18 21 20"/>
+```
+
+### `tide-out` · 날물
+
+```
+<path d="M4 6L19 16 M12 16H19V9"/>
+<path class="hair" d="M3 20C6 17 9 22 12 20S18 18 21 20"/>
+```
+
+### `tide-stop` · 물 멈춤
+
+```
+<path d="M9 5V15 M15 5V15"/>
+<path class="hair" d="M3 20C6 17 9 22 12 20S18 18 21 20"/>
+```
+
+### `warning` · 경고
+
+```
+<path d="M12 3L22 20H2Z M12 9V14"/>
+<circle class="dot" cx="12" cy="17" r="1"/>
+```
+
+### `import` · 가져오기
+
+```
+<path d="M4 13V20H20V13 M12 3V15 M8 11L12 15L16 11"/>
+```
+
+### `export` · 내보내기
+
+```
+<path d="M4 13V20H20V13 M12 15V3 M8 7L12 3L16 7"/>
+```
+
+### `search` · 검색·진단
+
+```
+<path d="M16 10A6 6 0 1 1 4 10A6 6 0 1 1 16 10Z M14 14L21 21"/>
+```
+
+### `bell` · 안전 알림
+
+```
+<path d="M5 16H19L17 13V9C17 6 15 4 12 4S7 6 7 9V13Z M10 20H14"/>
+```
+
+### `vibrate` · 진동
+
+```
+<path d="M8 4H16V20H8Z"/>
+<path class="hair" d="M5 7L3 10L5 13L3 16 M19 7L21 10L19 13L21 16"/>
+```
+
+### `display` · 화면 모드
+
+```
+<path d="M3 5H21V17H3Z M8 21H16"/>
+<path class="hair" d="M8 13L12 8L16 13"/>
+```
+
+### `system` · 시스템
+
+```
+<path d="M7 3H17V21H7Z"/>
+<path class="hair" d="M10 6H14 M10 18H14"/>
+```
+
+### `moon` · 달·어둡게
+
+```
+<path d="M14 3C8 3 4 7 5 13C6 19 14 22 19 16C13 17 9 10 14 3Z"/>
+```
+
+### `letters` · 글자 크기
+
+```
+<path d="M3 19L8 5L13 19 M5 13H11 M15 13H21V19H15Z"/>
+<path class="hair" d="M15 10H21"/>
+```
+
+### `waves` · 물결
+
+```
+<path d="M3 9C6 6 9 12 12 9S18 6 21 9"/>
+<path class="hair" d="M3 15C6 12 9 18 12 15S18 12 21 15"/>
+```
+
+### `key` · 인증키
+
+```
+<path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8Z M11 11L20 20 M15 15L18 12 M17 17L20 14"/>
+```
+
+### `eye` · 키 보기
+
+```
+<path d="M3 12Q12 1 21 12Q12 23 3 12Z"/>
+<circle class="dot" cx="12" cy="12" r="2"/>
+```
+
+### `backup` · 백업
+
+```
+<path d="M4 3H17L20 6V21H4Z M8 3V9H16V3 M8 21V14H16V21"/>
+```
+
+### `anchor` · 항내
+
+```
+<path d="M12 7V20 M8 10H16 M4 13A8 7 0 0 0 20 13"/>
+<path class="hair" d="M12 3A2 2 0 1 1 12 7A2 2 0 1 1 12 3Z"/>
+```
+
+### `advance` · 다음 시각 미리 계산
+
+```
+<path d="M4 6L11 12L4 18Z M13 6L20 12L13 18Z"/>
+```
+
+### `test` · 시험
+
+```
+<path d="M9 3H15 M10 3V10L5 19V21H19V19L14 10V3"/>
+<path class="hair" d="M8 15H16"/>
+```
+
+### `satellite` · 위성
+
+```
+<path d="M9 9H15V15H9Z M2 8H6V16H2Z M18 8H22V16H18Z"/>
+<path class="hair" d="M6 12H9 M15 12H18 M12 9V5 M8 3Q12 8 16 3"/>
+```
+
+### `chart` · 점수
+
+```
+<path d="M4 4V20H21 M8 16V12 M13 16V8 M18 16V5"/>
+```
+
+### `log` · 기록
+
+```
+<path d="M6 3H20V21H6Z M3 7H8 M3 12H8 M3 17H8"/>
+<path class="hair" d="M11 8H17 M11 12H17 M11 16H17"/>
+```
+
+### `pin` · 자리
+
+```
+<path d="M12 21L6 12A7 7 0 1 1 18 12Z"/>
+<circle class="dot" cx="12" cy="8" r="2"/>
+```
+
+### `car` · 육지
+
+```
+<path d="M3 12L6 6H18L21 12V18H3Z M3 12H21 M6 18V21 M18 18V21"/>
+<path class="hair" d="M6 15H9 M15 15H18"/>
+```
+
+### `bridge` · 다리
+
+```
+<path d="M3 13H21 M6 7V20 M18 7V20 M3 10L6 7L12 12L18 7L21 10"/>
+<path class="hair" d="M3 21H21"/>
+```
+
+### `ferry` · 배
+
+```
+<path d="M3 13H21L17 19H7Z M7 13V8H17V13 M10 8V4H14"/>
+<path class="hair" d="M4 22H20"/>
+```
+
+### `rain` · 비
+
+```
+<path d="M3 12A9 7 0 0 1 21 12Z M12 5V18Q12 22 16 20"/>
+<path class="hair" d="M6 3L5 5 M18 3L19 5"/>
+```
+
+### `shower` · 소나기
+
+```
+<path d="M5 13H19A3 3 0 0 0 19 7H16A5 5 0 0 0 7 8H5A2.5 2.5 0 0 0 5 13Z"/>
+<path class="hair" d="M7 16L5 20 M12 16L10 20 M17 16L15 20"/>
+```
+
+### `sleet` · 비·눈
+
+```
+<path d="M5 13H19A3 3 0 0 0 19 7H16A5 5 0 0 0 7 8H5A2.5 2.5 0 0 0 5 13Z"/>
+<path class="hair" d="M7 16L5 20 M15 16V22 M12 19H18"/>
+```
+
+### `snow` · 눈
+
+```
+<path d="M12 3V21 M4 7L20 17 M4 17L20 7"/>
+<path class="hair" d="M9 4L12 7L15 4 M9 20L12 17L15 20"/>
+```
+
+### `cloud` · 구름
+
+```
+<path d="M5 17H18A4 4 0 0 0 18 9H16A5 5 0 0 0 7 10H5A3.5 3.5 0 0 0 5 17Z"/>
+```
+
+### `partly-cloud` · 구름 조금
+
+```
+<path d="M6 19H19A3 3 0 0 0 19 13H16A4 4 0 0 0 9 14H6A2.5 2.5 0 0 0 6 19Z M7 10A4 4 0 0 1 14 8"/>
+<path class="hair" d="M9 2V4 M3 6L5 7 M2 12H4 M16 5L18 3"/>
+```
+
+### `compass` · 거리
+
+```
+<path d="M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3Z M15 7L14 14L9 17L10 10Z"/>
+```
+
+### `fish` · 어종
+
+```
+<path d="M4 12Q9 3 16 10L21 7V17L16 14Q9 21 4 12Z"/>
+<circle class="dot" cx="9" cy="11" r="1"/>
+```
+
+### `trash` · 삭제
+
+```
+<path d="M5 7H19 M8 7V4H16V7 M7 7L8 21H16L17 7"/>
+<path class="hair" d="M10 10V18 M14 10V18"/>
+```
+
+### `rock` · 바위
+
+```
+<path d="M3 18L6 9L12 5L18 8L21 18Z"/>
+<path class="hair" d="M6 9L12 11L12 5 M12 11L17 18"/>
+```
+
+### `mail` · 주소
+
+```
+<path d="M3 6H21V18H3Z M3 6L12 13L21 6"/>
+<path class="hair" d="M3 18L9 12 M21 18L15 12"/>
+```
+
+### `idea` · 추천 이유
+
+```
+<path d="M9 16V14A6 6 0 1 1 15 14V16Z M9 19H15 M11 22H13"/>
+<path class="hair" d="M1 8H4 M20 8H23"/>
+```
+
+### `flag` · 낚시 자리
+
+```
+<path d="M5 21V4H19L16 8L19 12H5"/>
+```
+
+## 검토가 남은 표기
+
+- 항구의 닻과 금지 범례의 기호는 기존 의미를 유지한다.
+- 즐겨찾기 별과 문자 조합의 판정은 T-W19 조사표에 기록했다.
+
 
 ## 측정 (2026-12-05, 헤드리스 2배 렌더)
 

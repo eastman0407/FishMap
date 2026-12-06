@@ -48,15 +48,30 @@ exec(src+r'''
       __QA.RD.pts=keep; T.ipVer=-1; __QA.simInterp(T); return [v1&&+v1.vE.toFixed(6),v2&&+v2.vE.toFixed(6)];})()""")
     check('H8 (H-12) 테두리 값: 받은 점 순서가 달라도(중복 포함) 같은 값', h and h[0] is not None and h[0]==h[1], h)
     # H-14 지금 따라가기
+    rounding=[]
+    for minute in (665, 670, 675):
+        nm,tm,sim=E(f"""(()=>{{
+            const original=Date.now, day=new Date();
+            day.setHours(0,0,0,0);
+            try {{
+                Date.now=()=>day.getTime()+{minute}*60000;
+                document.querySelector('#nowBtn').click();
+                return [__QA.nowMin(),__QA.tMin(),__QA.sT()];
+            }} finally {{ Date.now=original; }}
+        }})()""")
+        expected=math.floor(nm/10+0.5)*10
+        ok=nm==tm==minute and sim==expected
+        rounding.append(ok)
+        print(f'  H9 {minute}분 {"통과" if ok else "실패"} · 실제/UI/계산/기대 {nm}/{tm}/{sim}/{expected}')
+    check('H9 지금 = 실제 분, 계산은 10분 단위 (665·670·675분)', all(rounding))
     E("document.querySelector('#nowBtn').click()")
-    nm=E("__QA.nowMin()"); tm=E("__QA.tMin()")
-    check('H9 지금 = 실제 분(10분 반올림 안 함)', tm==nm and E("__QA.sT()")==round(nm/10)*10, [tm,nm])
     E("const s=document.querySelector('#slider'); s.value=600; s.dispatchEvent(new Event('input'))")
     off=E("[__QA.NOWF.on, __QA.tMin()]")
     E("const o=Date.now; Date.now=()=>o()+180000; __QA.nowFollow(); window.__t1=__QA.tMin(); Date.now=o;")
     check('H10 시간 막대를 움직이면 따라가기 꺼짐(시각 그대로)', off==[False,600] and E("window.__t1")==600, [off,E("window.__t1")])
     E("document.querySelector('#nowBtn').click()")
-    E("const o=Date.now; Date.now=()=>o()+180000; __QA.nowFollow(); window.__t2=[__QA.tMin(),__QA.nowMin(),document.querySelector('#timeLabel').textContent]; Date.now=o;")
+    nm=E("__QA.nowMin()")
+    E("const o=Date.now, now=o(); Date.now=()=>now+180000; __QA.nowFollow(); window.__t2=[__QA.tMin(),__QA.nowMin(),document.querySelector('#timeLabel').textContent]; Date.now=o;")
     t2=E("window.__t2")
     check('H11 [지금]을 누르면 따라가기 켜짐 → 3분 뒤 시각도 따라감(1분 단위 표시)', E("__QA.NOWF.on") and t2[0]==t2[1] and t2[0]==nm+3, t2)
     E("document.querySelector('#play').click(); document.querySelector('#play').click()")

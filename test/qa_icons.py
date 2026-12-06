@@ -27,6 +27,18 @@ exec(src+r'''
         const paths=s=>icons(s).flatMap(e=>[...e.querySelectorAll('path')]);
         const widths=s=>[...new Set(paths(s).map(e=>getComputedStyle(e).strokeWidth))].sort();
     """
+    E("""() => {
+        const sample=document.createElement('div');
+        sample.id='chartInkTest';
+        sample.hidden=true;
+        sample.innerHTML=Object.keys(__QA.CHART_INK).map(__QA.chartIcon).join('');
+        document.body.append(sample);
+    }""")
+    chart=r"""
+        const chart=[...document.querySelectorAll('#chartInkTest .chartIcon')];
+        const instances=[...document.querySelectorAll('.chartIcon')];
+        const strokes=instances.flatMap(e=>[...e.children].filter(c=>!c.classList.contains('dot')));
+    """
 
     # ---- I1 굵기가 토큰 둘에만 적혀 있나 ----
     v=E("(()=>{"+G+"return [T('--ink-bold'),T('--ink-hair'),g('#planBtn .navIcon','stroke-width'),g('#biteFab .fishmapIcon','stroke-width')]})()")
@@ -39,10 +51,23 @@ exec(src+r'''
             root.removeProperty('--ink-bold'); root.removeProperty('--ink-hair');
         }
     })()""")
+    chart_widths=E("(()=>{"+chart+r"""
+        const root=document.documentElement.style;
+        const matches=(bold,hair)=>strokes.every(e=>getComputedStyle(e).strokeWidth===
+            (e.classList.contains('hair')?hair:bold));
+        const base=matches('2.1px','1.2px');
+        try {
+            root.setProperty('--ink-bold','3px'); root.setProperty('--ink-hair','1px');
+            return [chart.length,base,matches('3px','1px')];
+        } finally {
+            root.removeProperty('--ink-bold'); root.removeProperty('--ink-hair');
+        }
+    })()""")
     check('I1 획 굵기가 --ink-bold/--ink-hair 토큰에서 온다',
           v==['2.1px','1.2px','2.1px','2.1px'] and data_widths==[
               [['1.2px','2.1px'],['1.2px','2.1px'],['1.2px']],
-              [['1px','3px'],['1px','3px'],['1px']]], [v,data_widths])
+              [['1px','3px'],['1px','3px'],['1px']]]
+          and chart_widths[0]>0 and all(chart_widths[1:]), [v,data_widths,chart_widths])
 
     # ---- I2 끝 각지게·꺾임 miter (어휘 규칙 3) ----
     v=E("(()=>{"+G+"return [g('#planBtn .navIcon','stroke-linecap'),g('#planBtn .navIcon','stroke-linejoin'),"
@@ -53,9 +78,14 @@ exec(src+r'''
             return [c.strokeLinecap,c.strokeLinejoin];
         }));
     })()""")
+    chart_ends=E("(()=>{"+chart+r"""
+        return strokes.every(e=>{const c=getComputedStyle(e);
+            return c.strokeLinecap==='butt' && c.strokeLinejoin==='miter';});
+    })()""")
     check('I2 끝은 butt, 꺾임은 miter',
           v==['butt','miter','butt','miter'] and all(
-              ends and all(end==['butt','miter'] for end in ends) for ends in data_ends), [v,data_ends])
+              ends and all(end==['butt','miter'] for end in ends) for ends in data_ends)
+          and chart_ends, [v,data_ends,chart_ends])
 
     # ---- I3 다섯이 다 그려지나 (빈 path를 넣고도 시험이 통과하면 안 된다) ----
     # build-122에 바꿨다: **"저마다 가는 획을 가진다"는 어휘 규칙이 아니었다.**
@@ -78,8 +108,13 @@ exec(src+r'''
         return symbols.map(s=>icons(s).every(svg=>svg.getAttribute('viewBox')==='0 0 24 24' &&
             [...svg.querySelectorAll('path')].every(e=>getComputedStyle(e).stroke===getComputedStyle(e).color)));
     })()""")
-    check('I4 획 굵기가 두 가지뿐이고 데이터 기호는 24×24 currentColor다',
-          ws==[1.2,2.1] and all(data_strokes), [v,data_strokes])
+    chart_grid=E("(()=>{"+chart+r"""
+        return instances.every(svg=>svg.getAttribute('viewBox')==='0 0 24 24'
+            && svg.querySelector('path')?.getAttribute('d')) && strokes.every(e=>{
+                const c=getComputedStyle(e); return c.stroke===c.color;});
+    })()""")
+    check('I4 획 굵기가 두 가지뿐이고 데이터·3차 기호는 24×24 currentColor다',
+          ws==[1.2,2.1] and all(data_strokes) and chart_grid, [v,data_strokes,chart_grid])
 
     # ---- I5 내 위치 네 상태가 서로 갈리나 ----
     # build-122: 상태를 **보이는 조각 묶음**으로 가른다(사용자가 고른 안).
@@ -111,9 +146,17 @@ exec(src+r'''
             return e.tagName==='circle' && c.fill===c.color && c.stroke==='none';
         })));
     })()""")
-    check('I6 .dot만 채우고 등온선마다 점 하나가 있다', v==[] and all(data_dots) and
+    chart_dots=E("(()=>{"+chart+r"""
+        return instances.every(svg=>[...svg.children].every(e=>{
+            const c=getComputedStyle(e);
+            return e.classList.contains('dot')
+                ? e.localName==='circle' && c.fill===c.color && c.stroke==='none'
+                : c.fill==='none';
+        }));
+    })()""")
+    check('I6 .dot만 채우고 등온선마다 점 하나가 있다', v==[] and all(data_dots) and chart_dots and
           all(dots==[] for group in data_dots[:2] for dots in group) and
-          all(dots==[True] for dots in data_dots[2]), [v,data_dots])
+          all(dots==[True] for dots in data_dots[2]), [v,data_dots,chart_dots])
 
     # ---- I7 문서의 path 사본이 앱과 같은가 ----
     import re as _re
@@ -125,6 +168,10 @@ exec(src+r'''
     data_markup=[''.join(block.splitlines()) for block in _re.findall(r'```\n(.*?)\n```',data_doc,_re.S)]
     sun_doc=doc.split('## T-W18 해뜰참',1)[1].split('\n## ',1)[0]
     sun_markup=''.join(_re.findall(r'```\n(.*?)\n```',sun_doc,_re.S)[0].splitlines())
+    chart_doc=doc.split('## T-W19 아이콘 3차',1)[1].split('\n## ',1)[0]
+    chart_markup={k:''.join(block.splitlines()) for k,block in
+                  _re.findall(r'### `([^\n`]+)`[^\n]*\n\n```\n(.*?)\n```',chart_doc,_re.S)}
+    chart_live=E("Object.fromEntries(Object.entries(__QA.CHART_INK).filter(([k])=>!['bite','night','map','sun'].includes(k)))")
     sun=E("""() => {
         const e=document.querySelector('#planSunLegend svg');
         const c=getComputedStyle(e), bold=getComputedStyle(e.querySelector('path'));
@@ -132,11 +179,14 @@ exec(src+r'''
         return [e.getAttribute('viewBox'), c.width, c.height, bold.strokeWidth, hair.strokeWidth,
                 bold.strokeLinecap, hair.strokeLinejoin, bold.fill, hair.fill, dot.fill===dot.color, dot.stroke];
     }""")
-    check('I7 문서의 path·데이터 기호·해뜰참이 앱과 같다. 해뜰참은 16px',
+    check('I7 문서의 path·데이터 기호·해뜰참·3차 기호가 앱과 같다. 해뜰참은 16px',
           len(ds)>=15 and missing==[] and len(data_markup)==3 and all(m in app for m in data_markup)
-          and sun_markup in app
+          and sun_markup in app and bool(chart_markup) and chart_markup==chart_live
+          and all(f"'{k}':'{markup}'" in app for k,markup in chart_markup.items())
           and sun==['0 0 24 24','16px','16px','2.1px','1.2px','butt','miter','none','none',True,'none'],
-          {'문서 path 수':len(ds),'앱에 없는 것':missing,'데이터 기호 수':len(data_markup),'해뜰참':sun})
+          {'문서 path 수':len(ds),'앱에 없는 것':missing,'데이터 기호 수':len(data_markup),'해뜰참':sun,
+           '3차 기호 수':len(chart_live),'3차 경로 불일치':sorted(k for k in chart_markup.keys()|chart_live.keys()
+                                                                 if chart_markup.get(k)!=chart_live.get(k))})
 
     E("__QA.pointView('none')")
     cdp=pg.context.new_cdp_session(pg)

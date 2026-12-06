@@ -55,9 +55,11 @@
     # M3 오늘 추천 빠른 기준 칩
     tapn(200,470); E("__QA.REC.todayKey=''"); E("document.querySelector('#nowSeg [data-v=rec]').click()"); pg.wait_for_timeout(500); recwait()
     pg.wait_for_timeout(500)
-    m3=E("[[...document.querySelectorAll('#nowRec .rchips button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec .more').textContent]")
+    m3=E("[[...document.querySelectorAll('#nowRec .rchips button')].map(b=>b.textContent.trim()+(b.classList.contains('on')?'*':'')),document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec .more').textContent]")
     # R8의 선택 기준과 5km 범위는 유지한다. 현재 문구는 ‘찍은 자리 주변’이다.
-    check('R8 M3 오늘 추천: 빠른 기준 칩, 찍은 자리 기본, 상위 3곳', m3[0]==['◎ 내 주변','📍 찍은 자리 주변*'] and 1<=m3[1]<=3 and '찍은 자리 주변 5km' in m3[2], m3)
+    check('R8 M3 오늘 추천: 빠른 기준 칩, 찍은 자리 기본, 상위 3곳',
+          m3[0]==['◎ 내 주변','찍은 자리 주변*'] and 1<=m3[1]<=3 and '찍은 자리 주변 5km' in m3[2]
+          and pg.locator('#nowRec [data-nb=pt] svg[data-symbol="pin"]').count()==1, m3)
     E("document.querySelector('#nowRec .rchips [data-nb=me]').click()"); pg.wait_for_timeout(500); recwait(); pg.wait_for_timeout(300)
     m4=E("document.querySelector('#nowRec .more').textContent")
     check('R9 ◎ 내 주변인데 현위치 꺼짐 → 지도 가운데 지역으로', '지도 가운데' in m4, m4)

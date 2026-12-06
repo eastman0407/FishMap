@@ -43,9 +43,13 @@ exec(src+'''
     nx=E("__QA.tideExtremes(__QA.TIDE.cur.ser,Date.now(),Date.now()+86400e3).find(e=>e.hi).ms")
     check('A4 만조 시각 = 다가오는 만조', abs(hi['ms']-nx)<60000, [hi['title']])
     dbg=E("(()=>{try{__QA.updateUI();return [document.querySelector('#alertBtn').textContent,!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)]}catch(e){return String(e.stack)}})()")
-    check('A5 버튼이 🔔 켜짐으로 바뀜', E("document.querySelector('#alertBtn').textContent")=='🔔 켜짐', dbg)
+    check('A5 알림 버튼이 켜짐으로 바뀜', E("""() => {
+        const b=document.querySelector('#alertBtn');
+        return !!b.querySelector('svg[data-symbol="bell"]') && b.textContent.trim()==='켜짐' && b.getAttribute('aria-pressed')==='true';
+    }"""), dbg)
     E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(300)
-    check('A6 다시 누르면 끄고 예약 모두 취소', E("Object.keys(window.__alarms||{}).length")==0 and E("document.querySelector('#alertBtn').textContent")=='🔔', E("Object.keys(window.__alarms||{})"))
+    check('A6 다시 누르면 끄고 예약 모두 취소', E("Object.keys(window.__alarms||{}).length")==0
+          and E("document.querySelector('#alertBtn').getAttribute('aria-pressed')")=='false', E("Object.keys(window.__alarms||{})"))
     E("const s=document.querySelector('#alertLead');s.value='30';s.dispatchEvent(new Event('change'))")
     E("__QA.select(34.70,128.60,'먼 바다')"); pg.wait_for_timeout(300)
     E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(1500)

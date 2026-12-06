@@ -31,8 +31,10 @@ exec(src+'''
         pg.wait_for_timeout(300)
     R=E("(()=>{const R=__QA.PLAN.res;return R&&{n:R.days.length,st:R.st.n,d0:R.days[0].d,today:__QA.tideDay(),ex:R.days.map(d=>d.ex.length),rg:R.days.map(d=>d.rg),str:R.days.map(d=>d.str)}})()")
     E("document.querySelector('.ptabs [data-tab=plan]').click()"); pg.wait_for_timeout(200)
-    cal=E("[document.querySelectorAll('#planCal .pc').length, document.querySelectorAll('#planCal .pc:disabled').length, new Date(__QA.tideDay()).getDay(), document.querySelectorAll('#planCal .pc.today').length, document.querySelector('.ptabs [data-tab=plan]').textContent]")
-    check('P1 (U-50) 📅 날짜별: 이번 주 일요일부터 3주 달력 21칸, 오늘 전 날은 못 누름, 오늘 표시', R and R['n']==21 and R['d0']==R['today']-cal[2]*86400000 and cal[0]==21 and cal[1]==cal[2] and cal[3]==1 and cal[4]=='📅 날짜별', [R and R['n'],cal])
+    cal=E("[document.querySelectorAll('#planCal .pc').length, document.querySelectorAll('#planCal .pc:disabled').length, new Date(__QA.tideDay()).getDay(), document.querySelectorAll('#planCal .pc.today').length, document.querySelector('.ptabs [data-tab=plan]').textContent.trim()]")
+    check('P1 (U-50) 날짜별: 이번 주 일요일부터 3주 달력 21칸, 오늘 전 날은 못 누름, 오늘 표시',
+          R and R['n']==21 and R['d0']==R['today']-cal[2]*86400000 and cal[0]==21 and cal[1]==cal[2] and cal[3]==1
+          and cal[4]=='날짜별' and pg.locator('.ptabs [data-tab=plan] svg[data-symbol="date"]').count()==1, [R and R['n'],cal])
     check('P2 날마다 만조·간조 3~4개 (21일째까지)', R and all(3<=x<=4 for x in R['ex']), R and R['ex'])
     s_=set(R['str']) if R else set()
     check('P3 조차를 날마다 계산하고 사리 쪽/조금 쪽 세기 표시', R and all(r and r>0.5 for r in R['rg']) and any('사리' in x for x in s_) and any('조금' in x for x in s_), [R and [round(r,2) for r in R['rg'][:8]], sorted(s_)])

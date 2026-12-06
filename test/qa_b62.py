@@ -34,11 +34,14 @@ exec(src+r'''
     check('T3 밝게: 글자 대비 4.5:1(큰 글자 3:1) — 메인·지점 상태창·설정·출조 도우미', not (v1+v2+v3+v4), (v1+v2+v3+v4)[:5])
     # 설정 세그
     E("document.querySelector('#layersBtn').click(); document.querySelector('#setBtn').click()"); pg.wait_for_timeout(300)
-    seg=E("[...document.querySelectorAll('#themeSeg button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.width),Math.round(r.height),b.classList.contains('on')]})")
+    seg=E("[...document.querySelectorAll('#themeSeg button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent.trim(),Math.round(r.width),Math.round(r.height),b.classList.contains('on'),b.querySelector('svg')?.dataset.symbol]})")
     pg.set_viewport_size({'width':360,'height':700}); pg.wait_for_timeout(200)
     one=E("(()=>{const t=new Set([...document.querySelectorAll('#themeSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)));return t.size})()")
     pg.set_viewport_size({'width':411,'height':700})
-    check('T4 ⚙️ 화면 모드 4칸 한 줄(폭 360에서도), 높이 44, 지금 고른 칸 표시', [x[0] for x in seg]==['📱 시스템','☀️ 밝게','🌙 어둡게','☾⚓ 밤낚시'] and all(x[2]>=44 for x in seg) and one==1 and seg[1][3], seg)
+    check('T4 화면 모드 4칸 한 줄(폭 360에서도), 기호·높이 44·선택 표시',
+          [x[0] for x in seg]==['시스템','밝게','어둡게','밤낚시']
+          and [x[4] for x in seg]==['system','sun','moon','night']
+          and all(x[2]>=44 for x in seg) and one==1 and seg[1][3], seg)
     E("document.querySelector('#themeSeg [data-t=system]').click()")
     E("window.__mq=matchMedia('(prefers-color-scheme: light)').matches")
     check('T5 시스템 = 폰 설정 따라감, 고른 값 저장', E("AndroidBridge.getPref('theme')")=='system' and th()==('light' if E("window.__mq") else 'dark'), th())

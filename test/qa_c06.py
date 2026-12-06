@@ -3,7 +3,7 @@
 # 왜 시험으로 남기나: 이 여섯은 전부 '값을 한 군데로 모은 것'이다. 모아 둔 것은
 #   다음에 누가 한 군데만 고치면 소리 없이 다시 갈라진다. 갈라지는 순간을 잡는 시험이다.
 from qa_paths import shot
-import sys
+import math, sys
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0]
 exec(src+r'''
@@ -52,7 +52,7 @@ exec(src+r'''
         "return [!!s,!document.querySelector('.lsheet'),g('#layerPanel .pbox','max-height'),g('#layerPanel .pbox','overflow-y'),"
         "g('#layerPanel .pbox','border-top-left-radius'),Math.round(r.width),Math.round(innerHeight-r.bottom),Math.round(innerHeight*0.85)]})()")
     check('C5 지도 보기 시트도 .pbox다 (.lsheet 없음, 높이만 85vh로 따로)',
-          v[0] and v[1] and round(float(v[2][:-2]))==v[7] and v[3]=='auto' and v[4]=='16px' and v[5]==E("innerWidth") and v[6]==0, v)
+          v[0] and v[1] and math.floor(float(v[2][:-2])+0.5)==v[7] and v[3]=='auto' and v[4]=='16px' and v[5]==E("innerWidth") and v[6]==0, v)
     pg.screenshot(path=shot('shot_layer_pbox.png'))
     E("document.querySelector('#layerPanel').classList.remove('show')")
 

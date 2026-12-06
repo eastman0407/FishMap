@@ -38,7 +38,9 @@ exec(src+'''
     E("const i=document.querySelector('#logList [data-f=fish]');i.value='갑오징어';i.dispatchEvent(new Event('change',{bubbles:true}))")
     E("const m=document.querySelector('#logList [data-f=memo]');m.value='에기 3.0호';m.dispatchEvent(new Event('change',{bubbles:true}))")
     r=E("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
-    check('L3 어종·메모 적으면 저장 (목록에 🐟 표시)', r[0]['fish']=='갑오징어' and r[0]['memo']=='에기 3.0호' and '🐟 갑오징어' in E("document.querySelector('#logList .l1').textContent"), r[0])
+    check('L3 어종·메모 적으면 저장 (목록에 어종 기호 표시)', r[0]['fish']=='갑오징어' and r[0]['memo']=='에기 3.0호'
+          and pg.locator('#logList .l1 svg[data-symbol="fish"]').count()==1
+          and '갑오징어' in E("document.querySelector('#logList .l1').textContent"), r[0])
     E("document.querySelector('#logCsv').click()"); csv=E("window.__shared||''")
     lines=csv.lstrip(chr(0xfeff)).split(chr(10))
     check('L4 📤 CSV 보내기 (엑셀용 한글, 머리줄+기록)', csv.startswith(chr(0xfeff)) and '들물/날물' in lines[0] and len(lines)==2 and '갑오징어' in lines[1] and '실안 바위' in lines[1], lines)
