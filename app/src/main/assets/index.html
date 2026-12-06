@@ -698,7 +698,11 @@ html[data-fs=l] #themeSeg,html[data-fs=xl] #themeSeg,html[data-fs=xxl] #themeSeg
 /* 지금 카드 칩: 값이 바뀌어도 카드 크기가 안 흔들리게 — 한 줄 고정(줄바꿈 금지). 칩을 폭에 맞게 늘려 채우고 글씨는 가운데(사용자 선택 ③). */
 .ncslide{align-items:center}.ncpg{flex-wrap:nowrap;gap:var(--space-1) var(--space-1);align-items:center}.ncpg[inert]{height:0;overflow:hidden}
 .ncgrp{min-width:0;flex-wrap:nowrap;gap:var(--space-1);justify-content:center}
-.nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncpg>.ncgrp{flex:0 0 auto;min-width:0}  /* T-014(가): 칩 내용너비·왼쪽정렬·안늘림 */
+/* T-014(가): 칩 내용너비·왼쪽정렬·안늘림. 🔴 E-AC(승인 2026-12-06): `0 0 auto`는 **줄지도 않아**
+   서로를 밀어냈다 — 만조·간조 칩이 쪽 폭을 다 쓰면 뒤의 최강 유속 칩이 `overflow:hidden`에 잘려
+   흔적도 없이 사라졌다(`qa_b67` B2). `0 1 auto`로 **넘칠 때만 줄어들게** 한다. 늘지는 않으니
+   T-014(가)의 '안늘림'은 그대로다. 줄어든 칩은 각자 줄임표(또는 만조 칩은 줄바꿈)로 끝난다. */
+.nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncpg>.ncgrp{flex:0 1 auto;min-width:0}
 .nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{padding:var(--space-1) var(--space-1);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:center;justify-content:center}
 /* 조석 칩만 2줄: 윗줄 관측소 이름(작게·흐리게·이름 길면 …), 아랫줄 만조/간조·시각(안 잘림) */
 .nowcard .ncpg>.tchip.tide{white-space:normal;padding-top:var(--space-hair);padding-bottom:var(--space-hair)}
@@ -713,6 +717,11 @@ html[data-theme=light] .legend,html[data-theme=light] .nowcard{border-color:var(
 html[data-theme=light] .cfst{background:var(--panel-station-light);color:var(--text-station-light)}
 html[data-theme=light] .cfst.strong{color:var(--text-danger-soft)}
 html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .ncpg>.windchip,html[data-theme=light] .nowcard .ncgrp>.tchip{background:var(--panel-chip-light)}
+/* 🔴 E-AA(승인 2026-12-06): 지도 보기 시트 바닥은 밝은 모드에서 **흰색**인데 시트 안 단추는
+   어두운 패널에 맞춘 `--line`을 윤곽으로 쓰고 있었다 — 채움 1.09 : 1, 윤곽 2.43 : 1로
+   **눌리는 자리의 경계가 안 보였다**(WCAG 1.4.11은 3 : 1, `qa_b67` B1). 밝은 모드에서만
+   올린다(3.94 : 1). 켜진 단추는 강조색 윤곽이 그 일을 하므로 `:not(.on)`으로 비켜 둔다. */
+html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line-control-contrast)}
 
 .fishingPin{background:transparent;border:none}
 .fishingPin span{display:grid;width:28px;height:28px;margin:var(--space-2);place-items:center;background:var(--pin-fishing);color:var(--white);border:2px solid var(--white);border-radius:var(--radius-circle);box-shadow:var(--shadow-1);font-size:calc(var(--fs-title)*var(--fs));font-weight:700}
@@ -4679,7 +4688,14 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   box.style.maxWidth='';   // E-Y: 지난번 되돌림에서 좁혀 둔 것을 먼저 풀고 잰다
   let w=box.offsetWidth; const body=box.querySelector('.cardBody'), margin=8, gap=16;
   // 현재 높이가 제한된 경우에도 내용 전체 길이로 다음 배치를 판단한다.
-  const fixed=box.offsetHeight-body.clientHeight, full=fixed+body.scrollHeight;
+  // 🔴 E-AB(승인 2026-12-06): 추천 핀 팝업이 420px로 지도의 56%를 덮었다(`qa_b54` P2).
+  //   옛 기준은 시안의 290px이었는데 그 뒤 승인받은 작업들이 줄을 늘렸다 — 한 가지씩은 다
+  //   타당했으나 합쳐 놓고 본 사람이 없었다. **값은 빼지 않고** 지도의 절반에서 멈추고
+  //   넘치는 만큼은 `.cardBody`가 구른다(F28이 이미 쓰는 방식, C-08-3).
+  //   지도가 아주 짧으면 절반이 머리·단추 높이에도 못 미치므로 그때는 바닥선(fixed+88)을 쓴다.
+  const fixed=box.offsetHeight-body.clientHeight;
+  const cap=Math.max(fixed+88,Math.floor(H*0.5));
+  const full=Math.min(fixed+body.scrollHeight,cap);
   const mr=M.getBoundingClientRect();
   const obstacles=['.top','#nowCard','.side'].map(q=>$(q).getBoundingClientRect())
     .filter(r=>r.width&&r.height).map(r=>({
@@ -4721,7 +4737,7 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
     // 글자 160%에서는 창 폭(340)이 단추 줄 앞 자리(286)보다 넓다. 옆으로 미는 것만으로는 안 비켜지므로
     //   **폭을 줄여서라도** 비킨다 — 내용은 창 안에서 구른다(.cardBody). 240px 아래로는 줄이지 않는다.
     if(w>room&&room>=240){box.style.maxWidth=room+'px'; w=box.offsetWidth;}
-    const height=Math.min(fixed+body.scrollHeight,H-margin*2);
+    const height=Math.min(full,H-margin*2);   // E-AB: 되돌림 자리에서도 같은 바닥선을 쓴다
     const cx=Math.round(Math.max(margin,Math.min(W-w-margin,p.x-w/2)));
     const fx=(cx+w>sideLeft)?Math.max(margin,Math.min(cx,sideLeft-w)):cx;
     best={x:fx,y:Math.max(margin,Math.min(H-height-margin,p.y+gap)),height,distance:0,below:true};}

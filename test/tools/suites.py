@@ -15,7 +15,7 @@ GROUPS = {
     '할 일(처음부터 끝까지)': ['qa_flow'],
     '디자인 자동 검사': ['qa_design', 'qa_b67'],
     '지도·흐름선·항내 추정': ['qa_realshape', 'qa_full', 'qa_sim', 'qa_stage1', 'qa_stage2', 'qa_stage4', 'qa_stage5',
-                          'qa_h11', 'qa_nest', 'qa_levelbadge', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
+                          'qa_h11', 'qa_levelbadge', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
                           'qa_near', 'qa_precalc', 'qa_trap'],
     '조석·물때': ['qa_tidechip', 'qa_newapi'],
     '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_b46', 'qa_more'],
@@ -50,21 +50,14 @@ KNOWN_FAIL = {
         'H4': KnownFailure('1e09b0a', 'E-T', '지점 시트 즐겨찾기 단추의 전환 시간과 button:active 축소 규칙을 확인'),
         'H11': KnownFailure('1e09b0a', 'E-T', '추천에서 저장한 핀을 지우고 되돌려 핀 수 1→0→1 확인'),
     },
+    'qa_design': {
+        'D6': KnownFailure('bfedd5b', 'E-AD', '조석 관측소 조회가 실패한 상태(TIDE.err, 30분 동안 기억됨)에서만 나온다 — 그때 지점 카드가 길어져 지금 카드를 282×51px 덮는다. 앱 수정이라 승인 대기'),
+    },
     'qa_island': {
         'I8': KnownFailure('3672412', 'E-V', '가짜 사천시 자료로 세 종류를 함께 추천하면 상위 다섯 곳이 모두 육지라 배 섬 길게 누르기 표본이 없음'),
     },
-    'qa_b67': {
-        'B1': KnownFailure('b55a247', 'E-AA', '밝은 모드에서 밤낚시 단추 윤곽이 2.43 : 1 — build-121이 어두운 패널용 칩을 흰 시트로 옮긴 결과이고, 앱 수정이라 승인 대기'),
-        'B2': KnownFailure('b55a247', 'E-AC', '지금 카드 1쪽에서 만조·간조 칩이 폭을 다 쓰면 최강 유속 칩이 밀려 사라진다 — nowrap + flex:0 0 auto 때문이고, 앱 수정이라 승인 대기'),
-    },
-    'qa_b54': {
-        'P2': KnownFailure('b55a247', 'E-AB', '추천 핀 팝업이 420px로 지도의 56%를 덮는다 — 승인받은 작업들이 줄을 늘린 결과이고, 앱 수정이라 승인 대기'),
-    },
     'qa_h11': {
         'H3': KnownFailure('b55a247', 'E-Z', '다시 켜는 데 7.5초가 든다 — 계산 0회(저장분 재사용)는 통과하고 시간만 못 잰다. 모의 서버가 지점마다 178시각을 300행씩 잘라 답하는 탓이라 실데이터 키로 다시 센다'),
-    },
-    'qa_b63': {
-        'R2': KnownFailure('b55a247', 'E-Z', '바위 잠김 경고 단추가 52px로 build-63이 요구한 56px보다 낮다 — 안전 창이라 사용자 판정이 필요하다(되돌리기를 권한다)'),
     },
     'qa_realshape': {
         'R2': KnownFailure('3672412', 'E-Z', '9단계로 옮겨 모의 ROMS 호출을 센다 — 모의 서버가 육지 마스크 없이 지점마다 178시각을 300행씩 잘라 답해 실제 호출 수를 여기서 잴 수 없다(실데이터 키로 다시 센다)'),

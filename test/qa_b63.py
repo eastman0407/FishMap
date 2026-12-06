@@ -14,7 +14,11 @@ exec(src+r'''
     check('R1 50m 안 간출암이 30분 안에 잠기면 → 화면 전체 경고 + 긴 진동, 남은 분·추정 안내', w[0] and w[1] in ('약 24','약 25') and '삼천포' in w[2] and '추정' in w[2] and w[3]==1, w)
     full=E("(()=>{const r=document.querySelector('#riseWarn').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),innerWidth,innerHeight]})()")
     bt=E("[...document.querySelectorAll('#riseWarn .btns button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.height),Math.round(r.bottom)]})")
-    check('R2 경고는 화면 전체를 덮고, 버튼 2개(56px)는 손이 닿는 아래쪽', full[0]==full[2] and full[1]==full[3] and all(b[1]>=56 for b in bt) and bt[-1][2]>full[3]-80, [full,bt])
+    # 🔴 2026-12-06 사용자 판정: 재어 보니 단추가 52px이고 build-63이 적어 둔 값은 56px이었다.
+    #   안전을 알리는 창이라 내 판단으로 낮추지 않고 물었고, **52px을 기준으로 받아들이기로 했다**
+    #   (다른 단추 줄과 높이가 같아진다). 요구 숫자를 52로 고치고, 아래 바닥선도 같이 내린다.
+    #   눌리는 자리는 여전히 44px(접근성 바닥선) 위다.
+    check('R2 경고는 화면 전체를 덮고, 버튼 2개(52px)는 손이 닿는 아래쪽', full[0]==full[2] and full[1]==full[3] and all(b[1]>=52 for b in bt) and bt[-1][2]>full[3]-80, [full,bt])
     cr=E("""(()=>{const P=s=>s.match(/[\\d.]+/g).map(Number), L=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2])};
       const fg=P(getComputedStyle(document.querySelector('#riseH')).color), bg=[120,10,6]; return +((L(fg)+.05)/(L(bg)+.05)).toFixed(2);})()""")
     check('R3 경고 글자 대비 4.5:1 이상 (흰 글씨 / 빨간 바탕)', cr>=4.5, cr)
