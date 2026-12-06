@@ -9,7 +9,7 @@ body=r'''
     check('C1 접기·끌기 손잡이 없어짐 + 탭 줄 + 쪽 영역', E("!document.querySelector('#nowFold')&&!document.querySelector('#nowGrip')&&!!document.querySelector('#ncPages')&&!!document.querySelector('#nowSeg')"), None)
     h=E("document.querySelector('#nowCard').offsetHeight")
     check('C2 지금 카드 높이 ≤ 125px (시안 97)', h<=125, h)
-    sty=E("[document.querySelector('#tideChip').offsetParent!==null, document.querySelector('#phaseChip').textContent, document.querySelector('#ncDots').children.length, window.__QA.NCP.n]")
+    sty=E("[document.querySelector('#tideChip').offsetParent!==null, document.querySelector('#tideChip .tmain')?.textContent, document.querySelector('#ncDots').children.length, window.__QA.NCP.n]")
     check('C3 1쪽: 물때 칩 보임, 쪽 표시 막대 있음', sty[0] and sty[2]>=2, sty)
     E("__QA.ncGo(1,true)"); pg.wait_for_timeout(300)
     wt=E("document.querySelector('#wtChip').textContent")
@@ -36,9 +36,10 @@ body=r'''
     # 칩 눌림은 살아 있음
     E("__QA.ncGo(0,true)"); pg.wait_for_timeout(200)
     # 날씨 그림
-    ic=E("""(()=>{const out={}; for(const [k,w] of Object.entries({sun:{sky:1,pty:0},cloud:{sky:3,pty:0},grey:{sky:4,pty:0},rain:{sky:4,pty:1},shower:{sky:3,pty:4},sleet:{sky:4,pty:2},snow:{sky:4,pty:3}})){const r=__QA.wxIcon(w,12); out[k]=r.e+r.t;} out.night=__QA.wxIcon({sky:1,pty:0},23).e; return out;})()""")
-    want={'sun':'☀️','cloud':'⛅','grey':'☁️','rain':'☔비','shower':'🌦️소나기','sleet':'🌨️비/눈','snow':'❄️눈'}
-    check('W1 날씨 그림: 맑음 ☀️·구름많음 ⛅·흐림 ☁️ (그림만) / 비 ☔·소나기 🌦️·비/눈 🌨️·눈 ❄️ (그림+글자), 밤 🌙', all(ic[k]==v for k,v in want.items()) and ic['night']=='🌙', ic)
+    # build-127: 같은 기상 분류에 날씨 SVG가 쓰인다.
+    ic=E("""(()=>{const out={}; for(const [k,w] of Object.entries({sun:{sky:1,pty:0},cloud:{sky:3,pty:0},grey:{sky:4,pty:0},rain:{sky:4,pty:1},shower:{sky:3,pty:4},sleet:{sky:4,pty:2},snow:{sky:4,pty:3}})){const r=__QA.wxIcon(w,12); out[k]=[r.e,r.t];} const n=__QA.wxIcon({sky:1,pty:0},23); out.night=[n.e,n.t]; return out;})()""")
+    want={'sun':['sun',''],'cloud':['partly-cloud',''],'grey':['cloud',''],'rain':['rain','비'],'shower':['shower','소나기'],'sleet':['sleet','비/눈'],'snow':['snow','눈'],'night':['moon','']}
+    check('W1 날씨 그림: 맑음·구름많음·흐림·맑은 밤은 그림만, 비·소나기·비/눈·눈은 그림과 글자', ic==want, ic)
     # 큰 글씨: 최대 두 쪽에서 줄바꿈
     E("document.documentElement.style.fontSize='130%'; __QA.ncRepage()"); pg.wait_for_timeout(300)
     r130=E("[__QA.NCP.n,[...document.querySelectorAll('.ncpg')].every(p=>p.scrollWidth<=p.clientWidth+1)]")

@@ -32,9 +32,22 @@ exec(src+'''
     check('S1 OFF·13단계: 항내 추정 꺼짐(기존 동작)', not E("__QA.SIM.on"), E("document.querySelector('.samplebadge').textContent"))
     # S2 ON 13단계: 화면 전체 계산
     E("document.querySelector('#simBtn').click()"); t=wait("__QA.SIM.on&&__QA.SIM.done",120)
-    cov=E("""(()=>{let w=0,h=0;for(let yy=0;yy<10;yy++)for(let xx=0;xx<6;xx++){const x=(xx+.5)*__QA.W()/6,y=(yy+.5)*__QA.H()/10;if(!__QA.isWater(x,y))continue;w++;
-      const ll=_map.containerPointToLatLng([x,y]);const v=__QA.flowAt(ll.lat,ll.lng,__QA.tH());if(v&&v.est)h++;}return [h,w];})()""")
-    check('S2 ON·13단계: 계산 완료 + 화면 바다 전체가 추정값', t is not None and cov[1] and cov[0]/cov[1]>=0.95, f'{t}초, 단계 {E("__QA.SIM.sz")}, {cov[0]}/{cov[1]}곳')
+    # D-10 판정(2026-12-06): F02를 **구역마다** 잰다. 전에는 '화면 바다 전체가 추정값'을 재서 48/56을 실패로 적었는데,
+    #   앱은 **장애물이 하나도 없는 먼바다 판을 일부러 건너뛰고 예보값을 쓴다**(잰 차이 0.001 m/s · 0.1%, 2초 더 씀).
+    #   그래서 ①건너뛴 구역은 까닭이 'open'(장애물 없는 먼바다)이어야 하고 ②나머지 구역은 계산이 끝나 있어야 하고
+    #   ③화면 바다에는 **값이 빈 자리가 없어야** 한다. 기준을 낮춘 것이 아니라 **재는 자리를 명세에 맞춘 것**이다.
+    cov=E("""(()=>{let w=0,h=0,hole=0;for(let yy=0;yy<10;yy++)for(let xx=0;xx<6;xx++){const x=(xx+.5)*__QA.W()/6,y=(yy+.5)*__QA.H()/10;if(!__QA.isWater(x,y))continue;w++;
+      const ll=_map.containerPointToLatLng([x,y]);const v=__QA.flowAt(ll.lat,ll.lng,__QA.tH());
+      if(!v||v.pend)hole++; else if(v.est)h++;}
+      const T=__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).filter(Boolean);
+      const skip=T.filter(x=>x.state==='skip'), why={};
+      for(const x of skip)why[x.skipWhy||'?']=(why[x.skipWhy||'?']||0)+1;
+      const notdone=T.filter(x=>x.state!=='skip'&&x.state!=='failed'&&!x.nodata&&!(x.cur&&x.cur.done)).length;
+      return [h,w,hole,skip.length,T.length,notdone,why];})()""")
+    h,wn,hole,nskip,ntile,notdone,why=cov
+    check('S2 ON·13단계: 계산 완료 · 건너뛴 구역은 장애물 없는 먼바다뿐 · 화면 바다에 빈 자리 없음 (F02)',
+          t is not None and wn and hole==0 and notdone==0 and not [k for k in why if k!='open'],
+          f'{t}초, 단계 {E("__QA.SIM.sz")}, 추정 {h}/{wn}곳 · 빈 자리 {hole} · 구역 {nskip}/{ntile} 건너뜀{why} · 안 끝난 구역 {notdone}')
     check('S3 ON 상태 저장(다음 실행 유지)', E("AndroidBridge.getPref('simMode')")=='1')
     r=sorted(E(RATIO)); check('S4 ON·13단계 추정/예보 속도비 0.75~1.33 (과속 수정)', r and 0.75<=S.median(r)<=1.33, f'중앙값 {S.median(r):.2f}, 10~90% {r[len(r)//10]:.2f}~{r[-len(r)//10]:.2f}, 표본 {len(r)}' if r else '표본 없음')
     # S5 16단계 섬 옆 속도비 (예전 1.69배)

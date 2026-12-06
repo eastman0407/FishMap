@@ -764,7 +764,7 @@ html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .nc
 .lchecks input[role=switch]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 #banLeg{white-space:normal!important;line-height:1.5}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
-#fCard{left:10px;right:10px;top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
+#fCard{left:10px;right:var(--point-card-right, 10px);top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
 #pinPop{max-height:calc(100% - 16px)}
 :is(#fCard,#pinPop){padding:var(--space-2) var(--space-3)}
 :is(#fCard,#pinPop).show{display:flex;flex-direction:column}
@@ -2352,8 +2352,10 @@ async function simBuildTile(T){
   const {key,lv,ox,oy,gx,gy}=T; T.state='mask';
   if(simDomCache.has(key)){
     const g=simDomCache.get(key);
-    if(g){Object.assign(T,g);await simDepthWait(T);T.state='ready';}
-    else T.state='skip';
+    // D-10: 건너뛴 구역은 **까닭**을 같이 적어 둔다(open=장애물 없는 먼바다 · dry=거의 육지 · nobc=경계 칸 없음).
+    //   F02가 '먼바다는 예보, 장애물 있는 구역은 추정'이므로 시험이 구역마다 어느 쪽인지 가려야 한다.
+    if(g&&typeof g==='object'){Object.assign(T,g);await simDepthWait(T);T.state='ready';}
+    else {T.state='skip'; T.skipWhy=(typeof g==='string'?g:'');}
     simTimeChanged(true);return;
   }
   // 구역 지도(OpenStreetMap, 계산 단계-1)를 받아 물/구조물 판별
@@ -2391,9 +2393,9 @@ async function simBuildTile(T){
   const trapped=simTrapped(solid,gx,gy); let trapN=0;
   for(let i=0;i<N;i++)if(trapped[i])trapN++;
   let water=0; for(let i=0;i<N;i++)if(!solid[i])water++;
-  if(water<N*0.05||water===N){simDomPut(key,null);T.state='skip';simTimeChanged(true);return;} // 물이 거의 없거나 장애물 없는 먼바다 → 예보 그대로
+  if(water<N*0.05||water===N){const why=water===N?'open':'dry'; simDomPut(key,why);T.state='skip';T.skipWhy=why;simTimeChanged(true);return;} // 물이 거의 없거나 장애물 없는 먼바다 → 예보 그대로 (D-10)
   const bc=[]; for(let i=0;i<N;i++){if(solid[i])continue;const X=i%gx,Y=(i/gx)|0;if(X===0||Y===0||X===gx-1||Y===gy-1)bc.push(i);}
-  if(!bc.length){simDomPut(key,null);T.state='skip';simTimeChanged(true);return;}
+  if(!bc.length){simDomPut(key,'nobc');T.state='skip';T.skipWhy='nobc';simTimeChanged(true);return;}
   // 경계 칸마다 안쪽 방향(nx,ny)과 안쪽 이웃 칸 (물이 나가는 변은 이웃 속도를 이어받게)
   const bcIdx=Int32Array.from(bc), bcN=new Int8Array(bc.length*2), bcNb=new Int32Array(bc.length);
   for(let q=0;q<bc.length;q++){const i=bc[q],X=i%gx,Y=(i/gx)|0,nx=(X===0)-(X===gx-1),ny=(Y===0)-(Y===gy-1);
@@ -3957,12 +3959,18 @@ setTimeout(()=>nowView(),0);
 async function biteObsFill(t,lat,lng){ if(!CONF.realData)return; const o=await dtObs(lat,lng); if(!o)return;
   const a=loadLog(), r=a.find(x=>x.t===t); if(!r)return; Object.assign(r,{obsSt:o.st,obsWt:o.wtem,pa:o.atmpr,dpa:o.dp3}); saveLog(a); if($('#planPanel').classList.contains('show'))renderLog();}
 $('#biteBtn').onclick=()=>{if(!sel)return; biteDo();};
-const phaseGroup=p=>/들물/.test(p)?'들물':/날물/.test(p)?'날물':/정조/.test(p)?'물 멈춤':'';
+// E-W: 글자가 아니라 **저장된 유속**으로 가린다. 앱이 저장하는 말은 '만조 무렵'·'간조 무렵'이고
+//   /정조/는 build-109 전의 옛 말이라 물 멈춤이 늘 0이었다. 조위와 조류의 위상은 자리마다 다르므로
+//   (만 안쪽은 만조에 멈추고, 수로는 만조에 가장 세다) 말을 넓히면 거짓이 된다 — 기록에 남은 sp로 잰다.
+const phaseGroup=(p,sp)=> (sp!=null&&sp<=SLACK.lo) ? '물 멈춤'
+                        : /들물/.test(p) ? '들물'
+                        : /날물/.test(p) ? '날물'
+                        : /정조/.test(p) ? '물 멈춤' : '';   // sp 없는 옛 기록은 글자로
 function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir} ${r.wind}m/s`:'',
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파고 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 function renderLog(){
   renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList');
-  const g={};for(const r of a){const k=phaseGroup(r.phase);if(k)g[k]=(g[k]||0)+1;}
+  const g={};for(const r of a){const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   $('#logSum').textContent=a.length?`입질 ${a.length}번`+(Object.keys(g).length?' · '+Object.entries(g).map(([k,n])=>`${k} ${n}`).join(' · '):'')+(topm.length?' · 많이 온 물때: '+topm.map(([k,n])=>`${k}(${n})`).join(' '):''):'아직 기록이 없어요';
   L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${r.name||'이름 없는 자리'}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span></div>`
@@ -4668,7 +4676,8 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcN
 function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; let p; try{p=map.latLngToContainerPoint([la,lo]);}catch(e){return;}
   const M=$('#map'), W=M.clientWidth, H=M.clientHeight;
   if(p.x<0||p.y<0||p.x>W||p.y>H){box.style.visibility='hidden'; return;}
-  const w=box.offsetWidth, body=box.querySelector('.cardBody'), margin=8, gap=16;
+  box.style.maxWidth='';   // E-Y: 지난번 되돌림에서 좁혀 둔 것을 먼저 풀고 잰다
+  let w=box.offsetWidth; const body=box.querySelector('.cardBody'), margin=8, gap=16;
   // 현재 높이가 제한된 경우에도 내용 전체 길이로 다음 배치를 판단한다.
   const fixed=box.offsetHeight-body.clientHeight, full=fixed+body.scrollHeight;
   const mr=M.getBoundingClientRect();
@@ -4700,9 +4709,22 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   // build-125 판정(Claude): 자리를 못 찾아도 **숨기지 않는다.**
   //   320x480에 글자 160%면 지금 카드·오른쪽 줄·지도 도구가 화면을 다 먹어 후보가 없어지는데,
   //   그때 숨기면 **핀을 눌렀는데 아무것도 안 뜬다** - 사용자는 앱이 고장 난 줄 안다.
-  //   겹쳐서라도 보이는 쪽이 낫다. 지원 폭(360/390/411)에서는 여기까지 오지 않는다(qa_pinplace).
-  if(!best){const height=Math.min(full,H-margin*2);
-    best={x:center,y:Math.max(margin,Math.min(H-height-margin,p.y+gap)),height,distance:0,below:true};}
+  //   겹쳐서라도 보이는 쪽이 낫다.
+  // 🔴 E-Y (2026-12-06): 위 줄에 "지원 폭에서는 여기까지 오지 않는다"고 적어 뒀는데 **거짓이 되었다.**
+  //   build-126에서 지금 카드가 한 줄 높아져 360x520에서는 후보가 전부 걸러진다(qa_pinplace K1이 잡았다).
+  //   그래서 되돌림 경로에서도 **오른쪽 단추 줄만은 피한다** — E-X와 같은 규칙이다(단추 줄 앞에서 멈춘다).
+  //   옆으로만 비키므로 꼬리는 핀을 그대로 가리킨다. 320px처럼 팝업이 들어갈 폭조차 없으면 그때는 겹친다.
+  if(!best){
+    const sdr=$('.side').getBoundingClientRect();
+    const sideLeft=(sdr.width&&sdr.height)?Math.floor(sdr.left-mr.left)-margin:W;
+    const room=sideLeft-margin*2;
+    // 글자 160%에서는 창 폭(340)이 단추 줄 앞 자리(286)보다 넓다. 옆으로 미는 것만으로는 안 비켜지므로
+    //   **폭을 줄여서라도** 비킨다 — 내용은 창 안에서 구른다(.cardBody). 240px 아래로는 줄이지 않는다.
+    if(w>room&&room>=240){box.style.maxWidth=room+'px'; w=box.offsetWidth;}
+    const height=Math.min(fixed+body.scrollHeight,H-margin*2);
+    const cx=Math.round(Math.max(margin,Math.min(W-w-margin,p.x-w/2)));
+    const fx=(cx+w>sideLeft)?Math.max(margin,Math.min(cx,sideLeft-w)):cx;
+    best={x:fx,y:Math.max(margin,Math.min(H-height-margin,p.y+gap)),height,distance:0,below:true};}
   box.style.visibility='';
   const {x,y,height,below}=best;
   box.style.maxHeight=height+'px';
@@ -4725,9 +4747,19 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   //   고치라고 한 바로 그 문제다. 오른쪽 줄과 겹치는 것(C-08-4)은 **승인 대기**라 규칙 3대로 안 건드린다.
   const top=mapBox.top+8;
   card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
-  card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');}
+  card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');
+  // E-X (사용자 지시 "알아서 마무리해", 2026-12-06): 카드는 아래에 붙어 **위로** 자란다. 폭 360에서
+  //   값 칸이 한 줄 더 접혀 카드 위 끝이 오른쪽 단추 줄(.side) 아래로 올라와 16px을 덮었다.
+  //   세로로 줄이면 값이 잘린다(C-08-3) → **길 때만 오른쪽 끝을 단추 줄 앞에서 멈춘다.**
+  //   위 카드(.topchips.nowcard{right:68px})가 이미 쓰는 방식이고, 겹침이 구조적으로 사라진다.
+  const sd=$('.side');
+  const sideBottom=(sd&&getComputedStyle(sd).display!=='none'&&sd.offsetHeight>0)?sd.getBoundingClientRect().bottom:0;
+  if(card.classList.contains('show')&&sideBottom>0){
+    const narrow=card.getBoundingClientRect().top<sideBottom;
+    card.style.setProperty('--point-card-right', narrow?'68px':'10px');
+  }else card.style.setProperty('--point-card-right','10px');}
 try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace();});
-  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','#nowCard','.side'])bottomObserver.observe($(id));}catch(e){}
+  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','#nowCard','.side','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -5728,7 +5760,7 @@ setInterval(()=>{if(FOLLOW.on&&RISE.pos)riseCheck(RISE.pos[0],RISE.pos[1],true);
 const PAT_MIN=10;
 function myPattern(a){a=a||loadLog(); const n=a.length; if(n<PAT_MIN)return {n,ready:false};
   const q=(v,p)=>v[Math.min(v.length-1,Math.max(0,Math.round(p*(v.length-1))))];
-  const g={'들물':0,'날물':0,'물 멈춤':0}; for(const r of a){const k=phaseGroup(r.phase); if(k)g[k]++;}
+  const g={'들물':0,'날물':0,'물 멈춤':0}; for(const r of a){const k=phaseGroup(r.phase,r.sp); if(k)g[k]++;}
   const sp=a.map(r=>r.sp).filter(v=>v!=null).sort((x,y)=>x-y), wt=a.map(r=>r.wt).filter(v=>v!=null).sort((x,y)=>x-y);
   const hr=new Array(24).fill(0); a.forEach(r=>hr[new Date(r.t).getHours()]++); let bh=0,bv=-1; for(let h=0;h<24;h++){const v=hr[h]+hr[(h+1)%24]; if(v>bv){bv=v;bh=h;}}
   const mc={}; a.forEach(r=>{if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1;}); const mul=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0]);

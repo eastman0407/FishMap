@@ -104,7 +104,10 @@ with sync_playwright() as p:
     check('B6 지점 정보카드(상태창 F28, build-49)', pg.is_visible('#fCard') and 'm/s' in pg.inner_text('#iSpeed'), pg.inner_text('#iSpeed')+' '+pg.inner_text('#iDir'))
     check('B7 유속 그래프 이벤트(물 약해짐)', len(E(pg,"__QA.EV().slack"))>0, pg.inner_text('#iSlack'))
     # 시간 슬라이더
-    t0=E(pg,"__QA.tMin()"); pg.click('#nowBtn'); pg.fill('#slider','600'); pg.dispatch_event('#slider','input'); pg.wait_for_timeout(300)
+    # build-126: 실제 현재를 따라갈 때는 '현재로'가 숨는다.
+    if pg.is_visible('#nowBtn'):
+        pg.click('#nowBtn')
+    pg.fill('#slider','600'); pg.dispatch_event('#slider','input'); pg.wait_for_timeout(300)
     check('B8 시간 슬라이더', E(pg,"__QA.tMin()")==600, pg.inner_text('#timeLabel'))
     pg.click('#play'); pg.wait_for_timeout(1500); t1=E(pg,"__QA.tMin()"); pg.click('#play')
     check('B9 재생 버튼', t1>600, f"600→{t1:.0f}")
@@ -113,7 +116,10 @@ with sync_playwright() as p:
     check('B10 즐겨찾기 저장(REQ-06)', any(f['name']=='테스트포인트' for f in E(pg,"__QA.loadFavs()")))
     open_favorites(pg)
     check('B11 즐겨찾기 목록에 현재 흐름', 'm/s' in pg.inner_text('#favList') or '불러와요' in pg.inner_text('#favList'), pg.inner_text('#favList')[:60])
-    pg.click('[data-del="0"]'); pg.wait_for_timeout(200)
+    # build-126 E-6: 행의 더보기 메뉴를 열어 지운다.
+    row=pg.locator('#favList .fav',has_text='테스트포인트')
+    row.locator('.favMore').click()
+    row.get_by_role('button',name='지우기',exact=True).click(); pg.wait_for_timeout(200)
     check('B12 즐겨찾기 삭제', len(E(pg,"__QA.loadFavs()"))==0)
     pg.click('#favClose')
     # 검색
@@ -147,6 +153,7 @@ with sync_playwright() as p:
     # ===== D. 항내 추정 =====
     print('\n[D] 항내 추정 (REQ-09/11)')
     pg,errs=page(br,{'dataKey':'TESTKEY'})
+    tool('#simBtn')  # build-20: 항내 추정은 명시적으로 켜고 그 결과를 재야 한다.
     E(pg,"_map._z=16;_map.fire('moveend')")
     done=False
     for k in range(50):
@@ -160,8 +167,21 @@ with sync_playwright() as p:
         if E(pg,"__QA.SIM.done"): break
         pg.wait_for_timeout(1000)
     check('D2 조금 이동해도 같은 곳 결과 동일(재현성)', E(pg,PT)==u, u)
-    E(pg,"_map.fire('click',{latlng:{lat:34.9196,lng:128.07}})"); pg.wait_for_timeout(500)
-    check('D3 항내 지점 카드 "추정" 표시', '추정' in pg.inner_text('#iState') or '약' in pg.inner_text('#iSpeed'), pg.inner_text('#iSpeed')+' / '+pg.inner_text('#iState'))
+    # build-66: 화면의 고정 격자에서 실제 추정값이 나온 지점을 눌러 표시를 확인한다.
+    est=E(pg,"""()=>{
+      const {W,H,tH,isWater,flowAt}=__QA;
+      for(let row=1;row<12;row++)for(let col=1;col<12;col++){
+        const x=col*W()/12,y=row*H()/12;
+        if(!isWater(x,y))continue;
+        const latlng=_map.containerPointToLatLng([x,y]);
+        const v=flowAt(latlng.lat,latlng.lng,tH());
+        if(v?.est&&!v.pend){_map.fire('click',{latlng});return latlng;}
+      }
+      return null;
+    }""")
+    pg.wait_for_timeout(500)
+    speed,state,source=[pg.inner_text(q) for q in ('#iSpeed','#iState','#pointDataStatus')]
+    check('D3 항내 지점 카드 "추정" 표시', bool(est) and pg.is_visible('#fCard') and ('추정' in state or '추정' in source or '약' in speed), [est,speed,state,source])
     pg.close()
 
     # ===== E. 바위·조위 =====
@@ -169,15 +189,24 @@ with sync_playwright() as p:
     pg,errs=page(br,{'dataKey':'TESTKEY','rockOn':'1'})
     E(pg,"_map._z=13;_map._c={lat:34.92,lng:128.07};_map.fire('moveend')"); pg.wait_for_timeout(5000)
     check('E1 바위 자료 로드', E(pg,"__QA.ROCK.data&&__QA.ROCK.data.length")==9762, E(pg,"__QA.ROCK.data&&__QA.ROCK.data.length"))
-    nr=E(pg,"(window.__rocks||[]).length")
+    # 다른 레이어의 clearLayers()도 지우는 창 전역 기록 대신, 해당 그리기의 바위만 읽는다.
+    drawn= """async()=>{
+      const make=L.circleMarker, marks=[];
+      L.circleMarker=(point,options)=>{if(options.pane==='rocks')marks.push(options);return make(point,options);};
+      try{await __QA.drawRocks();return marks.map(({color,fillOpacity})=>[color,fillOpacity]);}
+      finally{L.circleMarker=make;}
+    }"""
+    nr=len(E(pg,drawn))
     check('E2 화면 내 바위 표시', nr>0, f"{nr}개")
     check('E3 조위 지점 인식', E(pg,"__QA.TIDE.cur&&__QA.TIDE.cur.st.n")=='삼천포', E(pg,"__QA.TIDE.err"))
     tn=E(pg,"__QA.tideNow()")
     check('E4 현재 조위(m)', tn is not None and -1<tn<4, tn)
-    cols=set(E(pg,"window.__rocks||[]"))
-    check('E5 잠김/드러남 색 구분', '#5fb4ff' in cols or '#ffad5c' in cols, cols)
+    # build-118 C-06-5: 같은 조위에서 잠긴 점과 드러난 점은 색과 원 채움이 다르다.
+    E(pg,"__QA.ROCK.data=[[34.92,128.07,1,1],[34.921,128.07,1,-10]]")
+    marks=E(pg,drawn)
+    check('E5 잠김/드러남은 색이 다르고 속 빈 원/채운 원으로 구분', len(marks)==2 and marks[0][0]!=marks[1][0] and marks[0][1]==.12 and marks[1][1]==.9, marks)
     E(pg,"_map._z=10;_map.fire('moveend')"); pg.wait_for_timeout(800)
-    check('E6 12단계 미만엔 바위 숨김', E(pg,"(window.__rocks||[]).length")==0)
+    check('E6 12단계 미만엔 바위 숨김', E(pg,drawn)==[])
     pg.close()
 
     # ===== F. 오류 상황 =====

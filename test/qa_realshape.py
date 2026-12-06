@@ -41,7 +41,14 @@ with sync_playwright() as p:
     E=lambda js:pg.evaluate(js)
     def go(z,lat,lng,wait=9000):
         E(f"_map._z={z};_map._c={{lat:{lat},lng:{lng}}};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(wait)
-    c0=calls(); go(9,34.85,128.1,15000); h,w=E(COV); c1=calls()
+    c0=calls(); go(9,34.85,128.1,15000)
+    # 2026-12-06: 15초 **고정 대기**라 예보가 덜 온 채로 재어 28/36 · 34/36 · 26/36으로 흔들렸다.
+    #   바닥선(80%)은 그대로 두고, **예보 받기가 끝날 때까지** 기다린 뒤에 잰다.
+    for _ in range(60):
+        if not E("__QA.RD.loading"): break
+        pg.wait_for_timeout(500)
+    pg.wait_for_timeout(1000)
+    h,w=E(COV); c1=calls()
     check('R1 넓은 화면(9단계) 바다 80% 이상에 흐름', w and h/w>=0.8, f'{h}/{w}곳, 호출 {c1-c0}회')
     check('R2 넓은 화면 호출 수 100회 이하', c1-c0<=100, c1-c0)
     go(15,34.86,128.15); h,w=E(COV); c2=calls()
@@ -60,6 +67,9 @@ with sync_playwright() as p:
             if E("__QA.SIM.on&&__QA.SIM.ready&&__QA.SIM.done"): return time.time()-t
             pg.wait_for_timeout(100)
         return None
+    # 2026-12-06: 새 시험 페이지는 항내 추정이 꺼진 채 뜬다. 안 켜고 `SIM.done`을 기다리면 **영원히 안 온다** —
+    #   알려진 실패로 등록할 일이 아니라 켜 주면 되는 것이었다(다른 묶음은 전부 켜고 시작한다).
+    E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
     go(16,34.898,128.096,500); t1=wait_sim(90)
     go(16,34.918,128.20,500); wait_sim(90)
     go(16,34.898,128.096,0); t0=time.time(); pg.wait_for_timeout(2500)  # 예보 다시 맞춘 뒤까지 포함

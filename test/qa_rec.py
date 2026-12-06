@@ -75,8 +75,9 @@ exec(src+'''
     l2=E("[document.querySelector('#recSub').textContent]")
     check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부 시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
     fv=E("__QA.REC.res.pick.filter(c=>c.fav).map(c=>c.fav)"); sc=E("__QA.REC.res.pick.map(c=>c.score)")
-    li=E("[...document.querySelectorAll('#recList>li')].map(l=>[l.className,l.querySelector('.l1').textContent])")
-    check('R14 이 지역 즐겨찾기도 같은 점수로 함께 (지역 밖 즐겨찾기는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and any('fav' in c and '⭐ 실안 내 포인트' in t for c,t in li), [fv, [round(x,2) for x in sc], li])
+    # build-112: 추천 목록의 즐겨찾기 이름 앞에 단색 별을 붙인다.
+    li=E("[...document.querySelectorAll('#recList>li.fav .rcn')].map(e=>e.innerText)")
+    check('R14 이 지역 즐겨찾기도 같은 점수로 함께 (지역 밖 즐겨찾기는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
     check('R13 제목·탭이 스크롤해도 위에 고정', E("getComputedStyle(document.querySelector('#planPanel .pbox h3')).position")=='sticky' and E("getComputedStyle(document.querySelector('.ptabs')).position")=='sticky')
     check('R8 스크립트 오류 없음', not errs, errs[:2])
     br.close()

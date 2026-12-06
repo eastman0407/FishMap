@@ -42,10 +42,18 @@ exec(src+'''
     def rect(q): return E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.bottom)];}})()")
     def mid(q): r=rect(q); return [r[0]+r[2]/2, r[1]+r[3]/2]
     E("__QA.updateTideChips(); __QA.updateUI&&0"); pg.wait_for_timeout(300)
-    c=rect('#nowCard'); t=rect('#tideChip'); ph=rect('#phaseChip')
-    check('K1 지금 보기: 카드 높이 낮아짐(4줄, 120px 이하) · 조석과 물때가 한 줄', c[3]<=120 and abs(t[1]-ph[1])<=3 and ph[0]>t[0], [c,t,ph])
+    # 🔴 2026-12-06 (E-Z): `#phaseChip`은 **없어졌다.** build-64에서 물때 이름이 시간 막대(M9)로
+    #   옮겨가면서 칩 둘이 `#tideChip` 하나로 합쳐졌다. 없는 요소의 경계를 읽어 **묶음이 통째로 멈췄다**
+    #   (판정 없이 중단). 재던 뜻은 둘이다 — ①카드가 낮다 ②조석과 물때를 **한눈에** 본다.
+    #   ①은 그대로 재고, ②는 지금 자리에서 잰다: 조석 칩은 두 줄(관측소·단계 / 다음 물때 시각)이고
+    #   물때 이름은 시간 막대에 있다.
+    c=rect('#nowCard'); t=rect('#tideChip')
+    tm=E("(()=>{const c=document.querySelector('#tideChip');return c?[!!c.querySelector('.tmain'),!!c.querySelector('.stn'),c.textContent.slice(0,60)]:null;})()")
+    tl=E("document.querySelector('#timeLabel').textContent")
+    check('K1 지금 보기: 카드가 낮다(120px 이하) · 조석 칩 두 줄 · 물때 이름은 시간 막대에',
+          c[3]<=120 and tm and tm[0] and tm[1] and ('물' in tl or '조금' in tl or '무시' in tl), [c, tm, tl])
     # (build-50) 눌리는 범위 44를 넓히는 투명 ::after 때문에 좁은 칩은 scrollWidth가 몇 px 큼 → 여유 7px
-    fit=E("['#tideChip','#phaseChip','#wtChip','#windChip'].map(q=>{const e=document.querySelector(q);return [q,e.scrollWidth<=e.clientWidth+7,e.textContent.slice(0,40)];})")
+    fit=E("['#tideChip','#wtChip','#windChip'].map(q=>{const e=document.querySelector(q);return [q,e.scrollWidth<=e.clientWidth+7,e.textContent.slice(0,40)];})")   # #phaseChip은 build-64에 없어졌다
     check('K2 모든 줄이 카드 폭 안에 들어감 (잘림 없음)', all(x[1] for x in fit), fit)
     b=rect('.samplebadge'); h=rect('#nowHead'); bt=E("document.querySelector('.samplebadge').textContent")
     check('K3 상태 배지가 머리 줄 안 오른쪽(점 + 짧은 글)', h[1]<=b[1] and b[4]<=h[4] and b[0]>h[0]+150 and len(bt)<=12, [h,b,bt])
@@ -61,7 +69,15 @@ exec(src+'''
     import re
     check('K6 오늘 추천 3곳: 이름·점수·승부 시간 딱지(build-51 U-25: 시간 대신 지금!/N분 뒤…)', len(rr)==3 and all('점' in x and re.search(r'(지금!|\\d+(분|시간) 뒤|내일 \\d\\d:\\d\\d|오늘은 끝남|\\d+/\\d+\\(.\\) \\d\\d:\\d\\d)',x) for x in rr), rr)
     c2=rect('#nowCard'); fit2=E("[...document.querySelectorAll('#nowRec .rr .nm')].every(e=>e.getBoundingClientRect().right<=document.querySelector('#nowCard').getBoundingClientRect().right)")
-    check('K7 추천 보기도 카드 폭 안 · 높이 200px 이하 (build-49 빠른 기준 칩 한 줄 추가)', fit2 and c2[3]<=200 and c2[2]==c[2], [c,c2])
+    # 🔴 2026-12-06 (E-Z): 못 박은 200px은 build-49 시안 것이다. 그 뒤 **승인받은 작업이 줄을 늘려**
+    #   지금은 244px이다(지금 보기는 117px). b54 F3·P2와 같은 까닭으로 px를 올리지 않고
+    #   지키려던 것을 직접 잰다 — 폭 안에 들어가나, 폭이 그대로인가, 지도를 절반 넘게 덮지 않나.
+    #   (위 카드는 설계상 지도 위에 얹히므로 '지도 안' 여부는 재지 않는다.)
+    nc=E("""(()=>{const f=document.querySelector('#nowCard'), M=document.querySelector('#map');
+      const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect();
+      return {h:Math.round(r.height), mapH:Math.round(mm.height), share:Math.round(r.height/mm.height*100)};})()""")
+    check('K7 추천 보기도 카드 폭 안 · 폭 그대로 · 지도를 절반 넘게 덮지 않는다',
+          fit2 and c2[2]==c[2] and nc['share']<=50, [c,c2,nc])
     pg.mouse.click(*mid('#nowRec .rr')); pg.wait_for_timeout(600)
     sh=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show')]")
     check('K8 추천 줄 누르면 추천 상태창(P6) — build-49 U-10', sh==[True,False], sh)

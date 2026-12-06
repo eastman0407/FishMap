@@ -45,8 +45,9 @@ exec(src+'''
     hs=[g[2] for g in got]
     check('N3 10분 곡선에서 만조·간조 시각 찾기 (조시차 반영된 곡선 그대로, 3분 이내, 높이 2.8m/0.2m)', len(got)>=3 and err<=3 and all(abs(h-2.8)<0.05 or abs(h-0.2)<0.05 for h in hs), f'{len(got)}개, 최대 오차 {err:.1f}분, 높이 {hs}')
     E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.updateTideChips()")
-    chip=E("document.querySelector('#tideChip').textContent"); ph=E("document.querySelector('#phaseChip').textContent")
-    check('N4 조석 칩·물 상태 정상', '삼천포' in chip and ('만조' in chip or '간조' in chip) and ('물' in ph or '조금' in ph or '무시' in ph), [chip,ph])
+    # build-118 검증 기록: 합쳐진 조석 칩과 물때 이름이 옮겨간 시간 막대를 읽는다.
+    chip=E("document.querySelector('#tideChip').textContent"); ph=E("document.querySelector('#timeLabel').textContent")
+    check('N4 조석 칩·시간 막대 물때 이름 정상', '삼천포' in chip and ('만조' in chip or '간조' in chip) and ('물' in ph or '조금' in ph or '무시' in ph), [chip,ph])
     E("document.querySelector('#tideChip').click()"); pg.wait_for_timeout(300)
     sub=E("document.querySelector('#tideSub').textContent")
     check('N5 조석표에 보정 정보(기준항·시간차·높이비) 표시', '기준항 삼천포' in sub and '-14분' in sub and '0.98' in sub, sub)
@@ -73,6 +74,7 @@ exec(src+'''
     check('N11 다시 움직여도 지점 목록을 또 받지 않음', E("window.__cfCalls")-calls_after<=8, [calls_after,E("window.__cfCalls")])
     # 수심 반영 (정밀 단계) — 번들 격자(BADA2024)로 칸마다 바닥 마찰. 격자 경로가 쓰이고 마찰이 깊이에 따라 다른지 확인
     E("__QA.DGRID.index=undefined;__QA.DGRID.indexLoad=null;__QA.DGRID.blocks.clear()")  # 격자 다시 로드되게
+    E("document.querySelector('#simBtn').click()")  # build-20: 새 페이지에서 항내 추정을 켠다.
     go(16,34.898,128.096,500)
     ok=until("__QA.SIM.done&&[...__QA.SIM.tiles.values()].some(t=>t.kz)",120)
     info=E("(()=>{const T=[...__QA.SIM.tiles.values()].find(t=>t.kz);if(!T)return null;let pos=0,cnt=0,mx=0;for(let i=0;i<T.kz.length;i++){if(T.solid[i])continue;cnt++;const k=T.kz[i];if(k>0)pos++;if(k>mx)mx=k;}return [T.hmed,pos,cnt,+mx.toFixed(5),__QA.DEPTH.last];})()")

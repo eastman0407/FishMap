@@ -82,6 +82,9 @@ exec(source + r'''
     pg.locator('#q').press('Enter')
     pg.wait_for_function("document.querySelector('#results [data-spot=sacheon-daebangjin]')!==null")
     check('숭어 검색의 대방진굴항은 과거 조과', '과거 조과' in pg.locator('#results [data-spot=sacheon-daebangjin]').inner_text())
+    # 검색 결과가 열린 채로 지도 보기를 누르지 않도록 뒤로가기로 닫는다.
+    E("window.__onBack()")
+    pg.locator('#results').wait_for(state='hidden')
     pg.locator('#layersBtn').click()
     pg.locator('#fishingLayerBtn').click()
     check('끄면 모든 포인트가 지도에서 사라짐',E("__QA.FISHING.layer.getLayers().length") == 0)

@@ -38,12 +38,13 @@ exec(src+'''
     check('C2b 관측소 166곳 목록에서 삼천포(DT_0061) 찾음 + 이후엔 저장된 목록 사용', E("__QA.TIDE.cur.st.c")=='DT_0061' and E("AndroidBridge.getPref('tideSt2').includes('DT_0061')"), E("[__QA.TIDE.cur.st,window.__tideCalls]"))
     h=E("__QA.tideNow()"); check('C2c 물높이 곡선(바위 잠김용)도 만들어짐', h is not None and 0.1<h<2.9, h)
     low0=next(e[0] for e in ext if e[1]=='간조' and e[0]>0)
-    # 칩·물 상태는 '실제 지금' 기준 → 앱의 현재 시각(Date.now)을 바꿔 가며 확인
-    D0=E("__QA.tideDay()")
+    # build-64 REQ-100: 위 칩의 조석 단계는 지금 막대가 가리키는 시각으로 읽는다.
     def at(m):
-        E(f"Date.now=()=>{D0}+{m}*60000; __QA.updateTideChips()"); return E("document.querySelector('#tideChip .tmain').textContent.split('·').pop().trim()")
+        setT(m)
+        return E("document.querySelector('#tideChip .tmain').textContent.split('·').pop().trim()")
     a=at(low0+60); b=at(low0+P/4); c=at(low0+P/2-10); d=at(low0+P/2+90)
     check('C3 들물·날물 단계 (간조 1시간 뒤 초들물 → 중들물 → 만조 정조 → 초날물)', a=='초들물' and b=='중들물' and c=='만조 무렵' and d=='초날물', [a,b,c,d])
+    setT(14*60+40)
     time_label=E("document.querySelector('#timeLabel').textContent")
     check('C4 물때를 우리말로 (예: 13물→열셋물)', E("__QA.mulWord('13물')")=='열셋물' and E("__QA.mulWord('조금')")=='조금' and ('물' in time_label or '조금' in time_label or '무시' in time_label), time_label)
     E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.updateTideChips()"); E("document.querySelector('#tideChip').click()"); pg.wait_for_timeout(300)
@@ -57,8 +58,17 @@ exec(src+'''
         main.textContent.startsWith(__QA.TIDE.cur.st.n+' 기준 · ') &&
         / · (초들물|중들물|끝들물|초날물|중날물|끝날물|만조 무렵|간조 무렵)$/.test(main.textContent));
     })()"""))
-    t1=E("document.querySelector('#tideChip').textContent"); setT(0); setT(2400); t2=E("document.querySelector('#tideChip').textContent")
-    check('C9 아래 시간 막대를 옮겨도 칩은 실제 지금 기준 그대로', t1==t2, [t1,t2])
+    # 🔴 2026-12-06 (E-Z 판정): 이 판정은 build-27의 요구(REQ-42, "칩은 실제 지금 기준")를 지키고 있었는데
+    #   build-64 U-50('다른 날 지도로 보기')에서 **요구가 바뀌었다** — 칩은 `vNow()`,
+    #   곧 **보고 있는 시각**을 따른다(`index.html:3493`). 내일을 보면서 오늘 조석을 적으면 틀린 것이다.
+    #   그래서 재는 뜻을 바꾼다: **막대를 옮기면 따라오고, [현재로]를 누르면 돌아온다.**
+    #   (바뀐 요구에 맞춘 것이고, 통과 기준을 느슨하게 한 것이 아니다 — 판정이 하나 늘었다.)
+    t1=E("document.querySelector('#tideChip').textContent")
+    setT(2400); t2=E("document.querySelector('#tideChip').textContent")
+    check('C9 아래 시간 막대를 옮기면 칩도 그 시각 기준으로 따라온다 (U-50)', t1!=t2, [t1,t2])
+    E("document.querySelector('#nowBtn').click()"); pg.wait_for_timeout(400)
+    t3=E("document.querySelector('#tideChip').textContent")
+    check('C9b [현재로]를 누르면 칩도 지금으로 돌아온다', t3==t1, [t1,t3])
     check('C10 지금 쓰는 관측소 위치를 지도에 표시', E("!!__QA.tideSt()"), E("__QA.TIDE.cur.st.n"))
     check('C8 스크립트 오류 없음', not errs, errs[:2])
     br.close()

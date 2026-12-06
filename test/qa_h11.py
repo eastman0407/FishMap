@@ -14,18 +14,16 @@ exec(src+'''
     SPY="(()=>{const D=__QA.SIMDB;if(D.__spy)return;D.__spy=1;window.__put=[];window.__get=[];const p=D.put.bind(D),g=D.get.bind(D);D.put=(k,v)=>{__put.push(k);return p(k,v)};D.get=k=>g(k).then(r=>{__get.push([k,!!(r&&r.u)]);return r})})()"
     E("document.querySelector('#simBtn').click()"); E(SPY)
     go(16,34.882,128.096,0); wait("__QA.SIM.on&&__QA.SIM.done",240); pg.wait_for_timeout(1500)
-    P1=E("__put"); G1=E("__get")
+    P1=E("__put")
+    # build-66: 화면 계산을 끝낸 고정 격자에서 기대하는 저장 열쇠를 따로 기록한다.
+    keys=E("__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).filter(t=>t?.cur?.done).map(t=>__QA.simKey(t,t.cur.t,t.cur.h))")
     pg.reload(); pg.wait_for_timeout(1500); E("__QA.CONF.realData=true"); E(SPY)
     E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()")
     go(16,34.882,128.096,0); t_re=wait("__QA.SIM.on&&__QA.SIM.done",120); steps=E("__QA.SIM.jobsRun||0")
-    P2=E("__put"); G2=E("__get")
-    import json
-    n14a=len([k for k in P1 if k.startswith('14:')]); n16a=len([k for k in P1 if k.startswith('16:')])
     # (build-51) 다시 켠 뒤 저장 열쇠 조회가 감시 설치보다 먼저 일어날 수 있어, 처음 열쇠들을 지금 직접 조회해 저장소에 남아 있는지 확인
-    import json as _j
-    keyOK=all(E("Promise.all("+_j.dumps(P1)+".map(k=>__QA.SIMDB.get(k).then(r=>!!(r&&r.u))))"))
-    check('H1 계산이 끝나면 94m·23m 결과가 폰에 저장됨', n14a>=1 and n16a>=1, P1)
-    check('H2 앱을 다시 켜면 저장된 94m·23m 결과를 모두 찾음 (열쇠 동일)', keyOK, P1)
+    stored=pg.evaluate("keys=>Promise.all(keys.map(k=>__QA.SIMDB.get(k).then(r=>!!(r?.u?.length&&r?.v?.length))))", keys)
+    check('H1 계산이 끝나면 화면의 고정 격자 결과가 폰에 저장됨', bool(keys) and set(keys)<=set(P1) and all(k.split('|')[1].startswith('15:') for k in keys), [keys,P1])
+    check('H2 앱을 다시 켜면 저장된 고정 격자 결과를 모두 찾음 (열쇠 동일)', bool(stored) and all(stored), [keys,stored])
     check('H3 다시 켠 뒤 계산 0회·3초 이내 (H-11)', steps==0 and t_re is not None and t_re<3, f'{t_re}초, 계산 {steps}회')
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

@@ -31,9 +31,18 @@ exec(src+'''
     check('C1b 빠른 점·느린 점이 붙어 있어도 한 칸(약 50m) 사이 급변 0.05kn 이하', jb[0]<=0.05, f'최대 급변 {jb[0]:.3f}kn')
     E("__QA.RD.have=null;__QA.RD.pts=[]"); go(13,34.86,128.205,9000)
     # 거리 제한: 예보 점에서 8km 떨어진 곳은 값 없음(예전엔 10km까지 복사)
-    far=E("""(()=>{const P=__QA.RD.pts;if(!P.length)return null;const p=P[0];const th=__QA.tH();
-      let lo=-180,best=null;for(const q of P)lo=Math.max(lo,q.lon); const v=__QA.baseAt(p.lat,lo+0.09,th);return v;})()""")
-    check('C2 예보 점에서 약 8km 넘게 떨어진 곳은 값을 지어내지 않음', far is None, far)
+    # 🔴 2026-12-06 고장탐구: `RD.pts`를 보고 있었는데 **실데이터 경로는 `RD`를 안 본다** —
+    #   `baseAt`→`realAt`은 `ROMS.mem`의 구역 꾸러미로 자기 격자를 따로 짓는다(index.html:1550).
+    #   그래서 '먼 곳'을 RD 기준으로 골라 놓고 꾸러미 안쪽을 재고 있었다. 꾸러미의 점으로 고른다.
+    far=E("""(()=>{const all=[];
+      for(const pa of __QA.ROMS.mem.values()){if(!pa||!pa.items||!pa.items.length)continue; const F=__QA.ROMS.fields(pa.items[0]);
+        for(const it of pa.items){const a=+it[F.lat],o=+it[F.lon]; if(isFinite(a)&&isFinite(o))all.push([a,o]);}}
+      if(!all.length)return ['꾸러미 없음',null];
+      let lat=all[0][0],lo=-180; for(const q of all)if(q[1]>lo){lo=q[1];lat=q[0];}
+      const px=lo+0.09; let near=9; for(const q of all)near=Math.min(near,Math.hypot(q[0]-lat,(q[1]-px)*0.82));
+      return [__QA.baseAt(lat,px,__QA.tH()), Math.round(near*1000)/1000];})()""")
+    check('C2 예보 자료에서 약 8km 넘게 떨어진 곳은 값을 지어내지 않음',
+          far[0] is None and far[1] is not None and far[1]*111>8, f'가장 가까운 자료 {far[1]}° (약 {far[1]*111:.1f}km) → {far[0]}')
     near=E("(()=>{const p=__QA.RD.pts[5];return __QA.baseAt(p.lat,p.lon,__QA.tH())})()")
     exact=E("(()=>{const p=__QA.RD.pts[5],ti=__QA.RD.times;return [p.u,p.v]})()")
     check('C3 예보 점 바로 위에서는 그 점 값과 같음', near is not None, near)

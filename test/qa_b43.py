@@ -90,9 +90,14 @@ exec(src+'''
     check('P10 이 자리 자세히 = 팝업 닫고 지점 시트(M8)', (not s1[0]) and s1[1] and s1[2].startswith('추천 2'), s1)
     E("document.querySelector('#closeInfo').click()"); E("__QA.REC.layer._items[0].fire('click')"); pg.wait_for_timeout(300)
     E("window.__onBack()"); b1=E("document.querySelector('#pinPop').classList.contains('show')")
-    E("__QA.REC.layer._items[0].fire('click')"); pg.wait_for_timeout(300); E("document.querySelector('#pinPop [data-a=fav]').click()"); pg.wait_for_timeout(400)
-    fv=E("[document.querySelector('#info').classList.contains('show'), getComputedStyle(document.querySelector('#namebox')).display]")
-    check('P11 뒤로가기로 팝업 닫힘, ☆ 저장 = 지점 시트 + 이름 칸', (not b1) and fv[0] and fv[1]!='none', [b1,fv])
+    # build-124: 팝업의 ☆가 같은 지점을 바로 저장한다.
+    E("__QA.REC.layer._items[0].fire('click')")
+    expected=E("(()=>{const p=document.querySelector('#pinPop')._c;return [p.nm,+p.c.la.toFixed(5),+p.c.lo.toFixed(5)]})()")
+    before=E("__QA.loadFavs()")
+    E("document.querySelector('#pinPop [data-a=fav]').click()")
+    fv,star,popup,sheet,undo=E("[__QA.loadFavs(), document.querySelector('#pinPop [data-a=fav]').getAttribute('aria-pressed'), document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show'), document.querySelector('#toast .undo')?.textContent]")
+    added=[[f['name'],f['lat'],f['lng']] for f in fv if f not in before]
+    check('P11 뒤로가기로 팝업 닫힘, ☆는 같은 지점을 팝업에서 바로 저장', (not b1) and added==[expected] and len(fv)==len(before)+1 and star=='true' and popup and not sheet and undo=='되돌리기', [b1,added,expected,star,popup,sheet,undo])
     E("__QA.pointView('none')")
     for _ in range(200):
         if E("!__QA.REC.busy&&!!__QA.REC.res&&!!__QA.REC.res.pick"): break

@@ -36,10 +36,23 @@ exec(src+'''
     t_before=E("__QA.RD.times.length"); run0=E("__QA.ROMS.run")
     mode('run=1')
     # 한 칸만 서버에서 새로 받게 함 (나머지는 아직 옛 회차 저장본) → 실기기처럼 섞일 상황
-    E("(()=>{const k=[...__QA.ROMS.mem.keys()].find(k=>k[0]==='d');const v=__QA.ROMS.mem.get(k);__QA.ROMS.mem.delete(k);for(const u of [...window.__cache.keys()])if(u.includes('ymin='+v.b.s+'&')&&u.includes('xmin='+v.b.w+'&'))window.__cache.delete(u);__QA.RD.have=null;})()")
+    # build-66: 예보 블록은 고정 지리 격자를 쓴다. 키 접두사 대신 실제 저장된 블록을 고른다.
+    injected=E("""(()=>{
+      const {ROMS,RD}=__QA, cache=window.__cache;
+      const cached=[...ROMS.mem].filter(([,v])=>v.items.length&&cache.has(ROMS.pageUrl(v.b,1)));
+      if(cached.length<2)return false;
+      const [key,v]=cached[0];
+      const bounds=new URL(ROMS.pageUrl(v.b,1)).searchParams;
+      for(const url of cache.keys()){
+        const params=new URL(url).searchParams;
+        if(['ymin','ymax','xmin','xmax'].every(k=>params.get(k)===bounds.get(k)))cache.delete(url);
+      }
+      ROMS.mem.delete(key); RD.have=null;
+      return true;
+    })()""")
     go(13,34.87,128.21,12000); go(13,34.86,128.20,9000)
     runs=E("[...new Set([...__QA.ROMS.mem.values()].filter(v=>v.items.length).map(v=>v.run))].length")
-    check('S4 새 회차가 나오면 옛 회차 칸은 버리고 한 벌만 씀', E("__QA.ROMS.run")>run0 and runs==1, f'회차 수 {runs}')
+    check('S4 새 회차가 나오면 옛 회차 칸은 버리고 한 벌만 씀', injected and E("__QA.ROMS.run")>run0 and runs==1, f'한 칸 갱신 준비 {injected}, 회차 수 {runs}')
     check('S5 시각 수가 한 회차(178)를 넘지 않음 (실기기 202개 결함)', E("__QA.RD.times.length")==178, f'{t_before} → {E("__QA.RD.times.length")}')
     e2=E(COV); check('S6 회차 바꾼 뒤에도 바다 전체에 흐름', e2[1]>0 and e2[0]/e2[1]>=0.9, e2)
     # S7: 새로 받은 결과가 적어도 이미 받은 흐름은 지우지 않음

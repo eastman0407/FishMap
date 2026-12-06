@@ -44,8 +44,9 @@ body=r'''
     check('W5 내일 값은 보정이 e⁻¹배로 줄어듦', kf is not None and abs(kf/k_now-0.368)<0.03, [k_now,kf])
     E("__QA.DTO.st=[{c:'TST',la:%s,lo:%s,n:'시험관측소'}]"%(LAT,LON)); E("__QA.saveFavs&&0")
     E("__QA.select(%s,%s,null)"%(LAT,LON)); pg.wait_for_timeout(700)
-    tx=E("document.querySelector('#fcTemp').textContent")
-    check("W6 상태창엔 '🌡 14.6℃' 숫자만 (근거·'예보' 글자 없음)", re.fullmatch(r'\s*·\s*🌡️?\s*\d+\.\d℃',tx or '') is not None, tx)
+    # build-127: 수온 기호와 읽어 줄 이름은 SVG와 srOnly에 있다.
+    tx=E("""(()=>{const t=document.querySelector('#fcTemp');return [t.textContent,t.querySelector('[data-symbol=temperature]')?.localName,t.querySelector('.srOnly')?.textContent]})()""")
+    check('W6 상태창엔 수온 기호와 숫자만 (근거·예보 글자 없음)', re.fullmatch(r'\s*·\s*수온\s*\d+\.\d℃',tx[0]) is not None and tx[1:]==['svg','수온'], tx)
     E("__QA.wtSaveDiff({sc:'TST',la:%s,lo:%s,wtem:15.5,at:new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace('T',' ')})"%(LAT,LON))
     sv=E("__QA.pref('wtDiff','')")
     check('W7 관측−예보 차이를 날마다 저장', 'TST' in (sv or ''), (sv or '')[:80])
@@ -53,14 +54,26 @@ body=r'''
     E("__QA.pointView('none')"); tap(200,470); pg.wait_for_timeout(800)
     m=E("""(()=>{const f=document.querySelector('#fCard'), r=e=>{const b=document.querySelector(e).getBoundingClientRect();return [Math.round(b.width),Math.round(b.height)];};
       return {on:f.classList.contains('show'), h:f.offsetHeight, w:f.offsetWidth, big:getComputedStyle(document.querySelector('#iSlack')).fontSize, btn:['#fcGraph','#fcNav','#fcNearRec'].map(r), ov:[...document.querySelectorAll('#fCard .fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1),
-      lbl:[...document.querySelectorAll('#fCard .fc-a button')].map(b=>b.textContent), badge:document.querySelector('#iSlackIn').textContent, v:document.querySelector('#fCard .fc-v').textContent};})()""")
+      lbl:[...document.querySelectorAll('#fCard .fc-a button')].map(b=>b.textContent.trim()), badge:document.querySelector('#iSlackIn').textContent,
+      v:f.querySelector('#iSpeed').parentElement.textContent, wt:!!f.querySelector('#fcTemp [data-symbol=temperature]')};})()""")
     check('F1 F28: 다음 정조 큰 칸 24px + [N시간 뒤] 딱지', m['on'] and m['big']=='24px' and re.search(r'(분|시간) 뒤',m['badge'] or ''), [m['big'],m['badge']])
-    check('F2 버튼 3개 ≥44px 높이, 글자 안 넘침', all(b[1]>=44 for b in m['btn']) and not m['ov'] and m['lbl']==['📈 그래프','🚗 길 안내','⭐ 주변 추천'], [m['btn'],m['ov'],m['lbl']])
-    check('F3 F28 높이 ≤ 270px (시안 254)', m['h']<=270, [m['h'],m['w']])
-    check('F4 유속·방향·상태·🌡 한 줄', all(k in m['v'] for k in ['유속','m/s','🌡']), m['v'])
+    check('F2 버튼 3개 ≥44px 높이, 글자 안 넘침', all(b[1]>=44 for b in m['btn']) and not m['ov'] and m['lbl']==['상세 보기','길 안내','주변 추천'], [m['btn'],m['ov'],m['lbl']])
+    # 🔴 2026-12-06 (E-Z 판정): 못 박은 270px이 낡은 것이다. 그 뒤로 **승인받은 작업이 줄을 늘렸다**
+    #   (build-112 자리 재배치 · build-124 단추 줄 통일 · build-127 수온 기호) → 지금은 318px이다.
+    #   px를 그냥 올리면 **다음에 또 늘어난다.** 그래서 지키려던 것을 직접 잰다 —
+    #   ①지도 안에 들어간다 ②지도를 절반 넘게 덮지 않는다 ③값이 잘리지 않는다(넘치면 본문만 구른다).
+    fit=E("""(()=>{const f=document.querySelector('#fCard'), M=document.querySelector('#map');
+      const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect(), body=f.querySelector('.cardBody');
+      return {inside: Math.round(r.top)>=Math.round(mm.top)-1 && Math.round(r.bottom)<=Math.round(mm.bottom)+1,
+        h:Math.round(r.height), mapH:Math.round(mm.height), share:Math.round(r.height/mm.height*100),
+        scrolls: body.scrollHeight>body.clientHeight+1,
+        cut:[...f.querySelectorAll('.fc-v,.fc-a button')].some(e=>e.scrollWidth>e.clientWidth+1)};})()""")
+    check('F3 F28이 지도 안에 들어가고 절반 넘게 덮지 않으며 값이 안 잘린다 (넘치면 본문만 구른다)',
+          fit['inside'] and fit['share']<=50 and not fit['cut'], fit)
+    check('F4 유속 칸에 방향·상태·수온 함께 표시', all(k in m['v'] for k in ['유속','m/s','수온']) and m['wt'] and E("['#iDir','#iState'].every(s=>document.querySelector(s).textContent.trim())"), m['v'])
     E("document.querySelector('#fcNav').click()"); pg.wait_for_timeout(300)
-    nv=E("[document.querySelector('#fcNavs').style.display, document.querySelectorAll('#fcNavs [data-nav]').length]")
-    check('F5 [🚗 길 안내] → TMAP·카카오맵·네이버지도 고르기', nv==['',3], nv)
+    nv=E("[document.querySelector('#fcNavs').hidden, [...document.querySelectorAll('#fcNavs [data-nav]')].map(b=>b.dataset.nav)]")
+    check('F5 [길 안내] → TMAP·카카오맵·네이버지도 고르기', nv==[False,['tmap','kakao','naver']], nv)
     d=E("(()=>{const d=__QA.fcDest(); const s=__QA.sel(); const cp=__QA.coastPt(s.lat,s.lng); return [d.la,d.lo,cp&&cp.km<15?cp.la:s.lat,cp&&cp.km<15?cp.lo:s.lng];})()")
     check('F6 F28 길 안내 목적지 = 가장 가까운 해안 점 (U-16과 같은 점)', d[0]==d[2] and d[1]==d[3], d)
     E("__QA.NAVS.tmap&&0; document.querySelector('#fcNavs [data-nav=tmap]').click()"); pg.wait_for_timeout(300)
@@ -71,11 +84,19 @@ body=r'''
       best:{sp:0.8,f:1,w:{s:n+3600e3,t:n+7200e3,ms:n+5400e3,hi:true}}},0,{n:'시험군'});})()"""); pg.wait_for_timeout(500)
     p6=E("""(()=>{const f=document.querySelector('#pinPop'); return {h:f.offsetHeight, lbl:[...f.querySelectorAll('.fc-a button')].map(b=>b.textContent), hasStar:!!f.querySelector('.pp-h .star'), win:!!f.querySelector('.pp-win'), v:f.querySelector('.fc-v').textContent,
       btn:[...f.querySelectorAll('.fc-a button')].map(b=>Math.round(b.getBoundingClientRect().height)), ov:[...f.querySelectorAll('.fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)};})()""")
-    check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부 시간 큰 칸', p6['lbl']==['📈 그래프','🚗 길 안내','⭐ 주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
-    check('P2 P6 높이 ≤ 290px (시안 271) · 유속·🌡 한 줄', p6['h']<=290 and '유속' in p6['v'] and '🌡' in p6['v'], [p6['h'],p6['v']])
+    check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부 시간 큰 칸', p6['lbl']==['상세 보기','길 안내','주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
+    # 같은 까닭으로 P6의 290px도 지도 기준으로 바꾼다 (E-Z 판정, 2026-12-06).
+    pf=E("""(()=>{const f=document.querySelector('#pinPop'), M=document.querySelector('#map');
+      const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect(), body=f.querySelector('.cardBody');
+      return {inside: Math.round(r.top)>=Math.round(mm.top)-1 && Math.round(r.bottom)<=Math.round(mm.bottom)+1,
+        h:Math.round(r.height), share:Math.round(r.height/mm.height*100),
+        cut:[...f.querySelectorAll('.fc-v,.fc-a button')].some(e=>e.scrollWidth>e.clientWidth+1)};})()""")
+    check('P2 P6도 지도 안에 들어가고 절반 넘게 덮지 않는다 · 유속·수온 한 줄',
+          pf['inside'] and pf['share']<=50 and not pf['cut'] and '유속' in p6['v'] and '수온' in p6['v']
+          and E("!!document.querySelector('#pinPop .fc-v [data-symbol=temperature]')"), [pf, p6['v']])
     E("document.querySelector('#pinPop [data-a=navs]').click()"); pg.wait_for_timeout(200)
-    pn2=E("document.querySelector('#pinPop .navs').style.display")
-    check('P3 P6 [🚗 길 안내] → 3개 고르기', pn2=='', pn2)
+    pn2=E("[document.querySelector('#ppNavs').hidden,[...document.querySelectorAll('#ppNavs [data-nav]')].map(b=>b.dataset.nav)]")
+    check('P3 P6 [길 안내] → 3개 고르기', pn2==[False,['tmap','kakao','naver']], pn2)
     # 큰 글씨 130%: 그림 글자 빼고도 안 넘침
     E("document.documentElement.style.fontSize='130%'; __QA.fcFit()"); pg.wait_for_timeout(300)
     bg=E("[document.querySelector('#pinPop .fc-a').classList.contains('noemo'), [...document.querySelectorAll('#pinPop .fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)]")

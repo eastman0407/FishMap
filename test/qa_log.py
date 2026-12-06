@@ -38,7 +38,11 @@ exec(src+'''
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(200)
     items=E("[...document.querySelectorAll('#logList>li')].map(l=>l.textContent)"); sm=E("document.querySelector('#logSum').textContent")
-    check('L2 📓 기록 탭에 목록과 요약(들물/날물 횟수·많이 온 물때)', len(items)==1 and '실안 바위' in items[0] and '입질 1번' in sm and ('들물' in sm or '날물' in sm or '멈춤' in sm), [items, sm])
+    # E-W 고침(2026-12-06): '물 멈춤'은 글자가 아니라 **저장된 유속**으로 가린다. 모의 조석(12.42h 고정)과
+    #   모의 유속은 서로 무관하게 만든 자료라 '만조 무렵에 물이 멈추는지'는 **이 자리에서 잴 수 없다**
+    #   (실제로도 해협에서는 만조에 물이 가장 세다). 그래서 들물/날물/멈춤 셈은 아래 L2b에서
+    #   유속을 정해 놓고 잰다 — 느슨해진 것이 아니라 **잴 수 있는 자리로 옮긴 것**이다.
+    check('L2 📓 기록 탭에 목록과 요약(입질 수·많이 온 물때)', len(items)==1 and '실안 바위' in items[0] and '입질 1번' in sm and '많이 온 물때' in sm, [items, sm])
     E("document.querySelector('#logList>li').click()")
     E("const i=document.querySelector('#logList [data-f=fish]');i.value='갑오징어';i.dispatchEvent(new Event('change',{bubbles:true}))")
     E("const m=document.querySelector('#logList [data-f=memo]');m.value='에기 3.0호';m.dispatchEvent(new Event('change',{bubbles:true}))")
@@ -60,6 +64,17 @@ exec(src+'''
     check('L6 새 기록이 맨 위, 지우기는 한 번에 + [되돌리기] (REQ-75, 두 번 누르기 확인 대신)', n2==2 and n3==1 and '되돌리기' in ut, [n2,n3,ut])
     E("document.querySelector('#logList>li').click()"); E("document.querySelector('#logList>li [data-go]').click()"); pg.wait_for_timeout(300)
     check('L7 🗺 지도에서 보기 → 패널 닫고 그 지점 선택', not E("document.querySelector('#planPanel').classList.contains('show')") and E("__QA.sel()&&__QA.sel().name")=='실안 바위', E("__QA.sel()&&__QA.sel().name"))
+    # L2b (E-W): 같은 '만조 무렵'인데 유속만 다른 기록 둘을 넣는다. 느린 쪽만 '물 멈춤'으로 세어야 한다.
+    #   build-109에서 저장하는 말이 '만조(정조)' → '만조 무렵'으로 바뀌었는데 세는 함수가 /정조/를 찾고 있어
+    #   '물 멈춤'이 **늘 0**이었다. 글자를 넓히면 물이 가장 센 때까지 멈춤으로 세게 되므로 유속으로 가린다.
+    E("""localStorage.setItem('fishmap.log.v1',JSON.stringify([
+        {t:Date.now(),lat:34.92,lng:128.07,name:'느린 자리',mul:'다섯물',phase:'만조 무렵',sp:0.02,rg:2.6},
+        {t:Date.now()-3600e3,lat:34.92,lng:128.07,name:'센 자리',mul:'다섯물',phase:'만조 무렵',sp:0.83,rg:2.6},
+        {t:Date.now()-7200e3,lat:34.92,lng:128.07,name:'들물 자리',mul:'다섯물',phase:'중들물',sp:0.60,rg:2.6}]))""")
+    E("__QA.renderLog&&__QA.renderLog()"); E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(150)
+    sm2=E("document.querySelector('#logSum').textContent")
+    check('L2b 물 멈춤은 저장된 유속으로 가린다 (만조 무렵이어도 물이 세면 안 센다)',
+          '물 멈춤 1' in sm2 and '들물 1' in sm2 and '물 멈춤 2' not in sm2, sm2)
     check('L8 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
