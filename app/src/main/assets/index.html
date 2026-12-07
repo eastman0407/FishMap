@@ -4874,22 +4874,39 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   //   build-129 당시에는 그게 없어서 세로로 줄이면 값이 잘렸다. 전제가 바뀌었다.
   const sd=$('.side');
   const sideBottom=(sd&&getComputedStyle(sd).display!=='none'&&sd.offsetHeight>0)?sd.getBoundingClientRect().bottom:0;
-  let narrow=false, lower=0;
-  // 🔴 좁히는 것은 **정말 겹칠 때만** 한다(build-131과 같은 전제). 겹치지도 않는데 좁히면
-  //   카드가 세로로 길어져 처음 안내 카드(#onb) 밑으로 올라가 ☆를 덮는다 — qa_b49 C18이 그걸 잡았다.
-  if(card.classList.contains('show')&&sideBottom>0&&card.getBoundingClientRect().top<sideBottom){
-    const host=card.offsetParent||document.documentElement;
-    const need=fcNeed(card);                       // 단추 줄이 요구하는 최소 카드 폭(재서 얻는다)
-    const narrowW=host.clientWidth-10-68, wideW=host.clientWidth-20;
-    // 좁혀도 들어가면 좁힌다. 폭을 다 써도 안 들어가면(그럴 리 거의 없지만)
-    //   키만 얇고 얻을 게 없으니 좁힌 쪽으로 둔다 — 그럴 땐 줄임표(.fc-a .btn)가 맡는다.
-    narrow = need<=0 || need<=narrowW || need>wideW;
-    if(!narrow) lower = sideBottom+8;
-  }
-  card.style.setProperty('--point-card-right', narrow?'68px':'10px');
   const nc=$('#nowCard');
   const ncBottom=(nc&&nc.offsetHeight>0&&getComputedStyle(nc).display!=='none')?nc.getBoundingClientRect().bottom:0;
-  const top=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0, lower);
+  const topBase=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0);   // 아래로 미루기 전의 자리 위끝
+  let narrow=false, lower=0;
+  // 🔴 **되먹임 고리를 끊는다.** 좁히는 것은 정말 겹칠 때만 하는데(build-131과 같은 전제,
+  //   겹치지도 않는데 좁히면 카드가 길어져 처음 안내 카드 밑으로 올라가 ☆를 덮는다 — qa_b49 C18),
+  //   그 '겹치나'를 **지금 폭 그대로** 재면 안 된다. 좁히면 카드가 세로로 길어져 위끝이 올라가
+  //   '겹친다'가 더 참이 되고, 넓히면 짧아져 '안 겹친다'가 된다 — 판정이 제 결과에 매달린다.
+  //   그래서 부를 때마다 좁힘↔넓힘이 번갈아 뒤집혔다. 2026-12-07 qa_flow T3가 그걸 잡았다:
+  //   ☆가 x=238과 296을 오갔고, 시험이 좌표를 읽은 뒤 누르는 사이에 카드가 움직여 **☆ 누름이
+  //   빗나가 즐겨찾기가 저장되지 않았다**(실기기에서는 카드가 옆으로 튀는 것으로 보인다).
+  //   고치는 법 — **언제나 '넓은 폭·안 미룬 자리'의 틀에서 잰다.** 그 틀은 이 판정의 결과에
+  //   달려 있지 않으므로 몇 번을 불러도 답이 같다.
+  if(card.classList.contains('show')&&sideBottom>0){
+    const host=card.offsetParent||document.documentElement;
+    const pr=card.style.getPropertyValue('--point-card-right'), pm=card.style.getPropertyValue('--point-card-max-height');
+    card.style.setProperty('--point-card-right','10px');
+    card.style.setProperty('--point-card-max-height', Math.max(0,bottom-topBase)+'px');
+    const topWide=card.getBoundingClientRect().top;   // 넓게 폈을 때의 위끝 (재는 동안만)
+    // 잰 틀은 **같은 틀 안에서 바로 되돌린다** — ResizeObserver가 다시 돌지 않게(fcNeed와 같은 방식).
+    if(pr)card.style.setProperty('--point-card-right',pr); else card.style.removeProperty('--point-card-right');
+    if(pm)card.style.setProperty('--point-card-max-height',pm); else card.style.removeProperty('--point-card-max-height');
+    if(topWide<sideBottom){
+      const need=fcNeed(card);                     // 단추 줄이 요구하는 최소 카드 폭(재서 얻는다)
+      const narrowW=host.clientWidth-10-68, wideW=host.clientWidth-20;
+      // 좁혀도 들어가면 좁힌다. 폭을 다 써도 안 들어가면(그럴 리 거의 없지만)
+      //   키만 얇고 얻을 게 없으니 좁힌 쪽으로 둔다 — 그럴 땐 줄임표(.fc-a .btn)가 맡는다.
+      narrow = need<=0 || need<=narrowW || need>wideW;
+      if(!narrow) lower = sideBottom+8;
+    }
+  }
+  card.style.setProperty('--point-card-right', narrow?'68px':'10px');
+  const top=Math.max(topBase, lower);
   card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
   card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');}
 // 단추 줄이 잘리지 않으려면 카드 폭이 얼마나 필요한지 재서 돌린다. 크기를 못 박았다 —
