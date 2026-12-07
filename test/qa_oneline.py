@@ -8,7 +8,7 @@
 이 시험이 잡는 것은 '글이 많다'가 아니라 '한 문장이 줄을 넘어간다'이다.
 값·이름처럼 길이를 앱이 못 정하는 것은 **줄임표(…)**로 끝낸다 — 그것은 접힌 것이 아니다.
 
-지원 폭 360·390·411 × 글씨 100%·160%, 여섯 가지를 다 본다(팀원지침 기준 표본).
+지원 폭 360·390·411 × 글씨 100%·170%, 여섯 가지를 다 본다(팀원지침 기준 표본).
 """
 from pathlib import Path
 import os
@@ -61,10 +61,10 @@ exec(source + r'''
         const cs=getComputedStyle(e);
         if(cs.display==='none'||cs.visibility==='hidden') continue;
         const r=e.getBoundingClientRect(); if(!r.width||!r.height) continue;
-        if(cs.overflowX==='visible' && !e.matches('.pp-win .tmx')) continue;
+        if(cs.overflowX==='visible' && !e.matches('.pointMetric .pointValue')) continue;
         if(e.scrollWidth<=e.clientWidth+1) continue;
         const t=(e.textContent||'').replace(/\s+/g,' ').trim();
-        if(!t || (e.children.length && !e.matches('button,.pp-win .tmx'))) continue;
+        if(!t || (e.children.length && !e.matches('button,.pointMetric .pointValue'))) continue;
         out.push({where:(e.id?'#'+e.id:e.tagName.toLowerCase()+
           (e.className?'.'+String(e.className).split(' ').filter(Boolean).slice(0,2).join('.'):'')),
           cut:e.scrollWidth-e.clientWidth, text:t.slice(0,44)});
@@ -103,7 +103,7 @@ exec(source + r'''
         real.goto(APP); real.wait_for_timeout(1500)
         real.evaluate("__QA.map.attributionControl.addAttribution('해양예보 © 국립해양조사원')")
         for w in (360, 390, 411):
-            for fs in ('1', '1.6'):
+            for fs in ('1', '1.7'):
                 real.set_viewport_size({'width': w, 'height': 780})
                 real.evaluate("fs => document.documentElement.style.setProperty('--fs', fs)", fs)
                 info = real.evaluate("""() => {
@@ -147,19 +147,19 @@ exec(source + r'''
     #   `if have_leaflet:` 아래에 두면 라이브러리가 없는 곳에서 판정 열아홉이 **조용히 사라진다.**
     # O1~O6: 첫 화면 — 지원 폭 셋 × 글씨 둘
     for w, h in ((360, 780), (390, 844), (411, 914)):
-        for fs in ('1', '1.6'):
+        for fs in ('1', '1.7'):
             look(w, h, fs, f'O{w}@{fs}')
 
     # O7: 처음 안내 카드 (한 번만 뜨는 카드라 손으로 띄워 본다)
     pg.set_viewport_size({'width': 360, 'height': 780})
-    E("document.documentElement.style.setProperty('--fs','1.6')")
+    E("document.documentElement.style.setProperty('--fs','1.7')")
     E("document.querySelector('#onb').hidden=false"); pg.wait_for_timeout(400)
-    scan('O7 처음 안내@360/160%')
+    scan('O7 처음 안내@360/170%')
     E("document.querySelector('#onb').hidden=true")
 
     # O8: 지점 카드 (지도를 눌러 띄운다)
     pg.mouse.click(180, 470); pg.wait_for_timeout(1500)
-    scan('O8 지점 카드@360/160%')
+    scan('O8 지점 카드@360/170%')
 
     from qa_card import OPEN_PIN, OPEN_PLACE
     E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
@@ -172,7 +172,7 @@ exec(source + r'''
 
     # O9: 지도 보기 시트 (단추에 이름이 적혀 있어 줄이 접히기 쉬운 곳)
     E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)
-    scan('O9 지도 보기 시트@360/160%')
+    scan('O9 지도 보기 시트@360/170%')
     E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
 
     seen.extend([dict(x, at='O7 처음 안내') for x in cuts('onb')])

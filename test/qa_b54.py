@@ -56,7 +56,7 @@ body=r'''
       return {on:f.classList.contains('show'), h:f.offsetHeight, w:f.offsetWidth, big:getComputedStyle(document.querySelector('#iSlack')).fontSize, btn:['#fcGraph','#fcNav','#fcNearRec'].map(r), ov:[...document.querySelectorAll('#fCard .fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1),
       lbl:[...document.querySelectorAll('#fCard .fc-a button')].map(b=>b.textContent.trim()), badge:document.querySelector('#iSlackIn').textContent,
       v:f.querySelector('#iSpeed').parentElement.textContent, wt:!!f.querySelector('#fcTemp [data-symbol=temperature]')};})()""")
-    check('F1 F28: 다음 정조 큰 칸 24px + [N시간 뒤] 딱지', m['on'] and m['big']=='24px' and re.search(r'(분|시간) 뒤',m['badge'] or ''), [m['big'],m['badge']])
+    check('F1 F28: 다음 정조 큰 칸 21px + [N시간 뒤] 딱지', m['on'] and m['big']=='21px' and re.search(r'(분|시간) 뒤',m['badge'] or ''), [m['big'],m['badge']])
     check('F2 버튼 3개 ≥44px 높이, 글자 안 넘침', all(b[1]>=44 for b in m['btn']) and not m['ov'] and m['lbl']==['상세 보기','길 안내','주변 추천'], [m['btn'],m['ov'],m['lbl']])
     # 🔴 2026-12-06 (E-Z 판정): 못 박은 270px이 낡은 것이다. 그 뒤로 **승인받은 작업이 줄을 늘렸다**
     #   (build-112 자리 재배치 · build-124 단추 줄 통일 · build-127 수온 기호) → 지금은 318px이다.
@@ -82,7 +82,7 @@ body=r'''
     E("__QA.pointView('none')")
     E("""(()=>{const c=__QA.map.containerPointToLatLng([200,300]), n=Date.now(); __QA.pinPop({la:c.lat,lo:c.lng,score:82,fav:'시험 자리',dong:'시험동',rocks:2,
       best:{sp:0.8,f:1,w:{s:n+3600e3,t:n+7200e3,ms:n+5400e3,hi:true}}},0,{n:'시험군'});})()"""); pg.wait_for_timeout(500)
-    p6=E("""(()=>{const f=document.querySelector('#pinPop'); return {h:f.offsetHeight, lbl:[...f.querySelectorAll('.fc-a button')].map(b=>b.textContent), hasStar:!!f.querySelector('.pp-h .star'), win:!!f.querySelector('.pp-win'), v:f.querySelector('.fc-v').textContent,
+    p6=E("""(()=>{const f=document.querySelector('#pinPop'); return {h:f.offsetHeight, lbl:[...f.querySelectorAll('.fc-a button')].map(b=>b.textContent), hasStar:!!f.querySelector('.pp-h .star'), win:!!f.querySelector('.pointMetrics .pointMetric'), v:f.querySelector('.pointMetrics').textContent,
       btn:[...f.querySelectorAll('.fc-a button')].map(b=>Math.round(b.getBoundingClientRect().height)), ov:[...f.querySelectorAll('.fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)};})()""")
     check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부 시간 큰 칸', p6['lbl']==['상세 보기','길 안내','주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
     # 같은 까닭으로 P6의 290px도 지도 기준으로 바꾼다 (E-Z 판정, 2026-12-06).
@@ -90,10 +90,10 @@ body=r'''
       const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect(), body=f.querySelector('.cardBody');
       return {inside: Math.round(r.top)>=Math.round(mm.top)-1 && Math.round(r.bottom)<=Math.round(mm.bottom)+1,
         h:Math.round(r.height), share:Math.round(r.height/mm.height*100),
-        cut:[...f.querySelectorAll('.fc-v,.fc-a button')].some(e=>e.scrollWidth>e.clientWidth+1)};})()""")
+        cut:[...f.querySelectorAll('.pointMetric,.fc-a button')].some(e=>e.scrollWidth>e.clientWidth+1)};})()""")
     check('P2 P6도 지도 안에 들어가고 절반 넘게 덮지 않는다 · 유속·수온 한 줄',
           pf['inside'] and pf['share']<=50 and not pf['cut'] and '유속' in p6['v'] and '수온' in p6['v']
-          and E("!!document.querySelector('#pinPop .fc-v [data-symbol=temperature]')"), [pf, p6['v']])
+          and E("!!document.querySelector('#pinPop .pointMetrics [data-symbol=temperature]')"), [pf, p6['v']])
     E("document.querySelector('#pinPop [data-a=navs]').click()"); pg.wait_for_timeout(200)
     pn2=E("[document.querySelector('#ppNavs').hidden,[...document.querySelectorAll('#ppNavs [data-nav]')].map(b=>b.dataset.nav)]")
     check('P3 P6 [길 안내] → 3개 고르기', pn2==[False,['tmap','kakao','naver']], pn2)

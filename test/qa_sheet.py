@@ -40,7 +40,7 @@ exec(source + r'''
     check('추천 순위는 범례가 아님',not E("document.querySelector('#banLeg').textContent.includes('추천 순위')"))
     for width in [360,390,411]:
         pg.set_viewport_size({'width':width,'height':780})
-        for scale in [.9,1,1.6]:
+        for scale in [.9,1,1.7]:
             E(f"document.documentElement.style.setProperty('--fs','{scale}')")
             got=E("""(()=>[...document.querySelectorAll('#banLeg .bl')].filter(e=>e.getClientRects().length).map(e=>{let w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),n,max=1;while(n=w.nextNode()){if(!n.textContent.trim())continue;let r=document.createRange();r.selectNodeContents(n);max=Math.max(max,new Set([...r.getClientRects()].filter(x=>x.width&&x.height).map(x=>Math.round(x.top))).size)}return max}))()""")
             check(f'범례 한 줄 {width} {scale}',bool(got) and all(n==1 for n in got),got)

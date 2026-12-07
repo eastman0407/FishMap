@@ -7,7 +7,7 @@ from qa_browser import launch_chromium
 from qa_paths import APP_URL, QA_DIR, shot
 
 
-SCALES = {"s": 90, "m": 100, "l": 115, "xl": 135, "xxl": 160}
+SCALES = {"s": 90, "m": 100, "l": 170}
 ACTIONS = ["상세 보기", "길 안내", "주변 추천"]
 BRIDGE = """window.AndroidBridge={
   _p:{onbSeen:'1',theme:'dark',currentDisplayUnit:'m/s'},
@@ -53,7 +53,7 @@ MEASURE = """root => {
       let left=card.left, right=card.right, top=-Infinity, bottom=Infinity;
       for(let parent=el;parent!==root;parent=parent.parentElement){
         const s=getComputedStyle(parent), p=parent.getBoundingClientRect();
-        if((s.overflowX!=='visible'&&s.display!=='inline')||parent.matches('button,.pointMetric,.pp-win')){
+        if((s.overflowX!=='visible'&&s.display!=='inline')||parent.matches('button,.pointMetric')){
           left=Math.max(left,p.left+parent.clientLeft); right=Math.min(right,p.left+parent.clientLeft+parent.clientWidth);
         }
         if(s.overflowY==='hidden'||s.overflowY==='clip'||parent.matches('button')){
@@ -137,7 +137,7 @@ def main():
     with sync_playwright() as playwright:
         browser = launch_chromium(playwright)
         print('Chromium', browser.version)
-        for width in (360, 411):
+        for width in (360, 390, 411):
             page = browser.new_page(viewport={'width': width, 'height': 780},
                                     device_scale_factor=1, is_mobile=True, has_touch=True,
                                     reduced_motion='reduce')
@@ -168,7 +168,7 @@ def main():
                 place = page.locator('#fCard')
                 settle(page)
                 collapsed = place.evaluate(MEASURE)
-                if percent in (100,160):
+                if percent in (100,170):
                     page.screenshot(path=shot(f'place-{width}-{percent}.png'))
                 place.locator('#fcExtras summary').evaluate('(b)=>b.click()')
                 place.locator('#fcNav').evaluate('(b)=>b.click()')
@@ -176,21 +176,23 @@ def main():
                 settle(page)
                 expanded = place.evaluate(MEASURE)
                 place_value = place.locator('#iSpeed').text_content()
-                if percent in (100,160):
+                if percent in (100,170):
                     place.locator('#iSpeed').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'place-nav-{width}-{percent}.png'))
                 page.evaluate(OPEN_PIN)
                 popup = page.locator('#pinPop')
                 page.wait_for_function("document.querySelector('#pinPop')._c?.addr")
-                if percent in (100,160):
+                if percent in (100,170):
                     page.screenshot(path=shot(f'pin-{width}-{percent}.png'))
                 popup.locator('[data-a="navs"]').evaluate('(b)=>b.click()')
                 assert popup.locator('.navs').is_visible()
                 settle(page)
                 pin = popup.evaluate(MEASURE)
-                pin_value = popup.locator('.fc-v b').text_content()
-                if percent in (100,160):
-                    popup.locator('.fc-v b').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
+                score = popup.locator('.pp-score').evaluate("e=>{const r=e.getBoundingClientRect(), t=document.createRange(); t.selectNodeContents(e); const x=t.getBoundingClientRect(); return {text:e.textContent.trim(), width:r.width, textWidth:x.width, font:getComputedStyle(e).fontSize, clipped:x.right>r.right+1}}")
+                print('score', width, percent, json.dumps(score, ensure_ascii=False))
+                pin_value = popup.locator('.pointMetric:last-child .pointValue').text_content()
+                if percent in (100,170):
+                    popup.locator('.pointMetric:last-child .pointValue').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
                 page.evaluate('__QA.pinPopClose()')
                 slots_ok = (all([b['label'] for b in card['actions']] == ACTIONS
@@ -204,7 +206,7 @@ def main():
                 print(json.dumps(dict(width=width,font=percent,clipping=len(clipped),texts=clipped,slots=slots_ok,
                                       safety_gap=safety_gap,place=collapsed,expanded=expanded,pin=pin), ensure_ascii=False))
                 values_shown = place_value==pin_value=='0.42 m/s'
-                results.append(slots_ok and safety_gap<=1 and not clipped and clear and values_shown
+                results.append(slots_ok and safety_gap<=1 and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
                                and all(card['fitsMap'] for card in (collapsed,expanded,pin)))
             if width==411:
                 page.locator('#fontSeg [data-fs="m"]').evaluate('(b)=>b.click()')

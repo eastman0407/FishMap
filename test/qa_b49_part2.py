@@ -97,10 +97,9 @@
     mw=E(f"__QA.mulWord('{mt['name']}')")
     check('U5 위 카드에 물때 이름 없음, 시간 막대에는 정확한 날짜와 물때가 표시됨', mw not in pc[0] and mt['name'] not in pc[0] and pc[1]==f"음 {mt['ld']}일 · {mt['name']}", [pc,mt])
     # ── U-8 시간 막대 ──
-    sl=E("""(()=>{const s=document.querySelector('#slider').getBoundingClientRect(), m=document.querySelector('.slw .slmid').getBoundingClientRect(), n=document.querySelector('#slNow').getBoundingClientRect(), d=document.querySelector('#slDate');
-      const nm=(Date.now()-new Date(new Date().setHours(0,0,0,0)))/60000; return [s.left+11+(s.width-22)/2, m.left+m.width/2, s.left+11+nm/2880*(s.width-22), n.left+n.width/2, d.textContent, getComputedStyle(d).pointerEvents]})()""")
-    import datetime; tm=datetime.date.today()+datetime.timedelta(days=1)
-    check('U8a 자정 자리(가운데)에 끊김 + 다음 날 날짜', abs(sl[0]-sl[1])<=1.5 and sl[4].startswith(f'{tm.month}/{tm.day}('), sl)
+    sl=E("""(()=>{const s=document.querySelector('#slider').getBoundingClientRect(), m=document.querySelector('.slw .slmid').getBoundingClientRect(), n=document.querySelector('#slNow').getBoundingClientRect();
+      const nm=(Date.now()-new Date(new Date().setHours(0,0,0,0)))/60000; return [s.left+11+(s.width-22)/2, m.left+m.width/2, s.left+11+nm/2880*(s.width-22), n.left+n.width/2, !document.querySelector('#slDate')]})()""")
+    check('U8a 자정 자리(가운데)에 끊김, 중복 날짜 없음', abs(sl[0]-sl[1])<=1.5 and sl[4], sl)
     check('U8b 진짜 지금 흰 눈금 위치', abs(sl[2]-sl[3])<=1.5, sl[2:4])
     s=E("(()=>{const r=document.querySelector('#slider').getBoundingClientRect();return [r.left,r.top+r.height/2,r.width]})()")
     pg.mouse.move(s[0]+s[2]*0.40,s[1]); pg.mouse.down()

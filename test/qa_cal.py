@@ -26,7 +26,7 @@ exec(source + r'''
     }""")
     for width in (360,390,411):
         pg.set_viewport_size({'width':width,'height':860})
-        for scale in (1,1.6):
+        for scale in (1,1.7):
             pg.locator('html').evaluate("(root,scale)=>root.style.setProperty('--fs',scale)",scale)
             rows=pg.locator('#planCal .pc:has(.sunIcon)').evaluate_all("""cells=>cells.map(cell=>{
                 const date=cell.querySelector('.dn'), range=document.createRange();

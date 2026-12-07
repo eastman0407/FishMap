@@ -37,10 +37,10 @@ exec(src + r'''
     check('K3 아래 단추 줄(상세·길안내·주변추천)이 늘 지도 안에 있다 — 구르는 영역 밖이다', not cut, cut[:4])
     # 좁은 화면 하나를 더 본다: 지원 밖(320)이라도 숨지는 않아야 한다.
     pg.set_viewport_size({'width':320,'height':480})
-    E("document.documentElement.style.setProperty('--fs',1.6)"); pg.wait_for_timeout(250)
+    E("document.documentElement.style.setProperty('--fs',1.7)"); pg.wait_for_timeout(250)
     MH=E("document.querySelector('#map').clientHeight"); MW=E("document.querySelector('#map').clientWidth")
     tiny=[probe(MW-24,int(MH*f))[0] for f in (0.30,0.50,0.70)]
-    check('K4 320×480·160%(지원 밖)에서도 숨지 않는다 — 겹쳐서라도 보인다', all(v!='hidden' for v in tiny), tiny)
+    check('K4 320×480·170%(지원 밖)에서도 숨지 않는다 — 겹쳐서라도 보인다', all(v!='hidden' for v in tiny), tiny)
     E("__QA.pinPopClose()"); pg.set_viewport_size({'width':411,'height':760})
     check('K5 스크립트 오류 없음', not errs, errs[:3])
     br.close()

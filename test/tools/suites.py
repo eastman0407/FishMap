@@ -23,7 +23,7 @@ GROUPS = {
     '추천(P4·P6)': ['qa_rec', 'qa_island', 'qa_b43', 'qa_b44', 'qa_ui', 'qa_card', 'qa_pinplace'],
     '기록·계획·알림·안전': ['qa_log', 'qa_plan', 'qa_alert', 'qa_b63', 'qa_cal'],
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
-    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06'],
+    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
     '터치·감성': ['qa_b45', 'qa_sheet'],
 }
