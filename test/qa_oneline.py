@@ -8,7 +8,7 @@
 이 시험이 잡는 것은 '글이 많다'가 아니라 '한 문장이 줄을 넘어간다'이다.
 값·이름처럼 길이를 앱이 못 정하는 것은 **줄임표(…)**로 끝낸다 — 그것은 접힌 것이 아니다.
 
-지원 폭 360·390·411 × 글씨 100%·170%, 여섯 가지를 다 본다(팀원지침 기준 표본).
+지원 폭 360·390·411 × 글씨 100%·170%를 보고, 추천 핀 복사 단추는 90%까지 잰다.
 """
 from pathlib import Path
 import os
@@ -197,6 +197,20 @@ exec(source + r'''
         scan(f'O9 지도 보기 시트@360/{SCALES[fs]}%')
         E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
         seen.extend([dict(x, at=f'O7 처음 안내/{fs}') for x in cuts('onb')])
+
+    # O10: 공통 잘림 검사의 1px 허용과 별도로 복사 단추의 가로 잘림을 엄격히 잰다.
+    for w, h in ((360, 780), (390, 844), (411, 914)):
+        pg.set_viewport_size({'width': w, 'height': h})
+        for fs, percent in SCALES.items():
+            set_font(pg, fs, percent)
+            E('(' + OPEN_PIN + ')()')
+            copy = pg.locator('#pinPop .pp-addr [data-a="copy"]')
+            widths = copy.evaluate('button => ({scrollWidth: button.scrollWidth, clientWidth: button.clientWidth})')
+            clipped = widths['scrollWidth'] - widths['clientWidth']
+            check(f'O10-{w}-{percent} 추천 핀 복사 단추 가로 잘림 0px',
+                  copy.is_visible() and widths['clientWidth'] > 0 and clipped == 0,
+                  dict(widths, clipped=clipped))
+            E('__QA.pinPopClose()')
 
     # 내가 쓴 글귀가 잘리는 것만 잡는다. 값·이름(자리 이름·좌표·주소·물때·시각·경고)은
     #   길이를 앱이 못 정하므로 줄임표가 맞다 — 그것은 빼고 센다.

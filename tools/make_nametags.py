@@ -47,6 +47,9 @@ FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":176
         '{"name":"금오도 직포 갯바위","lat":34.5312,"lng":127.7804,"at":1764700000000},'
         '{"name":"백야도 선착장","lat":34.6417,"lng":127.5231,"at":1764600000000}]')
 
+# build-137: 기록 탭 이름표용 표본. 실제 예보가 아니라 화면 구성을 보여주려고 넣는 값이다.
+LOGS = "[{\"t\": 1764800280000, \"lat\": 34.9253, \"lng\": 128.0382, \"name\": \"늑도항\", \"ld\": 26, \"mul\": \"세물\", \"phase\": \"들물\", \"rg\": 2.4, \"sp\": 0.82, \"dir\": \"북동\", \"wind\": 3.2, \"wdir\": \"서풍\", \"fish\": \"갑오징어\", \"memo\": \"에기 3호\", \"wt\": 14.8, \"obsWt\": 14.6, \"pa\": 1016.2, \"dpa\": 1.4, \"wav\": 0.5, \"rain\": 12, \"sky\": \"흐림\", \"st\": \"통영\", \"obsSt\": \"통영\", \"sc\": 71, \"scs\": \"예보\"}, {\"t\": 1764700000000, \"lat\": 34.9266, \"lng\": 128.0654, \"name\": \"신수도 선착장 옆\", \"ld\": 6, \"mul\": \"열셋물\", \"phase\": \"날물\", \"rg\": 3.1, \"sp\": 1.4, \"dir\": \"남서\", \"wind\": 1.4, \"wdir\": \"북풍\", \"fish\": \"문어\", \"memo\": \"\", \"wt\": 15.2, \"pa\": 1008.0, \"dpa\": -2.0, \"wav\": 0.3, \"rain\": 0, \"sky\": \"맑음\", \"st\": \"통영\", \"obsSt\": \"통영\", \"sc\": 58, \"scs\": \"관측\"}]"
+
 # ── 지도 인스턴스 가로채기: L이 window에 붙는 순간 L.map을 감싸 만들어진 지도를 window.__fmMap에 둔다 ──
 GRAB_MAP = r"""
 (function(){
@@ -330,6 +333,15 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1200)
     pg.locator('#planPanel .pbox').screenshot(path=os.path.join(OUT, '5_출조도우미.png'))
     shots.append('5_출조도우미.png')
+    # 5-2) 출조 도우미 — 📓 기록 탭 (build-137 개편: 이름/값 격자 · 기압을 말로 · 기록 관리)
+    #   기록이 없으면 빈 화면이라 화면 구성이 안 보인다 → 표본 두 건을 심고 탭을 눌러 다시 그린다.
+    pg.evaluate("v => localStorage.setItem('fishmap.log.v1', v)", LOGS)
+    pg.evaluate("document.querySelector('.ptabs [data-tab=\"log\"]').click()")
+    pg.wait_for_timeout(900)
+    pg.locator('#planPanel .pbox').screenshot(path=os.path.join(OUT, '12_기록탭.png'))
+    shots.append('12_기록탭.png')
+    pg.evaluate("document.querySelector('.ptabs [data-tab=\"plan\"]').click()")
+    pg.wait_for_timeout(400)
     pg.set_viewport_size({'width': 411, 'height': 760})
     pg.wait_for_timeout(500)
     # 6) 즐겨찾기 (P5) — 출조 도우미 안에서 연다 (목록은 열 때마다 저장소에서 다시 읽는다)

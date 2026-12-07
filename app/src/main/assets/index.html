@@ -352,9 +352,31 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .kindbox label{display:flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-2);border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--panel2)}
 .kindbox input{width:auto;height:auto;margin:0}
 .tidest{white-space:nowrap;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-hair) var(--space-1);border-radius:var(--radius-pill);background:rgba(var(--surf),.85);color:var(--text-hi-info);border:1px solid var(--line-info);transform:translate(-4px,-50%);display:inline-block;cursor:pointer}
-.ptabs{display:flex;gap:var(--space-1);margin:0 0 var(--space-3);position:sticky;top:30px;z-index:2;background:var(--panel);padding-bottom:var(--space-2)}
-#planPanel .pbox h3{position:sticky;top:calc(-1 * var(--space-4));z-index:3;background:var(--panel);margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;padding:var(--space-4) var(--space-4) var(--space-2)}.ptabs .btn{flex:1;color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
-.ptabs button.on{color:var(--accent);border-color:var(--accent);font-weight:700}
+.ptabs{display:flex;gap:var(--space-1);margin:0}
+/* build-137: 제목과 탭을 한 덩어리(.phead)로 붙여 둔다. 따로 붙이면 제목이 글씨 배수만큼 커지면서
+   탭 위를 덮었다(큰글씨에서 22px 가림). 탭의 top을 30px로 박아 둔 것이 원인이라 그 값을 없앴다. */
+#planPanel .pbox .phead{position:sticky;top:calc(-1 * var(--space-4));z-index:3;background:var(--panel);margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-3);padding:var(--space-4) var(--space-4) var(--space-2)}
+#planPanel .pbox .phead h3{position:static;margin:0 0 var(--space-2);padding:0}
+.ptabs .btn{flex:1 1 0;min-width:0;min-height:44px;color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
+.ptabs button.on{color:var(--accent);border-color:var(--accent);font-weight:700;background:var(--panel-highlight)}
+/* build-137: 기록 한 건을 이름/값 격자로 끊어 읽게 한다(전에는 93자 한 줄).
+   칸 최소폭을 em으로 두면 큰글씨에서 저절로 한 줄 한 칸이 된다 — 글씨 배수를 JS로 볼 필요가 없다. */
+#logList .l2{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:var(--space-hair) var(--space-5);margin-top:var(--space-1)}
+#logList .l2 .n{display:flex;justify-content:space-between;gap:var(--space-1);min-width:0;line-height:1.25}
+#logList .l2 .n b{font-weight:400;color:var(--text-muted);flex:none}
+#logList .l2 .n i{font-style:normal;color:var(--text);font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#logList .l2 .n small.sub{margin-left:.5em;color:var(--text-muted)}
+/* build-137: 왼쪽 칸의 값과 오른쪽 칸의 이름이 붙어 읽혀 짝이 어디서 끊기는지 안 보였다 */
+#logList .l2 .n:nth-child(2n){padding-left:var(--space-3);border-left:1px solid var(--line)}
+#logList .l2.one .n:nth-child(2n){padding-left:0;border-left:0}
+#logPinRow{display:flex;align-items:center;gap:var(--space-2);min-height:44px;font-size:calc(var(--fs-body)*var(--fs))}
+#logPinRow input{width:22px;height:22px;flex:none}
+#logMng{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line);display:flex;gap:var(--space-2);flex-wrap:wrap}
+#logMng .btn{flex:1 1 45%;min-height:44px}
+/* build-137: 펼치기 꼭지가 24px밖에 안 돼 장갑 낀 손으로 못 맞혔다 */
+#tabLog summary{min-height:44px;display:flex;align-items:center;padding:var(--space-1) 0}
+#logMng .note{flex:1 1 100%;margin:0;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted)}
+#logPasteBox{width:100%;box-sizing:border-box;margin-top:var(--space-2);border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}
 .rlab{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-hair) 0 var(--space-1)}.rlab2{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none}
 .rbasis{display:flex;width:100%}.rbasis .btn{flex:1;min-height:var(--ctrl-h-md)}.rrow{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0}.rrow .seg .btn{min-height:var(--ctrl-h-md);min-width:var(--ctrl-h-lg)}
 #recCenter{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
@@ -463,7 +485,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .fcard .navs,.pinpop .navs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1);margin-top:var(--space-2)}.fcard .navs .btn{min-height:var(--ctrl-h-md);font-weight:700;padding:var(--space-1) var(--space-hair)}
 .fcard .nav-tmap{border-color:var(--brand-tmap)}.fcard .nav-kakao{border-color:var(--brand-kakao)}.fcard .nav-naver{border-color:var(--brand-naver)}
 .fcard .fc-big{margin:var(--space-2) 0 0}.fcard .fc-big .tm{font-size:calc(var(--fs-hero)*var(--fs))}
-.pinpop .pp-addr span{margin:0;overflow-wrap:anywhere}.pinpop .pp-addr .btn{height:auto;min-height:0;min-width:0;background:none;border:none;text-decoration:underline;color:var(--text-hi);padding:var(--space-1) var(--space-1);position:relative} /* 시안처럼 글자 링크, 누르는 범위는 ::after 44px */.pinpop .pp-addr .btn::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}.pinpop .pp-sc{display:flex;flex-wrap:wrap;gap:var(--space-hair) var(--space-1);align-items:center;margin-top:var(--space-1)}.pinpop .pp-sc .sc{color:var(--status-score);font-size:calc(var(--fs-title)*var(--fs))}
+.pinpop .pp-addr span{margin:0;overflow-wrap:anywhere}.pinpop .pp-addr .btn{height:auto;min-height:0;min-width:var(--ctrl-h-md);background:none;border:none;text-decoration:underline;color:var(--text-hi);padding:var(--space-1) var(--space-1);position:relative} /* 글자 링크 폭도 ::after의 최소 터치 폭 44px을 확보한다(T-W36: .btn의 overflow:hidden이 ::after를 잘라 복사가 4~6px 잘렸다). */.pinpop .pp-addr .btn::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,var(--ctrl-h-md));height:44px;transform:translate(-50%,-50%)}.pinpop .pp-sc{display:flex;flex-wrap:wrap;gap:var(--space-hair) var(--space-1);align-items:center;margin-top:var(--space-1)}.pinpop .pp-sc .sc{color:var(--status-score);font-size:calc(var(--fs-title)*var(--fs))}
 /* 검토 7 (build-117): 상세 시트가 요약 카드(F28, 20px)보다 같은 수치를 작게(13px) 보여 위계가 뒤집혔다.
    상세로 들어오면 숫자가 가장 커야 한다 — 요약 20px < 상세 26px. 글자는 16px. */
 .igrid{display:grid!important;grid-template-columns:1fr 1fr;gap:var(--space-1);margin-top:var(--space-2)}.igrid[style*="none"]{display:none!important}
@@ -1138,8 +1160,10 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 </div>
 <div class="panel" id="planPanel">
   <div class="pbox">
+    <div class="phead">
     <h3>출조 도우미 <button class="x" id="planClose" aria-label="닫기">×</button></h3>
     <div class="ptabs" role="tablist" aria-label="출조 도우미 탭"><button data-tab="rec" class="btn btn--secondary on" role="tab" aria-selected="true">추천</button><button class="btn btn--secondary" data-tab="plan" role="tab" aria-selected="false"><span data-chart-icon="date"></span> 날짜별</button><button class="btn btn--secondary" data-tab="log" role="tab" aria-selected="false"><span data-chart-icon="log"></span> 기록</button></div>
+    </div>
     <div class="namebox"><button class="btn" id="favBtn" title="즐겨찾기" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 즐겨찾기 ›</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
@@ -1167,15 +1191,25 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
       <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">⚠️ 참고용: 유속 예보·간출암·물때 규칙으로 계산한 후보예요. 진입로·낚시 금지 구역·안전은 확인하지 못해요 · 행정구역: 통계청 SGIS(2018, 공공누리 1유형)</div>
     </div>
     <div id="tabLog" style="display:none">
-      <div class="namebox" style="align-items:center;flex-wrap:wrap">
-        <label style="font-size:calc(var(--fs-body)*var(--fs));display:flex;align-items:center;gap:var(--space-1);flex:1 0 100%"><input type="checkbox" id="logPins" style="width:auto;height:auto"> 지도에 기록 위치 표시</label>
-        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 표로 내보내기 <small>(CSV)</small></button>
-      </div>
+      <!-- build-137: 켬/끔은 네모(67×20px)만 눌리던 것을 줄 전체(44px)로 넓혔다 -->
+      <label id="logPinRow"><input type="checkbox" id="logPins"> 지도에 기록 위치 표시</label>
       <div id="logPat"></div>
       <details><summary>내 입질 기록 통계</summary><div id="catchStats" class="fishmapStatus"></div></details>
       <div class="empty" id="logSum" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
       <ul class="plan" id="logList"></ul>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자리 카드의 🎣 입질! 버튼을 누르면 그 순간의 시각·물때·들물/날물·조차·유속·바람이 저장돼요. 어종·메모는 여기서 적어요 · 폰 안에만 저장</div>
+      <!-- build-137: 기록 관리 — 내보내기/가져오기만. 전체 지우기는 넣지 않는다(사용자 결정). -->
+      <div id="logMng">
+        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 표로 내보내기</button>
+        <button class="btn" id="logImp"><span data-chart-icon="import"></span> 표에서 가져오기</button>
+        <p class="note">가져오면 지금 기록을 모두 바꿔요 · 되돌릴 수 있어요</p>
+        <input type="file" id="logFile" accept=".csv,text/csv,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
+        <button class="btn" id="logUndoImp" style="display:none;flex:1 1 100%"></button>
+        <details style="flex:1 1 100%"><summary>파일 고르기가 안 되면 — 붙여넣기</summary>
+          <textarea id="logPasteBox" rows="4" placeholder="내보낸 표(CSV) 글을 그대로 붙여넣어요"></textarea>
+          <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2);min-height:44px">붙여넣은 글로 가져오기</button>
+        </details>
+      </div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자리 카드의 🎣 입질! 버튼이 그 순간을 적어 둬요 · 폰 안에만 저장</div>
     </div>
   </div>
 </div>
@@ -1270,9 +1304,13 @@ function errText(e){const m=String((e&&e.message)||e||'');
   return '문제가 생겼어요 (설정 → 🧪 시험·진단에서 자세히)';}
 // REQ-75 F25: 지운 뒤 5초 동안 [되돌리기] (확인 창 대신)
 function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,5000,favUndo))return; const b=document.createElement('button'); b.className='undo'; b.textContent='되돌리기';
-  b.onclick=e=>{e.stopPropagation(); t.style.display='none'; try{undo();}catch(_){} haptic('tick'); toast('되돌렸어요');}; t.appendChild(b);}
+  // build-137: 전에는 undo()가 던져도 삼키고 '되돌렸어요'를 띄웠다. 저장이 막히면 사실대로 말한다.
+  b.onclick=e=>{e.stopPropagation(); t.style.display='none'; let ok=true;
+    try{undo();}catch(err){ok=false; console.error('되돌리기 실패',err);}
+    haptic('tick'); ok?toast('되돌렸어요'):toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}; t.appendChild(b);}
 function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,ms||6000))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
-  b.onclick=e=>{e.stopPropagation(); t.style.display='none'; try{fn();}catch(_){}}; t.appendChild(b);return true;}
+  b.onclick=e=>{e.stopPropagation(); t.style.display='none';
+    try{fn();}catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
 function haptic(k){if(pref('haptic','1')!=='1')return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
   try{if(NATIVE&&NATIVE.haptic){NATIVE.haptic(k||'tick');return;} if(navigator.vibrate)navigator.vibrate(k==='done'?[12,60,12]:12);}catch(e){}}
@@ -3910,8 +3948,22 @@ function openPlan(tab='rec'){
 $('#planBtn').onclick=()=>openPlan('plan');
 // ================= 조과 기록장 (REQ-44, 강의자료 2부 7장 '나만의 물때표') =================
 const LOGK='fishmap.log.v1';
-const loadLog=()=>{try{return JSON.parse(localStorage.getItem(LOGK)||'[]');}catch(e){return [];}};
-const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a));}catch(e){}};
+// build-137: 이 열쇠는 '배열 그대로' 둔다.
+// 설정의 백업 만들기/복원(BAK_LS)이 이 열쇠를 배열로 전제한다. {list,bak} 모양으로 바꿔 보니
+// 백업이 229자→424자로 늘고 복원이 '저장 위치 자료가 올바르지 않아요'로 죽었다(재현 확인).
+// 그래서 가져오기 직전 사본만 따로 열쇠에 두고, 백업에는 싣지 않는다.
+const LOGBK='fishmap.log.bak.v1';
+const jparse=(t,d)=>{try{const v=JSON.parse(t); return v==null?d:v;}catch(e){return d;}};
+function loadLog(){const v=jparse(localStorage.getItem(LOGK),[]);
+  return Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[]);}
+const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return Array.isArray(v)?v:null;};
+const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
+// 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
+// 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
+(()=>{const t=localStorage.getItem(LOGK); if(!t||t.trimStart()[0]!=='{')return;
+  const v=jparse(t,null); if(!v||Array.isArray(v))return;
+  try{ if(Array.isArray(v.bak)&&!localStorage.getItem(LOGBK))localStorage.setItem(LOGBK,JSON.stringify(v.bak));
+       localStorage.setItem(LOGK,JSON.stringify(Array.isArray(v.list)?v.list:[])); }catch(e){}})();
 // 지금 이 순간의 상황을 모아 한 줄 기록
 function biteRecord(lat,lng,name){
   const now=Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng)), ph=tidePhase();
@@ -4036,17 +4088,43 @@ const phaseGroup=(p,sp)=> (sp!=null&&sp<=SLACK.lo) ? '물 멈춤'
                         : /들물/.test(p) ? '들물'
                         : /날물/.test(p) ? '날물'
                         : /정조/.test(p) ? '물 멈춤' : '';   // sp 없는 옛 기록은 글자로
+// build-137: 기압은 숫자보다 방향이 쓸모 있다. 1기압=1013.25hPa라 바다 범위(980~1035)를
+// 기압 단위로 적으면 0.967~1.021 — 전부 1.0으로 뭉쳐 보인다. 그래서 오름/내림을 말로 쓴다.
+function paWord(d){return d==null?'그대로':d>=1?'올라감':d<=-1?'내려감':'그대로';}
+function paCell(r){if(r.pa==null)return '';
+  const d=r.dpa; if(d==null)return escH(paWord(null));
+  return escH(paWord(d))+`<small class="sub">3시간 ${d>=0?'+':''}${Math.round(d)}</small>`;}
+// 이름/값 격자 한 칸씩. add는 escH로 막고, 속에 태그가 든 값만 addH로 넣는다.
+function logCells(r){const c=[];
+  const add=(k,v)=>{if(v!=null&&v!=='')c.push([k,escH(String(v))]);};
+  const addH=(k,v)=>{if(v)c.push([k,v]);};
+  add('물때',r.mul); add('들·날물',r.phase);
+  add('조차',r.rg!=null?`${r.rg}m`:null);
+  add('유속',r.sp!=null?`${spdText(r.sp)} ${r.dir||''}`.trim():null);
+  add('바람',r.wind!=null?`${r.wdir||''} ${r.wind}m/s`.trim():null);
+  add('수온',r.wt!=null?`${r.wt}℃`:r.obsWt!=null?`${r.obsWt}℃`:null);
+  addH('기압',paCell(r));
+  add('파고',r.wav!=null?`${r.wav}m`:null);
+  add('이틀 비',r.rain?`${r.rain}mm`:null);
+  return c.map(([k,v])=>`<span class="n"><b>${escH(k)}</b><i>${v}</i></span>`).join('');}
+// 칸이 한 줄에 하나뿐이면(큰글씨) 칸 사이 선이 필요 없다 — 그릴 때 재서 붙인다
+function logGridOne(){document.querySelectorAll('#logList .l2').forEach(g=>{
+  const k=g.children; if(!k.length)return;
+  const one=k.length<2||Math.abs(k[0].getBoundingClientRect().top-k[1].getBoundingClientRect().top)>1;
+  g.classList.toggle('one',one);});}
+// 지도 핀 설명은 글자만 들어가는 알림 띠로 가므로 한 줄 글은 그대로 둔다.
 function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir} ${r.wind}m/s`:'',
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파고 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 function renderLog(){
-  renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList');
+  logMngSync(); renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList');
   const g={};for(const r of a){const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   $('#logSum').textContent=a.length?`입질 ${a.length}번`+(Object.keys(g).length?' · '+Object.entries(g).map(([k,n])=>`${k} ${n}`).join(' · '):'')+(topm.length?' · 많이 온 물때: '+topm.map(([k,n])=>`${k}(${n})`).join(' '):''):'아직 기록이 없어요';
-  L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${r.name||'이름 없는 자리'}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span></div>`
-    +`<div class="l2">${logLine(r)}</div><div class="det lg">`
+  L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span></div>`
+    +`<div class="l2">${logCells(r)}</div><div class="det lg">`
     +`<input data-f="fish" placeholder="어종 (예: 갑오징어)" value="${(r.fish||'').replace(/"/g,'&quot;')}"><input data-f="memo" placeholder="메모 (채비·크기·자리 등)" value="${(r.memo||'').replace(/"/g,'&quot;')}">`
     +`<div class="row"><button class="btn btn--sm" data-go>${chartIcon('map')} 지도에서 보기</button><button class="btn btn--sm" data-del>${chartIcon('trash')} 지우기</button></div></div></li>`).join('');
+  logGridOne();
 }
 let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')return;
@@ -4055,10 +4133,100 @@ function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')r
 $('#logPins').onchange=()=>{setPref('logPins',$('#logPins').checked?'1':'0');drawLogPins();};
 $('#logCsv').onclick=()=>{const a=loadLog(); if(!a.length){toast('보낼 기록이 없어요');return;}
   const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`, d=ms=>{const x=new Date(ms);return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;};
-  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처']]
-    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs]));
+  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠']]
+    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t]));
   const csv='﻿'+rows.map(x=>x.map(q).join(',')).join('\n');
   if(NATIVE&&NATIVE.shareText)NATIVE.shareText(csv); else {window.__shared=csv; if(!NATIVE)webShare(csv,`바다흐름지도_조과기록_${new Date().toISOString().slice(0,10)}.csv`,'text/csv'); else toast('표 파일을 만들었어요');}};
+// ================= 표에서 가져오기 (build-137) =================
+// 규칙: 가져온 것으로 전체를 바꾼다. 바꾸기 직전 목록을 사본으로 남기고,
+// '되돌리기'를 누르면 그 사본으로 돌아간다. 사본은 앱을 닫아도 남는다.
+// 따옴표 안의 쉼표·줄바꿈·겹따옴표를 지키는 CSV 읽기
+function csvParse(text){const rows=[];let row=[],f='',q=false;
+  const t=String(text).replace(/^\uFEFF/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f='';}
+    else if(c==='\r'){}
+    else if(c==='\n'){row.push(f);f='';rows.push(row);row=[];}
+    else f+=c;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.length>1||(r[0]||'').trim()!=='');}
+// 칸 이름으로 짝을 짓는다 — 칸 순서가 바뀌어도, 예전 26칸 파일이어도 읽힌다
+const CSVMAP={'장소':'name','위도':'lat','경도':'lng','음력':'ld','물때':'mul','들물/날물':'phase',
+  '조차(m)':'rg','유향':'dir','바람(m/s)':'wind','풍향':'wdir','어종':'fish','메모':'memo',
+  '조위관측소':'st','수온 예보(\u2103)':'wt','관측 수온(\u2103)':'obsWt','기압(hPa)':'pa',
+  '3시간 기압 변화':'dpa','파고(m)':'wav','이틀 비(mm)':'rain','하늘':'sky','관측소':'obsSt',
+  '기록 점수':'sc','점수 출처':'scs','기록 열쇠':'t'};
+const CSVNUM=new Set(['ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t']);
+// 내보낼 때 화면 단위로 환산했으니 읽을 때 노트로 되돌린다
+const CSVUF={'m/s':1.852/3.6,'km/h':1.852,'노트':1,'kn':1};
+// 날짜·시각만 있는 예전 파일은 한국 시간으로 읽는다(초·밀리초 0)
+function csvKst(ds,ts){const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(ds||'').trim());
+  const h=/^(\d{1,2}):(\d{2})/.exec(String(ts||'').trim());
+  if(!m||!h)return NaN; return Date.UTC(+m[1],+m[2]-1,+m[3],+h[1],+h[2],0)-9*3600000;}
+function logParse(text){const rows=csvParse(text);
+  if(rows.length<2)throw new Error('빈 파일');
+  // 어떤 앱은 BOM을 첫 칸 안에 넣어 되돌려 준다 — 그것까지 떼어 낸다
+  const head=rows[0].map(h=>String(h).replace(/﻿/g,'').trim());
+  const spi=head.findIndex(h=>/^유속\(/.test(h));
+  const spu=spi<0?null:(/\(([^)]*)\)/.exec(head[spi])||[])[1];
+  const spf=CSVUF[spu]||1;
+  const di=head.indexOf('날짜'), ti=head.indexOf('시각');
+  if(di<0||ti<0)throw new Error('날짜·시각 칸이 없음');
+  const out=[];
+  for(let i=1;i<rows.length;i++){const r=rows[i];
+    if(!r.join('').trim())continue;
+    const o={};
+    head.forEach((h,j)=>{const k=CSVMAP[h]; if(!k)return;
+      const v=String(r[j]==null?'':r[j]).trim(); if(v==='')return;
+      if(CSVNUM.has(k)){const n=Number(v); if(Number.isFinite(n))o[k]=n;} else o[k]=v;});
+    if(spi>=0){const v=String(r[spi]||'').trim(); const n=Number(v);
+      if(v!==''&&Number.isFinite(n))o.sp=n/spf;}
+    if(!Number.isFinite(o.t))o.t=csvKst(r[di],r[ti]);
+    if(!Number.isFinite(o.t)||!Number.isFinite(o.lat)||!Number.isFinite(o.lng))continue;
+    out.push(o);}
+  if(!out.length)throw new Error('읽을 기록이 없음');
+  out.sort((x,y)=>y.t-x.t);  // 앱은 새 기록을 맨 위에 넣는다(unshift)
+  return out;}
+// 열쇠가 둘이라 쓰는 순서로 짝 어긋남을 막는다.
+// 사본을 먼저 쓴다 → 사본 쓰기가 실패하면 목록을 건드리지 않고 그만둔다(잃는 것이 없다).
+// 목록 쓰기가 실패하면 사본은 '지금 목록과 같은 것'이므로 되돌려도 해가 없다.
+function logReplace(next){const prev=loadLog();
+  localStorage.setItem(LOGBK,JSON.stringify(prev));
+  localStorage.setItem(LOGK,JSON.stringify(next));
+  renderLog(); drawLogPins(); return prev.length;}
+function logUndoImport(){const b=loadLogBak(); if(!b)return false;
+  localStorage.setItem(LOGK,JSON.stringify(b));
+  localStorage.removeItem(LOGBK);
+  renderLog(); drawLogPins(); return true;}
+function logMngSync(){const btn=$('#logUndoImp'); if(!btn)return; const b=loadLogBak();
+  btn.style.display=b?'':'none';
+  if(b)btn.textContent=`가져오기 되돌리기 · 이전 ${b.length}건으로`;}
+function logImportText(text){
+  if(!String(text||'').trim()){toast('읽을 글이 없어요');return;}
+  let next; try{next=logParse(text);}
+  catch(err){console.error('가져오기 읽기 실패',err);
+    toast('표를 읽지 못했어요 · 이 앱의 ‘표로 내보내기’로 만든 글인지 확인해 주세요',6000);return;}
+  let prevN; try{prevN=logReplace(next);}
+  catch(err){console.error('가져오기 저장 실패',err);
+    toast('저장하지 못했어요 · 폰 저장 공간이 부족해요. 기록은 그대로예요',6000);return;}
+  const box=$('#logPasteBox'); if(box)box.value='';
+  haptic('tick');
+  toastAct(`${next.length}건으로 바꿨어요 · 이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
+    ()=>{if(logUndoImport())toast(`이전 ${prevN}건으로 돌아왔어요`); else toast('되돌릴 기록이 없어요');},7000);}
+$('#logImp').onclick=()=>$('#logFile').click();
+$('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.value='';
+  if(!f)return; const rd=new FileReader();
+  rd.onerror=()=>toast('파일을 읽지 못했어요');
+  rd.onload=()=>logImportText(String(rd.result||''));
+  rd.readAsText(f,'utf-8');};
+$('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
+$('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
+  try{ if(logUndoImport()){haptic('tick'); toast(`이전 ${n}건으로 돌아왔어요`);} else toast('되돌릴 기록이 없어요'); }
+  catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}};
+logMngSync();
+
 $('#logList').addEventListener('change',e=>{const f=e.target.dataset.f; if(!f)return; const li=e.target.closest('li'),a=loadLog(),r=a[+li.dataset.i]; if(!r)return;
   r[f]=e.target.value.trim(); saveLog(a); li.querySelector('.l1 span:last-child').innerHTML=r.fish?chartIcon('fish')+' '+escH(r.fish):'';});
 $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>li'); if(!li)return; const i=+li.dataset.i;
