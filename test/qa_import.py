@@ -112,6 +112,16 @@ exec(src+r'''
     check('I8b 가져오기 직전 사본은 따로 둔다',
           E("'fishmap.log.bak.v1' in localStorage || localStorage.getItem('fishmap.log.bak.v1')===null"))
 
+    # ── I10 앱에서는 '표에서 가져오기'가 붙여넣기를 편다 ──
+    #   웹뷰에 파일 선택창이 없어(onShowFileChooser 미구현) 파일 고르기를 그대로 두면
+    #   눌러도 아무 일이 없는 '죽은 단추'가 된다. 앱에서는 바로 붙여넣기가 열려야 한다.
+    E("document.getElementById('logPasteWrap').open=false")
+    E("document.getElementById('logImp').click()"); pg.wait_for_timeout(300)
+    check('I10 앱에서 가져오기를 누르면 붙여넣기가 펴진다',
+          E("document.getElementById('logPasteWrap').open")==True)
+    check('I10b 붙여넣기 칸에 손이 가 있다',
+          E("document.activeElement===document.getElementById('logPasteBox')"))
+
     check('I9 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

@@ -1204,7 +1204,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
         <p class="note">가져오면 지금 기록을 모두 바꿔요 · 되돌릴 수 있어요</p>
         <input type="file" id="logFile" accept=".csv,text/csv,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
         <button class="btn" id="logUndoImp" style="display:none;flex:1 1 100%"></button>
-        <details style="flex:1 1 100%"><summary>파일 고르기가 안 되면 — 붙여넣기</summary>
+        <details id="logPasteWrap" style="flex:1 1 100%"><summary id="logPasteSum">붙여넣기로 가져오기</summary>
           <textarea id="logPasteBox" rows="4" placeholder="내보낸 표(CSV) 글을 그대로 붙여넣어요"></textarea>
           <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2);min-height:44px">붙여넣은 글로 가져오기</button>
         </details>
@@ -4215,13 +4215,22 @@ function logImportText(text){
   haptic('tick');
   toastAct(`${next.length}건으로 바꿨어요 · 이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
     ()=>{if(logUndoImport())toast(`이전 ${prevN}건으로 돌아왔어요`); else toast('되돌릴 기록이 없어요');},7000);}
-$('#logImp').onclick=()=>$('#logFile').click();
+// build-137: 앱(웹뷰)에서는 파일 고르기 창이 열리지 않는다 — MainActivity의 WebChromeClient가
+// onShowFileChooser를 덮어쓰지 않아 <input type="file">이 아무 일도 하지 않고 오류도 안 뜬다.
+// 그래서 앱에서는 단추가 바로 붙여넣기를 펴고, 웹판에서만 파일을 고르게 한다.
+// (자바를 고치지 않기로 했다 — 붙여넣기로 충분하다는 결정.)
+$('#logImp').onclick=()=>{
+  if(!NATIVE){$('#logFile').click(); return;}
+  const d=$('#logPasteWrap'); if(d)d.open=true;
+  const b=$('#logPasteBox'); if(b){b.scrollIntoView({block:'nearest'}); b.focus();}};
 $('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.value='';
   if(!f)return; const rd=new FileReader();
   rd.onerror=()=>toast('파일을 읽지 못했어요');
   rd.onload=()=>logImportText(String(rd.result||''));
   rd.readAsText(f,'utf-8');};
 $('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
+// 웹판에서는 파일을 고를 수 있으니 붙여넣기는 '또 다른 길'이라고 적는다
+if(!NATIVE){const sm=$('#logPasteSum'); if(sm)sm.textContent='파일 대신 붙여넣기';}
 $('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
   try{ if(logUndoImport()){haptic('tick'); toast(`이전 ${n}건으로 돌아왔어요`);} else toast('되돌릴 기록이 없어요'); }
   catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}};
