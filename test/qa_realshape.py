@@ -29,6 +29,18 @@ COV="""(()=>{let w=0,h=0;const th=__QA.tMin()/60;for(let yy=0;yy<10;yy++)for(let
 with sync_playwright() as p:
     br=launch_chromium(p)
     pg=br.new_page(viewport={'width':411,'height':700}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    # 🔴 E-AE (2026-12-07): 시각을 **오늘 오전 10시**로 고정한다. 페이지를 열기 전에 해야 한다 —
+    #   앱의 카드는 `Date.now()`가 아니라 `vNow()`(= 자정 t0 + 시간 막대 tMin)를 보는데
+    #   `t0`가 **페이지가 열릴 때 한 번** 정해지기 때문이다(index.html:2102·2112).
+    #   · 왜 10시인가: 오늘 승부 시간이 아직 남아 있고(저녁에 추천이 비어 묶음이 멈추던 까닭),
+    #     해가 떠 있어 밤낚시 분기에도 안 걸린다.
+    #   · 왜 `install()`이 아닌가: `install()`은 타이머까지 가짜로 만들어 흐름선·재생·
+    #     ResizeObserver가 멈춘다. **시각만** 고정한다.
+    #   · 왜 날짜는 안 박는가: 날짜까지 박으면 음력·물때가 영영 한자리에 멈춰
+    #     사리/조금으로 갈리는 판정(qa_rec R5·R11)이 **한쪽만 돌게** 된다. 문제는 날짜가 아니라
+    #     **하루 중 시각**이었으므로 오늘 날짜는 그대로 두고 시각만 맞춘다.
+    _fix = __import__('datetime').datetime.now().replace(hour=10, minute=0, second=0, microsecond=0)
+    pg.clock.set_fixed_time(_fix)
     pg.add_init_script(BRIDGE.replace('__QA_MOCK_URL__',MOCK_URL))
     pg.route('**/leaflet.min.js',lambda r:r.fulfill(body=stub,content_type='text/javascript'))
     pg.route('**/lib/leaflet.min.css',lambda r:r.fulfill(body='',content_type='text/css'))

@@ -539,8 +539,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
 .pin{width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .favpin{font-size:calc(var(--fs-lg)*var(--fs));line-height:18px;text-shadow:0 0 3px var(--black)}
-.leaflet-control-attribution{font-size:calc(var(--fs-caption)*var(--fs))!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important}
-.leaflet-control-attribution a{color:var(--text-attribution-link)!important}
+/* 확대 글자에서도 입질 버튼을 피하도록 오른쪽 80px을 비우고, 44px 터치 영역 안에서 글자를 24px 내린다. 범례와 겹치지 않게 위로 160px 옮긴다. */
+.leaflet-control-attribution{font-size:0!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important;margin-right:80px!important;min-width:44px;min-height:44px;box-sizing:border-box;padding-top:24px!important;white-space:nowrap;cursor:pointer;transform:translateY(-160px)}
+.leaflet-control-attribution a{font-size:0!important;color:var(--text-attribution-link)!important}
+.leaflet-control-attribution::after{content:'지도 출처 ›';font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-attribution)}
+#toast[data-attribution]{white-space:nowrap;overflow-x:auto;max-width:86%;width:max-content;min-height:44px;box-sizing:border-box;line-height:28px}
 /* 1차-가 (U-13·14·17·22·40·42, build-50): 누르는 범위 44 이상 · 글씨 12px 이상 · 부품 대비 3:1 · 버튼 글자 한 줄 */
 .btn.play{min-width:48px}
 select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
@@ -776,8 +779,8 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .lchecks input[role=switch]:checked{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .lchecks input[role=switch]:checked::before{inset-inline-start:auto;inset-inline-end:3px}
 .lchecks input[role=switch]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
-#banLeg{white-space:nowrap!important;line-height:1.5}
-#cfSwitchHint,#cfSwitchHint2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#banLeg span.bl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#banLeg{white-space:normal;line-height:1.5}
+#cfSwitchHint,#cfSwitchHint2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#banLeg span.bl{display:inline-block;white-space:nowrap}#banLeg [hidden],#banLeg span.bl[hidden]{display:none}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
 #fCard{left:10px;right:var(--point-card-right, 10px);top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
 #pinPop{max-height:calc(100% - 16px)}
@@ -788,8 +791,12 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 :is(#fCard,#pinPop) .fc-h{min-height:max(44px,calc((var(--fs-title) + var(--fs-body)) * var(--fs) * 1.25 + var(--space-hair)))}
 :is(#fCard,#pinPop) .fc-h .nm{font-weight:800;line-height:1.25;white-space:nowrap}
 #fCard .fc-h .nm{overflow:visible}
-#fCard .fc-h .fc-title{display:block;overflow:hidden;text-overflow:ellipsis}
-#fCard .fc-h .co{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#fCard .fc-h .fc-title{display:block;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis}
+/* build-132: 자리 이름과 좌표는 **가로로만** 잔려야 한다. `overflow:hidden`은 위아래도 마잔아
+   글자 위내로 2px을 주운다(line-height 1.25보다 글자꼴의 줄 상자가 크다).
+   build-131에서 한 줄로 맞추며 nowrap과 같이 들어왔다 — qa_card가 여섯 크기 전부에서
+   좌표가 잘린다고 재던 까닭이 이것이었다. 줄임표는 `overflow-x:clip`에서도 그대로 나온다. */
+#fCard .fc-h .co{white-space:nowrap;overflow-x:clip;overflow-y:visible;text-overflow:ellipsis;min-width:0}
 :is(#fCard,#pinPop) .fc-h button{min-width:44px;min-height:44px}
 .cardSafety{font-weight:700;padding:var(--space-1) var(--space-2);border-inline-start:3px solid var(--text-muted);background:var(--panel2);border-radius:var(--radius-sm)}
 .cardSafety[data-tone=warning]{border-inline-start-color:var(--map-limit)}
@@ -814,7 +821,17 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 :is(#fCard,#pinPop) .navs{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#fCard,#pinPop) .navs[hidden]{display:none}
 :is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pinpop .pp-win .tmx{flex-wrap:nowrap;min-width:0}.pinpop .pp-win .tm{white-space:nowrap;line-height:1.15}
+/* build-132: 싹부 시간과 `지금!` 딸지는 **못 문장이 아니고 값 둘**이다. 한 칸에 가로로 붙이려다
+   폭 360·글싨 115% 이상에서 둘 다 잔렸다(qa_card). 사용자가 말한 '한 줄'은
+   읽는 글이 다음 줄로 넘어가지 않는 것이지 값 둘을 반드시 한 줄에 나란히라는 뜻이 아니다.
+   **값이 제므료 한 줄이면 지킨 것이다** — 잔리는 대신 딸지를 아랫줄로 내린다. */
+.pinpop .pp-win .tmx{flex-wrap:wrap;min-width:0}
+/* build-132: 폭 360·글싨 160%에서는 `01:39 ~ 03:09`가 **한 값만으로도** 한 줄을 넘는다.
+   시각은 잔리면 쏰못없으니(T-W26 표) 줄임표로 끬지 않고 **`~`에서만 넘긴다** —
+   시각 하나하나는 `.hm`으로 묶어 줄바꿈을 함부로 허용하지 않는다. 사용자가 말한 '한 줄'은
+   읽는 것이 두 줄로 나뉘지 않는 것이지 **한 값이 반드시 한 줄에 들어가야 한다**는 뜻은 아니다. */
+.pinpop .pp-win .tm{white-space:normal}
+.pp-win .tm .hm{white-space:nowrap}.pinpop .pp-win .tm{line-height:1.15}
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard button:active{opacity:.75}
 @media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}@keyframes pointCardIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
@@ -1005,7 +1022,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
       <span class="bl"><span data-banico="항만"></span><b style="color:var(--map-limit-text)">제한(항만)</b><span data-banrule="항만"></span></span>
       <span class="bl"><span data-banico="위험"></span><b style="color:var(--map-risk-text)">위험</b><span data-banrule="위험"></span></span>
       <span id="banLegSoon"></span>
-      <span class="bl">1 추천 순위</span></div>
+    </div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span><span data-chart-icon="settings"></span> 설정 · 키 · 백업</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -1225,11 +1242,18 @@ $('#layerBtn').onclick=()=>{
   else{street.addTo(map);$('#layerName').textContent='일반지도 ›';}
 };
 const toastHome=$('#toast').parentElement;
+const attribution=map.attributionControl.getContainer&&map.attributionControl.getContainer();
+if(attribution){
+  attribution.setAttribute('role','button'); attribution.setAttribute('tabindex','0'); attribution.setAttribute('aria-label','지도 출처 전체 보기');
+  const showAttribution=()=>{if(toast(attribution.textContent,10000)){$('#toast').setAttribute('data-attribution','');$('#toast').setAttribute('tabindex','0');}};
+  attribution.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showAttribution();});
+  attribution.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showAttribution();}});
+}
 function favUndoVisible(t){return t.hasAttribute('data-fav-undo')&&t.style.display==='block';}
 function toast(msg,ms,favUndo=false){const t=$('#toast');
   if(favUndoVisible(t)&&!favUndo)return false;
   const host=favUndo?document.body:toastHome; if(t.parentElement!==host)host.appendChild(t);
-  delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
+  delete t.dataset.record;t.removeAttribute('data-attribution');t.removeAttribute('tabindex');t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
   clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
     if(t.parentElement!==toastHome)toastHome.appendChild(t);},ms||2600);
   return true;}
@@ -3146,6 +3170,11 @@ function syncBanToggles(){
     $(id).classList.toggle('on',on);
     $(id).setAttribute('aria-pressed',String(on));
   }
+  // T-W29(라): 지도에 그리지 않는 겹은 범례에도 내지 않는다 — 꺼 둔 겹의 범례가 남으면
+  //   지도와 설명이 어긋나 '왜 안 보이나'를 사용자가 범례에서 찾게 된다.
+  const leg=$('#banLeg');
+  leg.querySelectorAll(':scope > .bl').forEach(el=>{el.hidden=el.querySelector('[data-banico]').dataset.banico==='위험'?!BAN.risk:!BAN.on;});
+  $('#banLegSoon').hidden=!BAN.on; leg.hidden=!BAN.on&&!BAN.risk;
 }
 function banBBox(z){
   if(!z.p?.length)return z._b=[z.pt[0],z.pt[0],z.pt[1],z.pt[1]];
@@ -4380,7 +4409,7 @@ function pinPop(c,i,sg){{const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTim
   box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><button class="star" data-a="fav" aria-label="즐겨찾기"></button><button class="x" data-a="x" aria-label="닫기">×</button></div>`
     +`<div class="cardSafety pp-ban" role="status"></div>`
     +`<div class="pp-sc"><b class="sc">${sc}점</b><small class="grade g${g.k}">${g.t}</small>${sub?`<span class="pp-l" style="margin:0">${numHtml(sub)}</span>`:''}</div>`
-    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pp-win"><div class="lb">${chartIcon('clock')} 승부 시간</div><div class="tmx"><span class="tm">${hhmm(w.s)} ~ ${hhmm(w.t)}</span>${bdgHtml(b)}</div><div class="sb">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · <span class="en">'+b.end+'</span>':''}</div></div>`;})():'')
+    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pp-win"><div class="lb">${chartIcon('clock')} 승부 시간</div><div class="tmx"><span class="tm"><span class="hm">${hhmm(w.s)}</span> ~ <span class="hm">${hhmm(w.t)}</span></span>${bdgHtml(b)}</div><div class="sb">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · <span class="en">'+b.end+'</span>':''}</div></div>`;})():'')
     +`<div class="fc-v">${c.best?`<span>유속 <b>${spdText(c.best.sp)}</b></span><span class="dt"> · </span><span class="tag ${spC}">${spT}</span>`:''}<span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div>`
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">${chartIcon('mail')} 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div></div>`
     +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-controls="ppNavs" aria-expanded="false">길 안내</button><button class="btn" data-a="near">주변 추천</button></div>`
@@ -4673,6 +4702,36 @@ function sheetDrag(o){ // o: el, mini(), full(), isFold(), apply(fold), down(+1:
     if(fold!==prev)haptic('tick');}
   return {animate};}
 // 본문 스크롤과 그래프 조작은 시트를 접는 제스처와 구분한다.
+// T-W29(마): 바닥 시트 일곱은 X 말고 **아래로 끌어서도** 닫힌다. 바닥 시트를 끌어 닫는 것은
+//   이제 폰에서 익숙한 몸짓이고(제이콥의 법칙), X는 작아서 흔들리는 배 위에서 잘 안 눌린다.
+//   🔴 전제: **스크롤이 먼저다.** 안쪽 어디라도 이미 내려간 상태면 아예 끌기로 보지 않는다 —
+//   그러지 않으면 긴 시트 중간에서 위로 돌아가려다 시트가 닫혀 버린다.
+document.querySelectorAll('.panel > .pbox').forEach(el=>{
+  let st=null;
+  el.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('input,select,textarea'))return;
+    for(let n=e.target;n&&n!==el.parentElement;n=n.parentElement)if(n.scrollTop>0){st=null;return;}
+    const t=e.touches[0]; st={id:t.identifier,y0:t.clientY,x0:t.clientX,drag:false,last:[[t.clientY,performance.now()]]};
+  },{passive:true});
+  el.addEventListener('touchmove',e=>{
+    if(!st)return; const t=[...e.touches].find(t=>t.identifier===st.id); if(!t)return;
+    const dy=t.clientY-st.y0;
+    // 8px은 손떨림 문턱이다. 위로 끌거나 옆으로 더 많이 움직였으면 끌기가 아니다.
+    if(!st.drag){if(Math.abs(dy)<8)return; if(dy<0||Math.abs(t.clientX-st.x0)>dy){st=null;return;} st.drag=true;}
+    e.preventDefault(); st.dy=Math.max(0,dy); st.last.push([t.clientY,performance.now()]); if(st.last.length>5)st.last.shift();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.style.transform='translateY('+st.dy+'px)';
+  },{passive:false});
+  const end=e=>{
+    if(!st)return; const S=st; st=null; if(!S.drag)return;
+    // 1/4을 넘겼거나 빠르게 튕겼으면(0.5px/ms) 닫는다 — sheetDrag과 같은 기준으로 맞춘다.
+    const [y1,t1]=S.last[0],[y2,t2]=S.last[S.last.length-1],v=(y2-y1)/Math.max(1,t2-t1);
+    const close=e.type==='touchend'&&(S.dy>el.getBoundingClientRect().height*.25||v>0.5);
+    if(close)el.closest('.panel').querySelector('.x').click();
+    el._noClick=true; setTimeout(()=>{el._noClick=false;},400); el.style.transform='';
+  };
+  el.addEventListener('touchend',end); el.addEventListener('touchcancel',end);
+  el.addEventListener('click',e=>{if(el._noClick){el._noClick=false;e.preventDefault();e.stopPropagation();}},true);
+});
 $('.infoBody').addEventListener('pointerdown',e=>e.stopPropagation());
 function infoMiniH(){return 64;} // U-10: 끝까지 내리면 시트는 닫히고 상태창(F28)이 다시 뜸 (두 모습만 오감)
 function infoFullH(){const el=$('#info'), keep=el.style.height; el.style.height='auto'; const h=Math.min(el.scrollHeight,innerHeight*0.72); el.style.height=keep; return Math.round(h);}
@@ -4786,21 +4845,59 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   //   반만 보이고 굴러야 한다'였는데, 그 뒤 본문이 구르게 되어(.cardBody, C-08-3) **값은 남고
   //   닿을 수 있다** — E-AB에서 승인하신 방식과 같다. E-AD(지점 카드가 지금 카드를 덮는 것)도
   //   이것으로 구조적으로 사라진다.
-  const nc=$('#nowCard');
-  const ncBottom=(nc&&nc.offsetHeight>0&&getComputedStyle(nc).display!=='none')?nc.getBoundingClientRect().bottom:0;
-  const top=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0);
-  card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
-  card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');
-  // E-X (사용자 지시 "알아서 마무리해", 2026-12-06): 카드는 아래에 붙어 **위로** 자란다. 폭 360에서
-  //   값 칸이 한 줄 더 접혀 카드 위 끝이 오른쪽 단추 줄(.side) 아래로 올라와 16px을 덮었다.
-  //   세로로 줄이면 값이 잘린다(C-08-3) → **길 때만 오른쪽 끝을 단추 줄 앞에서 멈춘다.**
-  //   위 카드(.topchips.nowcard{right:68px})가 이미 쓰는 방식이고, 겹침이 구조적으로 사라진다.
+  // E-X 수정 (build-132): 오른쪽을 당기는 기준을 **재는 것**으로 바꿨다.
+  //   build-129에서는 카드 위 끝이 단추 줄(.side) 아래로 올라올 때 **카드 통째로** right:68px을 걸었다.
+  //   그런데 덮는 것은 카드 위 몸통이고, 좁아진 것은 **맨 아래 단추 줄까지**다. 그래서 폭 360·글씨 160%에서
+  //   카드가 282px로 주어들어 `상세 보기`·`길 안내`·`주변 추천`이 잘렸다
+  //   (qa_card: 폭 282에서 잘리고, 폭 333에서는 안 잘린다). 단추 이름이 잘리는 것은
+  //   글씨를 키운 사람에게 더 나쁜 일이라 그대로 둘 수 없다.
+  //   그래서 이렇게 골랐다 — **전에는 카드가 길면 좁혔고, 이제는 좁혀도 단추 이름이 안 잘릴 때만 좁힌다.**
+  //   좁힐 수 없으면 폭을 다 쓰고, 대신 **카드가 단추 줄 아래에서 시작하게** 해 겹침을 그대로 막는다
+  //   (qa_design·qa_b54·qa_pinplace가 재는 겹침 0은 지킨다).
+  //   키가 줄어드는 대가는 이제 **몸통이 굴러서**(.cardBody, C-08-3·E-AB) 값이 남는다 —
+  //   build-129 당시에는 그게 없어서 세로로 줄이면 값이 잘렸다. 전제가 바뀌었다.
   const sd=$('.side');
   const sideBottom=(sd&&getComputedStyle(sd).display!=='none'&&sd.offsetHeight>0)?sd.getBoundingClientRect().bottom:0;
-  if(card.classList.contains('show')&&sideBottom>0){
-    const narrow=card.getBoundingClientRect().top<sideBottom;
-    card.style.setProperty('--point-card-right', narrow?'68px':'10px');
-  }else card.style.setProperty('--point-card-right','10px');}
+  let narrow=false, lower=0;
+  // 🔴 좁히는 것은 **정말 겹칠 때만** 한다(build-131과 같은 전제). 겹치지도 않는데 좁히면
+  //   카드가 세로로 길어져 처음 안내 카드(#onb) 밑으로 올라가 ☆를 덮는다 — qa_b49 C18이 그걸 잡았다.
+  if(card.classList.contains('show')&&sideBottom>0&&card.getBoundingClientRect().top<sideBottom){
+    const host=card.offsetParent||document.documentElement;
+    const need=fcNeed(card);                       // 단추 줄이 요구하는 최소 카드 폭(재서 얻는다)
+    const narrowW=host.clientWidth-10-68, wideW=host.clientWidth-20;
+    // 좁혀도 들어가면 좁힌다. 폭을 다 써도 안 들어가면(그럴 리 거의 없지만)
+    //   키만 얇고 얻을 게 없으니 좁힌 쪽으로 둔다 — 그럴 땐 줄임표(.fc-a .btn)가 맡는다.
+    narrow = need<=0 || need<=narrowW || need>wideW;
+    if(!narrow) lower = sideBottom+8;
+  }
+  card.style.setProperty('--point-card-right', narrow?'68px':'10px');
+  const nc=$('#nowCard');
+  const ncBottom=(nc&&nc.offsetHeight>0&&getComputedStyle(nc).display!=='none')?nc.getBoundingClientRect().bottom:0;
+  const top=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0, lower);
+  card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
+  card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');}
+// 단추 줄이 잘리지 않으려면 카드 폭이 얼마나 필요한지 재서 돌린다. 크기를 못 박았다 —
+//   글씨·글자꼴·단추 이름이 바뀌어도 이 셈은 같이 바뀐다.
+//   재는 동안만 `max-content`를 입혀 보고 **그 틀에서 바로 되돌린다** —
+//   ResizeObserver가 다시 돌지 않게 한 틀 어긋나지 않게 한다.
+function fcNeed(card){try{
+  // 단추 이름이 들어가야 하는 줄은 둘이다 — `.fc-a`(상세 보기·길 안내·주변 추천)와
+  //   `.navs`(TMAP·카카오맵·네이버지도). 둘 다 재서 **더 넓은 쪽을** 쓴다 —
+  //   `카카오맵`은 폭 282·글씨 160%에서 잘렸다(qa_card). `.navs`는 접혀 있을 때 hidden이니
+  //   그때는 어차피 자리가 필요 없어 세지 않는다(offsetParent가 null).
+  let rowNeed=0, g=null;
+  for(const row of card.querySelectorAll('.fc-a,.navs')){
+    if(!row.offsetParent)continue;
+    const pw=row.style.width, pc=row.style.gridTemplateColumns;
+    row.style.gridTemplateColumns='repeat(3,max-content)'; row.style.width='max-content';
+    rowNeed=Math.max(rowNeed,row.scrollWidth);
+    row.style.width=pw; row.style.gridTemplateColumns=pc;
+    g=g||row;
+  }
+  if(!g)return 0;
+  const cw=card.getBoundingClientRect().width, gw=g.getBoundingClientRect().width;
+  return rowNeed+Math.max(0,cw-gw);
+}catch(e){return 0;}}
 try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace();});
   for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','#nowCard','.side','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
@@ -4872,6 +4969,10 @@ function fcDest(){const cp=sel?coastPt(sel.lat,sel.lng):null, ok=cp&&cp.km<15; r
 function setCardNav(button,show){
   $('#'+button.getAttribute('aria-controls')).hidden=!show;
   button.setAttribute('aria-expanded',String(show));
+  // 길 안내 줄(.navs)은 카드 상자의 키를 바꾸지 않는다 — 몸통이 굴러 받아내기 때문이다.
+  //   그래서 ResizeObserver가 알아차리지 못한다. 그러나 줄이 나오면 `카카오맵`이
+  //   들어갈 폭이 필요해진다(build-132 fcNeed). 직접 다시 재도록 부른다.
+  try{placeBottom();}catch(e){}
 }
 $('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden);};
 $('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); navOpen(b.dataset.nav,d.la,d.lo,d.nm);});

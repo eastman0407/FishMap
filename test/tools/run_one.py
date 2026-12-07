@@ -47,6 +47,31 @@ def start_mock(stack, env):
     raise RuntimeError(f"가짜 예보 서버 시작 실패 (로그: {log_path})")
 
 
+# 크로미움이 **접속 자체를 막는 포트**가 있다(net::ERR_UNSAFE_PORT). 포트 0으로 아무 포트나
+#   얻다 보면 그 중 하나에 걸리는데, 그러면 `page.goto`가 바로 죽고 **묶음이 통째로 중단된다** —
+#   2026-12-07에 6566에 걸려 qa_card가 판정 열셋을 전부 잃었다. 운에 맡기지 않고 피한다.
+#   목록은 크로미움 net/base/port_util.cc의 kRestrictedPorts에서 가져왔다.
+UNSAFE_PORTS = {
+    1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101,
+    102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389,
+    427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636,
+    989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665,
+    6666, 6667, 6668, 6669, 6679, 6697, 10080,
+}
+
+
+def open_server(handler, tries=20):
+    """크로미움이 막지 않는 포트에 자리를 잡는다. 못 잡으면 까닭을 분명히 알린다."""
+    rejected = []
+    for _ in range(tries):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        if server.server_port not in UNSAFE_PORTS:
+            return server
+        rejected.append(server.server_port)
+        server.server_close()
+    raise RuntimeError(f"크로미움이 막는 포트만 {tries}번 나왔습니다: {rejected}")
+
+
 def run(name, script, timeout):
     if not (QA_DIR / "index.html").is_file():
         raise RuntimeError(f"{QA_DIR}에 시험 페이지가 없습니다. test/tools/mkqa.py를 먼저 실행하세요.")
@@ -59,7 +84,7 @@ def run(name, script, timeout):
         env.update(TEMP=str(runtime), TMP=str(runtime), TMPDIR=str(runtime))
         env["QA_MOCK_URL"] = start_mock(servers, env)
         handler = partial(PageHandler, directory=str(QA_DIR))
-        http = servers.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), handler))
+        http = servers.enter_context(open_server(handler))
         Thread(target=http.serve_forever, daemon=True).start()
         servers.callback(http.shutdown)
         env["QA_APP_URL"] = f"http://127.0.0.1:{http.server_port}"

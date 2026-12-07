@@ -66,6 +66,35 @@
   **지시서(`team/tasks/`)에 같은 규칙을 다시 베끼지 않는다** — "`team/팀원지침.md`를 읽어라" +
   그 작업 고유한 것만 적는다. 규칙이 바뀌면 지침서 한 곳만 고친다.
 - 상세: `docs/팀작업.md`. 도구: `python3 tools/team/team.py` (codex/ask/apply/new/ping/models). GPT는 기본으로 Codex CLI(구독 로그인, 세션마다 `codex login --device-auth`). 지시서는 `team/tasks/`.
+  - 🔴 **`team.py codex`로는 GPT를 못 띄운다(2026-12-07). codex를 Bash에서 직접 띄워라.**
+    까닭: 이 컴퓨터의 파이썬은 **Microsoft Store 판**이라 앱 컨테이너 안에서 돌고,
+    **`AppData\Roaming`이 그 안에서는 없는 것처럼 보인다.** `codex`는 `%APPDATA%\npm`에
+    멀쩡히 있는데 파이썬에서는 `shutil.which('codex')`도 `os.path.exists()`도 **전부 거짓**이다.
+    PATH를 늘려도, PowerShell로 바꿔도, 파이썬이 띄운 `cmd`로 돌려도 안 된다 —
+    **파이썬이 띄운 자식 프로세스도 같은 제약을 물려받는다**(징검다리 `.cmd`도 '지정된 경로를
+    찾을 수 없습니다'로 끝난다). 네 가지를 다 해 보고 적는다.
+    **Bash는 그 자리를 본다.** 그러니 프롬프트만 파이썬으로 만들고 **띄우기는 Bash에서** 한다:
+    ```bash
+    export PATH="$PATH:/c/Users/eastm/AppData/Roaming/npm"
+    # system_prompt.md + 지시서를 이어 한 파일로 쓴다 (파이썬으로)
+    codex exec -m gpt-6.1-terra -s read-only --ephemeral \
+      -C "$(pwd -W)" -o team/out/T-Wnn-….codex.1.md "$(cat <프롬프트파일>)"
+    ```
+    모델 이름은 `tools/team/config.json`의 `codex.model`(어려우면 `model_hard`)에서 가져온다.
+    `team.py`에 `CODEX_BIN`으로 길을 직접 주는 길을 열어 뒀으나 **위 제약 때문에 이 컴퓨터에서는
+    그것으로도 안 된다** — 다른 컴퓨터에서는 쓸 수 있다.
+  - 🔴 **`-s read-only`로는 7할을 못 넘긴다(2026-12-07).** `team.py`의 codex 호출은
+    `-s read-only`라 GPT가 **파일을 못 고치고 시험도 못 돌린다.** 그래서 지시서에 '시험을
+    고쳐 빨개지는 것을 확인하고 그림을 다시 뽑아라'라고 적으면 GPT가 **'읽기 전용 지시와
+    작업지시서가 충돌한다'며 본일을 안 하고 변경안만 내놓는다** — T-W25에서 실제로 그랬다.
+    **구현을 넘길 때는 쓸 수 있게 띄운다**: 저장소를 `git clone --local`로 따로 떠서
+    `-s workspace-write -C <그 폴더>`로 돌리고, 끝난 뒤 내가 보고 합친다.
+    (따로 뜬 폴더에는 `.qa`와 아직 커밋 안 한 지시서·지침서를 **복사해 넣어야** 시험이 돈다.)
+    변경안만 받을 거면 `-s read-only` 그대로 쓰고 **지시서에도 '변경안만 내라'고 적어라** —
+    할 수 없는 일을 시키지 않는다.
+  - 🔴 **윈도에서 바깥 명령을 읽을 때 글자꼴을 못 박는다.** `codex` 출력에 cp949로 못 읽는
+    바이트가 섞여 `subprocess.run(text=True)`가 터지고 **stdout이 `None`으로** 와서 그다음 줄이
+    `TypeError`로 죽었다. `encoding="utf-8", errors="replace"`를 함께 준다(`team.py`는 고쳤다).
 - 유속 계산은 팀원에게 맡기지 않는다. 팀원 코드는 리뷰·QA 통과 후에만 합치고, main 푸시는 Claude만.
 - **일 나누기(11-27 사용자 지시)**: GPT가 기본 구현자(화면·API 파서·시험 코드·문서 기록·코드 리뷰). Claude는 설계·지시서·계산식·리뷰 판단·QA 판정·배포만. Claude 코드도 GPT 리뷰 한 번.
 - **업무분장 (2026-12-05 사용자 지시 "GPT 쪽에 가중치를 두고 업무분장해서 진행, 문제·결정은 둘이 상의해서 결정")**

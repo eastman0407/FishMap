@@ -44,7 +44,9 @@ MEASURE = """root => {
   const range=document.createRange();
   while(nodes.nextNode()){
     const node=nodes.currentNode, el=node.parentElement, text=node.textContent.trim();
-    if(!text||!el.checkVisibility()||(el.closest('.nm')&&!el.closest('.co')))continue;
+    // `.srOnly`는 화면 읽어 주는 기게만 보는 글자다 — 1×1px로 **일부러 가리는 것**이니
+    //   잔린 것으로 셀지 않는다(그걸 세면 `수온` 같은 읽기용 글자가 자끄마다 잔힄다고 나온다).
+    if(!text||!el.checkVisibility()||el.closest('.srOnly')||(el.closest('.nm')&&!el.closest('.co')))continue;
     range.selectNodeContents(node);
     for(const r of range.getClientRects()){
       if(!r.width)continue;

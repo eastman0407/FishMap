@@ -151,10 +151,19 @@ def cmd_apply(args):
 
 def cmd_codex(args):
     """ChatGPT 구독 로그인(Codex CLI)으로 GPT에게 맡긴다. 저장소는 읽기 전용, 결과는 SEARCH/REPLACE 블록."""
-    import shutil, subprocess
-    if not shutil.which("codex"):
-        sys.exit("codex 없음: npm i -g @openai/codex 후 codex login --device-auth")
-    st = subprocess.run(["codex", "login", "status"], capture_output=True, text=True)
+    import shutil, subprocess, os
+    # 🔴 2026-12-07: 이 컴퓨터의 파이썬은 Microsoft Store 판이라 `AppData\Roaming`이 가려져 있고,
+    #   codex가 거기 깔려 있어도 `shutil.which`가 못 찾는다(PATH에 넣어도 None이다).
+    #   그래서 **`CODEX_BIN`으로 길을 직접 줄 수 있게** 한다. 없으면 전처럼 PATH에서 찾는다.
+    CODEX = os.environ.get("CODEX_BIN") or shutil.which("codex")
+    if not CODEX or not Path(CODEX).exists():
+        sys.exit("codex 없음: npm i -g @openai/codex 후 codex login --device-auth\n"
+                 "  (깔려 있는데 이 말이 나오면 CODEX_BIN으로 길을 직접 줘라 — "
+                 "예: CODEX_BIN=\"$APPDATA/npm/codex.cmd\")")
+    # 🔴 2026-12-07: codex 출력에 cp949로 못 읽는 바이트가 섞여 `text=True`가 터지고
+    #   stdout이 None이 됐다(그 뒤 줄이 TypeError). 윈도에서는 **읽는 글자꼴을 못 박는다.**
+    st = subprocess.run([CODEX, "login", "status"], capture_output=True,
+                        text=True, encoding="utf-8", errors="replace")
     if "Logged in" not in (st.stdout + st.stderr):
         sys.exit("Codex 로그인 필요: codex login --device-auth (세션마다 다시 로그인)")
     m = CFG["codex"]
@@ -172,9 +181,10 @@ def cmd_codex(args):
     out = OUT / f"{task_path.stem}.codex.{n}.md"
     model = args.model or (m["model_hard"] if args.hard else m["model"])
     t0 = time.time()
-    r = subprocess.run(["codex", "exec", "-m", model, "-s", "read-only", "--ephemeral",
+    r = subprocess.run([CODEX, "exec", "-m", model, "-s", "read-only", "--ephemeral",
                         "-C", str(ROOT), "-o", str(out), prompt],
-                       stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=CFG["timeout_sec"])
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=CFG["timeout_sec"])
     tok = re.findall(r"tokens used\s*\n\s*([\d,]+)", r.stdout + r.stderr)
     if r.returncode != 0 or not out.exists():
         sys.exit(f"[Codex] 실패(code {r.returncode}): {(r.stderr or r.stdout)[-800:]}")

@@ -59,6 +59,7 @@ exec(src+r'''
                 return [__QA.nowMin(),__QA.tMin(),__QA.sT()];
             }} finally {{ Date.now=original; }}
         }})()""")
+        # Python round는 중간값을 짝수로 반올림하므로 JavaScript Math.round와 다르다.
         expected=math.floor(nm/10+0.5)*10
         ok=nm==tm==minute and sim==expected
         rounding.append(ok)

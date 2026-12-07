@@ -25,7 +25,7 @@ GROUPS = {
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
     '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
-    '터치·감성': ['qa_b45'],
+    '터치·감성': ['qa_b45', 'qa_sheet'],
 }
 QUICK = ['qa_flow', 'qa_design', 'qa_b56']  # H-15 ⑥: 흐름 방향 지키는 시험 포함
 PUSH = QUICK + ['qa_log', 'qa_web', 'qa_b40', 'qa_b41', 'qa_b49']
