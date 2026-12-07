@@ -6,13 +6,13 @@
 #
 # build-112 (2026-12-04): 두 번 띄운다.
 #   1차 — 키 없는 샘플 모드: 2 지도 보기(P1) · 3 설정(P2)
-#   2차 — 시험용 표본 조석·유속을 주는 모드: 1 메인 · 4~9
+#   2차 — 시험용 표본 조석·유속을 주는 모드: 1 메인 · 4~9 · 12 기록 탭
 #   실 공공데이터 키(test/.datakey)는 쓰지 않는다 — 이름표는 화면 구성을 보여주는 그림이라 실 숫자가 필요 없고,
 #   공개 저장소에 키가 섞여 들어갈 위험도 없다. 숫자가 실제 예보가 아니라는 점은 이름표.md에 적어 둔다.
 #   앱 스크립트 전체가 (function(){…})() 안이라 내부 함수는 밖에서 부를 수 없다 →
 #   화면은 전부 '실제로 누르는' 방식으로 띄우고, 지도 이동만 L.map을 가로채 얻은 인스턴스로 한다.
-import os, sys, http.server, socketserver, threading, shutil, tempfile, base64, functools
-from playwright.sync_api import sync_playwright
+import os, http.server, socketserver, threading, shutil, tempfile, base64, functools, json
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, 'app/src/main/assets')
@@ -80,7 +80,8 @@ window.__fmST = __STATIONS__;
   var p2 = function(n){ return String(n).padStart(2,'0'); };
   window.__fmTide = function(code, d){
     if(!/^\d{8}$/.test(d)) return {};
-    var st = (window.__fmST||[]).filter(function(s){return s.c===code;})[0] || window.__fmST[0];
+    var st = window.__fmST.find(function(s){return s.c===code;});
+    if(!st) return {response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}};
     var y=+d.slice(0,4), m=+d.slice(4,6), dd=+d.slice(6,8);
     var a = Date.UTC(y,m-1,dd) - 9*3600e3, b = a + 86400e3;
     var k0 = Math.floor((a-T0)/HALF) - 1, items=[];
@@ -119,10 +120,16 @@ window.__fmST = __STATIONS__;
     }
     if(u.indexOf('tideFcstHghLw') >= 0){
       var c = /obsCode=([^&]+)/.exec(u), r = /reqDate=(\d{8})/.exec(u);
-      return JSON.stringify(window.__fmTide(c?decodeURIComponent(c[1]):'', r?r[1]:''));
+      var tide = window.__fmTide(c?decodeURIComponent(c[1]):'', r?r[1]:'');
+      var rows = tide.response?.body?.items?.item;
+      var stats = window.__fmTideStats;
+      stats.requests++;
+      if(rows?.length) stats.nonempty++;
+      return JSON.stringify(tide);
     }
     return '{}';
   };
+  window.__fmTideStats = {requests:0, nonempty:0};
   window.AndroidBridge = {
     _p: __PREFS__,
     getPref: function(k){ return this._p[k] || ''; },
@@ -138,14 +145,15 @@ window.__fmST = __STATIONS__;
 def bridge(prefs, favs_on):
     return (BRIDGE_TMPL
             .replace('__STATIONS__', STATIONS)
-            .replace('__PREFS__', prefs)
+            .replace('__PREFS__', json.dumps(prefs))
             .replace('__FAVS_ON__', 'true' if favs_on else 'false')
             .replace('__FAVS__', FAVS))
 
 
 # 1차: 키 없음(샘플 모드) · 2차: 키 있음 + 예전 관측소 방식 + 관측소 목록 미리 넣기
-PREFS_SAMPLE = '{}'
-PREFS_REAL = ('{"dataKey":"nametag-sample","tideMode":"hl","tideSt2":' + STATIONS + '}')
+PREFS_SAMPLE = {}
+# 실제 AndroidBridge.getPref와 같이 JSON으로 저장된 설정도 문자열로 돌려준다.
+PREFS_REAL = {'dataKey': 'nametag-sample', 'tideMode': 'hl', 'tideSt2': STATIONS}
 
 TILE = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
 
@@ -260,12 +268,20 @@ ICON_SHEET = r"""
 """
 
 HIDE_ONB = "{const o=document.getElementById('onb'); if(o&&!o.hidden){o.hidden=true;}}"
+EXPECTED_SHOTS = {
+    '1_메인화면.png', '2_지도보기시트.png', '3_설정.png', '4_오늘조석.png',
+    '5_출조도우미.png', '6_즐겨찾기.png', '7_자리카드.png', '8_기능아이콘.png',
+    '9_유속색띠.png', '12_기록탭.png',
+}
 shots = []
 
 
 def new_page(br, prefs, favs_on, center=None):
-    ctx = br.new_context(viewport={'width': 411, 'height': 760}, device_scale_factor=2)
+    ctx = br.new_context(viewport={'width': 411, 'height': 760}, device_scale_factor=2,
+                         timezone_id='Asia/Seoul')
     pg = ctx.new_page()
+    # 두 화면과 표본 조석·유속이 같은 날짜를 보도록 브라우저 시각만 고정한다.
+    pg.clock.set_fixed_time('2026-12-08T10:00:00+09:00')
     pg.add_init_script(GRAB_MAP)
     pg.add_init_script(bridge(prefs, favs_on))
     pg.route('**/*', route)
@@ -278,6 +294,20 @@ def new_page(br, prefs, favs_on, center=None):
     pg.evaluate(HIDE_ONB)
     pg.wait_for_timeout(300)
     return ctx, pg
+
+
+def wait_for_sample_tide(pg):
+    try:
+        pg.wait_for_function("""() => document.querySelector('#tideChip .stn')?.textContent.trim()
+            && document.querySelector('#dataModeBadge').textContent === '실제'""", timeout=25000)
+    except PlaywrightTimeoutError as exc:
+        state = pg.evaluate("""() => ({
+            chip: document.querySelector('#tideChip')?.textContent.trim(),
+            nextTide: document.querySelector('#tideChip .stn')?.textContent.trim(),
+            badge: document.querySelector('#dataModeBadge')?.textContent.trim(),
+            tide: window.__fmTideStats
+        })""")
+        raise SystemExit(f'표본 조석·유속 화면 준비 실패: {state}') from exc
 
 
 with sync_playwright() as p:
@@ -308,8 +338,7 @@ with sync_playwright() as p:
     # ───────── 2차: 표본 조석 모드 ─────────
     # 바다 쪽(여수 돌산 앞)에서 띄운다 → 앱이 스스로 가까운 조위 관측소를 찾아 조석을 받는다
     ctx, pg = new_page(br, PREFS_REAL, True, center=[34.72, 127.805, 11])
-    pg.wait_for_function("""() => document.querySelector('#tideChip .stn')?.textContent.trim()
-        && document.querySelector('#dataModeBadge').textContent === '실제'""", timeout=25000)  # build-131: 딱지가 '실제 예보'→'실제'로 짧아졌다(한 줄 규칙)
+    wait_for_sample_tide(pg)
     pg.evaluate("document.getElementById('nowBtn').click()")
     pg.wait_for_function("""() => document.querySelector('#mnSpd').textContent.trim() === '0.31 m/s'
         && document.querySelector('#mnState').textContent.trim()
@@ -379,8 +408,11 @@ with sync_playwright() as p:
     ctx.close()
     br.close()
 httpd.shutdown()
+missing = EXPECTED_SHOTS - set(shots)
+unexpected = set(shots) - EXPECTED_SHOTS
+if missing or unexpected or len(shots) != len(EXPECTED_SHOTS):
+    raise SystemExit(f'이름표 이미지 목록 불일치: 누락 {sorted(missing)}, 예상 밖 {sorted(unexpected)}, '
+                     f'캡처 {len(shots)}/{len(EXPECTED_SHOTS)}장')
 print('이름표 이미지 생성:', OUT)
 for s in shots:
     print(' -', s)
-if len(shots) != 9:
-    raise SystemExit(f'이름표 이미지 누락: {len(shots)}/9')
