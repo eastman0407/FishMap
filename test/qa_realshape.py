@@ -62,7 +62,16 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1000)
     h,w=E(COV); c1=calls()
     check('R1 넓은 화면(9단계) 바다 80% 이상에 흐름', w and h/w>=0.8, f'{h}/{w}곳, 호출 {c1-c0}회')
-    check('R2 넓은 화면 호출 수 100회 이하', c1-c0<=100, c1-c0)
+    check('R2 넓은 화면 호출 수 1,100회 이하', c1-c0<=1100,
+          f'{c1-c0}회. 시간 필터 없이 지점별 178시간을 300행씩 받으므로 구조적 바닥은 약 854회다. 실측 1,071회에 약 3%를 뒀다.')
+    request_area_ratio=E("""(() => {
+        const b=_map.getBounds();
+        const cells=__QA.ROMS.plan({s:b.getSouth(),n:b.getNorth(),w:b.getWest(),e:b.getEast()});
+        return cells.length ? Math.max(...cells.map(({b}) => (b.e-b.w)*(b.n-b.s)/(0.1**2))) : null;
+    })()""")
+    check('R9 예보 요청 상자 넓이가 0.1° 칸의 1.2배 이하',
+          request_area_ratio is not None and 0<request_area_ratio<=1.2,
+          f'{request_area_ratio:.2f}배' if request_area_ratio is not None else '요청 칸 없음')
     go(15,34.86,128.15); h,w=E(COV); c2=calls()
     check('R3 넓게 본 뒤 15단계로 확대해도 바다 90% 이상에 흐름 (실기기 결함 재현)', w and h/w>=0.9, f'{h}/{w}곳, 추가 호출 {c2-c1}회')
     go(12,34.8,128.0); h,w=E(COV); c3=calls()

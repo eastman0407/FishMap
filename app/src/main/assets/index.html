@@ -1453,7 +1453,9 @@ const ROMS={
   //   확대 분기나 화면 기반 육지 거르기를 되살리면 같은 지점의 예보가 보이는 범위·마스크 판정에
   //   다시 좌우된다(그게 build-66에서 없앤 바로 그 문제다). 인자만 걷었다.
   plan(view,ext){
-    const C=0.1, halo=0.04, bounds=ext?{
+    // build-66부터 겹쳐 받던 여유를 걷는다. 이웃 칸은 요청 목록에 이미 들어 있다.
+    // 9단계 모의 시험에서 3,279→1,071회. 바다 쪽 화면 테두리의 덮임도 같았다.
+    const C=0.1, halo=0, bounds=ext?{
       s:Math.min(ext.s,view.s), n:Math.max(ext.n,view.n),
       w:Math.min(ext.w,view.w), e:Math.max(ext.e,view.e)
     }:view;
@@ -1551,7 +1553,16 @@ function ptSpacing(P){const nn=[], step=Math.max(1,Math.floor(P.length/300));
     const k=b3[2]<1e9?b3[2]:b3[1]<1e9?b3[1]:b3[0]; if(k<1e9)nn.push(Math.sqrt(k));}
   nn.sort((a,b)=>a-b); return nn.length?nn[Math.floor(nn.length/2)]:0.03;}
 // 보간 자료(삼각형·칸) 만들기: 같은 점 목록 + 같은 LMAX·R이면 언제나 같은 결과
-function buildInterp(P,LMAX,R){const S={pts:P,LMAX,R,TG:LMAX,bins:new Map(),tri:[],tbins:new Map()};
+function buildInterp(P,LMAX,R){
+  // 🔴 H-12: **받은 순서와 중복에 값이 좌우되면 안 된다.** 같은 지점이 두 번 들어오면
+  //   반경 보간(S.bins)에서 그 점이 **두 번 세어져** 가중 평균이 달라진다. 이웃 칸이 겹쳐 보내거나
+  //   예보 회차가 겹칠 때 실제로 생긴다. 2026-12-07 여유(halo)를 걷자 qa_b56 H8이 vE를 0.000003
+  //   차이로 잡아냈다 — 전에 통과하던 것은 중복으로 넣은 점이 마침 구역 밖이라 걸러진 **우연**이었다.
+  //   그러니 여기서 **정렬하고 한 번만 남긴다.** 부르는 쪽이 어떤 순서로 주든 결과가 같아진다.
+  const seen=new Set();
+  P=[...P].sort((p,q)=>p.lat-q.lat||p.lon-q.lon)
+           .filter(p=>{const k=p.lat+','+p.lon; if(seen.has(k))return false; seen.add(k); return true;});
+  const S={pts:P,LMAX,R,TG:LMAX,bins:new Map(),tri:[],tbins:new Map()};
   P.forEach(p=>{const k=Math.floor(p.lat/R)+','+Math.floor(p.lon/R);if(!S.bins.has(k))S.bins.set(k,[]);S.bins.get(k).push(p);});
   if(P.length>=3&&P.length<=3000){
     const L2=LMAX*LMAX, Q=P.map(p=>({x:p.lon*KX,y:p.lat}));
@@ -4751,6 +4762,12 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcN
     mapTime.style.height=getComputedStyle(mapTime).height; $('#pointTime').prepend(time);
   }else if(m!=='sheet'&&time.parentElement!==mapTime){mapTime.append(time); mapTime.style.height=''; slDeco();}
   if(m!=='card'){ $('#fcExtras').open=false; fc.querySelector('.cardBody').scrollTop=0; }
+  // 🔴 자리 카드가 뜨면 처음 안내(#onb)는 **할 일을 다 한 것이다** — '지도를 눌러 자리 고르기'를
+  //   이미 했으니까. 그런데 z-index 1200으로 카드 위에 남아 **☆를 덮는다**(카드가 좁아지면
+  //   ☆가 x=238로 밀려 안내 카드 112~299 안에 들어가고, ☆ 대신 '알겠어요'가 눌려
+  //   즐겨찾기가 저장되지 않는다 — qa_flow T3가 2026-12-07에 네 번에 두 번 꼴로 걸렸다).
+  //   좁히는 판정은 때에 따라 갈려서 **가끔만** 터졌다. 겹치지 않게 미루는 대신 **치운다.**
+  if(m!=='none'){const o=$('#onb'); if(o&&!o.hidden){o.hidden=true; setPref('onbSeen','1');}}
   fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
