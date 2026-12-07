@@ -9,6 +9,18 @@ from qa_paths import APP_URL, QA_DIR, shot
 
 SCALES = {"s": 90, "m": 100, "l": 170}
 ACTIONS = ["상세 보기", "길 안내", "주변 추천"]
+# T-W35 실측 상한(px). build-137에서 0px가 되면 해당 상한을 걷는다.
+# 자리·펼친 자리·추천 핀·길 안내를 펼친 추천 핀의 본문 순서다.
+BODY_OVERFLOW = {
+    (360, 90): (0, 12, 57, 109), (360, 100): (0, 28, 72, 124), (360, 170): (349, 460, 468, 541),
+    (390, 90): (0, 12, 57, 109), (390, 100): (0, 28, 72, 124), (390, 170): (349, 460, 468, 541),
+    (411, 90): (0, 0, 57, 109), (411, 100): (0, 28, 72, 124), (411, 170): (252, 363, 468, 541),
+}
+PIN_INNER_OVERFLOW = {
+    90: {'.fc-title': 1, '[data-a="copy"]': 10},
+    100: {'.fc-title': 2, '[data-a="copy"]': 9},
+    170: {'.fc-title': 3, '[data-a="copy"]': 2},
+}
 BRIDGE = """window.AndroidBridge={
   _p:{onbSeen:'1',theme:'dark',currentDisplayUnit:'m/s'},
   getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},
@@ -30,6 +42,40 @@ OPEN_PLACE = """() => {
   __QA.setSlackIn(__QA.tMin()+96);
   document.querySelector('#fcTide').textContent='지금 1.42 m · 만조 13:05';
 }"""
+
+
+def set_font(page, setting, percent):
+    page.locator(f'#fontSeg [data-fs="{setting}"]').evaluate('(button) => button.click()')
+    actual = page.evaluate("Number(getComputedStyle(document.documentElement).getPropertyValue('--fs')) * 100")
+    assert round(actual) == percent
+
+
+VERTICAL_OVERFLOW = """root => [root, ...root.querySelectorAll('*')].flatMap(el => {
+  if (!el.checkVisibility({opacityProperty:true,visibilityProperty:true}) || el.closest('.srOnly')) return [];
+  const {width,height}=el.getBoundingClientRect(), overflow=getComputedStyle(el).overflowY;
+  if (!width || !height || !['auto','scroll','hidden','clip'].includes(overflow)) return [];
+  const px=el.scrollHeight-el.clientHeight;
+  const where=el.id ? '#'+el.id : el.hasAttribute('data-a') ? `[data-a="${el.dataset.a}"]` :
+    el.classList.length ? [...el.classList].map(name=>'.'+name).join('') : el.localName;
+  return px>0 ? [{where, px}] : [];
+})"""
+
+
+def overflow_limit(width, percent, overflow):
+    limits = {}
+    regressions = []
+    for i, (card, found) in enumerate(overflow.items()):
+        limit = {'.cardBody': BODY_OVERFLOW[width, percent][i]}
+        if i >= 2:
+            limit.update(PIN_INNER_OVERFLOW[percent])
+        limits[card] = limit
+        for item in found:
+            maximum = limit.get(item['where'], 0)
+            if item['px'] > maximum:
+                regressions.append(dict(item, card=card, maximum=maximum))
+    return limits, regressions
+
+
 MEASURE = """root => {
   const grid=root.querySelector('.fc-a'), card=root.getBoundingClientRect(), base=grid.getBoundingClientRect();
   const actions=[...grid.children].map(button=>{
@@ -162,12 +208,12 @@ def main():
             page.evaluate(OPEN_PLACE)
             page.wait_for_function('__QA.BAN.data')
             for setting, percent in SCALES.items():
-                page.locator(f'#fontSeg [data-fs="{setting}"]').evaluate('(b)=>b.click()')
-                assert page.evaluate("Math.round(Number(getComputedStyle(document.documentElement).getPropertyValue('--fs'))*100)") == percent
+                set_font(page, setting, percent)
                 page.evaluate(OPEN_PLACE)
                 place = page.locator('#fCard')
                 settle(page)
                 collapsed = place.evaluate(MEASURE)
+                overflow = {'자리 카드': place.evaluate(VERTICAL_OVERFLOW)}
                 if percent in (100,170):
                     page.screenshot(path=shot(f'place-{width}-{percent}.png'))
                 place.locator('#fcExtras summary').evaluate('(b)=>b.click()')
@@ -175,6 +221,7 @@ def main():
                 assert place.locator('#fcNavs').is_visible()
                 settle(page)
                 expanded = place.evaluate(MEASURE)
+                overflow['펼친 자리 카드'] = place.evaluate(VERTICAL_OVERFLOW)
                 place_value = place.locator('#iSpeed').text_content()
                 if percent in (100,170):
                     place.locator('#iSpeed').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
@@ -182,12 +229,15 @@ def main():
                 page.evaluate(OPEN_PIN)
                 popup = page.locator('#pinPop')
                 page.wait_for_function("document.querySelector('#pinPop')._c?.addr")
+                settle(page)
+                overflow['추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
                 if percent in (100,170):
                     page.screenshot(path=shot(f'pin-{width}-{percent}.png'))
                 popup.locator('[data-a="navs"]').evaluate('(b)=>b.click()')
                 assert popup.locator('.navs').is_visible()
                 settle(page)
                 pin = popup.evaluate(MEASURE)
+                overflow['길 안내를 펼친 추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
                 score = popup.locator('.pp-score').evaluate("e=>{const r=e.getBoundingClientRect(), t=document.createRange(); t.selectNodeContents(e); const x=t.getBoundingClientRect(); return {text:e.textContent.trim(), width:r.width, textWidth:x.width, font:getComputedStyle(e).fontSize, clipped:x.right>r.right+1}}")
                 print('score', width, percent, json.dumps(score, ensure_ascii=False))
                 pin_value = popup.locator('.pointMetric:last-child .pointValue').text_content()
@@ -203,11 +253,16 @@ def main():
                 safety_gap = round(abs(collapsed['safety']-pin['safety']),1)
                 clipped = sorted(set(collapsed['clipped']+expanded['clipped']+pin['clipped']))
                 clear = all(tool['area']==0 for card in (collapsed,expanded) for tool in card['tools'])
+                limits, regressions = overflow_limit(width, percent, overflow)
+                status = '❌ 악화' if regressions else '⚠️ 알려진 결함' if any(overflow.values()) else '✅ 목표 충족'
+                print(status, f'V{width}-{percent} 세로 넘침(px), 목표 0',
+                      json.dumps(dict(actual=overflow, limits=limits, regressions=regressions), ensure_ascii=False))
                 print(json.dumps(dict(width=width,font=percent,clipping=len(clipped),texts=clipped,slots=slots_ok,
                                       safety_gap=safety_gap,place=collapsed,expanded=expanded,pin=pin), ensure_ascii=False))
                 values_shown = place_value==pin_value=='0.42 m/s'
                 results.append(slots_ok and safety_gap<=1 and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
                                and all(card['fitsMap'] for card in (collapsed,expanded,pin)))
+                results.append(not regressions)
             if width==411:
                 page.locator('#fontSeg [data-fs="m"]').evaluate('(b)=>b.click()')
                 page.emulate_media(reduced_motion='no-preference')

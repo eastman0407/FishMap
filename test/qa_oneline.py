@@ -13,40 +13,46 @@
 from pathlib import Path
 import os
 
+from qa_card import SCALES, set_font
+
 source = Path('test/qa_realshape.py').read_text(encoding='utf-8').split('    c0=calls()')[0]
 source = source.replace("br.new_page(viewport={'width':411,'height':700})",
                         "br.new_page(viewport={'width':360,'height':780}, has_touch=True)")
 
 exec(source + r'''
     # Range로 글자의 줄 상자를 센다. 여백·줄높이에 속지 않는다.
-    SCAN = """(()=>{
-      const skip = e => {
-        const cs = getComputedStyle(e);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return true;
-        const r = e.getBoundingClientRect();
-        return !r.width || !r.height;
-      };
+    SCAN = """()=>{
       const out = [];
+      const groups = new Map();
       const rng = document.createRange();
-      for (const e of document.querySelectorAll('body *')) {
-        if (e.closest('[hidden]')) continue;
-        if (skip(e)) continue;
-        for (const n of e.childNodes) {
-          if (n.nodeType !== 3) continue;
-          const t = n.textContent.replace(/\s+/g, ' ').trim();
-          if (t.length < 2) continue;          // 공백·기호 하나는 세지 않는다
-          rng.selectNodeContents(n);
-          const boxes = [...rng.getClientRects()].filter(r => r.width > 1 && r.height > 1);
-          // 줄 상자가 둘 이상이면 글이 다음 줄로 흘렀다.
-          const tops = new Set(boxes.map(r => Math.round(r.top)));
-          if (tops.size > 1)
-            out.push({ where: (e.id ? '#' + e.id : e.tagName.toLowerCase() +
-                        (e.className ? '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') : '')),
-                       lines: tops.size, text: t.slice(0, 40) });
-        }
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const n = walker.currentNode, parent = n.parentElement;
+        if (parent.closest('[hidden],.srOnly,script,style') ||
+            !parent.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) continue;
+        // 같은 문장 안의 span·b·small은 가장 가까운 줄의 그릇에 모은다.
+        let e = parent;
+        while (getComputedStyle(e).display === 'inline') e = e.parentElement;
+        rng.selectNodeContents(n);
+        const boxes = [...rng.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+        if (!boxes.length) continue;
+        if (!groups.has(e)) groups.set(e, []);
+        groups.get(e).push(...boxes);
       }
-      rng.detach && rng.detach();
-      return out;})()"""
+      for (const [e, boxes] of groups) {
+        // 작은 글·굵은 글의 top이 달라도 세로로 겹치면 같은 줄이다.
+        const tops = new Map();
+        for (const r of boxes.sort((a,b) => a.top-b.top)) {
+          if (![...tops.values()].some(line => r.top < line.bottom && r.bottom > line.top)) {
+            tops.set(r.top, r);
+          }
+        }
+        if (tops.size > 1)
+          out.push({where: e.id ? '#' + e.id : e.localName +
+                           [...e.classList].slice(0,2).map(c=>'.'+c).join(''),
+                    lines: tops.size, text: (e.innerText || '').trim().slice(0,40)});
+      }
+      return out;}"""
 
     def scan(label):
         got = E(SCAN)
@@ -78,7 +84,7 @@ exec(source + r'''
 
     def look(w, h, fs, label):
         pg.set_viewport_size({'width': w, 'height': h})
-        E(f"document.documentElement.style.setProperty('--fs','{fs}')")
+        set_font(pg, fs, SCALES[fs])
         pg.wait_for_timeout(500)
         scan(label)
         seen.extend([dict(x, at=label) for x in cuts(label)])
@@ -103,9 +109,9 @@ exec(source + r'''
         real.goto(APP); real.wait_for_timeout(1500)
         real.evaluate("__QA.map.attributionControl.addAttribution('해양예보 © 국립해양조사원')")
         for w in (360, 390, 411):
-            for fs in ('1', '1.7'):
+            for fs in ('m', 'l'):
                 real.set_viewport_size({'width': w, 'height': 780})
-                real.evaluate("fs => document.documentElement.style.setProperty('--fs', fs)", fs)
+                set_font(real, fs, SCALES[fs])
                 info = real.evaluate("""() => {
                   const e=document.querySelector('.leaflet-control-attribution');
                   if(!e) return null;
@@ -147,35 +153,50 @@ exec(source + r'''
     #   `if have_leaflet:` 아래에 두면 라이브러리가 없는 곳에서 판정 열아홉이 **조용히 사라진다.**
     # O1~O6: 첫 화면 — 지원 폭 셋 × 글씨 둘
     for w, h in ((360, 780), (390, 844), (411, 914)):
-        for fs in ('1', '1.7'):
+        for fs in ('m', 'l'):
             look(w, h, fs, f'O{w}@{fs}')
 
-    # O7: 처음 안내 카드 (한 번만 뜨는 카드라 손으로 띄워 본다)
+    # 한 글자짜리 두 마디를 같은 줄과 서로 다른 줄에 차례로 놓아 판정기를 확인한다.
+    fixture = pg.evaluate("""scan => {
+      const el = document.createElement('div');
+      el.id = 'qa-line-fixture';
+      el.style.cssText = 'position:fixed;inset:0 auto auto 0;font:16px/24px monospace';
+      el.innerHTML = '<span>A</span> <span>~</span>';
+      document.body.append(el);
+      el.style.width = '100px';
+      const measure = eval(scan);
+      const wide = measure().some(row => row.where === '#qa-line-fixture');
+      el.style.width = '12px';
+      const narrow = measure().find(row => row.where === '#qa-line-fixture');
+      el.remove();
+      return {wide, narrow:narrow?.lines};
+    }""", SCAN)
+    check('O0 한 글자 마디 사이의 줄바꿈을 잡는다', fixture == {'wide': False, 'narrow': 2}, fixture)
+
+    # O7~O9: 처음 안내, 지점 카드, 지도 보기 시트도 보통·큰글씨에서 각각 본다.
     pg.set_viewport_size({'width': 360, 'height': 780})
-    E("document.documentElement.style.setProperty('--fs','1.7')")
-    E("document.querySelector('#onb').hidden=false"); pg.wait_for_timeout(400)
-    scan('O7 처음 안내@360/170%')
-    E("document.querySelector('#onb').hidden=true")
-
-    # O8: 지점 카드 (지도를 눌러 띄운다)
-    pg.mouse.click(180, 470); pg.wait_for_timeout(1500)
-    scan('O8 지점 카드@360/170%')
-
     from qa_card import OPEN_PIN, OPEN_PLACE
-    E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
-    E("document.querySelector('#fcExtras summary').click(); document.querySelector('#fcNav').click()")
-    seen.extend([dict(x, at='자리 카드') for x in cuts('place')])
-    E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
-    E("document.querySelector('#pinPop [data-a=navs]').click()")
-    seen.extend([dict(x, at='추천 팝업') for x in cuts('pin')])
-    E('__QA.pinPopClose()')
+    for fs in ('m', 'l'):
+        set_font(pg, fs, SCALES[fs])
+        E("document.querySelector('#onb').hidden=false"); pg.wait_for_timeout(400)
+        scan(f'O7 처음 안내@360/{SCALES[fs]}%')
+        E("document.querySelector('#onb').hidden=true")
 
-    # O9: 지도 보기 시트 (단추에 이름이 적혀 있어 줄이 접히기 쉬운 곳)
-    E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)
-    scan('O9 지도 보기 시트@360/170%')
-    E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
+        pg.mouse.click(180, 470); pg.wait_for_timeout(1500)
+        scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
-    seen.extend([dict(x, at='O7 처음 안내') for x in cuts('onb')])
+        E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
+        E("document.querySelector('#fcExtras summary').click(); document.querySelector('#fcNav').click()")
+        seen.extend([dict(x, at=f'자리 카드/{fs}') for x in cuts('place')])
+        E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
+        E("document.querySelector('#pinPop [data-a=navs]').click()")
+        seen.extend([dict(x, at=f'추천 팝업/{fs}') for x in cuts('pin')])
+        E("__QA.pinPopClose(); __QA.pointView('none')")
+
+        E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)
+        scan(f'O9 지도 보기 시트@360/{SCALES[fs]}%')
+        E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
+        seen.extend([dict(x, at=f'O7 처음 안내/{fs}') for x in cuts('onb')])
 
     # 내가 쓴 글귀가 잘리는 것만 잡는다. 값·이름(자리 이름·좌표·주소·물때·시각·경고)은
     #   길이를 앱이 못 정하므로 줄임표가 맞다 — 그것은 빼고 센다.

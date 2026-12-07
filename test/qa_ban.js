@@ -75,6 +75,12 @@ t('banMatches: 결과는 안전순 정렬(해상/해경/통제 먼저)', () => {
   assert.equal(r[0].k, '해상', '해상이 먼저(안전 우선)');
 });
 
+t('banStatusText: 어항점 이름과 통제점 안전 문구', () => {
+  assert.equal(banStatusText(ptZone), '테스트지방항 · 어항 위치');
+  assert.equal(banStatusText({n: '테스트통제점', k: '해경'}),
+    '테스트통제점 · 통제 위치 · 경계 현장 확인');
+});
+
 t('banStatusText: 구역·없음 문구 생성', () => {
   const s1 = banStatusText({ n: '테스트', k: '해상', p: [[1,1]] });
   assert.ok(typeof s1 === 'string' && s1.includes('테스트'), '구역 문구');

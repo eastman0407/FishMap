@@ -281,8 +281,12 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .banico{width:calc(var(--fs-body)*var(--fs));height:calc(var(--fs-body)*var(--fs));vertical-align:-2px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:var(--space-hair)}  /* 낚시금지 범례 커스텀 아이콘 */
 /* C-06-5: 지도에서 구역을 가르는 것은 테두리 무늬다. 범례가 그 무늬를 보여 줘야 배울 수 있다 — 밤낚시 모드에서 색이 한 색이 돼도 무늬는 남는다 */
 .banrule{width:17px;height:6px;vertical-align:1px;margin:0 var(--space-hair) 0 1px;overflow:visible}
-.legend .bar{display:flex;margin-top:var(--space-1)}.legend .bar span{width:22px;height:6px}
-.legend .ticks{display:flex;justify-content:space-between;width:154px;margin-top:var(--space-hair)}
+/* 지도 출처 최대 76px + 오른쪽 80px, 왼쪽 10px과 칸 사이 2px을 비운다. */
+.legend{max-width:calc(100% - 168px);--flow-legend-width:min(174px,calc(154px * var(--fs)))}
+.legend .bar,.legend .ticks{display:flex;width:var(--flow-legend-width);max-width:100%}
+.legend .bar{margin-top:var(--space-1)}.legend .bar span{flex:1;height:6px}
+.legend .ticks{justify-content:space-between;margin-top:var(--space-hair)}
+#sstLeg{word-break:keep-all}
 /* REQ-75 터치·감성 (공통 표준 3·4장): 보이는 크기는 그대로, 눌리는 범위만 44 이상 */
 .ncfold,.x,.seg button,.star,.del,.go,.grip,.recpin,.favpin,.logpin,.pinpop .x,.tbtn{position:relative}
 .ncfold::after,.x::after,.seg button::after,.star::after,.del::after,.go::after,.pinpop .x::after,.recpin::after,.favpin::after,.logpin::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
@@ -538,10 +542,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
 .pin{width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .favpin{font-size:calc(var(--fs-lg)*var(--fs));line-height:18px;text-shadow:0 0 3px var(--black)}
-/* 확대 글자에서도 입질 버튼을 피하도록 오른쪽 80px을 비우고, 44px 터치 영역 안에서 글자를 24px 내린다. 범례와 겹치지 않게 위로 160px 옮긴다. */
-.leaflet-control-attribution{font-size:0!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important;margin-right:80px!important;min-width:44px;min-height:44px;box-sizing:border-box;padding-top:24px!important;white-space:nowrap;cursor:pointer;transform:translateY(-160px)}
+/* 입질 버튼 왼쪽에 44px 이상의 누름 영역을 두고, 자세한 출처는 눌러서 읽는다. */
+.leaflet-control-attribution{font-size:0!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important;margin-right:80px!important;min-width:44px;max-width:76px;min-height:44px;box-sizing:border-box;padding-top:24px!important;cursor:pointer}
 .leaflet-control-attribution a{font-size:0!important;color:var(--text-attribution-link)!important}
-.leaflet-control-attribution::after{content:'지도 출처 ›';font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-attribution)}
+.leaflet-control-attribution::after{content:'지도 출처 ›';font-size:var(--fs-caption);color:var(--text-attribution)}
 #toast[data-attribution]{white-space:nowrap;overflow-x:auto;max-width:86%;width:max-content;min-height:44px;box-sizing:border-box;line-height:28px}
 /* 1차-가 (U-13·14·17·22·40·42, build-50): 누르는 범위 44 이상 · 글씨 12px 이상 · 부품 대비 3:1 · 버튼 글자 한 줄 */
 .btn.play{min-width:48px}
@@ -552,7 +556,8 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .nowcard .windchip{position:relative}
 .rchips button,.ptabs button,.seg button,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .legend,#legendTitle,#legendHint,#legendTicks span{font-size:calc(var(--fs-body)*var(--fs))}
-#legendTitle,#legendHint{display:block;white-space:nowrap}#legendHint{color:var(--text-muted)}
+#legendTitle,#legendHint{display:block}
+#legendHint{font-size:min(21px,calc(var(--fs-body)*var(--fs)));color:var(--text-muted);word-break:keep-all}
 .samplebadge,.nowcard .samplebadge{font-size:calc(var(--fs-body)*var(--fs))}
 .stats div{font-size:calc(var(--fs-body)*var(--fs))}
 .fc-near{font-size:calc(var(--fs-body)*var(--fs))}
@@ -1665,7 +1670,7 @@ const sgn=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1);
 // 그림 글자 뒤에 FE0F(그림으로 보이게)를 붙여 숫자가 흐리게 붙어 보이는 것 막기 (REQ-59)
 const CURRENT_ICON='<svg class="fishmapIcon dataIcon" data-symbol="current" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20 M14 6L20 12L14 18"/><path class="hair" d="M3 7L7 12L3 17 M7 7L11 12L7 17"/></svg>';
 const WIND_ICON='<svg class="fishmapIcon dataIcon" data-symbol="wind" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3V21"/><path class="hair" d="M8 3L19 8 M8 8L19 13"/></svg>';
-const TEMP_ICON='<svg class="fishmapIcon dataIcon" data-symbol="temperature" viewBox="0 0 24 24" aria-hidden="true"><path class="hair" d="M3 8C7 4 11 4 15 7S19 10 21 8 M3 17C7 13 11 13 15 16S19 19 21 17"/><circle class="dot" cx="12" cy="10" r="1.5"/></svg>';
+const TEMP_ICON='<svg class="fishmapIcon dataIcon" data-symbol="temperature" viewBox="0 0 24 24" aria-hidden="true"><path class="hair" d="M8 13.5V5a3 3 0 0 1 6 0v8.5a5 5 0 1 1-6 0ZM17 6h3m-3 4h2M11 9v7"/><circle class="dot" cx="11" cy="17.5" r="2"/></svg>';
 const TEMP_VALUE_ICON=TEMP_ICON+'<span class="srOnly">수온</span>';
 const SUN_ICON='<svg class="fishmapIcon sunIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2V5 M12 19V22 M2 12H5 M19 12H22"/><path class="hair" d="M5 5L7 7 M17 7L19 5 M5 19L7 17 M17 17L19 19"/><circle class="dot" cx="12" cy="12" r="4"/></svg>';
 $('#planSunLegend').innerHTML=SUN_ICON;
@@ -3297,7 +3302,7 @@ function banStatusText(z){
   if(!BAN.data)return BAN.error?'통제 정보를 확인하지 못했어요':'통제 정보 확인 중';
   if(!z)return '';   // 2026-12-06 사용자 지시: 걸리는 것이 없으면 **아무 말도 안 한다**
   //   (전에는 '등록된 통제구역엔 없음 · 현장 안내판·고시 확인(안전 보장 아님)'을 띄웠다.)
-  if(z.k==='어항점')return `${z.n} · 어항 위치 · 경계 미확인`;
+  if(z.k==='어항점')return `${z.n} · 어항 위치`;
   if(!z.p)return `${z.n} · 통제 위치 · 경계 현장 확인`;
   return `${z.n} · ${banKindText(z)}${z.e?' · '+z.e+' 시행 표기':''}`;
 }
