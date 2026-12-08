@@ -55,14 +55,14 @@ exec(src+r'''
     # ── T3 즐겨찾기 저장 → 목록에서 다시 열기 ──
     TAPS[0]=0; press('☆','#fCard'); E("document.querySelector('#favName').value='흐름 시험 자리'"); press('저장','#namebox')
     E("__QA.pointView('none')")
-    ok=(tap(pg.locator('#planBtn')) and tap(pg.locator('#planPanel #favBtn'))
+    ok=(tap(pg.locator('#mapFavBtn'))
         and tap(pg.locator('#favList .fav b',has_text='흐름 시험 자리')))
     reopened=E("""(() => {
       const saved=__QA.loadFavs()[0], selected=__QA.sel();
       return __QA.PV.mode==='card' && !!saved && !!selected &&
         selected.name==='흐름 시험 자리' && selected.lat===saved.lat && selected.lng===saved.lng;
     })()""")
-    check('T3 ☆ → 이름 → 저장 → 출조 도우미 → 즐겨찾기 목록에서 같은 자리 열기 (누름 5번 이하)', ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
+    check('T3 ☆ → 이름 → 저장 → 내 자리 목록에서 같은 자리 열기 (누름 5번 이하)', ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
     E("while(window.__onBack()){}; __QA.pointView('none')")
     pg.get_by_role('button', name='지도', exact=True).click()
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──

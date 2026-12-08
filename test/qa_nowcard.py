@@ -13,6 +13,8 @@ src=open('test/qa_realshape.py',encoding='utf-8').read().split("    c0=calls()")
 exec(src+r'''
     def clean():
         pg.evaluate("{const o=document.querySelector('#onb'); if(o)o.remove();}")
+        pg.locator('#todayMapDetails summary').click()
+        pg.locator('#nowCard').scroll_into_view_if_needed()
     def fs(v):
         pg.evaluate("v=>{document.documentElement.style.setProperty('--fs',v); window.dispatchEvent(new Event('resize'));}", v)
         pg.wait_for_timeout(500)
@@ -78,6 +80,7 @@ exec(src+r'''
         for v in ('0.9','1.0','1.7'):
             pg.set_viewport_size({'width':W,'height':844}); pg.reload(); pg.wait_for_timeout(2600); clean(); fs(v)
             pg.evaluate(FILL); pg.wait_for_timeout(400)
+            pg.locator('#ncNext').scroll_into_view_if_needed()
             seq=[]
             for _ in range(5):
                 st=pg.evaluate(STATE); seq.append(st)
@@ -99,7 +102,9 @@ exec(src+r'''
     # 🔴 자료가 적은 기본 표본은 쪽마다 줄이 한 줄뿐이라 키워도 틀이 거의 안 자란다 —
     #   그 표본으로 재면 '다시 쟀는가'를 못 가린다. **값이 다 찬 표본**으로 잰다.
     fs('1.0'); pg.evaluate(FILL); pg.wait_for_timeout(400); a=pg.evaluate(STATE)
-    fs('1.7'); pg.evaluate(FILL); pg.wait_for_timeout(400); b=pg.evaluate(STATE)
+    fs('1.7'); pg.evaluate(FILL); pg.wait_for_timeout(400)
+    pg.locator('#ncNext').scroll_into_view_if_needed()
+    b=pg.evaluate(STATE)
     check('C4 글씨를 키우면 틀 높이를 다시 잰다', a['frameH'] and b['frameH'] and b['frameH']>a['frameH']+8, [a['frameH'],b['frameH']])
     check('C4b 그때도 줄이 틀 밖으로 안 나간다', not b['outside'] and b['nav'] and b['nav']['hit'], [b['outside'],b['nav']])
 

@@ -49,6 +49,7 @@ exec(src+r'''
     check('T6 시스템 모드에서 폰이 밝게/어둡게로 바뀌면 바로 따라감', a=='light' and b=='dark', [a,b])
     E("document.querySelector('#setClose').click(); while(window.__onBack&&window.__onBack()){}")
     # 지도 보기의 밤낚시 + 손전등
+    main_tab('map')
     E("AndroidBridge.torchOk=()=>'0'; AndroidBridge.torch=on=>{window.__torch=on;return 'ok'}; AndroidBridge.setNight=on=>{window.__nb=on;}")
     pg.locator('#layersBtn').click()
     night_btn=pg.locator('#layerPanel .lcell #nightBtn')
@@ -60,10 +61,15 @@ exec(src+r'''
     pg.wait_for_timeout(400)
     # 카드 뒤로 비치는 유속선은 유속색을 유지하므로, 카드와 지도 바탕은 흐름선을 숨긴 화면에서 잰다.
     E("document.querySelector('#flow').style.visibility='hidden'"); pg.wait_for_timeout(100); pg.screenshot(path=shot('b62_night_noflow.png')); im2=Image.open(shot('b62_night_noflow.png')).convert('RGB'); E("document.querySelector('#flow').style.visibility=''")
-    R0=E("(()=>{const r=document.querySelector('#nowCard').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})()")
-    px=[im2.getpixel((x,y)) for x in range(R0[0]+4,R0[2]-4,3) for y in range(R0[1]+4,R0[3]-4,3)]
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#nowCard').scroll_into_view_if_needed()
+    pg.locator('#nowCard').screenshot(path=shot('b62_night_forecast.png'))
+    forecast=Image.open(shot('b62_night_forecast.png')).convert('RGB')
+    px=[forecast.getpixel((x,y)) for x in range(4,forecast.width-4,3) for y in range(4,forecast.height-4,3)]
     bright=[p for p in px if max(p)>60]; red=[p for p in bright if p[0]>=1.6*p[1] and p[0]>=1.6*p[2]]
     check('T8 밤낚시: 지금 카드의 밝은 점(글자·그림)이 모두 붉은색 (초록·파랑이 붉은색의 60% 미만)', bright and len(red)==len(bright), [len(red),len(bright),[p for p in bright if p not in red][:3]])
+    main_tab('map')
     # 지도 바탕(시험 지도 타일)도 붉게
     mp=[im2.getpixel((x,600)) for x in range(20,390,20)]; mb=[p for p in mp if max(p)>25]
     check('T9 밤낚시: 지도도 붉게 거름(흐름선·범례 색 막대는 유속 뜻을 위해 그대로)', mb and all(p[0]>=p[2] for p in mb) and E("getComputedStyle(document.querySelector('#flow')).filter")=='none' and E("getComputedStyle(document.querySelector('#legendBar')).filter")=='none', mb[:4])

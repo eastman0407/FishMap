@@ -42,6 +42,7 @@ exec(src+'''
     pg.set_viewport_size({'width':411,'height':860})
     E("window.AndroidBridge._p.vworldKey='VWKEY'; window.__nav=[]; window.AndroidBridge.openExt=(u,p)=>{window.__nav.push([u,p]); return window.__noApp?'store':'ok';}; window.AndroidBridge.copyText=t=>{window.__copy=t;}")
     E("_map.fire('moveend')"); pg.wait_for_timeout(2500)
+    pg.locator('#todayMapDetails summary').click()
     def mid(q): r=E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}})()"); return r
     E("__QA.CONF.realData=true; __QA.REC.today={sg:{n:'사천시',s:'경남',c:'x'},pick:[{la:34.91,lo:128.05,score:.76,dong:'향촌동',isl:'l',best:{w:{s:Date.now()+3600e3*9,t:Date.now()+3600e3*11}}},{la:34.92,lo:128.0,score:.73,dong:'서포면',isl:'l',best:{w:{s:Date.now()+3600e3*3,t:Date.now()+3600e3*5}}},{la:34.9,lo:128.06,score:.70,dong:'향촌동',isl:'l',best:{w:{s:Date.now()+3600e3*9,t:Date.now()+3600e3*11}}}]}")
     pg.evaluate("__QA.recLoad()"); E("__QA.REC.todayKey=__QA.nowRecKey(__QA.nowRecQ()); __QA.nowView('rec')"); pg.wait_for_timeout(500)

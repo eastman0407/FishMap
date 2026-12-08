@@ -46,8 +46,7 @@ def tool(q):  # build-36: 도구 버튼은 레이어 시트 안에 있음 → �
 def open_favorites(pg):
     if pg.locator('#info.show #infoDown').is_visible():
         pg.locator('#infoDown').click()
-    pg.locator('#planBtn').click()
-    pg.locator('#planPanel #favBtn').click()
+    pg.locator('#mapFavBtn').click()
 
 def page(br,prefs):
     ctx=br.new_context(viewport={'width':390,'height':760},geolocation={'latitude':34.915,'longitude':128.06},permissions=['geolocation'])
@@ -62,6 +61,7 @@ def page(br,prefs):
     pg.route('**/tile.openstreetmap.org/**',ht)
     pg.route('**/nominatim.openstreetmap.org/**',lambda r:r.fulfill(body=json.dumps([{'name':'신수도','display_name':'신수도, 사천시, 경상남도','lat':'34.905','lon':'128.06'}]),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'}))
     pg.goto(APP_URL); pg.wait_for_timeout(1500)
+    pg.locator('[data-main-tab=map]').click()
     if pg.locator('#onbX').is_visible():
         pg.locator('#onbX').click()
     return pg,errs

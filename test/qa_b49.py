@@ -36,6 +36,8 @@ exec(src+r'''
     # ── U-10 상태창 ──
     def tapn(x,y):  # U-27(build-52): 떠 있는 창이 있으면 지도 누르기 = 닫기 → 이 시험은 '새 자리 찍기'를 보므로 먼저 닫고 누름
         E("__QA.pinPopClose();__QA.pointView('none')"); tap(x,y)
+    main_tab('map')
+    E("document.querySelector('#zoomButtonsChk').click()")
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
     E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # 하단에 찍은 핀은 지도 도구 위에 고정된 카드의 아래쪽에서도 볼 수 있어야 한다.

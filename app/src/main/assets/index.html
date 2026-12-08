@@ -328,7 +328,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .seg button.on{background:rgba(64,224,208,.18);color:var(--accent);font-weight:700}
 .ncrow{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}.ncrow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ncrow .phase{flex:none}.ncrow.wrap{flex-wrap:wrap;row-gap:0}.ncrow.wrap .warn{margin-left:auto}
-.nowcard.recv .ncrow{display:none!important}.nowcard:not(.recv) #nowRec{display:none!important}
+.nowcard.recv #ncFrame{display:none!important}.nowcard:not(.recv) #nowRec{display:none!important}
 .ncrec{font-size:calc(var(--fs-body)*var(--fs))}.ncrec .rr{display:flex;gap:var(--space-2);align-items:baseline;padding:var(--space-hair) 0;cursor:pointer}.ncrec .rr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ncrec .rr .sc{flex:none;font-weight:700;color:var(--text-hi);font-variant-numeric:tabular-nums}.ncrec .rr .tm,.ncrec .rr .km{flex:none;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
 .ncrec .more{display:flex;justify-content:space-between;align-items:center;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));margin-top:var(--space-hair)}.ncrec .more b{color:var(--accent);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:44px;margin:calc(-1 * var(--space-4)) 0}
@@ -804,6 +804,28 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #fishingChoices .btn{min-height:44px;width:100%;text-align:left}
 
 /* FishMap map presentation */
+.zoomb[hidden],.todayWxWarning[hidden],#mapWxWarning[hidden]{display:none}
+.mapbox:has(#torchBtn:not([hidden])) .zoomb{bottom:calc(154px + env(safe-area-inset-bottom))}
+.mapTimeHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.mapTimeHead .samplebadge{min-height:44px;min-width:max(44px,3.25em);max-width:50%;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#vdayTag,#mapWxWarning{grid-column:1/-1;justify-self:start}
+.zoomSetting{display:flex;align-items:center;gap:var(--space-2);min-height:44px}
+.zoomSetting input{flex:none;width:auto;height:auto}
+#planBtn{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#nowCard{display:flex;gap:var(--space-2);touch-action:auto}
+#nowCard #ncFrame{touch-action:pan-y}
+#nowCard .seg button{min-height:44px}
+#todayMapDetails>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
+#todayMapDetails:not([open]) #nowCard{display:none}
+#todayMapDetails[open]>summary{margin-bottom:var(--space-2)}
+.nowcard.recv #todayMapEmpty{display:none}
+#todayWxWarning{color:var(--status-weather);scroll-margin-top:12px}
+#nowRec .rr{width:100%;min-height:44px;height:auto;flex-wrap:wrap;text-align:left;white-space:normal}
+#nowRec .rr .nm{white-space:normal;min-width:7em}
+#nowRec .more{flex-wrap:wrap;white-space:normal;gap:var(--space-2)}
+#nowRec .rchips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+#nowRec .btn{height:auto;min-height:44px;white-space:normal}
+
 .nowcard{background:rgba(var(--surf),.97);border-radius:var(--radius-lg)}
 .nowcard .ncpg>#tideChip{position:absolute;inset:0 44px 0 0;width:auto;max-width:none;height:100%;margin:0;padding:0 15px 0 var(--space-2);border-radius:0}
 .ncframe.one .ncpg>#tideChip{right:0}
@@ -813,7 +835,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #tideChip::after{content:'›';inset:auto;right:3px;top:50%;width:auto;height:auto;transform:translateY(-50%);pointer-events:none}
 .side.under .ibtn{min-width:48px;min-height:48px}
 .side.under{flex-direction:column;gap:var(--space-2)}
-.topchips.nowcard{right:68px}
+
 @media(max-height:600px){.side.under{gap:var(--space-1)}}
 .trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-1) var(--space-2)}
 .trow .tl{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -903,8 +925,6 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .recpin{width:26px;height:26px;box-shadow:var(--shadow-1)}
 .favpin .fishmapIcon{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.side.under{transition:none}.loadov .spin{animation:none}}
-.nowcard .nchead #dataModeBadge{position:relative;overflow:visible;font-family:inherit;cursor:pointer}
-#dataModeBadge::after{content:'';position:absolute;left:50%;top:0;width:max(100%,var(--ctrl-h-md));height:max(100%,var(--ctrl-h-md));transform:translateX(-50%)}
 #bakChoices[hidden]{display:none}
 #compareResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:var(--space-2)}
 #compareResults>p{grid-column:1/-1}
@@ -999,6 +1019,7 @@ html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --text:#ffd9cf;--text-muted:#e3a695;--panel-highlight:#54211a;--accent:#ffd9cf;--on-accent:#260a08;
   --status-warn-bg:#54211a;--status-score:#ffbd96;--text-accent-soft:#ff9c83;--danger-outline:#f07b6c;--danger-text:#ff9e91;
 }
+html[data-theme=night] :is(#nowCard,#dataModeBadge){filter:var(--nightF)}
 html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
 </style>
 </head>
@@ -1020,40 +1041,17 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
          이 줄은 눈에 안 보이지만 화면 읽기에는 그대로 읽힌다 -->
     <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
-    <div class="side">
+    <div class="side under" role="group" aria-label="지도 도구">
       <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="bkOut" d="M3 8V3H8 M16 3H21V8 M21 16V21H16 M8 21H3V16"/><path class="bkIn" d="M5 10V5H10 M14 5H19V10 M19 14V19H14 M10 19H5V14"/><path class="seekL" d="M6 12H18"/><path class="arw" d="M8 9L12 5L16 9 M12 5V12"/><circle class="dot dOff" cx="9" cy="15" r="2"/><circle class="dot dMid" cx="12" cy="12" r="2"/><circle class="dot dLow" cx="12" cy="17" r="2"/></svg></button>
-      <button class="ibtn btn btn--icon" id="planBtn" title="출조 도우미" aria-label="출조 도우미 (추천·계획·기록)" data-name="출조 도우미"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg></button>
       <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg></button>
+      <button class="ibtn btn btn--icon" id="mapFavBtn" title="내 자리" aria-label="내 자리 (즐겨찾기)"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
+      <button class="ibtn btn btn--icon" id="planBtn" title="자리 추천" aria-label="자리 추천" data-name="자리 추천"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg></button>
     </div>
     <!-- 검토 8 (build-117): 한 손으로는 지도를 줄일 수 없었다(두 손가락으로 모으기뿐).
          낱장 아이콘이 늘지 않게 둘을 한 칸에 붙여 뒀다. -->
-    <div class="zoomb" role="group" aria-label="지도 확대·축소">
+    <div class="zoomb" hidden role="group" aria-label="지도 확대·축소">
       <button class="btn" id="zoomInBtn" aria-label="지도 확대" title="확대"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
       <button class="btn" id="zoomOutBtn" aria-label="지도 축소" title="축소"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h13"/></svg></button>
-    </div>
-    <!-- 지금 카드 (11-19, REQ-57): 칩 여러 개를 카드 하나로. 머리를 누르면 출조 도우미 -->
-    <div class="topchips nowcard" id="nowCard">
-      <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="btn btn--segment on" id="nowSegNow">지금</button><button class="btn btn--segment" data-v="rec">오늘 추천</button></span><span class="vday" id="vdayTag" hidden></span><button type="button" class="samplebadge" id="dataModeBadge" aria-label="예보 자료 연결 설정">샘플</button></div>
-      <!-- U-48 (build-55): 칩 한 줄 + 쪽 넘기기 (접기·펴기 없앰). 1쪽 물 · 2쪽 날씨, 큰 글씨로 넘치면 쪽이 자동으로 늘어남 -->
-      <!-- build-138: 칩 한 줄 → 주제 세 쪽(물때 / 바람·밀림 / 날씨). 큰글씨에서 한 줄은 폭이
-           수학적으로 모자랐다 — 360px 카드 안쪽 264px인데 물때 250·밀림 251·수온 243px이라
-           칩 하나가 한 쪽을 다 쓴다(재배열해도 최소 다섯 쪽). 그래서 칩마다 두 줄로 눕히고
-           쪽을 주제로 고정했다. 쪽 수를 글씨 배수로 세지 않는다 — 주제가 있으면 그 쪽이 있다.
-           점 줄은 없앴다: 실제 누름이 11×9px뿐이었고(337줄 overflow가 ::after를 잘랐다)
-           44px 점 줄로 바꾸면 카드가 32px 커져 지도를 더 가린다. 대신 쪽마다 끝에 44×44
-           이전·다음 단추를 어긋나게 놓아 높이 증가 0px으로 맞췄다. -->
-      <div class="ncframe" id="ncFrame" hidden>
-      <div class="ncpages" id="ncPages"><div class="ncslide" id="ncSlide">
-        <div class="ncpg" id="ncPg1" data-topic="물때"><button type="button" class="tchip tide" id="tideChip" title="오늘 만조·간조 시각 보기"></button></div>
-        <div class="ncpg" id="ncPgW" data-topic="바람·밀림"><span class="ncline top"><strong class="nctitle">바람·밀림</strong><span class="windchip" id="windChip"></span></span><span class="ncline bottom"><span class="tchip drift" id="driftChip"></span></span></div>
-        <div class="ncpg" id="ncPg2" data-topic="날씨"><span class="ncline top"><strong class="nctitle">날씨</strong><span class="ncgrp" id="wxChip"><span class="tchip wx" id="wtChip"></span></span></span><span class="ncline bottom"><span class="tchip wx" id="wvChip"></span></span></div>
-  <div class="ncpg" id="ncPg3" data-topic="하늘"><span class="ncline top"><strong class="nctitle">하늘</strong><span class="tchip wx sky" id="skyChip"></span></span><span class="ncline bottom"><span class="dd" id="wtDd"></span></span></div>
-      </div></div>
-      <button type="button" class="ncnav" id="ncNext" hidden>›</button>
-      </div>
-      <div id="ncStash" hidden></div>
-      <div class="ncrow wrap"><span class="tchip warn" id="warnChip"></span></div>
-      <div class="ncrec" id="nowRec"></div>
     </div>
     <div class="legend"><span id="legendTitle">유속 (m/s)</span><span id="legendHint"></span><div class="bar" id="legendBar"></div><div class="ticks" id="legendTicks"></div>
       <div id="sstLeg" style="display:none;margin-top:var(--space-2)"><span id="sstLegIcon"></span> <span id="sstLegT"></span><div class="bar" id="sstBar"></div><div class="ticks" id="sstTicks"></div></div></div>
@@ -1140,9 +1138,14 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div id="mapTime">
       <!-- E-2(build-126): 이 줄에서 가장 큰 글자가 **시계**였다. 이 앱이 답해야 할 질문은
            "지금 나가도 되나"이고, 그 답은 유속이다. 시계는 그 아래 작은 줄로 내렸다. -->
-      <div class="mnow" id="mapNow"><b id="mnSpd">—</b><span class="tag s" id="mnState"></span><span class="mnx"><span id="mnWhere"></span><span id="mnNext"></span></span></div>
+      <div class="mapTimeHead">
+        <div class="mnow" id="mapNow"><b id="mnSpd">—</b><span class="tag s" id="mnState"></span><span class="mnx"><span id="mnWhere"></span><span id="mnNext"></span></span></div>
+        <button type="button" class="samplebadge" id="dataModeBadge" title="예보 자료 상태" aria-description="누르면 예보 자료 설명이나 연결 설정을 열어요">샘플</button>
+      </div>
       <div class="trow" id="timeControls">
         <span class="tl" id="timeLabel">-</span>
+        <span class="vday" id="vdayTag" hidden></span>
+        <button class="btn" id="mapWxWarning" hidden>파고·비 경고 보기</button>
         <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
         <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i></div>
         <button class="btn" id="nowBtn">현재로</button>
@@ -1162,6 +1165,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <div><h2 id="todayRockTitle">바위 잠김</h2><p class="todayNote" id="todayRockInfo"></p></div>
       <button type="button" class="todayButton" id="todayAlert" aria-pressed="false">알림 켜기</button>
     </section>
+    <div class="todayCard todayWxWarning" id="todayWxWarning" tabindex="-1" role="status" hidden><strong id="todayWxContext"></strong><div id="warnChip"></div></div>
     <button type="button" class="todayButton fishPrimary" id="fishStart">낚시 시작하기</button>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
       <div class="todayRow"><h1 id="todayTitle">오늘</h1><span class="todayTag" id="todaySource">예보 확인 중</span></div>
@@ -1182,6 +1186,25 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <button type="button" class="todayButton" id="todayPlan">다른 날 (3주)</button>
       <button type="button" class="todayButton" id="todayRec">갈 만한 곳</button>
     </div>
+    <details class="todayCard" id="todayMapDetails">
+      <summary id="todayMapForecast">지도 예보·오늘 추천</summary>
+      <section class="nowcard" id="nowCard" aria-labelledby="todayMapForecast">
+        <p class="todayNote" id="todayMapContext"></p>
+        <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="btn btn--segment on" id="nowSegNow">예보</button><button class="btn btn--segment" data-v="rec">오늘 추천</button></span></div>
+        <div class="ncframe" id="ncFrame" hidden>
+          <div class="ncpages" id="ncPages"><div class="ncslide" id="ncSlide">
+            <div class="ncpg" id="ncPg1" data-topic="물때"><button type="button" class="tchip tide" id="tideChip" title="만조·간조 시각 보기"></button></div>
+            <div class="ncpg" id="ncPgW" data-topic="바람·밀림"><span class="ncline top"><strong class="nctitle">바람·밀림</strong><span class="windchip" id="windChip"></span></span><span class="ncline bottom"><span class="tchip drift" id="driftChip"></span></span></div>
+            <div class="ncpg" id="ncPg2" data-topic="날씨"><span class="ncline top"><strong class="nctitle">날씨</strong><span class="ncgrp" id="wxChip"><span class="tchip wx" id="wtChip"></span></span></span><span class="ncline bottom"><span class="tchip wx" id="wvChip"></span></span></div>
+            <div class="ncpg" id="ncPg3" data-topic="하늘"><span class="ncline top"><strong class="nctitle">하늘</strong><span class="tchip wx sky" id="skyChip"></span></span><span class="ncline bottom"><span class="dd" id="wtDd"></span></span></div>
+          </div></div>
+          <button type="button" class="ncnav" id="ncNext" hidden>›</button>
+        </div>
+        <p class="todayNote" id="todayMapEmpty" hidden></p>
+        <div id="ncStash" hidden></div>
+        <div class="ncrec" id="nowRec"></div>
+      </section>
+    </details>
   </div>
 </main>
 <main class="mainPage" id="recordPage" aria-labelledby="recordTitle" hidden>
@@ -1307,6 +1330,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system"><span data-chart-icon="system"></span> 시스템</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
+    <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="zoomButtonsChk"> 지도 확대·축소 단추 표시</label></div>
     <div class="sgroups">
       <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 키·연결</span><em id="sumKey"></em></summary><div class="sbody">
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
@@ -2260,13 +2284,19 @@ function updateWxChip(){
   // build-138: 내일 수온 증감은 아랫줄로 내렸다(윗줄은 지금 값이 먼저다)
   const ddEl=$('#wtDd'); if(ddEl){ddEl.innerHTML=dd!=null?`내일 ${N(sgn(dd))}`:''; ddEl.style.display=dd!=null?'':'none';}
   WXS={T,dd:dd!=null?{d:dd,w:'내일'}:null,wav:w&&w.wav,sky:w&&w.sky,warn:wxWarn(th,c.lat,c.lng).length}; nowMini();
-  const W=wxWarn(th,c.lat,c.lng,true); wn.innerHTML=W.map(x=>`<div class="wl">${x}</div>`).join(''); wn.style.display=W.length?'block':'none'; placeSide();}
+  const W=wxWarn(th,c.lat,c.lng,true);
+  const warning=W.map(x=>`<div class="wl">${x}</div>`).join('');
+  if(wn.innerHTML!==warning)wn.innerHTML=warning;
+  wn.style.display=W.length?'block':'none';
+  $('#todayWxWarning').hidden=$('#mapWxWarning').hidden=!W.length;
+}
 // 물때와 날씨 페이지에 정보가 들어올 때만 표시한다.
 // 검토 9: 데이터가 늦게 오거나 갱신 중 잠깐 비어도 페이지를 떨구지 않는다(한 번 내용이 있었던 페이지는 뷰가 바뀔 때까지 유지).
 //        보던 페이지는 페이지 번호가 아니라 '어느 페이지였는지'로 지켜 데이터 갱신에 튀지 않게 한다.
 var NCP={i:0,n:0,raf:0,sticky:new Set()};
 function ncReset(){NCP.sticky.clear(); NCP.key=null; NCP.i=0; ncFitSoon();} // 뷰(지금↔오늘 추천)가 바뀌면 초기화
 function ncFitSoon(){cancelAnimationFrame(NCP.raf); NCP.raf=requestAnimationFrame(ncRepage);}
+$('#todayMapDetails').addEventListener('toggle',e=>{if(e.target.open)nowView();});
 function ncRepage(){
   const sl=$('#ncSlide'), pages=[$('#ncPg1'),$('#ncPgW'),$('#ncPg2'),$('#ncPg3')];
   const curId=(sl.children[NCP.i]||{}).id;
@@ -2277,12 +2307,15 @@ function ncRepage(){
     if(x.hidden||getComputedStyle(x).display==='none')return false; return true;};
   // 값은 글자일 수도 **그림일 수도** 있다(하늘 칩은 아이콘만 들 때가 있다). 글자만 세면
   //   아이콘뿐인 쪽이 통째로 접힌다 — 2026-12-08에 '하늘' 쪽을 나누면서 드러났다.
-  const hasVal=page=>[...page.querySelectorAll('.tchip,.windchip')]
+  const hasVal=page=>[...page.querySelectorAll('.tchip,.windchip,.dd')]
     .some(e=>(e.textContent.trim()||e.firstElementChild)&&shownIn(e,page.parentElement));
   // 🔴 2026-12-08 (T-W43, GPT가 잡음): 한 번 값을 본 쪽을 `sticky`에 넣기만 하고 **빼지 않았다.**
   //   바람을 켰다가 끄면 제목만 남은 쪽이 그대로 떠 있었다. 넣고 빼기를 둘 다 한다.
   pages.forEach(page=>{ if(hasVal(page)) NCP.sticky.add(page.id); else NCP.sticky.delete(page.id); });
   const shown=pages.filter(page=>NCP.sticky.has(page.id));
+  const empty=$('#todayMapEmpty');
+  empty.hidden=shown.length>0;
+  empty.textContent=CONF.realData?'지도의 이 위치·시각에 표시할 예보가 없어요.':'설정에 공공데이터 키를 넣으면 지도 예보를 볼 수 있어요.';
   const key=shown.map(page=>page.id).join(',');
   if(key===NCP.key){ncLockHeight();return;}
   NCP.key=key;
@@ -3389,6 +3422,16 @@ map.on('resize',()=>{transformFlow(flowCamera());buildMask();});
 // 검토 8 (build-117): 한 손 확대·축소. 더 갈 수 없는 끝에서는 단추를 흐리게 해서 왜 안 되는지 보이게 한다.
 function zoomBtns(){const z=map.getZoom(), mx=map.getMaxZoom(), mn=map.getMinZoom();
   $('#zoomInBtn').disabled=mx!=null&&isFinite(mx)&&z>=mx; $('#zoomOutBtn').disabled=mn!=null&&z<=mn;}
+function syncZoomButtons(){
+  const show=pref('zoomButtons','0')==='1';
+  $('#zoomButtonsChk').checked=show;
+  $('.zoomb').hidden=!show;
+  placeBottom();
+}
+$('#zoomButtonsChk').onchange=e=>{
+  setPref('zoomButtons',e.target.checked?'1':'0');
+  syncZoomButtons();
+};
 $('#zoomInBtn').onclick=()=>{map.zoomIn(1); haptic('tick');};
 $('#zoomOutBtn').onclick=()=>{map.zoomOut(1); haptic('tick');};
 map.on('zoomend',zoomBtns); zoomBtns();
@@ -3893,18 +3936,14 @@ function updateTideChips(){
 }
 // ── 지금 카드 접기 (REQ-62): ▴ 누르면 한 줄(다음 물때·수온·⚠️)로, ▾ 누르면 다시 펴기. 상태 저장 ──
 var NOWS={tide:'',ph:''};
-// REQ-69: M2(◎·☰)를 지금 카드 바로 아래 오른쪽에. 카드 높이가 바뀌면 따라 움직임
-// 지도 중심 이름 카드 아래로 지금 카드를 확실히 띄운다 — 글꼴이 커져도 테두리가 겹치지 않게. (검토 8)
-// M1 합치기 (build-114): 지명 줄이 검색창 안으로 들어가 없어졌다 → 지금 카드는 검색줄 바로 아래에 붙는다
-function placeTopCards(){const tp=document.querySelector('.top'), c=$('#nowCard'); if(!tp||!c)return;
-  const vis=getComputedStyle(tp).display!=='none'&&tp.offsetHeight>0;
-  c.style.top=(vis?tp.offsetTop+tp.offsetHeight+8:62)+'px'; placeSide();}
-function placeSide(){const c=$('#nowCard'), sd=$('.side'); if(!c||!sd)return; sd.classList.add('under');
-  const vis=getComputedStyle(c).display!=='none'&&c.offsetHeight>0; sd.style.top=(vis?c.offsetTop:66)+'px';}
-try{new ResizeObserver(()=>placeTopCards()).observe(document.querySelector('#nowCard'));
-    new ResizeObserver(()=>placeTopCards()).observe(document.querySelector('.top'));}catch(e){}
-window.addEventListener('resize',placeTopCards); placeTopCards();
-function nowMini(){placeSide(); ncFitSoon();} // U-48: 한 줄 접기 없앰 → 위치·쪽 나누기만 다시 맞춤
+function placeSide(){
+  const search=$('.top');
+  if(search.offsetHeight) $('.side').style.top=(search.offsetTop+search.offsetHeight+8)+'px';
+}
+try{new ResizeObserver(placeSide).observe($('.top'));}catch(e){}
+window.addEventListener('resize',placeSide);
+placeSide();
+function nowMini(){ncFitSoon();}
 function openTidePanel(){
   if(!TIDE.cur){toast(TIDE.err||'조석 예보를 아직 못 받았어요',3000);return;}
   const d0=tideDay(), now=Date.now(), ex=tideExtremes(TIDE.cur.ser,d0,d0+86400e3);
@@ -4223,7 +4262,7 @@ function openPlan(tab='rec', basis){
   // M3 오늘 추천 '자세히 ›'로 오면 같은 결과를 목록에
   if(REC.today&&REC.today.pick&&(!REC.res||REC.res.err)){REC.res=REC.today; recSubText(REC.today); recRender($('#recList'),REC.today);}
 }
-$('#planBtn').onclick=()=>openPlan('plan');
+$('#planBtn').onclick=()=>openPlan('rec');
 // ================= 조과 기록장 (REQ-44, 강의자료 2부 7장 '나만의 물때표') =================
 const LOGK='fishmap.log.v1';
 // build-137: 이 열쇠는 '배열 그대로' 둔다.
@@ -4311,7 +4350,7 @@ $('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show');
 $('#layerClose').onclick=()=>$('#layerPanel').classList.remove('show');
 $('#layerPanel').addEventListener('click',e=>{if(e.target.id==='layerPanel')$('#layerPanel').classList.remove('show');});
 // 출조 도우미·설정은 레이어 시트를 닫고 열기
-['planBtn','setBtn'].forEach(id=>$('#'+id).addEventListener('click',()=>$('#layerPanel').classList.remove('show')));
+['planBtn','mapFavBtn','setBtn'].forEach(id=>$('#'+id).addEventListener('click',()=>$('#layerPanel').classList.remove('show')));
 // M2: 길게 누르면 토스트에 이름을 보여 주고 손을 뗄 때 단추 동작을 막는다.
 document.querySelectorAll('.side .ibtn').forEach(b=>{let tm=null; b.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return; b._lp=false; clearTimeout(tm); tm=setTimeout(()=>{b._lp=true; const selection=getSelection();
     if(selection?.anchorNode&&b.contains(selection.anchorNode))selection.removeAllRanges();
@@ -4349,21 +4388,20 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   await recLoad(); if(pref('nowView','now')!=='rec')return;
   const Q=nowRecQ(), b=Q?Q.b:'me', R=REC.today;
   const chips=`<div class="rchips"><button data-nb="me" class="btn btn--secondary ${b!=='pt'?'on':''}">◎ 내 주변</button><button data-nb="pt" class="btn btn--secondary ${b==='pt'?'on':''}">${chartIcon('pin')} 찍은 자리 주변</button></div>`;
-  if(!R||REC.todayKey!==nowRecKey(Q)||R.err||!R.pick){todayPins.clearLayers();box.innerHTML=chips+`<div class="more"><span>${R&&R.err&&REC.todayKey===nowRecKey(Q)?escH(R.err):MWAVE+'오늘 추천 계산 중 · '+recStep(REC.ovMsg)}</span><b data-go="1">자세히 ›</b></div>`;
+  if(!R||REC.todayKey!==nowRecKey(Q)||R.err||!R.pick){todayPins.clearLayers();box.innerHTML=chips+`<div class="more"><span>${R&&R.err&&REC.todayKey===nowRecKey(Q)?escH(R.err):MWAVE+'오늘 추천 계산 중 · '+recStep(REC.ovMsg)}</span><button class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
     if(start&&!REC.busy&&REC.todayKey!==nowRecKey(Q))todayRun(Q); return;}
   const sg=R.sg, P=R.pick.slice(0,3), me=recMe();
   drawTodayRanks(P,sg);
   box.innerHTML=chips+P.map((c,i)=>{const w=c.best&&c.best.w, km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
-    return `<div class="rr" data-i="${i}"><span class="nm">${'①②③'[i]} ${escH(recName(c,sg))}</span><span class="sc">${shownScore(c.score)}점</span>${w?bdgHtml(winBadge(w)):''}${km!=null?`<span class="km">${chartIcon('compass')} ${km<10?km.toFixed(1):Math.round(km)}km</span>`:''}</div>`;}).join('')
+    return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="nm">${'①②③'[i]} ${escH(recName(c,sg))}</span><span class="sc">${shownScore(c.score)}점</span>${w?bdgHtml(winBadge(w)):''}${km!=null?`<span class="km">${chartIcon('compass')} ${km<10?km.toFixed(1):Math.round(km)}km</span>`:''}</button>`;}).join('')
     +(()=>{const ws=P.map(c=>c.best&&c.best.w).filter(Boolean), same=ws.length>1&&ws.every(x=>x.s===ws[0].s&&x.t===ws[0].t); const lab=escH(R.Q?R.Q.label:sg.n);
-      return `<div class="more"><span>${same?`${lab} · ⏰ 승부 ${hhmm(ws[0].s)}~${hhmm(ws[0].t)}`:`${lab} · 딱지 = 승부 시간까지`}</span><b data-go="1">자세히 ›</b></div><button class="btn" data-fit-today style="min-height:44px">추천 번호 지도에 맞추기</button>`;})(); nowMini();}
+      return `<div class="more"><span>${same?`${lab} · ⏰ 승부 ${hhmm(ws[0].s)}~${hhmm(ws[0].t)}`:`${lab} · 딱지 = 승부 시간까지`}</span><button class="btn btn--ghost" data-go="1">자세히 ›</button></div><button class="btn" data-fit-today style="min-height:44px">추천 번호 지도에 맞추기</button>`;})(); nowMini();}
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-go]')){openPlan();return;}
-  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length)map.fitBounds(bounds,{paddingTopLeft:[24,Math.min(240,$('#nowCard').offsetTop+$('#nowCard').offsetHeight+12)],paddingBottomRight:[72,105],maxZoom:14});return;}
+  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14});}return;}
   const nb=e.target.closest('[data-nb]'); if(nb){if(nb.dataset.nb==='pt'&&!sel){toast('📍 지도에서 자리를 먼저 찍어 주세요',2500);return;} if(nb.dataset.nb==='me'&&!recMe())toast('현위치가 꺼져 있어 지도 가운데 지역으로 봐요',2500); NOWREC.b=nb.dataset.nb; nowRecRender(true); return;} const r=e.target.closest('.rr'); const R=REC.today; if(!r||!R)return;
   // U-10 덧붙임: 자리 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
-  const i=+r.dataset.i, c=R.pick[i]; map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
+  const i=+r.dataset.i, c=R.pick[i]; showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
   setTimeout(fcPlace,1100);});
-setTimeout(()=>nowView(),0);
 // 관측 수온·기압은 받는 데 몇 초 걸려서 기록을 먼저 저장하고 나중에 채움 (REQ-58)
 async function biteObsFill(t,lat,lng){ if(!CONF.realData)return; const o=await dtObs(lat,lng); if(!o)return;
   const a=loadLog(), r=a.find(x=>x.t===t); if(!r)return; Object.assign(r,{obsSt:o.st,obsWt:o.wtem,pa:o.atmpr,dpa:o.dp3}); saveLog(a); if($('#planPanel').classList.contains('show'))renderLog();}
@@ -5272,7 +5310,8 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   const cap=Math.max(fixed+88,Math.floor(H*0.5));
   const full=Math.min(fixed+body.scrollHeight,cap);
   const mr=M.getBoundingClientRect();
-  const obstacles=['.top','#nowCard','.side'].map(q=>$(q).getBoundingClientRect())
+  const obstacles=['.top','.side','.legend','#biteFab','.zoomb','.leaflet-control-attribution']
+    .map(q=>$(q)?.getBoundingClientRect()).filter(Boolean)
     .filter(r=>r.width&&r.height).map(r=>({
       left:Math.floor(r.left-mr.left)-margin, right:Math.ceil(r.right-mr.left)+margin,
       top:Math.floor(r.top-mr.top)-margin, bottom:Math.ceil(r.bottom-mr.top)+margin
@@ -5330,7 +5369,7 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   legend.style.bottom=safe(22); bite.style.bottom=safe(22); $('#toast').style.bottom=safe(96);
   if(PV.mode!=='card')return;
   const mapBox=$('.mapbox').getBoundingClientRect();
-  const bottom=Math.min(...[legend,bite,zoom].map(e=>e.getBoundingClientRect().top))-8;
+  const bottom=Math.min(...[legend,bite,zoom].filter(e=>!e.hidden).map(e=>e.getBoundingClientRect().top))-8;
   // build-124 판정(Claude): 위 끝을 `#nowCard`·`.side` **아래**로 밀던 것을 지도 위 끝으로 되돌렸다.
   //   그렇게 재니 411x700에서 카드 상한이 **172px**인데 본문이 223px이라 **유속·다음 정조 값 칸이
   //   반만 보이고 굴러야 했다**(760에서도 232px로 굴렀다). 카드는 좌우 꽉 찬 폭인데 오른쪽 세로줄은
@@ -5355,9 +5394,7 @@ function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.g
   //   build-129 당시에는 그게 없어서 세로로 줄이면 값이 잘렸다. 전제가 바뀌었다.
   const sd=$('.side');
   const sideBottom=(sd&&getComputedStyle(sd).display!=='none'&&sd.offsetHeight>0)?sd.getBoundingClientRect().bottom:0;
-  const nc=$('#nowCard');
-  const ncBottom=(nc&&nc.offsetHeight>0&&getComputedStyle(nc).display!=='none')?nc.getBoundingClientRect().bottom:0;
-  const topBase=Math.max(mapBox.top+8, ncBottom?ncBottom+8:0);   // 아래로 미루기 전의 자리 위끝
+  const topBase=mapBox.top+8;   // 아래로 미루기 전의 자리 위끝
   let narrow=false, lower=0;
   // 🔴 **되먹임 고리를 끊는다.** 좁히는 것은 정말 겹칠 때만 하는데(build-131과 같은 전제,
   //   겹치지도 않는데 좁히면 카드가 길어져 처음 안내 카드 밑으로 올라가 ☆를 덮는다 — qa_b49 C18),
@@ -5413,7 +5450,7 @@ function fcNeed(card){try{
   return rowNeed+Math.max(0,cw-gw);
 }catch(e){return 0;}}
 try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace();});
-  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','#nowCard','.side','#fCard'])bottomObserver.observe($(id));}catch(e){}
+  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','.side','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -5498,7 +5535,7 @@ async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키
   showRecPins(true);
   const bounds=L.latLngBounds(R.pick.map(c=>[c.la,c.lo]));
   if(!map.getBounds().pad(-.12).contains(bounds)){
-    map.fitBounds(bounds,{paddingTopLeft:[24, Math.min(180, $('#nowCard').offsetTop+$('#nowCard').offsetHeight+16)],paddingBottomRight:[72,105],maxZoom:map.getZoom()});
+    map.fitBounds(bounds,{paddingTopLeft:[24, $('.top').offsetTop+$('.top').offsetHeight+16],paddingBottomRight:[72,105],maxZoom:map.getZoom()});
   }
   toastAct(`주변 추천 ${R.pick.length}곳 · 지도 번호를 누르면 상세 보기`,'목록 ›',()=>{openPlan();});}
 $('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
@@ -5637,10 +5674,10 @@ function updateUI(){
     // E-2(build-126): 시계와 물때를 **한 줄**로 합쳤다. 위에 유속 줄이 생겼는데 바닥 줄이 높아지면
     //   지도가 짧아지고 자리 카드가 위로 밀려 오른쪽 세로줄을 덮는다(qa_design D6가 잡아냈다).
     $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)} · <small>${mulText(d.getTime(),la,lo)}</small>`; }
-  $('#nowSegNow').textContent=NOWF.on?'지금':fmt(tMin)+' 예보';
+  $('#nowSegNow').textContent=VDAY.k?'그날':NOWF.on?'예보':fmt(tMin)+' 예보';
   mapNowLine();
   // E-10(build-126): 지금에 있으면 '현재로'는 눌러도 아무 일이 없다. 아무 일 없는 단추는 안 보인다.
-  $('#nowBtn').textContent='현재로'; $('#nowBtn').hidden=NOWF.on&&!VDAY.k;
+  $('#nowBtn').textContent=VDAY.k?'↩ 오늘로':'현재로'; $('#nowBtn').hidden=NOWF.on&&!VDAY.k;
   const slider=$('#slider');
   slider.value=tMin;
   const timeText=`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${fmt(tMin)}`;
@@ -5991,7 +6028,7 @@ function renderFavList(){
     return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b><small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name} 더보기" aria-expanded="false" aria-controls="favActions${i}">⋮</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
     :'<div class="empty">아직 즐겨찾기가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
 }
-$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
+$('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
 // ── 백업 내보내기·가져오기 (REQ-50): 안드로이드 앱 ↔ HTML 버전 사이 옮기기 ──
 const TRIP_KEY='fishmap.trips.v1';
@@ -6073,7 +6110,7 @@ async function openComparison(){
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#comparePanel').onclick=e=>{if(e.target.id==='comparePanel')$('#compareClose').click();};
 const BAK_PRIVATE=new Set(['dataKey','romsUrl','vworldKey','nifsKey']);
-const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','nowMini','nowView','sstOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY];
+const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','nowMini','nowView','sstOn','zoomButtons'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY];
 function bakMake(){const P={},S={};for(const k of BAK_PREFS){if(BAK_PRIVATE.has(k))continue;const v=pref(k,null);if(v!=null&&v!=='')P[k]=v;}for(const k of BAK_LS){try{const v=localStorage.getItem(k);if(v)S[k]=v;}catch(e){}}
   return BAK_PREFIX+JSON.stringify({v:1,at:new Date().toISOString(),from:NATIVE?'app':'web',prefs:P,ls:S});}
 function bakRead(txt){
@@ -6391,8 +6428,7 @@ $('#favList').addEventListener('keydown',e=>{
 function vdaySet(k,at){k=Math.max(0,Math.min(20,k|0)); if(k===1)k=0; // 내일까지는 원래 이틀 막대 안
   const was=VDAY.k; VDAY.k=k; const sl=$('#slider'), [a,b]=TR(); sl.min=a; sl.max=b;
   const d=new Date(t0.getTime()+a*60000), tag=$('#vdayTag');
-  tag.hidden=!k; tag.innerHTML=k?`${chartIcon('date')} ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) 보는 중`:'';
-  $('#nowSegNow').textContent=k?'그날':'지금'; $('#nowBtn').textContent=k?'↩ 오늘로':'지금';
+  tag.hidden=!k; tag.innerHTML=k?`${chartIcon('date')} 그날 · ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) 보는 중`:'';
   if(k){NOWF.on=false; setPlaying(false);}
   if(was!==k){tideEnsure(); if(sel)computeEvents(); SIM.wantT=-1;}
   setT(at!=null?at:(k?a+360:nowMin())); try{ncFitSoon();}catch(e){} }
@@ -6524,7 +6560,7 @@ const FS_MAP={s:0.9,m:1.0,l:1.7};
 // C-06-11(build-118): 고른 글자 크기를 CSS가 알아야 하는 곳이 생겼다(화면 모드 칸 배치) → data-fs로 알린다.
 //   --fs는 숫자라 CSS 규칙의 조건으로는 못 쓴다(custom property는 선택자에 못 들어간다).
 function applyFont(){const saved=pref('fontScale','m'); const v=(saved==='xl'||saved==='xxl')?'l':(FS_MAP[saved]?saved:'m'); if(saved!==v)setPref('fontScale',v); document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v));}
-$('#fontSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; setPref('fontScale',b.dataset.fs); applyFont(); try{placeTopCards();ncFitSoon();}catch(_){}};
+$('#fontSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; setPref('fontScale',b.dataset.fs); applyFont(); placeSide(); ncFitSoon();};
 applyFont();
 
 // ================= 시작 =================
@@ -6633,8 +6669,8 @@ function showMain(tab,focus=false){
     if(b.dataset.mainTab===tab){b.setAttribute('aria-current','page'); if(focus)b.focus();}
     else b.removeAttribute('aria-current');
   }
-  if(tab==='map'){map.invalidateSize({pan:false}); placeTopCards(); fcPlace();}
-  if(tab==='today')todayQueue();
+  if(tab==='map'){map.invalidateSize({pan:false}); placeSide(); fcPlace();}
+  if(tab==='today'){todayQueue(); if($('#todayMapDetails').open)nowView();}
   if(tab==='fish'){
     renderFish();
     if(focus)$('#fishPlace').focus();
@@ -6851,6 +6887,9 @@ function todayPlot(ser,d0,ex,win,rock){
 
 function renderToday(){
   const place=todayLocation(), now=Date.now(), d0=tideDay(), tide=todayTideAt(place);
+  const context='지도 가운데 · '+$('#timeLabel').textContent.split(' · ')[0];
+  $('#todayMapContext').textContent=context;
+  $('#todayWxContext').textContent='파고·비 경고 · '+context;
   const offline=!navigator.onLine;
   const keyNeeded='설정에서 공공데이터 키를 연결해 주세요.';
   const missing=!CONF.realData?keyNeeded:tideBusy?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 장소의 조석 예보를 받지 못했어요. 장소나 연결을 확인해 주세요.';
@@ -6942,6 +6981,12 @@ $('#todayAlert').onclick=()=>{
 };
 $('#todayPlan').onclick=()=>openPlan('plan','center');
 $('#todayRec').onclick=()=>openPlan('rec');
+$('#mapWxWarning').onclick=()=>{
+  showMain('today');
+  $('#todayWxWarning').scrollIntoView({block:'start'});
+  $('#todayWxWarning').focus();
+};
+syncZoomButtons();
 window.addEventListener('online',()=>{
   tideEnsure();windRequest();todayQueue();
   fishData.checkAt=0;

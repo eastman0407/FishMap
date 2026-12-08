@@ -42,7 +42,6 @@ class KnownFailure:
 KNOWN_FAIL = {
     'qa_plan': {
         'P8': KnownFailure('1e09b0a', 'E-T', '계획 탭에서 다음 날을 눌러 일별 카드·단추 표기를 확인'),
-        'P12': KnownFailure('1e09b0a', 'E-T', '열흘 뒤 카드를 이 날 지도로 열어 시간 막대·현재로 단추를 확인'),
         'P14': KnownFailure('1e09b0a', 'E-T', '열흘 뒤 지도에서 현재로를 눌러 지금 단추·따라가기를 확인'),
         'P15': KnownFailure('1e09b0a', 'E-T', '이틀 뒤 카드의 이 날 추천을 눌러 추천 탭 날짜를 확인'),
     },

@@ -1,0 +1,155 @@
+"""지도 도구, 예보를 옮긴 곳, 다른 날 지도 및 확대 설정을 실제 Leaflet으로 확인한다."""
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from qa_browser import launch_chromium
+from qa_card import BRIDGE, set_font
+from qa_paths import APP_URL
+from qa_place import VIEWPORTS
+
+
+LEAFLET = Path(os.environ.get('NAMETAG_LEAFLET_DIR', '.qa/t-w10-lib'))
+SHOTS = os.environ.get('R03_SHOTS')
+TILES = Path(os.environ.get('R03_TILES', '.qa/r03-tiles'))
+FIXED_TIME = datetime.fromisoformat('2026-12-08T10:00:00+09:00')
+results = []
+
+
+def check(name, ok, details=''):
+    results.append(bool(ok))
+    print('✅' if ok else '❌', name, details, flush=True)
+
+
+def open_page(page):
+    page.set_default_timeout(6000)
+    page.clock.set_fixed_time(FIXED_TIME)
+    page.add_init_script(BRIDGE)
+
+    def route(request):
+        url = request.request.url
+        name = url.rsplit('/', 1)[-1]
+        if name in ('leaflet.min.js', 'leaflet.min.css'):
+            return request.fulfill(path=LEAFLET / name)
+        if url.startswith(APP_URL.rsplit('/', 1)[0] + '/'):
+            return request.continue_()
+        if SHOTS and '/World_Imagery/MapServer/tile/' in url:
+            tile = TILES / ('_'.join(url.rsplit('/', 3)[-3:]) + '.jpg')
+            if tile.is_file():
+                return request.fulfill(path=tile)
+        if SHOTS and url.startswith('https://tile.openstreetmap.org/'):
+            z, x, y = url.rsplit('/', 3)[-3:]
+            tile = TILES / f'{z}_{y.removesuffix(".png")}_{x}.png'
+            if tile.is_file():
+                return request.fulfill(path=tile, headers={'Access-Control-Allow-Origin':'*'})
+        return request.abort()
+
+    page.route('**/*', route)
+    page.goto(APP_URL)
+    page.wait_for_function('window.__QA')
+    page.locator('[data-main-tab=map]').click()
+    page.evaluate('__QA.map.setView([34.92,128.07],13,{animate:false})')
+
+
+def map_geometry(page):
+    return page.evaluate("""() => {
+      const box=document.querySelector('.mapbox').getBoundingClientRect();
+      const controls=[...document.querySelectorAll('.side button,#biteFab')];
+      const rects=controls.map(b=>b.getBoundingClientRect());
+      const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))
+                          *Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+      const area=rects.reduce((sum,a,i)=>sum+rects.slice(i+1).reduce((s,b)=>s+overlap(a,b),0),0);
+      const inside=rects.every(r=>r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom);
+      const hit=rects.every((r,i)=>controls[i].contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));
+      return {area,inside,hit,min:Math.min(...rects.flatMap(r=>[r.width,r.height]))};
+    }""")
+
+
+def click_tab(page, tab):
+    page.locator(f'[data-main-tab={tab}]').click()
+
+
+with sync_playwright() as playwright:
+    browser = launch_chromium(playwright)
+    for width, height in VIEWPORTS:
+        page = browser.new_page(viewport={'width':width,'height':height}, timezone_id='Asia/Seoul',
+                                is_mobile=True, has_touch=True, device_scale_factor=1)
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        open_page(page)
+        for theme in ('dark', 'light', 'night'):
+            page.evaluate('theme => __QA.setTheme(theme)', theme)
+            for mode, percent in (('m',100),('l',170)):
+                set_font(page, mode, percent)
+                geometry = map_geometry(page)
+                check(f'B1 {width}px · {percent}% · {theme}', geometry['inside'] and geometry['hit']
+                      and geometry['area']==0 and geometry['min']>=44, geometry)
+                if SHOTS and width==390 and theme=='light':
+                    page.locator('#toast').wait_for(state='hidden')
+                    # Leaflet calculates the tile fade from the wall clock.
+                    page.clock.set_fixed_time(FIXED_TIME+timedelta(seconds=1))
+                    page.wait_for_function("""() => [...document.querySelectorAll('#map .leaflet-tile-loaded')]
+                        .filter(tile=>tile.src.includes('/World_Imagery/')&&tile.naturalWidth>0
+                            &&getComputedStyle(tile).opacity==='1'
+                            &&getComputedStyle(tile.parentElement).opacity==='1').length>=4""")
+                    path = Path(SHOTS) / f"실제_지도_{'390' if mode=='m' else '170'}.png"
+                    page.screenshot(path=path, animations='disabled')
+        if width!=390:
+            page.close()
+            continue
+
+        check('B2 지도 도구 순서 및 지금 카드 이동', page.locator('.side button').evaluate_all(
+              '(buttons)=>buttons.map(button=>button.id)')==['locBtn','layersBtn','mapFavBtn','planBtn']
+              and not page.locator('.mapbox #nowCard').count()
+              and page.locator('#mapNow,#mapTime #slider,.leaflet-control-attribution,.legend').count()==4)
+        page.locator('#mapFavBtn').click()
+        check('B3 내 자리 단추로 즐겨찾기 열기', page.locator('#favPanel').is_visible())
+        page.locator('#favClose').click()
+        page.locator('#planBtn').click()
+        check('B4 자리 추천 단추로 추천 탭 열기', page.locator('#planPanel').is_visible()
+              and page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected')=='true')
+        page.locator('#planClose').click()
+        check('B5 지도 확대·축소 기본 숨김', not page.locator('.zoomb').is_visible())
+        page.locator('#layersBtn').click()
+        page.locator('#setBtn').click()
+        page.get_by_text('지도 확대·축소 단추 표시', exact=True).click()
+        page.locator('#setClose').click()
+        zoom = page.evaluate('__QA.map.getZoom()')
+        page.locator('#zoomInBtn').click()
+        page.wait_for_function('z=>__QA.map.getZoom()===z+1&&!__QA.map._animatingZoom', arg=zoom)
+        page.locator('#zoomOutBtn').click()
+        page.wait_for_function('z=>__QA.map.getZoom()===z&&!__QA.map._animatingZoom', arg=zoom)
+        check('B6 설정을 켜면 확대·축소 동작 및 저장', page.evaluate("__QA.pref('zoomButtons','')==='1'"))
+        page.evaluate('__QA.vdaySet(10)')
+        check('B7 날짜를 옮기면 그날 표시와 복귀 단추', page.locator('#vdayTag').is_visible()
+              and '그날' in page.locator('#vdayTag').inner_text()
+              and page.locator('#nowBtn').inner_text()=='↩ 오늘로')
+        page.locator('#nowBtn').click()
+        check('B8 오늘로 복귀', not page.locator('#vdayTag').is_visible()
+              and page.evaluate('__QA.VDAY.k===0&&__QA.NOWF.on&&__QA.tMin()===__QA.nowMin()'))
+        page.evaluate("""() => {
+          __QA.WX.data={times:[Date.now()],wav:[2.8],sky:[4],pty:[1],pcp:[70]};
+          __QA.updateWxChip();
+        }""")
+        check('B9 지도에서 파고·비 경고 진입', page.locator('#mapWxWarning').is_visible())
+        if page.locator('#mapWxWarning').is_visible():
+            page.locator('#mapWxWarning').click()
+        else:
+            click_tab(page,'today')
+        check('B10 오늘에 지도 기준과 경고 원문 표시', page.locator('#todayWxWarning').is_visible()
+              and '지도 가운데' in page.locator('#todayWxContext').inner_text()
+              and '파고' in page.locator('#warnChip').inner_text())
+        page.locator('#todayMapDetails summary').click()
+        check('B11 오늘에서 네 주제 값에 접근', page.locator('#todayPage #nowCard').is_visible()
+              and page.locator('#nowCard .ncpg').count()==4)
+        page.locator('#nowSeg [data-v=rec]').click()
+        check('B12 오늘 추천의 자료 없음 안내', page.locator('#nowRec').is_visible()
+              and '공공데이터 키' in page.locator('#nowRec').inner_text())
+        check('B13 브라우저 오류 없음', not errors, errors)
+        page.close()
+    browser.close()
+
+print(f'결과: {sum(results)}/{len(results)}')
+raise SystemExit(0 if all(results) else 1)

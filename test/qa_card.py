@@ -203,6 +203,7 @@ def main():
 
             page.route('**/*', route)
             page.goto(APP_URL)
+            page.locator('[data-main-tab=map]').click()
             page.wait_for_function('window.__QA')
             page.evaluate("__QA.map.setView([34.92,128.07],15); document.fonts.ready")
             page.evaluate(OPEN_PLACE)

@@ -10,6 +10,7 @@ sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0]
 src=src.replace("br.new_page(viewport=", "br.new_page(has_touch=True, viewport=")
 exec(src+r'''
+    main_tab('map')
     go(13,34.92,128.07,1200)
     # 자리 카드를 열기 전에 지도 도구를 눌러 1차 다섯의 그려진 크기를 잰다.
     pg.locator('#layersBtn').click()

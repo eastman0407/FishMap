@@ -92,6 +92,7 @@ def open_map(page, leaflet):
     page.route('**/*', route)
     page.goto(APP_URL)
     page.wait_for_function('window.__QA')
+    page.locator('[data-main-tab=map]').click()
     page.evaluate("document.fonts.ready")
 
 

@@ -25,7 +25,8 @@ exec(src+'''
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
     pg.wait_for_timeout(6000)  # 조류 예보 받기
-    E("document.querySelector('#planBtn').click()")
+    main_tab('today')
+    pg.locator('#todayPlan').click()
     for _ in range(80):
         if E("!!__QA.PLAN.res"): break
         pg.wait_for_timeout(300)
@@ -64,7 +65,9 @@ exec(src+'''
     E("document.querySelector('#nowBtn').click()"); pg.wait_for_timeout(300)
     o=E("[__QA.VDAY.k, __QA.tMin()===__QA.nowMin(), document.querySelector('#vdayTag').hidden, document.querySelector('#nowBtn').textContent, +document.querySelector('#slider').max, __QA.NOWF.on]")
     check('P14 [↩ 오늘로] → 오늘·지금으로 돌아오고 지금 따라가기 다시 켜짐', o==[0,True,True,'지금',2880,True], o)
-    E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=plan]').click()"); pg.wait_for_timeout(300)
+    main_tab('today')
+    pg.locator('#todayPlan').click()
+    pg.wait_for_timeout(300)
     E(f"document.querySelectorAll('#planCal .pc')[{i0+2}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdRec').click()"); pg.wait_for_timeout(300)
     r=E("[document.querySelector('.ptabs [data-tab=rec]').classList.contains('on'), document.querySelector('#recDay').value]")
     check('P15 [⭐ 이 날 추천] → 추천 탭이 그 날짜로', r==[True,'2'], r)

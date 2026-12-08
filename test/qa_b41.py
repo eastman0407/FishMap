@@ -33,6 +33,7 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
 assert 'tideFcstHghLw' in src
 exec(src+'''
+    main_tab('map')
     go(12,34.92,128.07,0)
     for _ in range(60):
         if E("!!__QA.TIDE.cur&&__QA.RD.pts.length>0&&!__QA.RD.loading"): break
@@ -81,6 +82,9 @@ exec(src+'''
     check('D8 상태창일 땐 범례·입질 버튼 보임', E("+getComputedStyle(document.querySelector('.legend')).opacity")==1 and E("+getComputedStyle(document.querySelector('#biteFab')).opacity")==1)
     E("__QA.pointView('none')")
     # M3 지금 카드
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#nowCard').scroll_into_view_if_needed()
     nf=rect('#nowCard'); m2=rect('#map')
     drag(mid('#nowHead'),-80); n1=rect('#nowCard'); mi=E("document.querySelector('#nowCard').classList.contains('mini')")
     check('D9 (U-48) M3: 위로 끌어도 접히지 않음 (접기 없앰), 지도 그대로', (not mi) and n1[3]==nf[3] and rect('#map')==m2, [nf,n1,mi])
@@ -91,6 +95,7 @@ exec(src+'''
     pg.mouse.click(*mid('#tideChip')); pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
     drag(mid('#tideChip'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])
+    main_tab('map')
     H=E("document.querySelector('#map').clientHeight")
     ll=E(f"(()=>{{const p=__QA.map.containerPointToLatLng([200,{H}-40]);return [p.lat,p.lng];}})()")
     E(f"__QA.select({ll[0]},{ll[1]},'아래쪽 자리')"); pg.wait_for_timeout(500); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(900)
