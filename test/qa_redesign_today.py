@@ -12,8 +12,8 @@ from qa_paths import APP_URL, QA_DIR
 BRIDGE = r"""
 window.AndroidBridge = {
   prefs: {onbSeen:'1', theme:'light', tideMode:'hl'},
-  getPref(k) { return this.prefs[k] || ''; },
-  setPref(k,v) { this.prefs[k]=v; },
+  getPref(k) { return localStorage.getItem('qa:'+k) ?? this.prefs[k] ?? ''; },
+  setPref(k,v) { localStorage.setItem('qa:'+k,v); },
   notifyPrep() { return 'ok'; },
   exactAlarmOk() { return 'yes'; },
   scheduleAlarm(id,at,title) { (window.alarms ??= {})[id]={at,title}; return 'exact'; },
@@ -34,7 +34,8 @@ window.AndroidBridge = {
         items.push({category,fcstValue,fcstDate:'20261208',fcstTime:'1000'});
     }
     const body=JSON.stringify({response:{header:{resultCode:items.length?'00':'03'},body:{items:{item:items},totalCount:items.length}}});
-    setTimeout(()=>window.__nativeCb(id,200,body),10);
+    const delay=url.includes('tideFcstHghLw')||url.includes('getVilageFcst')?window.forecastDelay:0;
+    setTimeout(()=>window.__nativeCb(id,200,body),delay||10);
   }
 };
 if (KEYED) {
@@ -54,13 +55,19 @@ def check(label, condition, detail=''):
     print(f"{'✅' if condition else '❌'} {label} {detail}", flush=True)
 
 
-def page_for(browser, keyed):
+def page_for(browser, keyed, fresh=False):
     page = browser.new_page(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Seoul',
                             is_mobile=True, device_scale_factor=1, has_touch=True)
     page.set_default_timeout(6000)
     page.clock.set_fixed_time(datetime.fromisoformat('2026-12-08T10:00:00+09:00'))
     page.add_init_script(BRIDGE.replace('KEYED', 'true' if keyed else 'false'))
-    page.route('**/leaflet.min.js', lambda r: r.fulfill(path=QA_DIR / 'stub.js', content_type='text/javascript'))
+    stub = (QA_DIR / 'stub.js').read_text(encoding='utf-8')
+    if fresh:
+        stub = stub.replace('_z:16,_c:{lat:34.92,lng:128.07}', '_z:7,_c:{lat:35.5,lng:127.6}')
+        page.add_init_script("""Object.defineProperty(navigator,'geolocation',{value:{
+          getCurrentPosition(ok) { ok({coords:{latitude:34.925,longitude:128.07,accuracy:6}}); }
+        }});""")
+    page.route('**/leaflet.min.js', lambda r: r.fulfill(body=stub, content_type='text/javascript'))
     page.route('**/lib/leaflet.min.css', lambda r: r.fulfill(body='', content_type='text/css'))
     page.route('**/tile.openstreetmap.org/**', lambda r: r.abort())
     page.route('**/rocks.json', lambda r: r.fulfill(json=[[34.92, 128.07, 1, -1.2]]))
@@ -78,8 +85,56 @@ def active(page):
 
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
-    page = page_for(browser, False)
+    page = page_for(browser, False, fresh=True)
+    page.wait_for_function("document.querySelector('#todayPlaceReason').textContent.includes('해안에서 먼')")
+    check('E1 새 설치 내륙에서 장소 찾기와 시작 불가 이유 표시',
+          page.get_by_role('heading', name='어디서 낚시하세요?').is_visible()
+          and page.locator('#todayLocate').is_visible() and page.locator('#todaySearch').is_visible()
+          and page.locator('#todayChoose').is_visible() and not page.locator('#fishStart').is_visible()
+          and not page.locator('#todayForecast').is_visible())
+    page.locator('#fishStart').evaluate('(button)=>button.click()')
+    check('E2 내륙은 시작을 호출해도 출조 저장과 낚시 화면 진입을 막음',
+          active(page) == '오늘' and page.evaluate("localStorage.getItem('qa:fishingSession')") is None)
+    for scale in ('m', 'l'):
+        for width in (360, 390, 411):
+            page.set_viewport_size({'width': width, 'height': 844})
+            page.locator('#todaySettings').click()
+            page.locator(f'#fontSeg [data-fs={scale}]').evaluate('(button)=>button.click()')
+            back(page)
+            for theme in ('light', 'dark', 'night'):
+                page.evaluate('(theme)=>__QA.setTheme(theme)', theme)
+                sizes = page.evaluate("""() => {
+                  const page=document.querySelector('#todayPage');
+                  const buttons=[...page.querySelectorAll('button')].filter(el=>el.getClientRects().length);
+                  return [page.scrollWidth-page.clientWidth, Math.min(...buttons.map(e=>e.offsetHeight)),
+                    Math.max(...buttons.map(e=>e.scrollWidth-e.clientWidth)),
+                    document.querySelector('.mainNav').getBoundingClientRect().top-page.getBoundingClientRect().bottom];
+                }""")
+                check(f'E{width} {scale} {theme} 넘침·탭 겹침 없음, 터치 44px',
+                      sizes[0] == sizes[2] == sizes[3] == 0 and sizes[1] >= 44, sizes)
+    page.locator('#todayKeyOpen').click()
+    check('E3 인증키 안내에서 연결 설정을 열고 바로 입력칸에 초점',
+          page.locator('#todayKey').get_by_text('인증키를 넣어야 예보가 나와요', exact=True).is_visible()
+          and page.locator('#grpKey').get_attribute('open') is not None
+          and page.locator('#keyIn').evaluate('(el)=>el===document.activeElement') and back(page))
+    page.locator('#todayChoose').click()
+    check('E4 내륙 안내의 장소 고르기와 뒤로가기 초점 복귀', page.locator('#todayPlacePanel').is_visible()
+          and back(page) and page.locator('#todayChoose').evaluate('(el)=>el===document.activeElement'))
+    page.locator('#todaySearch').click()
+    page.wait_for_function("document.activeElement.id==='q'")
+    check('E5 지역 이름 찾기는 기존 지도 검색으로 연결', active(page) == '지도')
+    page.locator('[data-main-tab=today]').click()
+    page.locator('#todayLocate').click()
+    page.wait_for_function("__QA.sel()?.name==='내 위치'")
+    page.locator('[data-main-tab=today]').click()
+    check('E6 내 위치로 찾은 해안 장소를 다음 실행에도 복원',
+          '내 위치' in page.locator('#todayPlace').inner_text()
+          and page.evaluate("JSON.parse(localStorage.getItem('qa:todayPlaceV1')).lat") == 34.925)
+    page.reload()
+    page.evaluate('_map.flyTo([34.9251,128.0701],12)')
     page.wait_for_function("document.querySelector('#todaySource').textContent==='키 필요'")
+    check('E6a 지도 가운데가 같은 화소 안에서 어긋나도 저장한 장소 이름 유지',
+          '내 위치' in page.locator('#todayPlace').inner_text())
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'
           and page.locator('.mainNav button').all_inner_texts() == ['오늘', '지도', '기록']
           and not page.locator('#nowCard').is_visible())
@@ -189,7 +244,7 @@ with sync_playwright() as playwright:
     check('A11 장소 목록과 뒤로가기 뒤 초점 복귀',
           page.get_by_role('button', name='부산 기장 대변항').is_visible() and back(page)
           and page.locator('#todayPlace').evaluate('(el)=>el===document.activeElement'))
-    page.evaluate('window.noWeather=true')
+    page.evaluate('window.noWeather=true; window.forecastDelay=700')
     page.locator('#todayPlace').click()
     page.get_by_role('button', name='부산 기장 대변항').click()
     page.wait_for_function("document.querySelector('#todayPlace').textContent.includes('부산')")
@@ -198,12 +253,28 @@ with sync_playwright() as playwright:
           and not page.locator('#todayCurve polyline').is_visible()
           and '0.7' not in page.locator('#todayWave').inner_text()
           and '삼천포' not in page.locator('#todayNext').inner_text())
+    page.wait_for_function("document.querySelector('#todayWind').textContent.includes('받는 중')")
+    check('E8 조석·바람 요청을 기다리는 동안 받는 중으로 표시',
+          '받는 중' in page.locator('#todayNext').inner_text())
+    page.wait_for_function("""['#todayNext','#todayWind'].every(
+        id=>document.querySelector(id).textContent.includes('받지 못함'))""")
+    check('E9 조석·바람 요청이 끝나면 받지 못한 이유 표시',
+          '받지 못했어요' in page.locator('#todayWhy').inner_text())
+    page.locator('#todayMapForecast').click()
+    forecast_visible = page.locator('#nowCard').is_visible()
     page.locator('[data-main-tab=map]').click()
-    check('A13 지도에 기존 지금 카드와 선택한 자리 유지',
-          active(page) == '지도' and page.locator('#nowCard').is_visible()
+    check('A13 지도 예보는 오늘에서 열리고 지도에는 선택한 자리 유지',
+          forecast_visible and active(page) == '지도'
           and '부산 기장 대변항' in page.locator('#fcName').inner_text())
     check('A14 지도 뒤로가기는 자리부터 닫고 오늘로 이동',
           back(page) and active(page) == '지도' and back(page) and active(page) == '오늘' and not back(page))
+    page.locator('[data-main-tab=map]').click()
+    page.evaluate('_map.flyTo([35.5,127.6],12)')
+    page.locator('[data-main-tab=today]').click()
+    check('E7 저장한 해안 장소가 있어도 현재 내륙에서 시작 차단, 해안 장소 저장 보존',
+          page.locator('#todayChoose').is_visible() and not page.locator('#fishStart').is_visible()
+          and not page.locator('#todayFind').is_visible()
+          and page.evaluate("JSON.parse(localStorage.getItem('qa:todayPlaceV1')).name") == '부산 기장 대변항')
 
     page.evaluate("""__QA.saveLog([{t:Date.now(),lat:34.92,lng:128.07,name:'기록한 자리'}])""")
     page.locator('[data-main-tab=record]').click()

@@ -281,6 +281,50 @@ with sync_playwright() as playwright:
     check('C24 권한 재시도 후 위치 상태 갱신', page.evaluate('__QA.FOLLOW.on') and not visible(page, '#fishLocationCard'))
     page.close()
 
+    page = open_page(browser, [], errors)
+    page.evaluate("""() => {
+      window.noTide=true;
+      __QA.TIDE.cur=null;
+      __QA.TIDE.series.clear();
+    }""")
+    start_fishing(page)
+    page.wait_for_function("document.querySelector('#fishTimeInfo').textContent.includes('받지 못했어요')")
+    check('R05a 조석과 바위가 모두 없으면 조석 실패를 잠김 알림의 이유로 표시',
+          '조석 예보' in read(page, '#fishTimeInfo') and '잠김 알림이 없어요' in read(page, '#fishSafety')
+          and '바위 자료가 없어' not in read(page, '#fishSafety'))
+    page.locator('#fishEnd').click()
+    page.evaluate("""() => {
+      localStorage.setItem('qa:fishingSession',JSON.stringify({
+        lat:35.5,lng:127.6,name:'저장된 내륙 출조',started:Date.now(),wasFollowing:false,rock:null
+      }));
+      localStorage.setItem('qa:alarms',JSON.stringify({'-1':{at:Date.now()+10000},'3':{at:Date.now()+10000}}));
+    }""")
+    page.reload()
+    page.wait_for_function("document.querySelector('#fishTimeInfo').textContent.includes('해안에서 먼')")
+    check('R05b 저장된 내륙 출조는 복원되고 예보가 없는 장소임을 표시',
+          read(page, '#fishPlace') == '저장된 내륙 출조' and visible(page, '#fishEnd')
+          and '해안에서 먼' in read(page, '#fishFlow') and '해안에서 먼' in read(page, '#fishWind')
+          and '바위 자료가 없어' not in read(page, '#fishSafety'))
+    page.locator('#fishEnd').click()
+    check('R05c 내륙 출조 종료가 저장·따라가기·자동 알림을 정리하고 수동 알림을 보존',
+          visible(page, '#todayChoose') and not visible(page, '#fishStart') and not visible(page, '#fishResume')
+          and page.evaluate("""localStorage.getItem('qa:fishingSession')==='null' && !__QA.FOLLOW.on
+            && Object.keys(JSON.parse(localStorage.getItem('qa:alarms'))).join()==='3'"""))
+    page.reload()
+    check('R05d 종료 뒤 재실행하면 이전에 고른 해안 장소 표시',
+          visible(page, '#todayPage') and not visible(page, '#fishPage')
+          and '삼천포항' in read(page, '#todayPlace'))
+    page.evaluate("localStorage.setItem('qa:dataKey','')")
+    page.reload()
+    start_fishing(page)
+    check('R05e 해안 출조에서 키가 없으면 항목별 이유와 키 입력 동작 표시',
+          '인증키' in read(page, '#fishTimeInfo') and '인증키' in read(page, '#fishFlow')
+          and '인증키' in read(page, '#fishWind') and visible(page, '#fishKeyOpen'))
+    page.locator('#fishKeyOpen').click()
+    check('R05f 낚시 중에도 키 입력 동작은 설정에 연결',
+          visible(page, '#setPanel') and page.locator('#keyIn').evaluate('(el)=>el===document.activeElement'))
+    page.close()
+
     page = open_page(browser, [[*SPOT, 1, -1.2]], errors)
     page.clock.set_fixed_time(START + timedelta(minutes=31))
     page.evaluate("""() => {
@@ -296,12 +340,13 @@ with sync_playwright() as playwright:
     page.evaluate('__QA.TIDE.cur=null')
     tab(page, 'today')
     page.locator('#fishResume').click()
+    page.wait_for_function("document.querySelector('#fishTimeInfo').textContent.includes('받지 못했어요')")
     check('C26 조석 예보가 없으면 바위 자료가 있어도 잠김 시각 없음 표시',
-          read(page, '#fishTime') == '—' and '예보가 없어요' in read(page, '#fishTimeInfo')
+          read(page, '#fishTime') == '—' and '조석 예보를 받지 못했어요' in read(page, '#fishTimeInfo')
           and '잠김 알림이 없어요' in read(page, '#fishSafety'))
     check('A1 조석이 없으면 휴대폰 알림 실패와 이유를 표시',
           '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
-          and '조석 예보가 없어요' in read(page, '#fishAlertStatus'))
+          and '조석 예보를 받지 못했어요' in read(page, '#fishAlertStatus'))
     page.locator('#fishEnd').click()
     tab(page, 'map')
     page.evaluate('gps.position={coords:{latitude:34.925,longitude:128.07,accuracy:6}}')
