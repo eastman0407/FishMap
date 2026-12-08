@@ -10,8 +10,9 @@
   python3 tools/team/team.py apply  team/out/T-001.gpt.1.md [--dry]
 
 API 키는 환경변수(OPENAI_API_KEY / XAI_API_KEY) 또는 세션 프록시가 넣어 준다.
+XAI_API_KEY가 없고 Grok CLI가 설치된 PC에서는 CLI 계정 로그인으로 Grok을 호출한다.
 """
-import argparse, json, os, re, ssl, sys, time, urllib.error, urllib.request
+import argparse, json, os, re, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +59,70 @@ def call(m, path, body=None, timeout=None):
             sys.exit(f"[{m['name']}] 연결 실패: {e}")
 
 
+def grok_cli(to):
+    if to != "grok" or os.environ.get(CFG["grok"]["key_env"]):
+        return None
+    installed = Path.home() / ".grok" / "bin" / ("grok.exe" if os.name == "nt" else "grok")
+    return shutil.which("grok") or (str(installed) if installed.is_file() else None)
+
+
+def run_grok(cli, args, timeout, cwd=ROOT):
+    try:
+        run = subprocess.run([cli, *args], cwd=cwd, stdin=subprocess.DEVNULL,
+                             capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"[Grok CLI] {timeout}초 안에 응답하지 않았습니다.")
+    except OSError as e:
+        sys.exit(f"[Grok CLI] 실행 실패: {e}")
+    if run.returncode != 0:
+        diagnostic = run.stderr.strip() or run.stdout.strip()
+        if "not signed in" in diagnostic.lower():
+            sys.exit("[Grok CLI] 로그인 필요: grok login")
+        sys.exit(f"[Grok CLI] 실패({run.returncode}): {diagnostic[-800:]}")
+    return run.stdout
+
+
+def complete(to, messages, model=None, hard=False, timeout=None):
+    m = member(to)
+    cli = grok_cli(to)
+    if not cli:
+        return call(m, "/chat/completions", {
+            "model": model or m["model_hard" if hard else "model"],
+            "messages": messages,
+        }, timeout=timeout)
+
+    with tempfile.TemporaryDirectory(prefix="team-grok-") as directory:
+        folder = Path(directory)
+        prompt = folder / "prompt.txt"
+        prompt.write_text("\n\n".join(msg["content"] for msg in messages if msg["role"] == "user"), encoding="utf-8")
+        args = ["--output-format", "json", "--permission-mode", "plan", "--no-subagents",
+                "--disable-web-search", "--tools", "", "--prompt-file", str(prompt)]
+        system = next((msg["content"] for msg in messages if msg["role"] == "system"), None)
+        if system:
+            system_file = folder / "system.txt"
+            system_file.write_text(system, encoding="utf-8")
+            args.extend(["--system-prompt-file", str(system_file)])
+        selected_model = model or (m["model_hard"] if hard else None)
+        if selected_model:
+            args.extend(["--model", selected_model])
+        output = run_grok(cli, args, timeout or CFG["timeout_sec"], cwd=folder)
+
+    try:
+        report = json.loads(output)
+        text = report["result"]
+        if report.get("is_error") or not isinstance(text, str) or not text.strip():
+            raise ValueError("empty or failed result")
+    except (ValueError, KeyError, TypeError):
+        sys.exit("[Grok CLI] 응답에서 보고서를 읽을 수 없습니다.")
+    usage = report.get("usage", {})
+    return {
+        "model": next(iter(report.get("modelUsage", {})), selected_model or "grok-cli"),
+        "choices": [{"message": {"content": text}}],
+        "usage": {"prompt_tokens": usage.get("input_tokens", 0), "completion_tokens": usage.get("output_tokens", 0)},
+        "local_cli": True,
+    }
+
+
 def read_ctx(spec):
     """'경로' 또는 '경로:시작-끝'(1부터, 끝 포함)."""
     mt = re.match(r"^(.*?):(\d+)-(\d+)$", spec)
@@ -78,15 +143,12 @@ def cmd_ask(args):
         sys.exit(f"참고 코드가 너무 큼({len(ctx)}자 > {CFG['max_context_chars']}). 구역을 줄일 것.")
     if args.feedback:
         task += "\n\n## 이전 제출에 대한 총괄(Claude) 피드백\n" + (ROOT / args.feedback).read_text(encoding="utf-8")
-    body = {
-        "model": args.model or (m["model_hard"] if args.hard else m["model"]),
-        "messages": [
-            {"role": "system", "content": (HERE / "system_prompt.md").read_text(encoding="utf-8")},
-            {"role": "user", "content": "# 작업지시서\n" + task + "\n\n" + ctx},
-        ],
-    }
+    messages = [
+        {"role": "system", "content": (HERE / "system_prompt.md").read_text(encoding="utf-8")},
+        {"role": "user", "content": "# 작업지시서\n" + task + "\n\n" + ctx},
+    ]
     t0 = time.time()
-    res = call(m, "/chat/completions", body)
+    res = complete(args.to, messages, model=args.model, hard=args.hard)
     text = res["choices"][0]["message"]["content"]
     OUT.mkdir(parents=True, exist_ok=True)
     stem = task_path.stem
@@ -95,13 +157,15 @@ def cmd_ask(args):
         n += 1
     out = OUT / f"{stem}.{args.to}.{n}.md"
     usage = res.get("usage", {})
-    price = m.get("price_per_mtok", {}).get(body["model"])
+    requested_model = args.model or m["model_hard" if args.hard else "model"]
+    model = res.get("model", requested_model)
+    price = None if res.get("local_cli") else m.get("price_per_mtok", {}).get(requested_model)
     cost = ""
     if price and usage:
         usd = (usage.get("prompt_tokens", 0) * price[0] + usage.get("completion_tokens", 0) * price[1]) / 1e6
         cost = f", 추정 ${usd:.3f}"
     out.write_text(
-        f"<!-- {m['name']} model={res.get('model', body['model'])} "
+        f"<!-- {m['name']} model={model} "
         f"sec={time.time() - t0:.0f} usage={json.dumps(usage)} -->\n" + text,
         encoding="utf-8",
     )
@@ -209,14 +273,18 @@ def cmd_new(args):
 
 def cmd_models(args):
     m = member(args.to)
+    cli = grok_cli(args.to)
+    if cli:
+        print(run_grok(cli, ["models"], timeout=60).strip())
+        return
     for x in sorted(d["id"] for d in call(m, "/models", timeout=60).get("data", [])):
         print(x)
 
 
 def cmd_ping(args):
     m = member(args.to)
-    res = call(m, "/chat/completions", {"model": args.model or m["model"],
-               "messages": [{"role": "user", "content": "한 단어로 답해: 준비됐어?"}]}, timeout=120)
+    res = complete(args.to, [{"role": "user", "content": "한 단어로 답해: 준비됐어?"}],
+                   model=args.model, timeout=120)
     print(f"[{m['name']}] {res.get('model')}: {res['choices'][0]['message']['content'].strip()[:80]}")
 
 

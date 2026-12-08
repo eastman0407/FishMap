@@ -60,12 +60,13 @@
 - 작업 브랜치는 `ccr-...`. main 푸시가 자동 권한 분류기에 막히면 한 번 더 시도하면 통과할 때가 있다.
 
 ## 팀 작업 (사용자 지시 2026-11-27)
-- 사용자는 Claude하고만 대화한다. Claude가 총괄(설계·일부 구현·리뷰·통합·배포), **GPT·Grok은 구현 팀원**으로 Claude가 API로 업무를 지시한다.
+- 사용자는 Claude하고만 대화한다. Claude가 총괄(설계·일부 구현·리뷰·통합·배포), **GPT·Grok은 구현 팀원**으로 Claude가 팀 도구로 업무를 지시한다.
 - **팀원에게 주는 상설 지침은 `team/팀원지침.md`다 (2026-12-06 신설).** 권한 세 갈래·규칙 3·규칙 6·
   환경 함정·시험 돌리는 법·보고서 쓰는 법·이 앱에서 조심할 것이 들어 있다.
   **지시서(`team/tasks/`)에 같은 규칙을 다시 베끼지 않는다** — "`team/팀원지침.md`를 읽어라" +
   그 작업 고유한 것만 적는다. 규칙이 바뀌면 지침서 한 곳만 고친다.
 - 상세: `docs/팀작업.md`. 도구: `python3 tools/team/team.py` (codex/ask/apply/new/ping/models). GPT는 기본으로 Codex CLI(구독 로그인, 세션마다 `codex login --device-auth`). 지시서는 `team/tasks/`.
+  - 이 PC에서 `XAI_API_KEY`가 없으면 `team.py ping --to grok`과 `team.py ask --to grok`은 로그인된 공식 Grok CLI를 쓴다. 연결 확인 후 작업지시서를 보내고 `team/out/`의 답변을 읽어 보고한다.
   - 🔴 **`team.py codex`로는 GPT를 못 띄운다(2026-12-07). codex를 Bash에서 직접 띄워라.**
     까닭: 이 컴퓨터의 파이썬은 **Microsoft Store 판**이라 앱 컨테이너 안에서 돌고,
     **`AppData\Roaming`이 그 안에서는 없는 것처럼 보인다.** `codex`는 `%APPDATA%\npm`에
