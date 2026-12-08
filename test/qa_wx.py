@@ -44,9 +44,14 @@ exec(src+'''
     check('W1 ROMS 응답의 수온 칸을 읽고 위치·시간으로 보간', w[0] and w[1] is not None and abs(w[1]-(14+1.0))<0.6 and w[2] is not None and abs(w[2]+1.5)<0.2, w)
     E("window.__wav=2.0; window.__pcp='1.0mm'; __QA.WIND.key=''")
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
-    chip=E("[document.querySelector('#wxChip').textContent, document.querySelector('#warnChip').textContent, getComputedStyle(document.querySelector('#warnChip')).display]")
+    # 🔴 2026-12-08 (build-138): 날씨 값이 `#wxChip` 한 곳에 있지 않다. 큰글씨에서 한 줄이
+    #   모자라 **하늘·내일을 `#ncPg3`(주제 '하늘')으로 분리**했다. 재던 뜻은 그대로이므로
+    #   날씨·하늘 **두 쪽을 함께** 읽는다.
+    chip=E("[(()=>{const t=['#ncPg2','#ncPg3'].map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.textContent).join(' ');return t;})(), document.querySelector('#warnChip').textContent, getComputedStyle(document.querySelector('#warnChip')).display]")
     check('W2 지금 카드: 수온·파고·하늘 줄 + 파도 경고(1.5m 이상)',
-          '℃' in chip[0] and '2.0m' in chip[0] and pg.locator('#skyChip svg.chartIcon').is_visible()
+          # 하늘 아이콘은 이제 '하늘' 쪽에 있다. 그 쪽이 지금 보이는 쪽이 아닐 수 있으므로
+          # 화면에 떠 있는지가 아니라 **그려졌고 쪽에 들어가 있는지**를 본다.
+          '℃' in chip[0] and '2.0m' in chip[0] and E("!!document.querySelector('#ncSlide #skyChip svg.chartIcon')")
           and '파고 2.0m' in chip[1] and chip[2]!='none', chip)
     check('W3 바람을 꺼 둬도 단기예보(파고·강수)는 받음', E("!!__QA.WX.data&&!__QA.WIND.on"), E("[!!__QA.WX.data,__QA.WIND.on,window.__kmaCalls]"))
     ru=E("window.__asosUrl||''")
@@ -105,11 +110,28 @@ exec(src+'''
     check('W10 입질 기록: 수온 예보·파고·하늘·이틀 비', r.get('wt') is not None and r.get('wav') is not None and r.get('sky')=='흐림' and 'rain' in r, {k:r.get(k) for k in ['wt','wav','sky','rain']})
     check('W11 입질 기록: 가까운 조위관측소 관측 수온·기압·3시간 변화 (나중에 채움)', r.get('obsSt')=='삼천포' and r.get('obsWt')==15.2 and abs(r.get('pa',0)-1009.5)<0.01 and r.get('dpa')==-1.5, {k:r.get(k) for k in ['obsSt','obsWt','pa','dpa']})
     E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(500)
-    lg=E("document.querySelector('#logList').textContent")
-    check('W12 기록 목록에 기압·수온 표시', '기압 1010hPa' in lg and '수온' in lg, lg[:160])
+    # 2026-12-08 build-137: 큰 글씨에서 잘리던 한 줄을 이름/값 격자로 바꿨다.
+    # 목록은 기압 추세와 반올림한 변화를 보여 주고 CSV는 관측 원값을 보존한다.
+    cells=E("""[...document.querySelectorAll('#logList .l2 > .n')].map(e=>{
+        const name=e.querySelector('b'), value=e.querySelector('i'), sub=value?.querySelector('small');
+        const main=[...(value?.childNodes||[])].filter(n=>n!==sub).map(n=>n.textContent).join('').trim();
+        const visible=n=>n?.checkVisibility({visibilityProperty:true,opacityProperty:true})
+            && n.getBoundingClientRect().width>0 && n.getBoundingClientRect().height>0;
+        return [name?.innerText, main, sub?.innerText||'', !!(visible(name)&&visible(value)&&(!sub||visible(sub)))];
+    })""")
+    check('W12 기록 격자의 수온·기압 이름과 값',
+          [c for c in cells if c[0]=='수온']==[['수온','15℃','',True]]
+          and [c for c in cells if c[0]=='기압']==[['기압','내려감','3시간 -1',True]], cells)
     E("window.__shared=''; document.querySelector('#logCsv').click()")
-    csv=E("window.__shared||''")
-    check('W13 CSV에 새 칸 (수온·기압·파고·이틀 비)', '관측 수온(℃)' in csv and '3시간 기압 변화' in csv and '파고(m)' in csv, csv[:120])
+    import csv
+    from io import StringIO
+    table=csv.DictReader(StringIO(E("window.__shared||''").lstrip('\ufeff')))
+    rows=[row for row in table if row.get('기록 열쇠')==str(r.get('t'))]
+    columns={'관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)'}
+    check('W13 CSV의 날씨 칸과 같은 기록의 기압 원값',
+          columns.issubset(table.fieldnames or ()) and len(rows)==1
+          and rows[0]['기압(hPa)']=='1009.5' and rows[0]['3시간 기압 변화']=='-1.5',
+          [{k:row.get(k) for k in sorted(columns)} for row in rows])
     check('W14 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

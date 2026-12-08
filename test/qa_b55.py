@@ -16,7 +16,10 @@ body=r'''
     check('C3 1쪽: 물때 칩 보임, 넘길 길 있음', sty[0] and sty[2], sty)
     # 쪽이 셋(물때·바람밀림·날씨)이 되어 날씨는 더 이상 1번이 아니다. 주제로 찾아간다.
     E("(()=>{const ps=[...document.querySelector('#ncSlide').children]; const i=ps.findIndex(p=>p.dataset.topic==='날씨'); __QA.ncGo(i<0?ps.length-1:i,true);})()"); pg.wait_for_timeout(300)
-    wt=E("document.querySelector('#ncPg2').textContent")
+    # 🔴 2026-12-08 (build-138): 날씨 값이 `#wxChip` 한 곳에 있지 않다. 큰글씨에서 한 줄이
+    #   모자라 **하늘·내일을 `#ncPg3`(주제 '하늘')으로 분리**했다. 재던 뜻은 그대로이므로
+    #   날씨·하늘 **두 쪽을 함께** 읽는다.
+    wt=E("(()=>{const t=['#ncPg2','#ncPg3'].map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.textContent).join(' ');return t;})()")
     ov=E("[...document.querySelectorAll('.ncpg')].map(p=>p.scrollWidth<=p.clientWidth+1)")
     check("C4 2쪽: 수온 칩에 '내일 ±0.0' 글자 + 칩이 안 잘림", ('내일' in (wt or '') and re.search(r'[+−]\d\.\d',wt or '')) and all(ov), [wt,ov])
     E("__QA.ncGo(0,true)"); pg.wait_for_timeout(250)
@@ -49,7 +52,11 @@ body=r'''
     r130=E("[__QA.NCP.n,[...document.querySelectorAll('.ncpg')].every(p=>p.scrollWidth<=p.clientWidth+1)]")
     E("document.documentElement.style.fontSize='200%'; __QA.ncRepage()"); pg.wait_for_timeout(300)
     r200=E("[__QA.NCP.n,[...document.querySelectorAll('.ncpg')].every(p=>p.scrollWidth<=p.clientWidth+1)]")
-    check('B1 큰 글씨(130%·200%)에서도 칩이 안 잘리고, 두 쪽 유지', r130[1] and r200[1] and r200[0]==r130[0]==2, [r130,r200])
+    # 🔴 2026-12-08 (build-138): 쪽을 **주제**로 나눴다(물때·바람·밀림·날씨·하늘). 큰글씨에서
+    #   한 줄 폭이 모자라 생긴 변경이다 — 쪽 수가 둘로 고정일 수 없다. 재던 뜻 둘은 그대로다:
+    #   ①칩이 안 잘린다 ②**글씨를 키워도 쪽 수가 안 변한다**(값으로 정하지 배수로 정하지 않는다).
+    check('B1 큰 글씨(130%·200%)에서도 칩이 안 잘리고, 쪽 수가 안 변한다',
+          r130[1] and r200[1] and r200[0]==r130[0] and 1<=r130[0]<=4, [r130,r200])
     E("document.documentElement.style.fontSize=''; __QA.ncRepage()")
     # 오늘 추천 보기 ↔ 지금
     E("__QA.nowView('rec')"); pg.wait_for_timeout(300)

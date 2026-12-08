@@ -41,7 +41,10 @@ exec(src+'''
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
     # 🔴 2026-12-08 (build-138): 내일 증감은 `#wxChip` 안이 아니라 날씨 쪽(`#ncPg2`) 아랫줄의
     #   `#wtDd`로 옮겼다. 재던 뜻(내일 ±x가 보이고 '하루'는 안 쓴다)은 그대로라 **쪽 전체**를 읽는다.
-    ch=E("[document.querySelector('#ncPg2').textContent, document.querySelector('#ncPg2').innerHTML]")
+    # 🔴 2026-12-08 (build-138): 날씨 값이 `#wxChip` 한 곳에 있지 않다. 큰글씨에서 한 줄이
+    #   모자라 **하늘·내일을 `#ncPg3`(주제 '하늘')으로 분리**했다. 재던 뜻은 그대로이므로
+    #   날씨·하늘 **두 쪽을 함께** 읽는다.
+    ch=E("[(()=>{const t=['#ncPg2','#ncPg3'].map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.textContent).join(' ');return t;})(), (()=>{const t=['#ncPg2','#ncPg3'].map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.innerHTML).join(' ');return t;})()]")
     check('M1 수온 줄: 내일 ±x 문구(U-48), 하루 글자 없음', '내일' in ch[0] and '하루' not in ch[0], ch[0])
     # build-127 아이콘 3차에서 수온 그림 글자(🌡️)가 해도 기호 SVG로 바뀌었다. FE0F는 그림 글자에만 있는 것이라
     #   더 잴 것이 없고, 대신 SVG에는 **읽어 줄 이름**(srOnly)이 있어야 한다 — 그것까지 잰다.

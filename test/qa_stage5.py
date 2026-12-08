@@ -19,8 +19,27 @@ exec(src+'''
     # ── 색 ──
     b=E("[__QA.bucket(0.29),__QA.bucket(0.59),__QA.bucket(0.99),__QA.bucket(1.39),__QA.bucket(1.69),__QA.bucket(1.99),__QA.bucket(2.0),__QA.bucket(3.5)]")
     check('K1 고정 7단계, 2.0노트부터 빨강(마지막 색)', b==[0,1,2,3,4,5,6,6], b)
-    t=E("document.querySelector('#legendTicks').textContent+' / '+document.querySelector('#legendTitle').textContent")
-    check('K2 범례: 0·0.6·1·2+ 와 "빨강=낚시 어려움"', '2+' in t and '낚시 어려움' in t, t)
+    # 2026-12-07 build-131: 큰 글씨에서 접히던 범례를 제목과 색 설명 두 줄로 나눴다.
+    legends={}
+    for theme in ('dark','night'):
+        pg.evaluate("theme=>__QA.setTheme(theme)", theme)
+        legends[theme]=E("""(() => {
+            const title=document.querySelector('#legendTitle'), hint=document.querySelector('#legendHint');
+            const ticks=[...document.querySelectorAll('#legendTicks > span')];
+            const bands=[...document.querySelectorAll('#legendBar > span')];
+            const visible=e=>!!e && e.checkVisibility({visibilityProperty:true,opacityProperty:true})
+                && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0;
+            return {title:title?.textContent, hint:hint?.textContent, ticks:ticks.map(e=>e.textContent),
+                    visible:[title,hint,...ticks,...bands].every(visible), bands:bands.length,
+                    match:!!(ticks.length&&bands.length) &&
+                        getComputedStyle(ticks.at(-1)).color===getComputedStyle(bands.at(-1)).backgroundColor};
+        })()""")
+    E("__QA.setTheme('dark')")
+    check('K2 노트 제목·네 눈금·모드별 색 설명·마지막 띠가 함께 보임',
+          all(v['title']=='유속 (노트)' and v['ticks']==['0','0.6','1','2+'] and v['visible']
+              and v['bands']==7 and v['match'] and v['hint']==hint
+              for v,hint in [(legends['dark'],'진빨강=낚시 어려움'),
+                             (legends['night'],'가장 밝은 칸=낚시 어려움')]), legends)
     go(12,34.80,128.30,6000); t1=E("document.querySelector('#legendTicks').textContent"); go(15,34.86,128.2,5000)
     check('K3 화면을 옮기거나 확대해도 색 범위 그대로', t1==E("document.querySelector('#legendTicks').textContent"), t1)
     E("document.querySelector('#redKn').value='1.5';document.querySelector('#redKn').onchange()")

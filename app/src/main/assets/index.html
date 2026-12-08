@@ -437,7 +437,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
   gap:var(--space-1);white-space:nowrap;font-size:calc(var(--fs-body)*var(--fs));line-height:1.15;height:max-content}
 .ncline>*{flex:none}
 .ncline.top{top:0}.ncline.bottom{bottom:0}
-.nctitle{font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted)}
+.nctitle{font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis} /* 🔴 좁을 때 줄어드는 것은 **제목**이다. 값은 안 줄인다(T-W43) */
 /* 단추가 선 오른쪽 44px은 두 줄 다 비운다 — 그래야 단추가 글을 안 덮는다 */
 .ncpg .ncline{right:44px}
 .ncframe.one .ncpg .ncline{right:var(--space-2)}
@@ -953,7 +953,8 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
       <div class="ncpages" id="ncPages"><div class="ncslide" id="ncSlide">
         <div class="ncpg" id="ncPg1" data-topic="물때"><button type="button" class="tchip tide" id="tideChip" title="오늘 만조·간조 시각 보기"></button></div>
         <div class="ncpg" id="ncPgW" data-topic="바람·밀림"><span class="ncline top"><strong class="nctitle">바람·밀림</strong><span class="windchip" id="windChip"></span></span><span class="ncline bottom"><span class="tchip drift" id="driftChip"></span></span></div>
-        <div class="ncpg" id="ncPg2" data-topic="날씨"><span class="ncline top"><strong class="nctitle">날씨</strong><span class="ncgrp" id="wxChip"><span class="tchip wx" id="wtChip"></span><span class="tchip wx" id="wvChip"></span></span></span><span class="ncline bottom"><span class="tchip wx sky" id="skyChip"></span><span class="dd" id="wtDd"></span></span></div>
+        <div class="ncpg" id="ncPg2" data-topic="날씨"><span class="ncline top"><strong class="nctitle">날씨</strong><span class="ncgrp" id="wxChip"><span class="tchip wx" id="wtChip"></span></span></span><span class="ncline bottom"><span class="tchip wx" id="wvChip"></span></span></div>
+  <div class="ncpg" id="ncPg3" data-topic="하늘"><span class="ncline top"><strong class="nctitle">하늘</strong><span class="tchip wx sky" id="skyChip"></span></span><span class="ncline bottom"><span class="dd" id="wtDd"></span></span></div>
       </div></div>
       <button type="button" class="ncnav" id="ncNext" hidden>›</button>
       </div>
@@ -2092,16 +2093,20 @@ var NCP={i:0,n:0,raf:0,sticky:new Set()};
 function ncReset(){NCP.sticky.clear(); NCP.key=null; NCP.i=0; ncFitSoon();} // 뷰(지금↔오늘 추천)가 바뀌면 초기화
 function ncFitSoon(){cancelAnimationFrame(NCP.raf); NCP.raf=requestAnimationFrame(ncRepage);}
 function ncRepage(){
-  const sl=$('#ncSlide'), pages=[$('#ncPg1'),$('#ncPgW'),$('#ncPg2')];
+  const sl=$('#ncSlide'), pages=[$('#ncPg1'),$('#ncPgW'),$('#ncPg2'),$('#ncPg3')];
   const curId=(sl.children[NCP.i]||{}).id;
   // build-138: 쪽에 주제 이름을 넣고 나니 **빈 쪽도 글자가 있어** 전부 '내용 있음'으로 세어졌다
   // (바람을 끈 상태에서 '바람·밀림' 제목만 덩그러니 뜬 것을 그림에서 봤다).
   // 그래서 제목이 아니라 **값 칩**만 본다.
   const shownIn=(e,root)=>{for(let x=e; x&&x!==root; x=x.parentElement)
     if(x.hidden||getComputedStyle(x).display==='none')return false; return true;};
+  // 값은 글자일 수도 **그림일 수도** 있다(하늘 칩은 아이콘만 들 때가 있다). 글자만 세면
+  //   아이콘뿐인 쪽이 통째로 접힌다 — 2026-12-08에 '하늘' 쪽을 나누면서 드러났다.
   const hasVal=page=>[...page.querySelectorAll('.tchip,.windchip')]
-    .some(e=>e.textContent.trim()&&shownIn(e,page.parentElement));
-  pages.forEach(page=>{ if(hasVal(page)) NCP.sticky.add(page.id); });
+    .some(e=>(e.textContent.trim()||e.firstElementChild)&&shownIn(e,page.parentElement));
+  // 🔴 2026-12-08 (T-W43, GPT가 잡음): 한 번 값을 본 쪽을 `sticky`에 넣기만 하고 **빼지 않았다.**
+  //   바람을 켰다가 끄면 제목만 남은 쪽이 그대로 떠 있었다. 넣고 빼기를 둘 다 한다.
+  pages.forEach(page=>{ if(hasVal(page)) NCP.sticky.add(page.id); else NCP.sticky.delete(page.id); });
   const shown=pages.filter(page=>NCP.sticky.has(page.id));
   const key=shown.map(page=>page.id).join(',');
   if(key===NCP.key){ncLockHeight();return;}
@@ -2118,7 +2123,10 @@ function ncRepage(){
 // 줄이 position:absolute라 scrollHeight에는 안 잡힌다 — 두 줄의 실제 높이를 더해서 잰다.
 // 조석 칩은 쪽을 통째로 쓰므로 칩 속의 두 줄을 본다.
 function ncPageH(pg){const ls=pg.querySelectorAll('.ncline');
-  if(!ls.length)return pg.scrollHeight;
+  // 🔴 2026-12-08: 줄이 없는 쪽(예: 조석을 못 받아 한 줄 글만 있는 물때 칩)에서 `scrollHeight`를
+  //   쓰면 **틀 높이가 그대로 되돌아와** 높이가 제자리에 묶인다(큰글씨로 키워도 안 자랐다).
+  //   자식의 실제 높이로 잰다.
+  if(!ls.length)return Math.ceil(Math.max(0,...[...pg.children].map(e=>e.getBoundingClientRect().height||e.offsetHeight||0)));
   let top=0,bot=0;
   ls.forEach(l=>{const h=l.getBoundingClientRect().height||l.offsetHeight;
     if(l.classList.contains('bottom'))bot=Math.max(bot,h); else top=Math.max(top,h);});

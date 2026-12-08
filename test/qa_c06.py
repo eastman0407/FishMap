@@ -30,20 +30,38 @@ exec(src+r'''
     check('C3 JS로 여닫는 길이 그대로 (인라인이 class를 덮는다)', a=='none' and b=='flex', [a,b])
     E("document.querySelector('#xferAsk').style.display='none';document.querySelector('#biteAsk').style.display='none';document.querySelector('#favPanel').classList.remove('show')")
 
-    # ---- C-05-4·6: 처음 안내가 글자·둥글기 체계 안에 있나 (13px/15px/14px/16px/10px가 날값으로 박혀 있었다) ----
-    E("document.querySelector('#onb').hidden=false"); pg.wait_for_timeout(200)
-    v=E("(()=>{"+G+"const r=document.querySelector('#onb').getBoundingClientRect();"
-        "return [g('#onb','font-size'),g('#onb','border-radius'),g('#onb .onbH','font-size'),g('#onbX','min-height'),g('#onbX','border-radius'),"
-        "r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,g('#onb','box-shadow'),T('--shadow-2')]})()")
-    # 그림자는 토큰 값과 같은지 본다 (.pbox는 시트라 그림자가 없다 — 비교 대상이 아니다)
-    # 브라우저가 돌려주는 모양은 'rgba(..) 0px 6px 18px 0px', 토큰은 '0 6px 18px rgba(..)'다.
-    # 적는 순서와 0의 단위가 달라 글자로는 못 비교한다 — 길이(0 제외)와 투명도만 뽑아 맞춘다.
-    import re as _re
-    px=lambda s:([int(x) for x in _re.findall(r'(\d+)px',s) if int(x)]+
-                 [float(x) for x in _re.findall(r'rgba?\([^)]*?([.\d]+)\)',s)])
-    check('C4 처음 안내가 글자 단계·둥글기·그림자 토큰을 쓴다 (12·16·15·44·12, 화면 안, --shadow-2)',
-          v[0]=='12px' and v[1]=='16px' and v[2]=='15px' and v[3]=='44px' and v[4]=='12px' and v[5]
-          and px(v[6])==px(v[7]), v)
+    # 2026-12-07 build-133: 0.9·1.0·1.7배를 도입하고 큰 글씨 잘림을 줄이도록 글자 토큰을 바꿨다.
+    # 안내는 세 배수에서 공통 토큰을 따르고 본문에는 12px 바닥을 적용한다.
+    E("document.querySelector('#onb').hidden=false")
+    previous=E("document.documentElement.dataset.fs")
+    samples=[]
+    for scale, factor in [('s',0.9),('m',1.0),('l',1.7)]:
+        pg.locator(f'#fontSeg button[data-fs={scale}]').evaluate('b=>b.click()')
+        v=E("(()=>{"+G+"""
+            const r=document.querySelector('#onb').getBoundingClientRect();
+            const button=document.querySelector('#onbX').getBoundingClientRect();
+            const probe=document.createElement('span');
+            probe.style.boxShadow='var(--shadow-2)';
+            document.body.append(probe);
+            const shadow=getComputedStyle(probe).boxShadow;
+            probe.remove();
+            return {body:parseFloat(g('#onb','font-size')), title:parseFloat(g('#onb .onbH','font-size')),
+                    captionToken:parseFloat(T('--fs-caption')), bodyToken:parseFloat(T('--fs-body')),
+                    scale:Number(T('--fs')), radius:g('#onb','border-radius'),
+                    buttonRadius:g('#onbX','border-radius'), buttonMin:g('#onbX','min-height'),
+                    buttonHeight:button.height, inside:r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&
+                        r.right<=innerWidth&&r.bottom<=innerHeight,
+                    shadow:g('#onb','box-shadow'), expectedShadow:shadow};
+        })()""")
+        samples.append((factor,v))
+    pg.locator(f'#fontSeg button[data-fs={previous}]').evaluate('b=>b.click()')
+    check('C4 처음 안내 세 배수의 토큰·본문 12px 바닥·둥글기·44px 단추·화면 안·그림자',
+          all(v['scale']==factor and v['body']>=12
+              and math.isclose(v['body'],max(12,v['captionToken']*factor),abs_tol=1e-6)
+              and math.isclose(v['title'],v['bodyToken']*factor,abs_tol=1e-6)
+              and v['radius']=='16px' and v['buttonRadius']=='12px'
+              and v['buttonMin']=='44px' and v['buttonHeight']>=44 and v['inside']
+              and v['shadow']==v['expectedShadow']!='none' for factor,v in samples), samples)
     E("document.querySelector('#onb').hidden=true")
 
     # ---- C-06-9 떠 있는 판 몸통 통일 ----
@@ -86,8 +104,14 @@ exec(src+r'''
     v=E("(()=>{"+G+"const n=['--fs-caption','--fs-body','--fs-title','--fs-lg','--fs-hero'].map(x=>parseFloat(T(x)));"
         "return [n,n.slice(1).map((x,i)=>+(x/n[i]).toFixed(2))]})()")
     ratios=v[1]
-    check('C9 글자 단계가 1.2~1.33배로 고르다 (전에는 1.18·1.23 뒤 1.54로 튀었다)',
-          v[0][0]>=12 and all(1.19<=r<=1.34 for r in ratios), v)
+    # 🔴 2026-12-08 (build-133 재설계 받기, 사용자 결정 ㄱ): 글자 단계가 `12·15·19·24·30`에서
+    #   `13·14·17·21·26`으로 **바뀌었다**(세 배수 0.9·1.0·1.7에서 큰글씨 잘림을 막으면서
+    #   보조 글자 12px 바닥을 지키려고). 느슨하게 푸는 대신 **다섯 값을 그대로 못박아**
+    #   몰래 바뀌는 것을 잡는다. 본문부터 위로는 1.19~1.34 조건을 **그대로 둔다.**
+    #   🔴 갚을 빚: 설명 13 → 본문 14는 **1.08배라 눈으로 거의 구별이 안 된다.**
+    #   글자 체계를 다음에 손볼 때 같이 본다(백로그 E-OLD).
+    check('C9 글자 단계 다섯 값이 설계대로이고, 본문 위로는 1.19~1.34배로 고르다',
+          v[0]==[13,14,17,21,26] and all(1.19<=r<=1.34 for r in ratios[1:]), v)
 
     # ---- C-05-6 그림자가 둘뿐인가 ----
     v=E("(()=>{"+G+"return [T('--shadow-1'),T('--shadow-2'),T('--shadow-3'),T('--shadow-4')]})()")

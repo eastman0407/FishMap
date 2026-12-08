@@ -26,7 +26,10 @@ exec(src+r'''
         if(String(el.className).includes('srOnly'))return;
         if(el.scrollWidth>el.clientWidth+1)clip.push([el.id||String(el.className),(el.textContent||'').trim().slice(0,16)]);
         if(fr){const u=el.getBoundingClientRect();
-          if(u.height&&(u.bottom>fr.bottom+1||u.top<fr.top-1))outside.push(el.id||String(el.className));}});
+          // 🔴 2026-12-08: 여기서 **위아래만** 보고 있었다. 그래서 큰글씨에서 파고·풍속이
+          //   틀 오른쪽으로 비어져 나가는 것을 놓쳤다(T-W43에서 GPT가 잡았다). 가로도 본다.
+          if(u.width&&(u.right>fr.right+1||u.left<fr.left-1))outside.push([el.id||String(el.className),'가로',+Math.max(u.right-fr.right,fr.left-u.left).toFixed(2)]);
+          if(u.height&&(u.bottom>fr.bottom+1||u.top<fr.top-1))outside.push([el.id||String(el.className),'세로']);}});
       const b=c.querySelector('.ncnav:not([hidden])'); let nav=null, cover=0;
       if(b){const q=b.getBoundingClientRect();
         const e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);
@@ -53,19 +56,30 @@ exec(src+r'''
 
     # ① 제목만 있는 빈 쪽은 안 뜬다 (자료가 없는 주제는 접힌다)
     check('C1 값이 있는 주제만 쪽이 된다 (제목만 남은 빈 쪽 없음)',
-          s0['n']>=1 and s0['n']<=3 and not s0['empty']
-          and all(t in ('물때','바람·밀림','날씨') for t in s0['topics']), [s0['topics'],s0['empty']])
+          s0['n']>=1 and s0['n']<=4 and not s0['empty']
+          and all(t in ('물때','바람·밀림','날씨','하늘') for t in s0['topics']), [s0['topics'],s0['empty']])
     check('C1b 보이는 쪽은 언제나 하나', len(s0['seen'])==1, s0['seen'])
 
     # ⑥ 가운데 맞춤이 아니다 — 앞글자를 먹던 원인
     check('C2 칩을 가운데로 맞추지 않는다 (앞글자 잘림의 원인)', s0['align']=='left' and s0['grp'] in ('flex-start','start','normal','flow-start'), [s0['align'],s0['grp']])
 
+    # 🔴 세 주제가 다 찬 **최악 표본**을 만든다. 모의 날씨에 바람·파고가 없으면 쪽이 둘뿐이라
+    #   가장 빡빡한 줄을 아예 안 재게 된다 — 2026-12-08 T-W43에서 이 구멍으로 잘림을 놓쳤다.
+    #   글자의 출처가 아니라 **배치**를 재는 시험이므로 실제 쓰는 가장 긴 표기를 직접 넣는다.
+    #   (칩 기본값이 `display:none`이라 인라인을 **비우면** 다시 숨는다. 명시해서 켠다.)
+    FILL="""(()=>{const put=(id,t)=>{const e=document.querySelector(id); if(!e)return;
+        e.textContent=t; e.style.display='inline-flex';};
+      put('#wtChip','수온 16.3℃'); put('#wvChip','파고 2.0m'); put('#skyChip','흐리고 비');
+      put('#wtDd','내일 +0.0'); put('#windChip','서북서풍 2.2m/s'); put('#driftChip','밀림 0.07m/s');
+      if(window.__QA&&__QA.ncRepage)__QA.ncRepage();})()"""
+
     bad=[]
-    for W in (360,390,411):
+    for W in (360,390,411,768):
         for v in ('0.9','1.0','1.7'):
             pg.set_viewport_size({'width':W,'height':844}); pg.reload(); pg.wait_for_timeout(2600); clean(); fs(v)
+            pg.evaluate(FILL); pg.wait_for_timeout(400)
             seq=[]
-            for _ in range(4):
+            for _ in range(5):
                 st=pg.evaluate(STATE); seq.append(st)
                 pg.evaluate("{const b=document.querySelector('#ncNext'); if(b&&!b.hidden)b.click();}")
                 pg.wait_for_timeout(300)
@@ -74,7 +88,7 @@ exec(src+r'''
                 if st['outside']: bad.append([W,v,'틀밖',st['outside']])
                 if st['cover']: bad.append([W,v,'글덮음',st['cover']])
                 if st['nav'] and not (st['nav']['w']>=44 and st['nav']['h']>=44 and st['nav']['hit']): bad.append([W,v,'단추',st['nav']])
-                if st['nav'] and not any(t in st['nav']['label'] for t in ('물때','바람','날씨')): bad.append([W,v,'이름',st['nav']['label']])
+                if st['nav'] and not any(t in st['nav']['label'] for t in ('물때','바람','날씨','하늘')): bad.append([W,v,'이름',st['nav']['label']])
             hs=set(x['cardH'] for x in seq)
             if len(hs)>1: bad.append([W,v,'높이가 쪽마다 다름',sorted(hs)])
             if len(set(x['frameH'] for x in seq))>1: bad.append([W,v,'틀 높이가 쪽마다 다름',[x['frameH'] for x in seq]])
@@ -82,7 +96,10 @@ exec(src+r'''
 
     # ⑤ 글씨를 키우면 틀 높이를 다시 잰다
     pg.set_viewport_size({'width':360,'height':844}); pg.reload(); pg.wait_for_timeout(2600); clean()
-    fs('1.0'); a=pg.evaluate(STATE); fs('1.7'); b=pg.evaluate(STATE)
+    # 🔴 자료가 적은 기본 표본은 쪽마다 줄이 한 줄뿐이라 키워도 틀이 거의 안 자란다 —
+    #   그 표본으로 재면 '다시 쟀는가'를 못 가린다. **값이 다 찬 표본**으로 잰다.
+    fs('1.0'); pg.evaluate(FILL); pg.wait_for_timeout(400); a=pg.evaluate(STATE)
+    fs('1.7'); pg.evaluate(FILL); pg.wait_for_timeout(400); b=pg.evaluate(STATE)
     check('C4 글씨를 키우면 틀 높이를 다시 잰다', a['frameH'] and b['frameH'] and b['frameH']>a['frameH']+8, [a['frameH'],b['frameH']])
     check('C4b 그때도 줄이 틀 밖으로 안 나간다', not b['outside'] and b['nav'] and b['nav']['hit'], [b['outside'],b['nav']])
 

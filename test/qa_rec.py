@@ -94,7 +94,37 @@ exec(src+'''
     # build-112: 추천 목록의 즐겨찾기 이름 앞에 단색 별을 붙인다.
     li=E("[...document.querySelectorAll('#recList>li.fav .rcn')].map(e=>e.innerText)")
     check('R14 이 지역 즐겨찾기도 같은 점수로 함께 (지역 밖 즐겨찾기는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
-    check('R13 제목·탭이 스크롤해도 위에 고정', E("getComputedStyle(document.querySelector('#planPanel .pbox h3')).position")=='sticky' and E("getComputedStyle(document.querySelector('.ptabs')).position")=='sticky')
+    # 2026-12-08 build-137: 큰 글씨에서 제목이 탭을 덮어 두 요소를 .phead 하나로 고정했다.
+    header_state="""(() => {
+        const box=document.querySelector('#planPanel .pbox'), title=box.querySelector('h3');
+        const tabs=box.querySelector('.ptabs'), tr=title.getBoundingClientRect(), br=tabs.getBoundingClientRect();
+        const buttons=[...tabs.querySelectorAll('button')].map(b=>{
+            const r=b.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return {tab:b.dataset.tab, w:r.width, h:r.height, hit:b.contains(hit)};
+        });
+        return {scroll:box.scrollTop, available:box.scrollHeight-box.clientHeight, title:tr.top,
+                tabs:br.top, separate:tr.height>0 && tr.bottom<=br.top, buttons};
+    })()"""
+    samples=[]
+    for width, scale in [(411,'m'),(360,'l')]:
+        pg.set_viewport_size({'width':width,'height':700})
+        pg.locator(f'#fontSeg button[data-fs={scale}]').evaluate('b=>b.click()')
+        box=pg.locator('#planPanel .pbox')
+        box.evaluate('e=>e.scrollTop=0')
+        pg.wait_for_timeout(100)
+        before=E(header_state)
+        r=box.bounding_box()
+        pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']*0.8)
+        pg.mouse.wheel(0,before['available']+1)
+        pg.wait_for_timeout(250)
+        after=E(header_state)
+        samples.append((width,scale,before,after))
+    check('R13 실제 스크롤 중 제목·탭 위치 유지, 세 탭 중앙에 44px 누름 자리',
+          all(b['scroll']==0 and a['scroll']>=44
+              and all(abs(a[k]-b[k])<=1 for k in ('title','tabs'))
+              and all(s['separate'] and [t['tab'] for t in s['buttons']]==['rec','plan','log']
+                      and all(t['w']>=44 and t['h']>=44 and t['hit'] for t in s['buttons'])
+                      for s in (b,a)) for _,_,b,a in samples), samples)
     check('R8 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
