@@ -9,10 +9,14 @@ body=r'''
     check('C1 접기·끌기 손잡이 없어짐 + 탭 줄 + 쪽 영역', E("!document.querySelector('#nowFold')&&!document.querySelector('#nowGrip')&&!!document.querySelector('#ncPages')&&!!document.querySelector('#nowSeg')"), None)
     h=E("document.querySelector('#nowCard').offsetHeight")
     check('C2 지금 카드 높이 ≤ 125px (시안 97)', h<=125, h)
-    sty=E("[document.querySelector('#tideChip').offsetParent!==null, document.querySelector('#tideChip .tmain')?.textContent, document.querySelector('#ncDots').children.length, window.__QA.NCP.n]")
-    check('C3 1쪽: 물때 칩 보임, 쪽 표시 막대 있음', sty[0] and sty[2]>=2, sty)
-    E("__QA.ncGo(1,true)"); pg.wait_for_timeout(300)
-    wt=E("document.querySelector('#wtChip').textContent")
+    # 🔴 2026-12-08 (build-138): 점 줄(`#ncDots`)은 누름 범위가 11×9px밖에 안 돼 **없앴다.**
+    #   넘김은 오른쪽 넘김 단추(`#ncNext`)와 쓸기로 한다. 재던 뜻(1쪽에 물때 칩이 보이고
+    #   넘길 길이 있다)은 그대로라 **지금 길**로 잰다. 칩 속도 `.tmain` → `.ncline.top`으로 바뀌었다.
+    sty=E("[document.querySelector('#tideChip').offsetParent!==null, document.querySelector('#tideChip .ncline.top')?.textContent, !document.querySelector('#ncNext').hidden, window.__QA.NCP.n]")
+    check('C3 1쪽: 물때 칩 보임, 넘길 길 있음', sty[0] and sty[2], sty)
+    # 쪽이 셋(물때·바람밀림·날씨)이 되어 날씨는 더 이상 1번이 아니다. 주제로 찾아간다.
+    E("(()=>{const ps=[...document.querySelector('#ncSlide').children]; const i=ps.findIndex(p=>p.dataset.topic==='날씨'); __QA.ncGo(i<0?ps.length-1:i,true);})()"); pg.wait_for_timeout(300)
+    wt=E("document.querySelector('#ncPg2').textContent")
     ov=E("[...document.querySelectorAll('.ncpg')].map(p=>p.scrollWidth<=p.clientWidth+1)")
     check("C4 2쪽: 수온 칩에 '내일 ±0.0' 글자 + 칩이 안 잘림", ('내일' in (wt or '') and re.search(r'[+−]\d\.\d',wt or '')) and all(ov), [wt,ov])
     E("__QA.ncGo(0,true)"); pg.wait_for_timeout(250)

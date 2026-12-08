@@ -54,11 +54,15 @@ exec(src+'''
     top=E("Math.round(document.querySelector('#nowCard').getBoundingClientRect().top)")
     check('N3 M2 세 버튼은 지금 카드 오른쪽에 세로로 나란함', [b[0] for b in stack]==['locBtn','planBtn','layersBtn'] and sd[1]==top and w2[1]<sd[0] and all(b[1]==sd[0] for b in stack) and all(a[3]<b[2] for a,b in zip(stack,stack[1:])), [w2,sd,stack])
     # N4는 카드 상태가 바뀌어도 M2가 가려지지 않는지 본다. 접기 대신 실제로 날씨 쪽으로 넘긴다.
-    E("[...document.querySelectorAll('#ncDots button')].find(b=>b.dataset.ncp==='1')?.click()"); pg.wait_for_timeout(300)
+    # build-138: 점 줄을 없애고 넘김 단추 하나로 돌려 쓴다(물때 → 바람·밀림 → 날씨).
+    #   쪽 번호가 아니라 **주제**로 날씨 쪽까지 넘긴다 — 주제 수는 자료에 따라 둘이거나 셋이다.
+    for _ in range(4):
+        if E("(document.querySelector('#ncSlide>.ncpg:not([inert])')||{}).dataset?.topic")=='날씨': break
+        E("{const b=document.querySelector('#ncNext'); if(b&&!b.hidden)b.click();}"); pg.wait_for_timeout(300)
     w4=E(R); sd2=E(SIDE)
     fab=E("Math.round(document.querySelector('#biteFab').getBoundingClientRect().top)")
     hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
-    check('N4 날씨 쪽에서도 오른쪽 세 버튼이 지금 카드·입질 버튼과 떨어져 닿음', E("__QA.NCP.i")==1 and sd2==sd and w4[1]<sd2[0] and sd2[3]<fab and hits==[True]*3, [w4,sd2,fab,hits])
+    check('N4 날씨 쪽에서도 오른쪽 세 버튼이 지금 카드·입질 버튼과 떨어져 닿음', E("(document.querySelector('#ncSlide>.ncpg:not([inert])')||{}).dataset?.topic")=='날씨' and sd2==sd and w4[1]<sd2[0] and sd2[3]<fab and hits==[True]*3, [w4,sd2,fab,hits])
     E("[...document.querySelectorAll('#ncDots button')].find(b=>b.dataset.ncp==='0')?.click()"); pg.wait_for_timeout(300)
     # N5는 긴 관측소 이름이 M3 폭이나 시각 표시를 밀지 않는지 본다. 이름은 한 줄 말줄임이 현행 규칙이다.
     E("document.querySelector('#tideChip').innerHTML='<span class=stn>'+ '아주긴관측소이름'.repeat(8)+'</span><span class=tmain>만조 05:26</span>'")

@@ -48,7 +48,9 @@ exec(src+'''
     #   ①은 그대로 재고, ②는 지금 자리에서 잰다: 조석 칩은 두 줄(관측소·단계 / 다음 물때 시각)이고
     #   물때 이름은 시간 막대에 있다.
     c=rect('#nowCard'); t=rect('#tideChip')
-    tm=E("(()=>{const c=document.querySelector('#tideChip');return c?[!!c.querySelector('.tmain'),!!c.querySelector('.stn'),c.textContent.slice(0,60)]:null;})()")
+    # 🔴 2026-12-08 (build-138): 조석 칩 속이 `.tmain`/`.stn` 두 덩이에서 `.ncline.top`/`.ncline.bottom`
+    #   두 줄로 바뀌었다. 재던 뜻(두 줄인가)은 그대로이므로 **지금 이름으로** 잰다.
+    tm=E("(()=>{const c=document.querySelector('#tideChip');return c?[!!c.querySelector('.ncline.top'),!!c.querySelector('.ncline.bottom'),c.textContent.slice(0,60)]:null;})()")
     tl=E("document.querySelector('#timeLabel').textContent")
     check('K1 지금 보기: 카드가 낮다(120px 이하) · 조석 칩 두 줄 · 물때 이름은 시간 막대에',
           c[3]<=120 and tm and tm[0] and tm[1] and ('물' in tl or '조금' in tl or '무시' in tl), [c, tm, tl])

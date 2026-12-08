@@ -298,12 +298,12 @@ def new_page(br, prefs, favs_on, center=None):
 
 def wait_for_sample_tide(pg):
     try:
-        pg.wait_for_function("""() => document.querySelector('#tideChip .stn')?.textContent.trim()
+        pg.wait_for_function("""() => document.querySelector('#tideChip .ncstn')?.textContent.trim()
             && document.querySelector('#dataModeBadge').textContent === '실제'""", timeout=25000)
     except PlaywrightTimeoutError as exc:
         state = pg.evaluate("""() => ({
             chip: document.querySelector('#tideChip')?.textContent.trim(),
-            nextTide: document.querySelector('#tideChip .stn')?.textContent.trim(),
+            nextTide: document.querySelector('#tideChip .ncstn')?.textContent.trim(),
             badge: document.querySelector('#dataModeBadge')?.textContent.trim(),
             tide: window.__fmTideStats
         })""")

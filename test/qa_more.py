@@ -39,7 +39,9 @@ exec(src+'''
         pg.wait_for_timeout(500)
     E("__QA.RD.pts.forEach(p=>{p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10-(t-Date.now())/864e5*1.5);})")
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
-    ch=E("[document.querySelector('#wxChip').textContent, document.querySelector('#wxChip').innerHTML]")
+    # 🔴 2026-12-08 (build-138): 내일 증감은 `#wxChip` 안이 아니라 날씨 쪽(`#ncPg2`) 아랫줄의
+    #   `#wtDd`로 옮겼다. 재던 뜻(내일 ±x가 보이고 '하루'는 안 쓴다)은 그대로라 **쪽 전체**를 읽는다.
+    ch=E("[document.querySelector('#ncPg2').textContent, document.querySelector('#ncPg2').innerHTML]")
     check('M1 수온 줄: 내일 ±x 문구(U-48), 하루 글자 없음', '내일' in ch[0] and '하루' not in ch[0], ch[0])
     # build-127 아이콘 3차에서 수온 그림 글자(🌡️)가 해도 기호 SVG로 바뀌었다. FE0F는 그림 글자에만 있는 것이라
     #   더 잴 것이 없고, 대신 SVG에는 **읽어 줄 이름**(srOnly)이 있어야 한다 — 그것까지 잰다.

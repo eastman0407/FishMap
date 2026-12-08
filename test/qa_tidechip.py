@@ -46,7 +46,9 @@ exec(src+'''
     # build-64 REQ-100: 위 칩의 조석 단계는 지금 막대가 가리키는 시각으로 읽는다.
     def at(m):
         setT(m)
-        return E("document.querySelector('#tideChip .tmain').textContent.split('·').pop().trim()")
+        # build-138: 칩 두 줄이 .tmain/.stn → .ncline.top/.ncline.bottom으로 바뀌었다.
+        #   윗줄은 '물때 · 관측소 · 단계'라 단계는 여전히 마지막 · 뒤에 있다.
+        return E("document.querySelector('#tideChip .ncline.top').textContent.split('·').pop().trim()")
     a=at(low0+60); b=at(low0+P/4); c=at(low0+P/2-10); d=at(low0+P/2+90)
     check('C3 들물·날물 단계 (간조 1시간 뒤 초들물 → 중들물 → 만조 정조 → 초날물)', a=='초들물' and b=='중들물' and c=='만조 무렵' and d=='초날물', [a,b,c,d])
     setT(14*60+40)
@@ -58,9 +60,13 @@ exec(src+'''
     check('C5 누르면 오늘 조석 목록(지난 것 흐리게, 다가오는 것 강조)', E("document.querySelector('#tidePanel').classList.contains('show')") and len(items)>=3 and len(nxtli)==1 and any('past' in x[0] for x in items), items)
     E("window.__onBack()"); check('C6 뒤로가기로 닫힘', not E("document.querySelector('#tidePanel').classList.contains('show')"))
     check('C7 조석 칩에 관측소와 조석 단계가 함께 표시됨', E("""(() => {
-      const chip=document.querySelector('#tideChip'), main=chip && chip.querySelector('.tmain'), stn=chip && chip.querySelector('.stn');
+      // build-138: 윗줄 = '물때' + 관측소 + '· 단계', 아랫줄 = '다음 만조 11:41'.
+      //   관측소 전체 이름은 읽어 줄 이름(aria-label)에 그대로 있어야 한다(칩에서는 길면 줄어든다).
+      const chip=document.querySelector('#tideChip'), main=chip && chip.querySelector('.ncline.top'), stn=chip && chip.querySelector('.ncline.bottom');
       return !!(chip && chip.closest('.topchips') && main && stn &&
-        main.textContent.startsWith(__QA.TIDE.cur.st.n+' 기준 · ') &&
+        main.textContent.includes(__QA.TIDE.cur.st.n) &&
+        (chip.getAttribute('aria-label')||'').includes(__QA.TIDE.cur.st.n+' 기준') &&
+        /다음 (만조|간조) \d\d:\d\d/.test(stn.textContent) &&
         / · (초들물|중들물|끝들물|초날물|중날물|끝날물|만조 무렵|간조 무렵)$/.test(main.textContent));
     })()"""))
     # 🔴 2026-12-06 (E-Z 판정): 이 판정은 build-27의 요구(REQ-42, "칩은 실제 지금 기준")를 지키고 있었는데

@@ -47,7 +47,9 @@ exec(source + r'''
       //   (자료가 늦게 오면 쪽 수가 깜빡이던 것을 막는 장치다). 그래서 칩을 가려도 n이 2로 남아
       //   이 판정이 멈춰 있었다. 앱이 **뷰가 바뀔 때 쓰는 그 길**(`ncReset`)로 찬 상태를 비우고 잰다.
       __QA.NCP.sticky.clear(); __QA.NCP.key=null;
-      const state=()=>[__QA.NCP.n,q('ncPages').hidden,q('ncDots').hidden];
+      // build-138: 점 줄(#ncDots)을 없애고 넘김 단추 하나(#ncNext)로 바꿨다. 쪽이 하나뿐이면
+      //   넘길 데가 없으니 단추가 숨는다 — 점 줄이 숨던 자리와 같은 뜻이다.
+      const state=()=>[__QA.NCP.n,q('ncFrame').hidden,q('ncNext').hidden];
       __QA.ncRepage();const empty=state();
       q('tideChip').style.display='block';q('tideChip').textContent='창선도 관측소 · 만조 20:32';
       __QA.ncRepage();const one=state();
@@ -62,7 +64,11 @@ exec(source + r'''
           .map(c=>c.id||String(c.className));});
       return [empty,one,two,lost];
     }""")
-    check('빈 페이지는 접고, 긴 문구도 최대 두 페이지', pages[:3]==[[0,True,True],[1,False,True],[2,False,False]], pages[:3])
+    # 🔴 build-138: 요구가 바뀌었다. 쪽을 '물/날씨' 둘로 쪼개던 것을 **주제 셋**(물때 / 바람·밀림 / 날씨)으로
+    #   고정했다 — 큰글씨에서 한 줄에 다 넣는 것이 폭으로 불가능했기 때문이다(360px 안쪽 264px에
+    #   물때 250·밀림 251·수온 243px). 그래서 '최대 두 쪽'이 '최대 세 쪽'이 된다. 느슨해진 것이 아니라
+    #   **빈 쪽은 여전히 접고**(첫 판정 [0,True,True]) 쪽이 주제 수를 넘지 않는 것을 그대로 잰다.
+    check('빈 페이지는 접고, 긴 문구도 최대 세 페이지(주제 수)', pages[:3]==[[0,True,True],[1,False,True],[2,False,False]] or pages[:3]==[[0,True,True],[1,False,True],[3,False,False]], pages[:3])
     # 🔴 2026-12-06 (E-AC): 재어 보니 **driftChip(최강 유속)이 통째로 밀려 사라진다.**
     #   `.ncpg{flex-wrap:nowrap}`에 칩이 `flex:0 0 auto`라 줄지도 접히지도 않고 서로를 밀어낸다.
     #   만조·간조 칩은 `white-space:normal`·`max-width:100%`라 '창선도 관측소 · 만조 20:32'만으로도
@@ -74,10 +80,10 @@ exec(source + r'''
       const l=rgb=>rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
       const ratio=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
       const station=document.createElement('span');station.className='cfst';document.body.append(station);
-      const button=document.querySelector('#nightBtn'), dot=document.querySelector('#ncDots .on');
+      const button=document.querySelector('#nightBtn'), dot=document.querySelector('#ncNext');
       return [ratio(read(station,'color'),read(station,'backgroundColor')),
         ratio(read(button,'borderTopColor'),[255,255,255]),
-        ratio(read(dot,'backgroundColor'),[255,255,255])];
+        ratio(read(dot,'color'),[255,255,255])];  // build-138: 켜진 점의 바탕 → 넘김 단추의 글자색
     }""")
     # 🔴 2026-12-06 (E-Z): 밤낚시 단추는 build-121에서 **흰 시트(`#pbox`) 안으로** 들어갔다.
     #   어두운 패널에 맞춘 칩 색을 그대로 가져가 **밝은 모드에서 단추 경계가 안 보인다** —
