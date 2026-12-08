@@ -83,10 +83,10 @@ with sync_playwright() as playwright:
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'
           and page.locator('.mainNav button').all_inner_texts() == ['오늘', '지도', '기록']
           and not page.locator('#nowCard').is_visible())
-    check('A2 키 없이 이유가 보이고 예시 숫자와 낚시 시작 버튼은 없음',
+    check('A2 키 없이 이유가 보이고 예시 숫자가 없으며 낚시 시작 가능',
           '공공데이터 키' in page.locator('#todayWhy').inner_text()
           and not page.locator('#todayHours').is_visible()
-          and page.get_by_role('button', name='낚시 시작하기').count() == 0)
+          and page.get_by_role('button', name='낚시 시작하기').is_visible())
     page.locator('#todayTide').click()
     check('A3 키 없는 조석 줄에서 설정을 열고 뒤로 닫음', page.locator('#setPanel').is_visible()
           and back(page) and not page.locator('#setPanel').is_visible() and active(page) == '오늘')
@@ -172,6 +172,14 @@ with sync_playwright() as playwright:
                 check(f'L{width} {scale} {theme} 가로 넘침·탭 겹침 없음, 터치 44px, 글자 대비 4.5:1',
                       sizes[0] == 0 and sizes[1] == 0 and sizes[2] >= 44 and sizes[3] == 0
                       and sizes[4] == theme and sizes[5] >= 4.5, sizes)
+                viewport = page.evaluate("""() => {
+                  const page=document.querySelector('#todayPage');
+                  page.scrollTop=0;
+                  return [document.querySelector('#todayRock').getBoundingClientRect().bottom,
+                          document.querySelector('.mainNav').getBoundingClientRect().top];
+                }""")
+                check(f'S{width} {scale} {theme} 바위 잠김 카드와 알림 버튼이 첫 화면에 보임',
+                      0 < viewport[0] <= viewport[1], viewport)
                 if shot_dir and width == 390 and theme == 'light':
                     page.locator('#todayPage').evaluate('(el)=>el.scrollTop=0')
                     page.evaluate("document.querySelector('#toast').style.display='none'")

@@ -31,6 +31,7 @@ exec(src+r'''
         TAPS[0]+=1; pg.mouse.click(r[0],r[1]); pg.wait_for_timeout(450); return True
     def shown(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return !!(e&&e.checkVisibility({{opacityProperty:true,visibilityProperty:true}}))}})()")
     def text(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return e?e.innerText:''}})()")
+    pg.get_by_role('button', name='지도', exact=True).click()
     go(13,34.93,128.07,0); pg.wait_for_timeout(1200); E("document.querySelector('#nowSeg [data-v=now]').click()")
     # ── T1 찍은 자리의 '언제 물이 멈추나'를 한 번에 ──
     TAPS[0]=0; tapmap(200,470)
@@ -63,6 +64,7 @@ exec(src+r'''
     })()""")
     check('T3 ☆ → 이름 → 저장 → 출조 도우미 → 즐겨찾기 목록에서 같은 자리 열기 (누름 5번 이하)', ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
     E("while(window.__onBack()){}; __QA.pointView('none')")
+    pg.get_by_role('button', name='지도', exact=True).click()
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──
     E("__QA.saveLog([])"); E("__QA.placeMe(34.93,128.07,10)")
     TAPS[0]=0
@@ -92,11 +94,15 @@ exec(src+r'''
     # ── T6 뒤로가기(제스처)는 늘 맨 위 창부터 닫음 ──
     tapmap(200,470); press('상세 보기'); E("document.querySelector('#planBtn').click()")
     seq=[]
-    for _ in range(4):
+    for step in range(4):
+        # 지도 내부의 닫기 순서를 잰 뒤 앱 뒤로가기는 새 첫 화면에서 잰다.
+        if step==3:
+            pg.get_by_role('button', name='오늘', exact=True).click()
         r=E("window.__onBack()"); pg.wait_for_timeout(350)
         seq.append([r, E("document.querySelector('#planPanel').classList.contains('show')"), E("__QA.PV.mode")])
     check('T6 뒤로가기: 출조 도우미 → 그래프 시트 → 상태창 → 끝(앱 뒤로)', seq==[[True,False,'sheet'],[True,False,'card'],[True,False,'none'],[False,False,'none']], seq)
     # ── T7 인터넷이 끊겨도 본 곳의 흐름·조석은 계속 보임 ──
+    pg.get_by_role('button', name='지도', exact=True).click()
     go(13,34.93,128.07,0)
     wait("!__QA.RD.loading && __QA.RD.pts.length>0 && !!__QA.TIDE.cur",20)
     tapmap(200,470)
