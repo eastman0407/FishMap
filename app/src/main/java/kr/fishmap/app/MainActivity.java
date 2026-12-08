@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
                 } else {
                     pendingGeoCb = cb;
                     pendingGeoOrigin = origin;
-                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+                    if (!askingSafetyNotifications) requestLocationPermission();
                 }
             }
         });
@@ -135,12 +135,31 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
         if (code == 7 && pendingGeoCb != null) {
             boolean ok = false;
             for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
             pendingGeoCb.invoke(pendingGeoOrigin, ok, false);
             pendingGeoCb = null;
+            if (safetyAfterLocation) requestSafetyPermission();
         }
+        if (code == 8) {
+            askingSafetyNotifications = false;
+            safetyNotificationsChanged();
+            if (pendingGeoCb != null) requestLocationPermission();
+        }
+    }
+
+    private boolean askingSafetyNotifications, safetyAfterLocation;
+    private void requestLocationPermission() {
+        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+    }
+    private void requestSafetyPermission() {
+        if (askingSafetyNotifications) return;
+        safetyAfterLocation = pendingGeoCb != null;
+        if (safetyAfterLocation) return;
+        askingSafetyNotifications = true;
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
     }
 
     @Override
@@ -164,6 +183,14 @@ public class MainActivity extends Activity {
     /** 화면(자바스크립트)에서 부르는 기능들 */
     // U-47 손전등: 앱이 뒤로 가면 꼭 끔 (배터리·안전)
     private boolean torchOn = false;
+    private void safetyNotificationsChanged() {
+        if (web != null) web.post(() -> web.evaluateJavascript(
+            "window.__safetyNotificationsChanged&&window.__safetyNotificationsChanged()", null));
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        safetyNotificationsChanged();
+    }
     private String torchId() {
         try { android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE);
             for (String id : cm.getCameraIdList()) { Boolean f = cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
@@ -186,13 +213,22 @@ public class MainActivity extends Activity {
         }
         /** 안전 알림: 알림 권한 확인(없으면 요청). "ok" / "asked"(지금 물어봄) / "off"(꺼져 있음) */
         @JavascriptInterface public String notifyPrep() {
-            AlarmReceiver.ensureChannel(MainActivity.this);
-            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8));
+            String status = notifyStatus();
+            if ("ask".equals(status)) {
+                runOnUiThread(MainActivity.this::requestSafetyPermission);
                 return "asked";
             }
+            return status;
+        }
+        @JavascriptInterface public String notifyStatus() {
+            AlarmReceiver.ensureChannel(MainActivity.this);
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return "ask";
+            }
             android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            return nm.areNotificationsEnabled() ? "ok" : "off";
+            return nm.areNotificationsEnabled()
+                && nm.getNotificationChannel(AlarmReceiver.CH).getImportance() != android.app.NotificationManager.IMPORTANCE_NONE
+                ? "ok" : "off";
         }
         @JavascriptInterface public String scheduleAlarm(int id, String atMs, String title, String text) {
             try { return AlarmReceiver.schedule(MainActivity.this, id, Long.parseLong(atMs), title, text); } catch (Exception e) { return "err:" + e.getMessage(); }

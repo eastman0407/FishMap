@@ -17,6 +17,7 @@ exec(src+r'''
         E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(500)
     def text(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return e?e.innerText:''}})()")
     E("__QA.setPref('vworldKey','VK')")
+    main_tab('map')
     go(13,34.93,128.07,0); pg.wait_for_timeout(1200)
     # ── U-16 ──
     E("__QA.pointView&&__QA.pointView('none')"); tapmap(200,470); pg.wait_for_timeout(800)

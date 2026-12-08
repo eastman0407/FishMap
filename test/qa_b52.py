@@ -12,6 +12,7 @@ body=r'''
     PP="document.querySelector('#pinPop').classList.contains('show')"
     FC="document.querySelector('#fCard').classList.contains('show')"
     SH="document.querySelector('#info').classList.contains('show')"
+    main_tab('map')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
     E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # ── U-27 ──

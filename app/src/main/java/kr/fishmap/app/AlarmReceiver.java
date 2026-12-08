@@ -27,7 +27,6 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     /** 예약. 정확한 알람이 허용되면 "exact", 아니면 몇 분 늦을 수 있는 "inexact" */
     static String schedule(Context c, int id, long at, String title, String text) {
-        store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent p = pi(c, id, title, text);
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
@@ -37,6 +36,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); exact = false;
         }
+        store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).apply();
         return exact ? "exact" : "inexact";
     }
 

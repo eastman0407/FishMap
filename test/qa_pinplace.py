@@ -5,6 +5,7 @@
 import pathlib
 src=pathlib.Path('test/qa_realshape.py').read_text(encoding='utf-8').split("    c0=calls()")[0]
 exec(src + r'''
+    main_tab('map')
     go(15,34.92,128.07)
     PROBE="""(()=>{const M=document.querySelector('#map'),R=M.getBoundingClientRect();
       const ll=__QA.map.containerPointToLatLng([__PX__,__PY__]);

@@ -33,6 +33,26 @@ window.AndroidBridge={
                              {c:'DT_0005',n:'부산',la:35.10,lo:129.03}])},
   getPref(key) { return localStorage.getItem('qa:'+key) ?? this.defaults[key] ?? ''; },
   setPref(key,value) { localStorage.setItem('qa:'+key,value); },
+  notifyStatus() { return window.notificationPermission || 'ok'; },
+  notifyPrep() {
+    if(this.notifyStatus()!=='ask')return this.notifyStatus();
+    window.permissionRequests=(window.permissionRequests||0)+1;
+    return 'asked';
+  },
+  scheduleAlarm(id,at,title,text) {
+    if(id<0&&window.alarmFailure)return 'err';
+    const alarms=JSON.parse(localStorage.getItem('qa:alarms')||'{}');
+    alarms[id]={at:Number(at),title,text};
+    localStorage.setItem('qa:alarms',JSON.stringify(alarms));
+    const count=Number(localStorage.getItem('qa:scheduled')||0);
+    localStorage.setItem('qa:scheduled',String(count+1));
+    return 'exact';
+  },
+  cancelAlarm(id) {
+    const alarms=JSON.parse(localStorage.getItem('qa:alarms')||'{}');
+    delete alarms[id];
+    localStorage.setItem('qa:alarms',JSON.stringify(alarms));
+  },
   torchOk() { return 'flash'; },
   torch(on) { window.flash=on; return 'ok'; },
   vibrate(pattern) { (window.vibrations??=[]).push(pattern); },
@@ -279,6 +299,9 @@ with sync_playwright() as playwright:
     check('C26 조석 예보가 없으면 바위 자료가 있어도 잠김 시각 없음 표시',
           read(page, '#fishTime') == '—' and '예보가 없어요' in read(page, '#fishTimeInfo')
           and '잠김 알림이 없어요' in read(page, '#fishSafety'))
+    check('A1 조석이 없으면 휴대폰 알림 실패와 이유를 표시',
+          '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
+          and '조석 예보가 없어요' in read(page, '#fishAlertStatus'))
     page.locator('#fishEnd').click()
     tab(page, 'map')
     page.evaluate('gps.position={coords:{latitude:34.925,longitude:128.07,accuracy:6}}')
@@ -293,6 +316,78 @@ with sync_playwright() as playwright:
     check('C27 시작 전부터 켜져 있던 따라가기는 출조 종료 후에도 유지',
           watch is not None and page.evaluate(
               '(id)=>__QA.FOLLOW.on && __QA.FOLLOW.watch===id && gps.active.size===1', watch))
+    page.close()
+
+    page = open_page(browser, [[*SPOT, 1, -1.2]], errors)
+    manual = "JSON.parse(localStorage.getItem('qa:alertSet')||'null')"
+    alarms = "JSON.parse(localStorage.getItem('qa:alarms')||'{}')"
+    schedule_count = "Number(localStorage.getItem('qa:scheduled'))"
+    page.locator('#todayAlert').click()
+    page.wait_for_function(manual)
+    same_place_manual = page.evaluate(manual)
+    page.evaluate("window.notificationPermission='ask'")
+    start_fishing(page)
+    check('A2 시작 시 한 번 권한을 묻고 거부하면 이유와 알림 없음 표시',
+          page.evaluate('permissionRequests') == 1
+          and '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
+          and '안전 알림을 허용' in read(page, '#fishAlertStatus')
+          and all(int(key) >= 0 for key in page.evaluate(alarms)))
+    page.evaluate("notificationPermission='ok'; window.alarmFailure=true; window.__safetyNotificationsChanged()")
+    page.wait_for_function("document.querySelector('#fishAlertStatus').textContent.includes('예약하지 못했어요')")
+    check('A3 예약 실패 이유를 표시하고 직접 예약을 보존', page.evaluate(manual) == same_place_manual)
+    page.evaluate("window.alarmFailure=false; window.__safetyNotificationsChanged()")
+    page.wait_for_function(f"{alarms}[-1] && {alarms}[-2]")
+    check('A4 권한 허용 뒤 고정한 장소의 만조·바위 알림을 별도 번호로 예약',
+          page.evaluate(manual) == same_place_manual
+          and '삼천포' in page.evaluate(f"{alarms}[-1].text")
+          and not visible(page, '#fishAlertStatus'))
+    for lead, expected in [(30, '11:00까지 나오세요.'), (60, '바위 위라면 지금 나오세요.'),
+                           (120, '바위 위라면 지금 나오세요.')]:
+        page.evaluate("""lead=>{
+            const select=document.querySelector('#alertLead');
+            select.value=String(lead); select.dispatchEvent(new Event('change'));
+        }""", lead)
+        page.wait_for_function("""lead=>{
+            const rock=JSON.parse(localStorage.getItem('qa:fishingSession')).alarms?.find(x=>x.kind==='rock');
+            return rock && rock.ms-rock.deadline===lead*60000;
+        }""", arg=lead)
+        rock = page.evaluate(f"{alarms}[-2]")
+        fish_text = read(page, '#fishSafety')
+        tab(page, 'today')
+        page.wait_for_function("text=>document.querySelector('#todayRockInfo').textContent.includes(text)",
+                               arg=expected)
+        today_text = read(page, '#todayRockInfo')
+        delay = (rock['at'] - START.timestamp() * 1000) / 1000
+        check(f'A{5 + [30, 60, 120].index(lead)} {lead}분 설정에서 안내 문구와 휴대폰 예약 일치',
+              expected == fish_text and expected in today_text and expected in rock['text']
+              and delay == (1800 if lead == 30 else 5), [fish_text, today_text, delay])
+        page.locator('#fishResume').click()
+    count_before_reload = page.evaluate(schedule_count)
+    page.reload()
+    page.wait_for_selector('#fishPage')
+    page.wait_for_function("!document.querySelector('#fishAlertStatus').textContent")
+    check('A8 앱을 다시 열어도 출조의 같은 알림을 한 번 더 예약하지 않음',
+          page.evaluate(schedule_count) == count_before_reload)
+    page.evaluate("__QA.select(34.93,128.08,'별도 장소'); document.querySelector('#alertBtn').click()")
+    page.wait_for_function(f"{manual}?.name==='별도 장소'")
+    other_place_manual = page.evaluate(manual)
+    page.locator('#fishEnd').click()
+    check('A9 끝내면 자동 예약 두 건만 취소하고 다른 장소에서 직접 켠 알림은 보존',
+          page.evaluate(manual) == other_place_manual and
+          sorted(map(int, page.evaluate(alarms))) == sorted(x['id'] for x in other_place_manual['items']))
+    page.close()
+
+    page = browser.new_page(viewport={'width':390, 'height':844})
+    downloads = []
+    page.on('download', lambda download: downloads.append(download.suggested_filename))
+    page.add_init_script("localStorage.setItem('onbSeen','1')")
+    page.route('**/leaflet.min.js', lambda route: route.fulfill(path=QA_DIR / 'stub.js',
+                                                               content_type='text/javascript'))
+    page.goto(APP_URL)
+    start_fishing(page)
+    check('A10 웹에서 직접 알림 켜기 안내를 표시하고 일정 파일을 자동으로 받지 않음',
+          read(page, '#fishAlertStatus') == '알림은 직접 켜세요' and not downloads)
+    page.close()
     check('Z 페이지 오류 없음', not errors, errors)
     browser.close()
 

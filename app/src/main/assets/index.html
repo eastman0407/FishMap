@@ -807,7 +807,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .zoomb[hidden],.todayWxWarning[hidden],#mapWxWarning[hidden]{display:none}
 .mapbox:has(#torchBtn:not([hidden])) .zoomb{bottom:calc(154px + env(safe-area-inset-bottom))}
 .mapTimeHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
-.mapTimeHead .samplebadge{min-height:44px;min-width:max(44px,3.25em);max-width:50%;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.mapTimeHead .samplebadge{min-height:44px;min-width:max(44px,3.25em);max-width:50%;padding-inline:var(--space-1);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
 #vdayTag,#mapWxWarning{grid-column:1/-1;justify-self:start}
 .zoomSetting{display:flex;align-items:center;gap:var(--space-2);min-height:44px}
 .zoomSetting input{flex:none;width:auto;height:auto}
@@ -905,6 +905,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 :is(#fCard,#pinPop) .navs{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#fCard,#pinPop) .navs[hidden]{display:none}
 :is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pinPop :is(.fc-a,.navs) .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 /* build-132: 싹부 시간과 `지금!` 딸지는 **못 문장이 아니고 값 둘**이다. 한 칸에 가로로 붙이려다
    폭 360·글싨 115% 이상에서 둘 다 잔렸다(qa_card). 사용자가 말한 '한 줄'은
    읽는 글이 다음 줄로 넘어가지 않는 것이지 값 둘을 반드시 한 줄에 나란히라는 뜻이 아니다.
@@ -1224,6 +1225,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <meter id="fishWaterGauge" aria-label="바위 높이 대비 현재 물높이" hidden></meter>
       <p id="fishWater" class="todayNote" hidden><span id="fishHeight"></span><span id="fishRockHeight"></span></p>
       <p id="fishSafety" hidden></p>
+      <p class="todayNote" id="fishAlertStatus" role="status" hidden></p>
     </section>
     <section class="todayCard" aria-label="위치와 경고" id="fishLocationCard" hidden>
       <p id="fishLocation" role="status"></p>
@@ -4571,6 +4573,8 @@ $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>l
 // ================= 안전 알림 (REQ-45, 강의자료 2부 8장): 만조·바위 잠김 전에 휴대폰 알림 =================
 // 한 번에 한 곳만: 누른 지점의 '다음 만조' 1번 + 300m 안 간출암이 '다음에 잠기는 때' 1번 (24시간 안)
 const ALERT_R=300;
+const alertLeadMs=()=>Number(pref('alertLead','60'))*60000;
+const safetyTime=ms=>ms-alertLeadMs();
 function loadAlert(){try{return JSON.parse(pref('alertSet','null'));}catch(e){return null;}}
 function alertHere(lat,lng){const a=loadAlert(); if(!a||!a.items.some(x=>x.at>Date.now()-60000))return null;
   return Math.hypot(a.lat-lat,(a.lng-lng)*0.82)*111000<100?a:null;}
@@ -4594,16 +4598,30 @@ function alertRock(rocks,lat,lng,now,tide){
   }
   return best;
 }
-async function alertEvents(lat,lng,tide=TIDE.cur){
+async function alertEvents(lat,lng,tide=TIDE.cur,fixed){
   const now=Date.now(), out=[];
   if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi);
     if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차오르기 전에 짐을 챙겨 안전한 곳으로 나오세요.`});}
   await rockEnsure();
-  const best=tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
+  const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
   if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 간출암(약 ${(-best.d).toFixed(1)}m)이 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 빠져나오세요.`});
   return out.sort((a,b)=>a.ms-b.ms);
 }
-function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items){if(NATIVE&&NATIVE.cancelAlarm)NATIVE.cancelAlarm(x.id); else if(window.__alarms)delete window.__alarms[x.id];}
+function cancelSafetyAlarm(id){
+  if(NATIVE?.cancelAlarm)NATIVE.cancelAlarm(id);
+  else if(window.__alarms)delete window.__alarms[id];
+}
+function scheduleSafetyAlarm(e,id,now){
+  const deadline=safetyTime(e.ms), at=Math.max(deadline,now+5000);
+  const text=e.kind==='rock'?rockLeaveText(e,now)+' '+e.text:e.text;
+  let mode;
+  if(NATIVE?.scheduleAlarm){
+    try{mode=NATIVE.scheduleAlarm(id,String(Math.round(at)),e.title,text);}catch(e){return null;}
+    if(mode!=='exact'&&mode!=='inexact')return null;
+  }else (window.__alarms=window.__alarms||{})[id]={at,title:e.title,text};
+  return {id,at,deadline,ms:e.ms,kind:e.kind,title:e.title,mode};
+}
+function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items)cancelSafetyAlarm(x.id);
   setPref('alertSet','null');}
 async function toggleAlert(target,tide,isCurrent){
   if(!target)return;
@@ -4615,17 +4633,18 @@ async function toggleAlert(target,tide,isCurrent){
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()==='no'&&pref('exactAsked','')!=='1'){ // 안드 12+: '알람 및 리마인더' 허용해야 정확한 시각
     setPref('exactAsked','1'); toast('정확한 시각에 알리려면 다음 화면에서 "알람 및 리마인더"를 허용한 뒤 🔔를 다시 눌러 주세요',5000);
     setTimeout(()=>{try{NATIVE.openExactAlarmSettings();}catch(e){}},1800); return;}
-  const lead=+pref('alertLead','60'), now=Date.now(), ev=await alertEvents(target.lat,target.lng,tide);
+  const ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target));
   if(!isCurrent())return;
   if(!ev.length){toast('24시간 안에 알릴 만조·바위 잠김이 없어요',3000);return;}
   alertCancelAll();
-  const items=[],msg=[]; let k=0, inexact=false;
+  const now=Date.now(), items=[],msg=[]; let k=0, inexact=false;
   for(const e of ev){
-    let at=e.ms-lead*60000; if(e.ms<=now+60000)continue; if(at<now+5000)at=now+5000; // 이미 알림 시각이 지났으면 바로
+    if(e.ms<=now+60000)continue;
     const id=(Math.floor(now/1000)%100000)*10+(k++);
-    if(NATIVE&&NATIVE.scheduleAlarm){const r=NATIVE.scheduleAlarm(id,String(Math.round(at)),e.title,e.text); if(r==='inexact')inexact=true;else if(r!=='exact')continue;}
-    else{(window.__alarms=window.__alarms||{})[id]={at,title:e.title,text:e.text};}
-    items.push({id,at,ms:e.ms,kind:e.kind,title:e.title}); msg.push(`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)} → ${hhmm(at)} 알림`);
+    const item=scheduleSafetyAlarm(e,id,now);
+    if(!item)continue;
+    inexact ||= item.mode==='inexact';
+    items.push(item); msg.push(`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)} → ${hhmm(item.at)} 알림`);
   }
   if(!items.length){toast('알림을 예약하지 못했어요. 기기 알림 설정과 시간을 확인해 주세요.',3500);return;}
   setPref('alertSet',JSON.stringify({lat:target.lat,lng:target.lng,name:target.name,items}));
@@ -4640,7 +4659,12 @@ async function toggleAlert(target,tide,isCurrent){
   updateUI(); todayQueue(); toast(`🔔 ${msg.join(' · ')}`+(perm==='asked'?' · 알림 허용을 눌러 주세요':'')+(inexact?' · (몇 분 늦을 수 있어요)':'')+(!NATIVE?' · 받은 일정 파일을 달력으로 열어 저장하세요':''),6000);
 }
 $('#alertBtn').onclick=()=>{const target=sel;return toggleAlert(target,TIDE.cur,()=>sel===target);};
-$('#alertLead').value=pref('alertLead','60'); $('#alertLead').onchange=()=>setPref('alertLead',$('#alertLead').value);
+$('#alertLead').value=pref('alertLead','60');
+$('#alertLead').onchange=()=>{
+  setPref('alertLead',$('#alertLead').value);
+  todayQueue();
+  if(fishSession)renderFish();
+};
 // ================= 시·군·구 추천 장소 (REQ-46, 강의자료 1부 3·4장 + 2부 1장) =================
 // 해안선 점(400m 간격)마다 점수: 승부 시간 유속이 알맞은가(0.4) + 300m 안 바위(0.3) + 주변보다 센 물길(물골, 0.15) + 오늘 물때와 장소 성격(0.15)
 const REC={data:null,layer:L.layerGroup().addTo(map),res:null,busy:false};
@@ -5316,24 +5340,43 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
       left:Math.floor(r.left-mr.left)-margin, right:Math.ceil(r.right-mr.left)+margin,
       top:Math.floor(r.top-mr.top)-margin, bottom:Math.ceil(r.bottom-mr.top)+margin
     }));
-  const center=Math.round(Math.max(margin,Math.min(W-w-margin,p.x-w/2)));
-  const columns=new Set([center]);
-  for(const r of obstacles)for(const x of [r.left-w,r.right])if(x>=margin&&x+w<=W-margin)columns.add(x);
-  let best=null;
-  for(const x of columns){
-    // 가로로 닿는 장애물만 빼서 위·아래 후보를 같은 기준으로 검사한다.
-    let spans=[[margin,Math.floor(p.y-gap),false],[Math.ceil(p.y+gap),H-margin,true]];
-    for(const r of obstacles){
-      if(x>=r.right||x+w<=r.left)continue;
-      spans=spans.flatMap(([lo,hi,below])=>
-        [[lo,Math.min(hi,r.top),below],[Math.max(lo,r.bottom),hi,below]].filter(([a,b])=>a<b));
+  const pickPlace=(w,allowAcrossPin)=>{
+    const center=Math.round(Math.max(margin,Math.min(W-w-margin,p.x-w/2)));
+    const columns=new Set([center]);
+    for(const r of obstacles)for(const x of [r.left-w,r.right])if(x>=margin&&x+w<=W-margin)columns.add(x);
+    let best=null;
+    for(const x of columns){
+      // 가로로 닿는 장애물만 빼서 위·아래 후보를 같은 기준으로 검사한다.
+      let spans=allowAcrossPin?[[margin,H-margin,true]]:
+        [[margin,Math.floor(p.y-gap),false],[Math.ceil(p.y+gap),H-margin,true]];
+      for(const r of obstacles){
+        if(x>=r.right||x+w<=r.left)continue;
+        spans=spans.flatMap(([lo,hi,below])=>
+          [[lo,Math.min(hi,r.top),below],[Math.max(lo,r.bottom),hi,below]].filter(([a,b])=>a<b));
+      }
+      for(const [lo,hi,below] of spans){
+        const height=Math.min(full,hi-lo);
+        if(height<=fixed)continue;
+        const y=allowAcrossPin?Math.max(lo,Math.min(hi-height,p.y+gap)):below?lo:hi-height;
+        const tailAbove=allowAcrossPin?p.y<y+height/2:below;
+        const distance=Math.abs((tailAbove?y:y+height)-p.y)+Math.abs(x-center);
+        if(!best||height>best.height||(height===best.height&&distance<best.distance))
+          best={x,y,height,distance,below:tailAbove};
+      }
     }
-    for(const [lo,hi,below] of spans){
-      const height=Math.min(full,hi-lo);
-      if(height<=fixed)continue;
-      const y=below?lo:hi-height;
-      const distance=(below?lo-p.y:p.y-hi)+Math.abs(x-center);
-      if(!best||height>best.height||(height===best.height&&distance<best.distance))best={x,y,height,distance,below};
+    return best;
+  };
+  const side=$('.side').getBoundingClientRect();
+  const sideLeft=(side.width&&side.height)?Math.floor(side.left-mr.left)-margin:W;
+  let best=pickPlace(w,false);
+  if(!best||best.height<fixed+88){
+    // 도구 사이에 본문 한 줄도 못 담으면 핀 옆에서 더 높은 자리를 먼저 찾는다.
+    const room=sideLeft-margin;
+    if(w>room&&room>=240){
+      box.style.maxWidth=room+'px';
+      const narrower=box.offsetWidth, beside=pickPlace(narrower,true);
+      if(beside&&(!best||beside.height>best.height)){best=beside;w=narrower;}
+      else box.style.maxWidth='';
     }
   }
   // build-125 판정(Claude): 자리를 못 찾아도 **숨기지 않는다.**
@@ -5345,8 +5388,6 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   //   그래서 되돌림 경로에서도 **오른쪽 단추 줄만은 피한다** — E-X와 같은 규칙이다(단추 줄 앞에서 멈춘다).
   //   옆으로만 비키므로 꼬리는 핀을 그대로 가리킨다. 320px처럼 팝업이 들어갈 폭조차 없으면 그때는 겹친다.
   if(!best){
-    const sdr=$('.side').getBoundingClientRect();
-    const sideLeft=(sdr.width&&sdr.height)?Math.floor(sdr.left-mr.left)-margin:W;
     const room=sideLeft-margin*2;
     // 글자 160%에서는 창 폭(340)이 단추 줄 앞 자리(286)보다 넓다. 옆으로 미는 것만으로는 안 비켜지므로
     //   **폭을 줄여서라도** 비킨다 — 내용은 창 안에서 구른다(.cardBody). 240px 아래로는 줄이지 않는다.
@@ -6692,7 +6733,69 @@ function todayTideAt(place){
 
 const FISH_TIDE_AGE=6*3600e3;
 const fishData={tide:null,wind:null,rockSeries:null,checkAt:0,loading:false};
+const FISH_ALARM_IDS={hi:-1,rock:-2};
+let fishAlertRequest=null;
 function fishText(id,value){const el=$('#'+id);if(el.textContent!==value)el.textContent=value;}
+function fishAlertPlace(place,now=Date.now()){
+  return fishSession?.rock?.ms>now&&distM(place.lat,place.lng,fishSession.lat,fishSession.lng)<1?fishSession:null;
+}
+function fishAlertStatus(reason='',warning=true){
+  const text=reason&&warning?'휴대폰 알림이 안 울려요. '+reason:reason;
+  fishText('fishAlertStatus',text);
+  $('#fishAlertStatus').hidden=!text;
+}
+async function syncFishAlerts(place,tide){
+  if(!NATIVE){fishAlertStatus('알림은 직접 켜세요',false);return;}
+  if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
+    fishAlertStatus('이 앱에서 안전 알림을 예약할 수 없어요.');return;
+  }
+  const perm=NATIVE.notifyStatus();
+  if(perm!=='ok'){
+    fishAlertRequest=null;
+    fishAlertStatus('휴대폰 설정에서 이 앱의 안전 알림을 허용해 주세요.');return;
+  }
+  if(!tide){
+    fishAlertRequest=null;
+    fishAlertStatus('시작한 장소의 최신 조석 예보가 없어요.');return;
+  }
+  const now=Date.now(), lead=alertLeadMs(), rock=place.rock;
+  const old=fishAlertRequest;
+  if(old?.tide===tide&&old.rock===rock&&old.lead===lead&&now<old.until)return;
+  const request={tide,rock,lead,until:Infinity,failed:false};
+  fishAlertRequest=request;
+  try{
+    const events=(await alertEvents(place.lat,place.lng,tide,{rock})).filter(e=>e.ms>Date.now()+5000);
+    if(fishSession!==place||fishAlertRequest!==request)return;
+    const previous=place.alarms||[], items=[];
+    for(const item of previous){
+      if(!events.some(e=>e.kind===item.kind&&e.ms===item.ms&&safetyTime(e.ms)===item.deadline))
+        cancelSafetyAlarm(item.id);
+    }
+    for(const event of events){
+      const item=previous.find(x=>x.kind===event.kind&&x.ms===event.ms&&x.deadline===safetyTime(event.ms))
+        ||scheduleSafetyAlarm(event,FISH_ALARM_IDS[event.kind],Date.now());
+      if(item)items.push(item);
+    }
+    place.alarms=items;
+    setPref(FISH_SESSION_KEY,JSON.stringify(place));
+    request.until=events[0]?.ms??Infinity;
+    request.failed=items.length<events.length;
+    if(!events.length)fishAlertStatus('다가오는 만조나 바위 잠김 시각을 확인할 수 없어요.');
+    else if(request.failed)fishAlertStatus(items.length
+      ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
+    else fishAlertStatus(items.some(x=>x.mode==='inexact')?'휴대폰 알림이 몇 분 늦을 수 있어요.':'',false);
+  }catch(e){
+    if(fishSession!==place||fishAlertRequest!==request)return;
+    request.failed=true;
+    fishAlertStatus('안전 알림을 예약하지 못했어요.');
+  }
+}
+function refreshFishAlerts(){
+  if(!fishSession)return;
+  if(fishAlertRequest?.failed)fishAlertRequest=null;
+  renderFish();
+}
+window.__safetyNotificationsChanged=refreshFishAlerts;
 function fishSameGrid(data,place){
   const grid=kmaGrid(place.lat,place.lng);
   return data?.grid?.nx===grid.nx&&data.grid.ny===grid.ny;
@@ -6736,7 +6839,7 @@ async function refreshFishData(place,now){
     ]);
   }finally{
     fishData.loading=false;
-    if(fishSession===place&&document.body.dataset.main==='fish')renderFish();
+    if(fishSession===place)renderFish();
   }
 }
 function fishWhen(ms){
@@ -6744,6 +6847,10 @@ function fishWhen(ms){
   if(d.toDateString()===today.toDateString())return hhmm(ms);
   today.setDate(today.getDate()+1);
   return (d.toDateString()===today.toDateString()?'내일 ':d.getMonth()+1+'월 '+d.getDate()+'일 ')+hhmm(ms);
+}
+function rockLeaveText(rock,now){
+  const leave=safetyTime(rock.ms);
+  return leave<=now?'바위 위라면 지금 나오세요.':`${fishWhen(leave)}까지 나오세요.`;
 }
 function renderFishLocation(){
   if(!fishSession)return;
@@ -6786,8 +6893,7 @@ function renderFish(){
     time=String(Math.ceil((rock.ms-now)/60000));
     unit='분';
     info=`${fishWhen(rock.ms)} 잠김 예상 · ${tide.st.n} 기준`;
-    const leave=rock.ms-RISE.LEAD;
-    safety=leave<=now?'바위 위라면 지금 나오세요.':`${fishWhen(leave)}까지 나오세요.`;
+    safety=rockLeaveText(rock,now);
   }else{
     if(next){
       const min=Math.ceil((next.ms-now)/60000);
@@ -6813,21 +6919,24 @@ function renderFish(){
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
   renderFishLocation();
+  syncFishAlerts(place,fresh?tide:null);
   refreshFishData(place,now);
 }
-function startFish(place){
+function startFish(place,requestPermission=false){
   fishSession=place;
+  fishAlertRequest=null;
   fishData.checkAt=0;
   fishData.rockSeries=null;
   setPref(FISH_SESSION_KEY,JSON.stringify(place));
   const torch=!!THEME.torch||torchAvail();
   $('#fishTorch').disabled=!torch;
   $('#fishTorchNote').hidden=torch;
+  if(requestPermission&&NATIVE?.notifyStatus?.()==='ask')NATIVE.notifyPrep();
   followStart(true);
   showMain('fish',true);
   $('#fishPage').scrollTop=0;
 }
-$('#fishStart').onclick=()=>startFish({...todayLocation(),started:Date.now(),wasFollowing:FOLLOW.on,rock:null});
+$('#fishStart').onclick=()=>startFish({...todayLocation(),started:Date.now(),wasFollowing:FOLLOW.on,rock:null},true);
 $('#fishResume').onclick=()=>showMain('fish',true);
 $('#fishMap').onclick=()=>showMain('map',true);
 $('#fishRetry').onclick=()=>followStart();
@@ -6835,7 +6944,9 @@ $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
 $('#fishEnd').onclick=()=>{
   const wasFollowing=fishSession.wasFollowing;
+  for(const id of Object.values(FISH_ALARM_IDS))cancelSafetyAlarm(id);
   fishSession=null;
+  fishAlertRequest=null;
   setPref(FISH_SESSION_KEY,'null');
   fishData.tide=fishData.wind=fishData.rockSeries=null;
   if(wasFollowing&&!FOLLOW.on)followStart(true);
@@ -6898,7 +7009,8 @@ function renderToday(){
   const win=day?.wins.find(w=>w.t>now);
   const phase=tidePhaseFrom(ex,now), next=ex.find(e=>e.ms>now);
   const md=mulddae(now,isWestSea(place.lat,place.lng));
-  const rocks=alertRocks(place.lat,place.lng), rock=tide&&alertRock(rocks,place.lat,place.lng,now,tide);
+  const rocks=alertRocks(place.lat,place.lng), fixed=fishAlertPlace(place,now);
+  const rock=tide&&(fixed?.rock||alertRock(rocks,place.lat,place.lng,now,tide));
   const enabled=!!alertHere(place.lat,place.lng);
   const th=(now-t0.getTime())/3600e3, grid=kmaGrid(place.lat,place.lng);
   const sameGrid=data=>data?.grid?.nx===grid.nx&&data.grid.ny===grid.ny;
@@ -6915,7 +7027,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?[next?`${next.hi?'만조':'간조'} ${new Date(next.ms).getDate()!==new Date(now).getDate()?'내일 ':''}${hhmm(next.ms)}`:'다음 조석 시각 없음',tide.st.n+' 기준'].join(' · '):'조석 예보 없음',
     todayRockTitle:rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:rock?`${Math.round(rock.dm)} m 옆 바위 · ${tide.st.n} 기준`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:rock?`${Math.round(rock.dm)} m 옆 바위 · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayAlert:enabled?'알림 끄기':'알림 켜기',
     todayWind:wind||(!CONF.realData?'키 필요':WIND.loading?'받는 중':'예보 없음'),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:!CONF.realData?'키 필요':WIND.loading?'받는 중':'파고 예보 없음',
@@ -6990,15 +7102,15 @@ syncZoomButtons();
 window.addEventListener('online',()=>{
   tideEnsure();windRequest();todayQueue();
   fishData.checkAt=0;
-  if(document.body.dataset.main==='fish')renderFish();
+  refreshFishAlerts();
 });
 window.addEventListener('offline',todayQueue);
 setInterval(todayQueue,60000);
-setInterval(()=>{if(document.body.dataset.main==='fish')renderFish();},5000);
+setInterval(()=>{if(fishSession)renderFish();},5000);
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&document.body.dataset.main==='fish')renderFish();
+  if(!document.hidden)refreshFishAlerts();
 });
-rockEnsure().then(()=>{todayQueue();if(document.body.dataset.main==='fish')renderFish();});
+rockEnsure().then(()=>{todayQueue();if(fishSession)renderFish();});
 const savedFish=jparse(pref(FISH_SESSION_KEY,''),null);
 if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Number.isFinite(savedFish.started)
   &&typeof savedFish.name==='string'){

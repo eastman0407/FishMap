@@ -92,7 +92,8 @@ exec(src+'''
     # D10은 M3 제스처 이후에도 M2가 가려지지 않는지 본다. 오른쪽 세로줄의 위치와 실제 누름 대상을 확인한다.
     hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
     check('D10 M3을 끈 뒤에도 오른쪽 도구가 나란히 있고 세 단추에 닿음', n1[0]+n1[2]<sd[0] and n1[1]==sd[1] and hits==[True]*3, [n1,sd,hits])
-    pg.mouse.click(*mid('#tideChip')); pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
+    pg.locator('#tideChip').click(timeout=5000)
+    pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
     drag(mid('#tideChip'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])
     main_tab('map')

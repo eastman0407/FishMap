@@ -44,6 +44,7 @@ exec(src+'''
     E("_map.fire('moveend')"); pg.wait_for_timeout(2500)
     def mid(q): r=E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}})()"); return r
     E("window.__hapN=[]; window.AndroidBridge.haptic=k=>window.__hapN.push(k)")
+    main_tab('map')
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(900)
     # 1. 누르는 범위: 보이는 상자 + ::after 상자 중 큰 쪽이 44 이상, 가운데를 누르면 자기 자신(이웃에 가려지지 않음)
     HIT="""(sel)=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');
@@ -71,12 +72,17 @@ exec(src+'''
     E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteBtn').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
     check('H6 입질 기록하면 확인 진동, 설정에서 끄면 안 울림', h1==['done'] and h2==0, [h1,h2])
     # U-48: M3는 접기 대신 쪽 넘기기 → 쪽이 넘어갈 때만 톡
+    E("__QA.pointView('none')")
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#ncPages').scroll_into_view_if_needed()
     E("__QA.nowView('now'); __QA.ncGo(0,true)"); pg.wait_for_timeout(300)
     bx=E("(()=>{const b=document.querySelector('#ncPages').getBoundingClientRect(); return [b.left+b.width/2,b.top+b.height/2,b.width];})()")
     E("window.__hapN=[]"); pg.mouse.move(bx[0],bx[1]); pg.mouse.down()
     for k in range(1,5): pg.mouse.move(bx[0]-bx[2]*0.4*k/4,bx[1])
     pg.mouse.up(); pg.wait_for_timeout(450); f1=E("window.__hapN.slice()")
     check('H7 (U-48) 쪽이 넘어갈 때만 톡', f1==['tick'] and E("__QA.NCP.i")==1, [f1])
+    main_tab('map')
     # 되돌리기: 입질 기록 지우기
     n0=E("__QA.loadLog().length"); E("__QA.renderLog()")
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(200); E("document.querySelector('.ptabs [data-tab=log]')&&document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(300)

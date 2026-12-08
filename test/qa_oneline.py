@@ -107,6 +107,7 @@ exec(source + r'''
         real.route('**/leaflet.min.js', lambda r: r.fulfill(path=str(leaflet / 'leaflet.min.js'), content_type='text/javascript'))
         real.route('**/leaflet.min.css', lambda r: r.fulfill(path=str(leaflet / 'leaflet.min.css'), content_type='text/css'))
         real.goto(APP); real.wait_for_timeout(1500)
+        real.locator('[data-main-tab=map]').click()
         real.evaluate("__QA.map.attributionControl.addAttribution('해양예보 © 국립해양조사원')")
         for w in (360, 390, 411):
             for fs in ('m', 'l'):
@@ -152,6 +153,7 @@ exec(source + r'''
     # 🔴 아래는 **가짜 지도(pg)로만** 재는 것이다. 실제 Leaflet이 없어도 반드시 돌아야 한다 —
     #   `if have_leaflet:` 아래에 두면 라이브러리가 없는 곳에서 판정 열아홉이 **조용히 사라진다.**
     # O1~O6: 첫 화면 — 지원 폭 셋 × 글씨 둘
+    main_tab('map')
     for w, h in ((360, 780), (390, 844), (411, 914)):
         for fs in ('m', 'l'):
             look(w, h, fs, f'O{w}@{fs}')

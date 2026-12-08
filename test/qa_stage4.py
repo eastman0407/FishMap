@@ -3,6 +3,7 @@ import sys, time
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
 exec(src+'''
+    main_tab('map')
     def wait(js,limit):
         t=time.time()
         while time.time()-t<limit:
