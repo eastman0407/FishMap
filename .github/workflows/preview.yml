@@ -1,0 +1,59 @@
+name: Preview APK (새 화면)
+# 새 화면 시험판. 기존 앱과 나란히 깔리고(.preview), '최신' 릴리스를 바꾸지 않는다.
+on:
+  push:
+    branches: [gpt/redesign-v2]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true     # DB/BADA2024_v1.1.txt.gz (수심 원본)
+          fetch-depth: 0   # 이름표 확인이 앞 커밋과 견주려면 이력이 필요
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Leaflet 내장 (인터넷 약한 곳에서도 앱 화면이 뜨게)
+        run: |
+          mkdir -p app/src/main/assets/lib/images
+          curl -fsSL -o app/src/main/assets/lib/leaflet.min.js https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js
+          curl -fsSL -o app/src/main/assets/lib/leaflet.min.css https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css
+          for f in layers.png layers-2x.png marker-icon.png marker-icon-2x.png marker-shadow.png; do
+            curl -fsSL -o app/src/main/assets/lib/images/$f https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/$f
+          done
+          ls -la app/src/main/assets/lib
+      - name: 섬 다리 자료 (REQ-60, 지도 서버가 붐비면 지난 자료 씀)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/old
+          gh release download --pattern bridges.json --dir /tmp/old || echo "지난 자료 없음"
+          python3 tools/make_bridges.py --assets app/src/main/assets --out app/src/main/assets/bridges.json --old /tmp/old/bridges.json
+          ls -la app/src/main/assets/bridges.json
+      - name: 수심 타일 생성 (전국, BADA2024 → assets/depth)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          pip install -q numpy
+          python3 tools/make_depth_tiles.py --src DB/BADA2024_v1.1.txt.gz --out app/src/main/assets/depth
+          echo "타일 $(ls app/src/main/assets/depth/*.json | grep -v index | wc -l)개, $(du -sh app/src/main/assets/depth | cut -f1)"
+      - name: Build
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - run: cp app/build/outputs/apk/debug/app-debug.apk fishmap-new-${{ github.run_number }}.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: preview-${{ github.run_number }}
+          name: 새 화면 시험판 ${{ github.run_number }}
+          body: 새 화면 시험판입니다. 기존 앱과 나란히 설치됩니다.
+          files: fishmap-new-${{ github.run_number }}.apk
+          prerelease: true
+          make_latest: false
