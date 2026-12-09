@@ -249,6 +249,35 @@ with sync_playwright() as playwright:
       const box=document.querySelector('.mapbox').getBoundingClientRect();
       return !!credits && !credits.closest('.mapbox') && credits.getBoundingClientRect().top>=box.bottom-1;
     }"""))
+    page.emulate_media(reduced_motion='no-preference')
+    feedback = page.evaluate("""() => {
+      const b=tab=>document.querySelector(`[data-main-tab=${tab}]`);
+      window.tapFeedback=[];
+      AndroidBridge.haptic=kind=>window.tapFeedback.push(kind);
+      AndroidBridge.setPref('haptic','1');
+      b('record').click(); b('record').click();
+      const animation=document.querySelector('#recordPage .mainPageInner').getAnimations()[0];
+      return [window.tapFeedback.slice(), animation?.effect.getTiming().duration];
+    }""")
+    check('B30 탭 이동은 한 번만 진동하고 짧게 전환', feedback==[['selection'],160], feedback)
+    page.emulate_media(reduced_motion='reduce')
+    reduced = page.evaluate("""() => {
+      AndroidBridge.setPref('haptic','0');
+      document.querySelector('[data-main-tab=map]').click();
+      return [window.tapFeedback.slice(), document.querySelector('.mapbox').getAnimations().length];
+    }""")
+    check('B31 진동 끄기와 시스템 동작 줄이기 적용', reduced==[['selection'],0], reduced)
+    page.evaluate("AndroidBridge.setPref('haptic','1'); window.tapFeedback=[]")
+    swipe_y = page.evaluate("""() => {
+      const x=innerWidth-68;
+      for(let y=140;y<document.querySelector('#map').getBoundingClientRect().bottom-30;y+=10){
+        const el=document.elementFromPoint(x,y);
+        if(el?.closest('#map')&&!el.closest('.leaflet-control,.leaflet-interactive'))return y;
+      }
+    }""")
+    touch_drag(touch, (322, swipe_y), (140, swipe_y))
+    check('B32 가장자리 밀기로 탭이 바뀔 때도 한 번만 진동',
+          active.get_attribute('data-main-tab')=='record' and page.evaluate('window.tapFeedback')==['selection'])
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')

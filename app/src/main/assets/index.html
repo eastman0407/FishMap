@@ -565,6 +565,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .favActions .btn{min-width:44px;min-height:44px}
 .empty{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));line-height:1.6;padding:var(--space-2) var(--space-hair)}
 .namebox{display:flex;gap:var(--space-1);margin-top:var(--space-2)}
+#hapticSettings[hidden]{display:none}
 #currentDisplayUnit{border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)}
 .namebox input{flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
@@ -1043,7 +1044,7 @@ body[data-main=map] #mapTime{font-variant-numeric:tabular-nums}
 .panel .pbox h3,.panel .phead{line-height:1.25}
 .panel .pbox .x{min-width:var(--preview-touch);min-height:var(--preview-touch)}
 :is(.todayButton,.mainNav button){transition:none}
-:is(.todayButton,.mainNav button):active:not(:disabled){opacity:.8}
+:is(.todayButton,.mainNav button,#nowSeg button,.fc-a .btn,.side .ibtn):active:not(:disabled){opacity:.72;transform:none;filter:none;transition:none}
 html[data-theme=light] :is(#todayPage,#fishPage,#recordPage){background:var(--panel)}
 html[data-theme=light] :is(.todayHero,.fishTiming){padding-inline:0;border:0;border-radius:0}
 html[data-theme=light] .todayHero{padding-block:var(--space-4) var(--space-3)}
@@ -1397,7 +1398,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 표시 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s (초속 미터)</option><option value="km/h">km/h (킬로미터/시간)</option><option value="kn">노트 (kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">'낚시 어려움' 시작 유속</label><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 안전 알림 시각</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="hapChk" style="width:auto;height:auto"> <span data-chart-icon="vibrate"></span> 짧은 진동 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(기록·저장·추천 완료, 시트 접기·펴기 — <b>물 차오름 경고는 이 설정과 상관없이 울려요</b>)</span></label></div>
+    <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="hapChk" style="width:auto;height:auto"> <span data-chart-icon="vibrate"></span> 탭·저장 진동 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">물 차오름 경고는 별도</span></label></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system"><span data-chart-icon="system"></span> 시스템</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
@@ -1621,7 +1622,8 @@ function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,ms||6000))
   b.onclick=e=>{e.stopPropagation(); t.style.display='none';
     try{fn();}catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
-function haptic(k){if(pref('haptic','1')!=='1')return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
+const canHaptic=()=>typeof NATIVE?.haptic==='function'||typeof navigator.vibrate==='function';
+function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
   try{if(NATIVE&&NATIVE.haptic){NATIVE.haptic(k||'tick');return;} if(navigator.vibrate)navigator.vibrate(k==='done'?[12,60,12]:12);}catch(e){}}
 document.addEventListener('touchstart',()=>{},{passive:true}); // 안드 웹뷰에서 :active(눌린 모양)가 바로 보이게
 
@@ -4272,7 +4274,7 @@ function openPlan(tab='rec', basis){
   // M3 오늘 추천 '자세히 ›'로 오면 같은 결과를 목록에
   if(REC.today&&REC.today.pick&&(!REC.res||REC.res.err)){REC.res=REC.today; recSubText(REC.today); recRender($('#recList'),REC.today);}
 }
-$('#planBtn').onclick=()=>openPlan('rec');
+$('#planBtn').onclick=()=>{haptic('tick'); openPlan('rec');};
 // ================= 조과 기록장 (REQ-44, 강의자료 2부 7장 '나만의 물때표') =================
 const LOGK='fishmap.log.v1';
 // build-137: 이 열쇠는 '배열 그대로' 둔다.
@@ -4354,7 +4356,7 @@ function biteSave(lat,lng,name,conditions){const a=loadLog(); a.unshift(biteReco
     if(row){row.scrollIntoView({block:'center'});row.querySelector('[data-f="fish"]').focus();}
   }))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 $('#biteFab').onclick=()=>biteDo();
-$('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show');
+$('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show'); haptic('tick');
   // C-06-10: 범례 어항 줄은 자료의 시행일로 만든다. 시트를 열 때 받아 둔다(낚시금지를 안 켰어도).
   try{if(!BAN.data)banEnsure(); else banLegSoon();}catch(e){}};
 $('#layerClose').onclick=()=>$('#layerPanel').classList.remove('show');
@@ -4369,10 +4371,21 @@ document.querySelectorAll('.side .ibtn').forEach(b=>{let tm=null; b.addEventList
   b.addEventListener('contextmenu',e=>e.preventDefault());
   b.addEventListener('click',e=>{const held=b._lp; b._lp=false; if(held&&e.detail>0){e.stopImmediatePropagation(); e.preventDefault();}},true);});
 // REQ-71: 보기 토글(M3-8) — 지금 ↔ 오늘 추천(M3-9). 마지막 보기를 기억
+let forecastEntrance=null;
 function nowView(v){if(v==='rec')showRecommendationSource('today'); if(v)setPref('nowView',v); v=pref('nowView','now'); const c=$('#nowCard'); c.classList.toggle('recv',v==='rec');
   document.querySelectorAll('#nowSeg button').forEach(b=>{const selected=b.dataset.v===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected));});
   if(v==='rec')nowRecRender(true);else{todayPins.clearLayers(); $('#nowRec')._R=null;} nowMini();}
-$('#nowSeg').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; e.stopPropagation(); nowView(b.dataset.v);});
+$('#nowSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  e.stopPropagation();
+  const changed=b.getAttribute('aria-pressed')!=='true';
+  nowView(b.dataset.v);
+  if(changed){
+    haptic('selection');
+    forecastEntrance?.cancel();
+    forecastEntrance=enterView($(b.dataset.v==='rec'?'#nowRec':'#forecastContext'));
+  }
+});
 const recStep=m=>/유속/.test(m)?'1/4 유속 예보 받는 중':/조석/.test(m)?'2/4 조석 예보 받는 중':/섬/.test(m)?'3/4 섬 다리 확인 중':m?'4/4 점수 계산 중':'1/4 준비 중';
 const MWAVE='<svg class="mwv" viewBox="0 0 32 12" width="28" height="12" aria-hidden="true"><g class="mw"><path d="M0 6 q4-5 8 0 t8 0 t8 0 t8 0 t8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></g></svg>'; // U-23: M3 계산 중 작은 물결 + 단계
 // U-25 (build-50 2차): 승부 시간 딱지 — 지금!/N분 뒤/N시간 뒤/내일 05:10/오늘은 끝남 (이름 '승부 시간'은 그대로)
@@ -4391,7 +4404,7 @@ function drawTodayRanks(rows,sg){
   rows.forEach((c,i)=>{
     const title=`오늘 추천 ${i+1}위`;
     L.marker([c.la,c.lo],{title,alt:title,zIndexOffset:800,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
-      .on('click',e=>{L.DomEvent.stopPropagation(e);haptic('tick');pinPop(c,i,sg);}).addTo(todayPins);
+      .on('click',e=>{L.DomEvent.stopPropagation(e);haptic('selection');pinPop(c,i,sg);}).addTo(todayPins);
   });
 }
 async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
@@ -4412,10 +4425,10 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   }).join('')+`<div class="recActions">${P.length?'<button type="button" class="btn btn--primary" data-fit-today>추천 장소 지도에서 보기</button>':''}<button type="button" class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
   nowMini();}
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-go]')){openPlan();return;}
-  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){showRecommendationSource('today'); showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14});}return;}
+  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){haptic('tick'); showRecommendationSource('today'); showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14});}return;}
   const nb=e.target.closest('[data-nb]'); if(nb){if(nb.dataset.nb==='pt'&&!sel){toast('지도에서 자리를 먼저 찍어 주세요.',2500);return;} if(nb.dataset.nb==='me'&&!recMe())toast('지도 가운데를 기준으로 추천해요.',2500); NOWREC.b=nb.dataset.nb; showRecommendationSource('today'); nowRecRender(true); return;} const r=e.target.closest('.rr'); const R=e.currentTarget._R; if(!r||!R)return;
   // U-10 덧붙임: 자리 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
-  const i=+r.dataset.i, c=R.pick[i]; showRecommendationSource('today'); showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
+  const i=+r.dataset.i, c=R.pick[i]; haptic('selection'); showRecommendationSource('today'); showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
   setTimeout(fcPlace,1100);});
 // 관측 수온·기압은 받는 데 몇 초 걸려서 기록을 먼저 저장하고 나중에 채움 (REQ-58)
 async function biteObsFill(t,lat,lng){ if(!CONF.realData)return; const o=await dtObs(lat,lng); if(!o)return;
@@ -4956,7 +4969,7 @@ function recRender(ul,R){
   REC.favRec={};
   P.forEach((c,i)=>{if(c.fav){REC.favRec[favKey(c.la,c.lo)]={c,i,sg};if(R.Q?.b!=='pt')return;}
     L.marker([c.la,c.lo],{title:`출조 추천 ${i+1}위`,alt:`출조 추천 ${i+1}위`,zIndexOffset:500,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
-    .on('click',ev=>{L.DomEvent.stopPropagation(ev);pinPop(c,i,sg);}).addTo(REC.layer);});
+    .on('click',ev=>{L.DomEvent.stopPropagation(ev);haptic('selection');pinPop(c,i,sg);}).addTo(REC.layer);});
   recVillage(ul,P,sg);
 }
 // ── REQ-72: M10 로딩 표시 — P4-4 추천 계산 중에 지도로 나오면 지도 가운데에 ──
@@ -5609,7 +5622,7 @@ function setCardNav(button,show){
   //   들어갈 폭이 필요해진다(build-132 fcNeed). 직접 다시 재도록 부른다.
   try{placeBottom();}catch(e){}
 }
-$('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden);};
+$('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden); haptic('tick');};
 $('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); navOpen(b.dataset.nav,d.la,d.lo,d.nm);});
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키를 ⚙️ 설정에 넣어야 추천할 수 있어요',3000);return;}
@@ -5628,7 +5641,7 @@ $('#fcStar').onclick=e=>{e.stopPropagation(); if(!sel)return; if(findFav(sel.lat
 ['fCard','pinPop'].forEach(id=>{const b=$('#'+id); ['click','pointerdown','dblclick','wheel'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));});
 // U-27 (build-52): 떠 있는 창(P6 추천 상태창·F28 자리 카드·M8 시트)이 있으면 지도 누르기 = 창만 닫기(선택 핀도 지움). 창이 없을 때만 그 자리 상태창
 function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){pinPopClose();c=true;} if(PV.mode!=='none'){pointView('none');c=true;} return c;}
-map.on('click',e=>{if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); toast('📍 여기로 옮겼어요'); return;} /* U-26 옮겨 찍기: 창 닫기(U-27)보다 먼저 */ if(closeFloats())return; locDim(); select(e.latlng.lat,e.latlng.lng,null);});
+map.on('click',e=>{if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('📍 여기로 옮겼어요'); return;} /* U-26 옮겨 찍기: 창 닫기(U-27)보다 먼저 */ if(closeFloats())return; locDim(); select(e.latlng.lat,e.latlng.lng,null); haptic('selection');});
 
 const cT=$('#tide'), xT=cT.getContext('2d');
 // U-7 (build-49): 그래프 = 위 칸 물높이(눈금·만조·간조 이름표) + 아래 유속 띠(색=세기, 정조 시각, 들물·날물 최대). 보고 있는 날 0~24시
@@ -6695,6 +6708,7 @@ recLoad().then(()=>{
   TIDAL.on=pref('tidalOn','1')==='1'; $('#tidalChk').checked=TIDAL.on; drawTidal();
   $('#tidalChk').onchange=()=>{TIDAL.on=$('#tidalChk').checked; setPref('tidalOn',TIDAL.on?'1':'0'); drawTidal();
     if(TIDAL.on&&map.getZoom()<TIDAL.MIN)toast(`갯벌 점선은 ${TIDAL.MIN}단계 이상 확대하면 보여요`,3000);};
+  $('#hapticSettings').hidden=!canHaptic();
   $('#hapChk').checked=pref('haptic','1')==='1'; $('#hapChk').onchange=()=>{setPref('haptic',$('#hapChk').checked?'1':'0'); haptic('tick');};
   CF.on=pref('cfOn','1')==='1'; $('#cfChk').checked=CF.on; cfEnsure();
   setTimeout(()=>{if(CONF.realData)dtStations();},20000); // 관측소 위치는 처음 한 번만 (기록용 수온·기압)
@@ -6738,8 +6752,14 @@ if(!Number.isFinite(savedTodayPlace?.lat)||!Number.isFinite(savedTodayPlace?.lng
   ||typeof savedTodayPlace?.name!=='string')savedTodayPlace=null;
 let todayMapChoice=null, todayCoastLoading=true, pendingTodayPlace=null;
 
+let mainEntrance=null;
+function enterView(element,offset=0){
+  if(RM()||!element?.animate)return null;
+  return element.animate([{opacity:.86,transform:offset?`translateX(${offset}px)`:'none'},{opacity:1,transform:'none'}],
+    {duration:160,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
 function showMain(tab,focus=false){
-  const fromMap=document.body.dataset.main==='map';
+  const previous=document.body.dataset.main, fromMap=previous==='map';
   if(fromMap&&tab!=='today'&&tab!=='map')todayMapChoice=null;
   document.body.dataset.main=tab;
   mainMap.inert=tab!=='map';
@@ -6785,8 +6805,19 @@ function showMain(tab,focus=false){
     renderFish();
     if(focus)$('#fishPlace').focus();
   }
+  if(tab!==previous){
+    mainEntrance?.cancel();
+    const order=['today','map','record'];
+    const offset=tab!=='map'&&order.includes(tab)&&order.includes(previous)?Math.sign(order.indexOf(tab)-order.indexOf(previous))*8:0;
+    mainEntrance=enterView(tab==='map'?mainMapBox:$(`#${tab}Page .mainPageInner`),offset);
+  }
 }
-for(const b of mainTabs)b.onclick=()=>showMain(b.dataset.mainTab);
+function chooseMainTab(tab){
+  if(document.body.dataset.main===tab)return;
+  showMain(tab);
+  haptic('selection');
+}
+for(const b of mainTabs)b.onclick=()=>chooseMainTab(b.dataset.mainTab);
 
 // 지도는 가장자리에서 안쪽으로 밀 때만 탭을 넘긴다. 화면 맨 끝은 Android 뒤로 가기 동작에 남긴다.
 const MAP_SWIPE_INSET=16, MAP_SWIPE_EDGE=78;
@@ -6836,7 +6867,7 @@ document.addEventListener('pointerup',e=>{
     map.setView(mapEdge.center,map.getZoom(),{animate:false});
     if(wasDragging)map.dragging.enable();
   }
-  showMain(next.dataset.mainTab);
+  chooseMainTab(next.dataset.mainTab);
 });
 document.addEventListener('click',e=>{
   if(e.detail===0||performance.now()>=mainSwipeClickUntil)return;
@@ -7101,6 +7132,7 @@ $('#fishStart').onclick=()=>{
   saveTodayPlace(place);
   if(map.getZoom()<REAL_MIN_ZOOM)map.setZoom(12,{animate:false});
   startFish({...place,started:Date.now(),wasFollowing:FOLLOW.on,rock:null},true);
+  haptic('done');
 };
 $('#fishResume').onclick=()=>showMain('fish',true);
 $('#fishMap').onclick=()=>showMain('map',true);
@@ -7295,7 +7327,7 @@ $('#todaySearch').onclick=()=>{
   // 지도 검색창의 바깥 누름 처리가 끝난 뒤 결과 목록을 연다.
   requestAnimationFrame(()=>{if(document.body.dataset.main==='map')$('#q').focus();});
 };
-$('#todaySettings').onclick=()=>$('#setBtn').click();
+$('#todaySettings').onclick=()=>{haptic('tick'); $('#setBtn').click();};
 $('#fishKeyOpen').onclick=$('#todayKeyOpen').onclick=()=>{
   $('#setBtn').click();
   $('#keyIn').focus();
@@ -7312,10 +7344,11 @@ $('#todayAlert').onclick=()=>{
     return place.lat===current.lat&&place.lng===current.lng&&tide===todayTideAt(current);
   });
 };
-$('#todayPlan').onclick=()=>openPlan('plan','center');
-$('#todayRec').onclick=()=>openPlan('rec');
+$('#todayPlan').onclick=()=>{haptic('tick'); openPlan('plan','center');};
+$('#todayRec').onclick=()=>{haptic('tick'); openPlan('rec');};
 $('#todayOpenMap').onclick=()=>{
   const {lat,lng}=todayLocation();
+  haptic('tick');
   showMain('map',true);
   map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
 };
