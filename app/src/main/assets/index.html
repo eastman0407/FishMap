@@ -956,6 +956,8 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 .todayNote{color:var(--text-muted);font-size:calc(13px * var(--fs))}
 .todayTag{display:inline-block;padding:3px 8px;border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:700;font-size:calc(13px * var(--fs))}
 .todayHero .todayRow{flex-wrap:wrap}
+.todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px var(--space-2)}
+#todayWinScore[hidden]{display:none}
 .todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16;margin-top:6px}
 .todayPlot{margin:9px 0 0}
 .todayPlot svg{display:block;width:100%;height:auto}
@@ -1189,8 +1191,11 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
       <div class="todayRow"><h1 id="todayTitle">오늘</h1><span class="todayTag" id="todaySource">예보 확인 중</span></div>
-      <h2>첫 번째 좋은 시간</h2>
-      <div class="todayHours" id="todayHours" hidden></div>
+      <h2>오늘의 승부시간</h2>
+      <div class="todayWin">
+        <div class="todayHours" id="todayHours" hidden></div>
+        <span class="todayTag" id="todayWinScore" hidden></span>
+      </div>
       <p class="todayNote" id="todayWhy" role="status"></p>
       <div id="todayCurve"></div>
     </section>
@@ -4763,6 +4768,14 @@ const favsIn=sg=>loadFavs().filter(f=>{const g=sggOf(f.lat,f.lng);return g&&g.c=
 $('#recSido').onchange=()=>{recSggOpts(); recDongOpts();};
 $('#recSgg').onchange=()=>{setPref('recSgg',$('#recSgg').value); recDongOpts();};
 const fitScore=sp=>sp<0.15?0:sp<0.3?(sp-0.15)/0.15:sp<=1.0?1:sp<RED.kn?1-(sp-1)/(RED.kn-1):0;
+function winAvgSpeed(lat,lon,ms){
+  let sum=0,count=0;
+  for(const offset of [-45,0,45]){
+    const v=realAt(lat,lon,(ms+offset*60000-t0.getTime())/3600000);
+    if(v){sum+=Math.hypot(v.vE,v.vN);count++;}
+  }
+  return count?sum/count:null;
+}
 // 오늘 물 세기 (음력): 사리 쪽 / 조금 쪽 / 중간
 function tideStrength(ms){const m=((lunarDay(ms)-1)%15)+1;return (m<=4||m>=13)?'strong':(m>=7&&m<=10)?'weak':'mid';}
 function recScore(sg,winsOf,day0,favs,kindOf,kinds){
@@ -4770,8 +4783,8 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds){
   const pts=[]; for(let i=0;i<n;i++){const k=kindOf?kindOf(i):'l'; if(!kinds.includes(k))continue; pts.push({la:P[2*i],lo:P[2*i+1],dong:sg.d?sg.d[sg.di[i]]:'',kind:k,ring:sg.ri?sg.ri[i]:-1});}
   for(const f of favs||[])pts.push({la:f.lat,lo:f.lng,fav:f.name});
   for(const q of pts){const la=q.la,lo=q.lo; let best=null,mx=0,ok=false; const W=winsOf(la,lo);
-    for(const w of W.wins){let su=0,k=0;for(const dm of [-45,0,45]){const v=realAt(la,lo,(w.ms+dm*60000-t0.getTime())/3600000);if(v){su+=Math.hypot(v.vE,v.vN);k++;}}
-      if(!k)continue; ok=true; const sp=su/k; mx=Math.max(mx,sp); const f=fitScore(sp), hr=new Date(w.ms).getHours(), key=f+(hr>=6&&hr<=19?0.05:0)-Math.abs(sp-0.6)*0.05; if(!best||key>best.key)best={f,sp,w,key,st:W.st};} // 그 장소에서 가장 알맞은 시간 (낮·0.6노트 가까운 쪽 먼저)
+    for(const w of W.wins){const sp=winAvgSpeed(la,lo,w.ms);
+      if(sp==null)continue; ok=true; mx=Math.max(mx,sp); const f=fitScore(sp), hr=new Date(w.ms).getHours(), key=f+(hr>=6&&hr<=19?0.05:0)-Math.abs(sp-0.6)*0.05; if(!best||key>best.key)best={f,sp,w,key,st:W.st};} // 그 장소에서 가장 알맞은 시간 (낮·0.6노트 가까운 쪽 먼저)
     if(!ok&&!q.fav)continue; // 즐겨찾기는 유속 예보가 없어도 목록에 넣음
     let rocks=0,gan=0; if(ROCK.data)for(const r of ROCK.data){if(Math.abs(r[0]-la)>0.003||Math.abs(r[1]-lo)>0.004)continue;if(distM(la,lo,r[0],r[1])<=300){rocks++;if(r[2]===1)gan++;}}
     const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=bth!=null?wxAt(bth):null;
@@ -7093,7 +7106,7 @@ function todayPlot(ser,d0,ex,win,rock){
       ${range}${line}<polyline points="${points}" stroke="var(--text-accent-soft)" stroke-width="2.5" fill="none"/>${dots}</svg>
     <div class="todayAxis todayNote" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
     ${labels?`<ul class="todayExtremes" aria-label="만조와 간조">${labels}</ul>`:''}
-    ${win||line?`<figcaption class="todayNote">${[win?'색 띠는 좋은 시간':'',line?'점선은 바위 높이':''].filter(Boolean).join(' · ')}</figcaption>`:''}
+    ${win||line?`<figcaption class="todayNote">${[win?'색 띠는 승부시간':'',line?'점선은 바위 높이':''].filter(Boolean).join(' · ')}</figcaption>`:''}
   </figure>`;
 }
 
@@ -7120,6 +7133,7 @@ function renderToday(){
   const ex=tide?tideExtremes(tide.ser,d0-DAY,d0+2*DAY):[];
   const day=ex.length?planDays(ex,d0,1,place.lat,place.lng)[0]:null;
   const win=day?.wins.find(w=>w.t>now);
+  const winSpeed=win?winAvgSpeed(place.lat,place.lng,win.x.ms):null;
   const phase=tidePhaseFrom(ex,now), next=ex.find(e=>e.ms>now);
   const md=mulddae(now,isWestSea(place.lat,place.lng));
   const rocks=alertRocks(place.lat,place.lng), fixed=fishAlertPlace(place,now);
@@ -7131,10 +7145,11 @@ function renderToday(){
   const wave=CONF.realData&&sameGrid(WX.data)?wxAt(th)?.wav:null;
   const temp=CONF.realData?wtV(place.lat,place.lng,th):null;
   const why=win?[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · '):
-    day?.wins.length?'오늘 좋은 시간이 모두 지났어요.':tide?'오늘 좋은 시간을 표시할 조석 자료가 없어요.':missing;
+    day?.wins.length?'오늘 승부시간이 모두 지났어요.':tide?'오늘 승부시간을 표시할 조석 자료가 없어요.':missing;
   const text={
     todaySource:!CONF.realData?'키 필요':offline?'오프라인':tide?'조석 예보':tideBusy?'예보 받는 중':'조석 자료 없음',
     todayHours:win?`${hhmm(win.s)}–${hhmm(win.t)}`:'',
+    todayWinScore:winSpeed!=null?`유속 적합도 ${Math.round(fitScore(winSpeed)*100)}점`:forecastMissing('유속 예보',RD.loading),
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?[next?`${next.hi?'만조':'간조'} ${new Date(next.ms).getDate()!==new Date(now).getDate()?'내일 ':''}${hhmm(next.ms)}`:'다음 조석 시각 없음',tide.st.n+' 기준'].join(' · '):forecastMissing('조석 예보',tideBusy),
@@ -7147,6 +7162,7 @@ function renderToday(){
   };
   for(const [id,value] of Object.entries(text))if($('#'+id).textContent!==value)$('#'+id).textContent=value;
   $('#todayHours').hidden=!win;
+  $('#todayWinScore').hidden=!win;
   $('#todayRock').hidden=!rocks.length;
   $('#todayAlert').hidden=!tide&&!enabled;
   $('#todayAlert').setAttribute('aria-pressed',String(enabled));

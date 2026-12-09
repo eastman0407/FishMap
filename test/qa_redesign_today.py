@@ -141,6 +141,7 @@ with sync_playwright() as playwright:
     check('A2 키 없이 이유가 보이고 예시 숫자가 없으며 낚시 시작 가능',
           '공공데이터 키' in page.locator('#todayWhy').inner_text()
           and not page.locator('#todayHours').is_visible()
+          and not page.locator('#todayWinScore').is_visible()
           and page.get_by_role('button', name='낚시 시작하기').is_visible())
     page.locator('#todayTide').click()
     check('A3 키 없는 조석 줄에서 설정을 열고 뒤로 닫음', page.locator('#setPanel').is_visible()
@@ -162,11 +163,33 @@ with sync_playwright() as playwright:
     }""")
     page.wait_for_function("document.querySelector('#todayTemp').textContent==='16.3 ℃'")
     check('A4 첫 남은 시간과 오늘 극치가 원자료 시각·높이와 일치',
-          page.locator('#todayHours').inner_text() == '07:30–10:30'
+          page.get_by_role('heading', name='오늘의 승부시간', exact=True).is_visible()
+          and page.locator('#todayHours').inner_text() == '07:30–10:30'
+          and '색 띠는 승부시간' in page.locator('#todayCurve figcaption').inner_text()
           and page.locator('.todayExtremes strong').all_inner_texts() == [
               '만조 03:00', '간조 09:00', '만조 15:00', '간조 21:00']
           and page.locator('.todayExtremes .todayNote').all_inner_texts() == [
               '3.00 m', '0.30 m', '2.90 m', '0.40 m'])
+    check('A4a 유속 자료가 없으면 점수 대신 자료 상태 표시',
+          page.locator('#todayWinScore').is_visible()
+          and '유속 예보' in page.locator('#todayWinScore').inner_text()
+          and '점' not in page.locator('#todayWinScore').inner_text())
+    set_win_forecast = """speeds => {
+      const {map,ROMS,setT} = __QA, {lat,lng:lon} = map.getCenter();
+      const items = ['08:15','09:00','09:45'].map((time,i)=>({
+        lat,lon,dir:90,speed:speeds[i]/1.9438,time:'2026-12-08T'+time+':00+09:00'
+      }));
+      const b = {s:lat-0.01,n:lat+0.01,w:lon-0.01,e:lon+0.01};
+      const key = 'p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1);
+      ROMS.mem.set(key,{items,b,run:ROMS.run});
+      setT(600);
+    }"""
+    for speeds, score in [([0, 0, 0], 0), ([0.15, 0.225, 0.3], 50)]:
+        page.evaluate(set_win_forecast, speeds)
+        page.wait_for_function("(expected)=>document.querySelector('#todayWinScore').textContent===expected",
+                               arg=f'유속 적합도 {score}점')
+        check(f'A4b 승부시간의 유속 적합도 {score}점과 조석 구간 표시',
+              page.locator('#todayWinScore').is_visible() and page.locator('#todayHours').inner_text() == '07:30–10:30')
     check('A5 바람·파도·수온에 기존 자료가 표시됨',
           '5.0m/s' in page.locator('#todayWind').inner_text()
           and page.locator('#todayWave').inner_text() == '0.7 m'
@@ -203,7 +226,7 @@ with sync_playwright() as playwright:
                 sizes = page.evaluate(r"""() => {
                   const page=document.querySelector('#todayPage');
                   const nav=document.querySelector('.mainNav');
-                  const nodes=[...page.querySelectorAll('button, .todayWeather dd, .todayExtremes li, #todayHours'),...nav.querySelectorAll('button')];
+                  const nodes=[...page.querySelectorAll('button, .todayWeather dd, .todayExtremes li, #todayHours, #todayWinScore'),...nav.querySelectorAll('button')];
                   const shown=nodes.filter(el=>el.getClientRects().length);
                   const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{
                     const x=v/255;
@@ -259,6 +282,7 @@ with sync_playwright() as playwright:
     check('A12 새 장소에 이전 조석·날씨·바위 수치가 남지 않음',
           not page.locator('#todayRock').is_visible()
           and not page.locator('#todayCurve polyline').is_visible()
+          and not page.locator('#todayWinScore').is_visible()
           and '0.7' not in page.locator('#todayWave').inner_text()
           and '삼천포' not in page.locator('#todayNext').inner_text())
     page.wait_for_function("document.querySelector('#todayWind').textContent.includes('받는 중')")
