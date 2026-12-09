@@ -161,6 +161,8 @@ with sync_playwright() as playwright:
         page.close()
     page = browser.new_page(viewport={'width': 390, 'height': 500}, timezone_id='Asia/Seoul',
                             is_mobile=True, has_touch=True, device_scale_factor=1)
+    gesture_errors = []
+    page.on('pageerror', lambda error: gesture_errors.append(str(error)))
     open_page(page)
     page.locator('[data-main-tab=today]').tap()
     page.locator('[data-main-tab=today][aria-current=page]').wait_for()
@@ -195,6 +197,26 @@ with sync_playwright() as playwright:
           active.get_attribute('data-main-tab')=='map')
     click_tab(page, 'today')
     check('B22 드래그 직후에도 단추 클릭으로 탭 전환', active.get_attribute('data-main-tab')=='today')
+    click_tab(page, 'map')
+    edge_y = page.evaluate("""() => {
+      for(let y=140;y<365;y+=10){
+        const isMap=x=>{const el=document.elementFromPoint(x,y);
+          return el?.closest('#map')&&!el.closest('.leaflet-control,.leaflet-interactive');};
+        if(isMap(36)&&isMap(innerWidth-36))return y;
+      }
+      throw new Error('지도 양쪽 가장자리를 시험할 빈 곳이 없습니다');
+    }""")
+    touch_drag(touch, (36, edge_y), (40, edge_y + 100))
+    check('B23 지도 가장자리에서 세로로 밀면 지도 유지', active.get_attribute('data-main-tab')=='map')
+    center = page.evaluate('__QA.map.getCenter()')
+    touch_drag(touch, (354, edge_y), (140, edge_y))
+    check('B24 지도 오른쪽 가장자리를 안으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
+          and page.evaluate('center=>__QA.map.getCenter().equals(center)', center))
+    click_tab(page, 'map')
+    touch_drag(touch, (36, edge_y), (250, edge_y))
+    check('B25 지도 왼쪽 가장자리를 안으로 밀면 오늘', active.get_attribute('data-main-tab')=='today'
+          and page.evaluate('center=>__QA.map.getCenter().equals(center)&&__QA.map.dragging.enabled()', center))
+    check('B26 가장자리 전환 중 브라우저 오류 없음', not gesture_errors, gesture_errors)
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')

@@ -6798,17 +6798,28 @@ function showMain(tab,focus=false){
 }
 for(const b of mainTabs)b.onclick=()=>showMain(b.dataset.mainTab);
 
-// 지도 본문은 Leaflet이 끌고, 아래 탭 줄에서는 어느 화면에서나 탭을 밀어 넘긴다.
+// 지도는 가장자리에서 안쪽으로 밀 때만 탭을 넘긴다. 화면 맨 끝은 Android 뒤로 가기 동작에 남긴다.
+const MAP_SWIPE_INSET=16, MAP_SWIPE_EDGE=56;
 let mainSwipe=null, mainSwipeClickUntil=0;
 document.addEventListener('pointerdown',e=>{
   mainSwipe=null;
   mainSwipeClickUntil=0;
+  if(!e.isPrimary||e.button!==0)return;
   const surface=e.target.closest('#todayPage,#recordPage,.mainNav');
-  if(!surface||!e.isPrimary||e.button!==0)return;
-  if(e.pointerType==='mouse'&&!surface.matches('.mainNav'))return;
-  if(e.target.closest('input,select,textarea,[contenteditable],#ncPages'))return;
   const tab=mainTabs.findIndex(b=>b.dataset.mainTab===document.body.dataset.main);
-  if(tab>=0)mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab};
+  if(tab<0||e.target.closest('input,select,textarea,[contenteditable],#ncPages'))return;
+  let mapEdge=null;
+  if(!surface){
+    if(e.pointerType==='mouse'||mainTabs[tab].dataset.mainTab!=='map'||e.target.closest('.leaflet-control,.leaflet-interactive'))return;
+    const mapSurface=e.target.closest('#map');
+    if(!mapSurface)return;
+    const bounds=mapSurface.getBoundingClientRect();
+    const left=e.clientX-bounds.left, right=bounds.right-e.clientX;
+    if(left>=MAP_SWIPE_INSET&&left<=MAP_SWIPE_EDGE)mapEdge={direction:1,center:map.getCenter()};
+    else if(right>=MAP_SWIPE_INSET&&right<=MAP_SWIPE_EDGE)mapEdge={direction:-1,center:map.getCenter()};
+    else return;
+  }else if(e.pointerType==='mouse'&&!surface.matches('.mainNav'))return;
+  mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab,mapEdge};
 });
 document.addEventListener('pointermove',e=>{
   if(mainSwipe?.id!==e.pointerId)return;
@@ -6820,14 +6831,22 @@ document.addEventListener('pointercancel',e=>{
 });
 document.addEventListener('pointerup',e=>{
   if(mainSwipe?.id!==e.pointerId)return;
-  const {x,y,tab}=mainSwipe;
+  const {x,y,tab,mapEdge}=mainSwipe;
   mainSwipe=null;
   const dx=e.clientX-x, dy=e.clientY-y;
   if(Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5)return;
   if(mainTabs[tab].dataset.mainTab!==document.body.dataset.main)return;
+  if(mapEdge&&Math.sign(dx)!==mapEdge.direction)return;
   mainSwipeClickUntil=performance.now()+350;
   const next=mainTabs[tab+(dx<0?1:-1)];
-  if(next)showMain(next.dataset.mainTab);
+  if(!next)return;
+  if(mapEdge){
+    const wasDragging=map.dragging.enabled();
+    if(wasDragging)map.dragging.disable();
+    map.setView(mapEdge.center,map.getZoom(),{animate:false});
+    if(wasDragging)map.dragging.enable();
+  }
+  showMain(next.dataset.mainTab);
 });
 document.addEventListener('click',e=>{
   if(e.detail===0||performance.now()>=mainSwipeClickUntil)return;
