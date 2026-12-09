@@ -71,6 +71,15 @@ def click_tab(page, tab):
     page.locator(f'[data-main-tab={tab}]').click()
 
 
+def touch_drag(session, start, end):
+    x, y = start
+    session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for step in range(1, 7):
+        point = {'x': x + (end[0] - x) * step / 6, 'y': y + (end[1] - y) * step / 6}
+        session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [point]})
+    session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+
+
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
     for width, height in VIEWPORTS:
@@ -147,8 +156,45 @@ with sync_playwright() as playwright:
         page.locator('#nowSeg [data-v=rec]').click()
         check('B12 오늘 추천의 자료 없음 안내', page.locator('#nowRec').is_visible()
               and '공공데이터 키' in page.locator('#nowRec').inner_text())
+
         check('B13 브라우저 오류 없음', not errors, errors)
         page.close()
+    page = browser.new_page(viewport={'width': 390, 'height': 500}, timezone_id='Asia/Seoul',
+                            is_mobile=True, has_touch=True, device_scale_factor=1)
+    open_page(page)
+    page.locator('[data-main-tab=today]').tap()
+    page.locator('[data-main-tab=today][aria-current=page]').wait_for()
+    touch = page.context.new_cdp_session(page)
+    active = page.locator('.mainNav [aria-current=page]')
+    touch_drag(touch, (105, 390), (101, 160))
+    pan_y = page.locator('#todayPage').evaluate("el=>getComputedStyle(el).touchAction.includes('pan-y')")
+    check('B14 오늘의 세로 끌기는 탭 유지, 세로 스크롤 허용', pan_y and active.get_attribute('data-main-tab')=='today')
+    page.locator('#todayPage').evaluate('el=>el.scrollTop=0')
+    touch_drag(touch, (310, 35), (90, 36))
+    check('B15 오늘 본문에서 왼쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map'
+          and not page.locator('#setPanel').is_visible())
+    touch_drag(touch, (275, 240), (95, 240))
+    check('B16 지도 본문 좌우 끌기는 탭 유지, Leaflet 드래그 활성',
+          active.get_attribute('data-main-tab')=='map' and page.evaluate('__QA.map.dragging.enabled()'))
+    nav = page.locator('.mainNav').bounding_box()
+    y = nav['y'] + nav['height'] / 2
+    touch_drag(touch, (315, y), (105, y))
+    check('B17 지도에서 탭 줄을 왼쪽으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
+          and page.locator('#recordPage #tabLog').is_visible())
+    touch_drag(touch, (305, 30), (90, 30))
+    check('B18 마지막 탭에서 더 왼쪽으로 밀면 기록 유지', active.get_attribute('data-main-tab')=='record')
+    touch_drag(touch, (90, 30), (305, 30))
+    check('B19 기록 본문에서 오른쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map')
+    touch_drag(touch, (106, y), (316, y))
+    check('B20 지도에서 탭 줄을 오른쪽으로 밀면 오늘', active.get_attribute('data-main-tab')=='today')
+    page.mouse.move(104, y)
+    page.mouse.down()
+    page.mouse.move(32, y, steps=6)
+    page.mouse.up()
+    check('B21 같은 탭 단추 위를 마우스로 밀어도 클릭이 따라오지 않음',
+          active.get_attribute('data-main-tab')=='map')
+    click_tab(page, 'today')
+    check('B22 드래그 직후에도 단추 클릭으로 탭 전환', active.get_attribute('data-main-tab')=='today')
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')
