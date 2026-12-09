@@ -150,9 +150,9 @@ with sync_playwright() as playwright:
         check('B10 오늘에 지도 기준과 경고 원문 표시', page.locator('#todayWxWarning').is_visible()
               and '지도 가운데' in page.locator('#todayWxContext').inner_text()
               and '파고' in page.locator('#warnChip').inner_text())
-        page.locator('#todayMapDetails summary').click()
         check('B11 오늘에서 네 주제 값에 접근', page.locator('#todayPage #nowCard').is_visible()
-              and page.locator('#nowCard .ncpg').count()==4)
+              and page.locator('#nowCard .forecastRow').count()==4
+              and page.locator('#ncPg3 dt').inner_text()=='날씨')
         page.locator('#nowSeg [data-v=rec]').click()
         check('B12 오늘 추천의 자료 없음 안내', page.locator('#nowRec').is_visible()
               and '공공데이터 키' in page.locator('#nowRec').inner_text())
@@ -202,21 +202,53 @@ with sync_playwright() as playwright:
       for(let y=140;y<365;y+=10){
         const isMap=x=>{const el=document.elementFromPoint(x,y);
           return el?.closest('#map')&&!el.closest('.leaflet-control,.leaflet-interactive');};
-        if(isMap(36)&&isMap(innerWidth-36))return y;
+        if(isMap(68)&&isMap(innerWidth-68))return y;
       }
       throw new Error('지도 양쪽 가장자리를 시험할 빈 곳이 없습니다');
     }""")
     touch_drag(touch, (36, edge_y), (40, edge_y + 100))
     check('B23 지도 가장자리에서 세로로 밀면 지도 유지', active.get_attribute('data-main-tab')=='map')
     center = page.evaluate('__QA.map.getCenter()')
-    touch_drag(touch, (354, edge_y), (140, edge_y))
+    touch_drag(touch, (322, edge_y), (140, edge_y))
     check('B24 지도 오른쪽 가장자리를 안으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
           and page.evaluate('center=>__QA.map.getCenter().equals(center)', center))
     click_tab(page, 'map')
-    touch_drag(touch, (36, edge_y), (250, edge_y))
+    touch_drag(touch, (68, edge_y), (250, edge_y))
     check('B25 지도 왼쪽 가장자리를 안으로 밀면 오늘', active.get_attribute('data-main-tab')=='today'
           and page.evaluate('center=>__QA.map.getCenter().equals(center)&&__QA.map.dragging.enabled()', center))
     check('B26 가장자리 전환 중 브라우저 오류 없음', not gesture_errors, gesture_errors)
+    rank_layers = page.evaluate("""() => {
+      const {map,REC,recRender,nowView,todayPins,drawTodayRanks}=__QA;
+      const sg={n:'삼천포'}, make=(lat,lng,score)=>({la:lat,lo:lng,score,dong:'시험 자리'});
+      const regular={sg,pick:[make(34.920,128.070,.6),make(34.921,128.071,.5)]};
+      recRender(document.querySelector('#recList'),regular);
+      nowView('rec');
+      drawTodayRanks([make(34.918,128.074,.7)],sg);
+      const first=[map.hasLayer(todayPins),map.hasLayer(REC.layer),todayPins.getLayers()[0].options.title];
+      document.querySelector('#recShow').click();
+      return [first,[map.hasLayer(todayPins),map.hasLayer(REC.layer),REC.layer.getLayers()[0].options.title]];
+    }""")
+    check('B27 목록을 바꿔도 지도에는 해당 추천 번호만 표시', rank_layers==[
+        [True,False,'오늘 추천 1위'],[False,True,'출조 추천 1위']], rank_layers)
+    for width in (360,390):
+        page.set_viewport_size({'width':width,'height':844})
+        for mode,percent in (('m',100),('l',170)):
+            set_font(page,mode,percent)
+            measured = page.evaluate("""() => {
+              const badge=document.querySelector('#dataModeBadge');
+              badge.textContent='항내 추정';
+              document.querySelector('#mnSpd').textContent='약 0.06 m/s';
+              document.querySelector('#mnState').textContent='거의 정조 · 추정';
+              const range=document.createRange(); range.selectNodeContents(badge);
+              return [range.getClientRects().length,badge.scrollWidth<=badge.clientWidth,
+                badge.getBoundingClientRect().right<=innerWidth];
+            }""")
+            check(f'B28 {width}px {percent}% 항내 추정 글자가 한 줄로 표시', measured==[1,True,True], measured)
+    check('B29 지도 출처가 지도 터치 영역 아래에 자리함', page.evaluate("""() => {
+      const credits=document.querySelector('#mapCredits .leaflet-control-attribution');
+      const box=document.querySelector('.mapbox').getBoundingClientRect();
+      return !!credits && !credits.closest('.mapbox') && credits.getBoundingClientRect().top>=box.bottom-1;
+    }"""))
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')

@@ -188,7 +188,7 @@ exec(source + r'''
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
         E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#fcExtras summary').click(); document.querySelector('#fcNav').click()")
+        E("document.querySelector('#fcNav').click()")
         seen.extend([dict(x, at=f'자리 카드/{fs}') for x in cuts('place')])
         E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
         E("document.querySelector('#pinPop [data-a=navs]').click()")

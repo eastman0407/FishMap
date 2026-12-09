@@ -10,7 +10,7 @@ from qa_paths import APP_URL, QA_DIR, shot
 SCALES = {"s": 90, "m": 100, "l": 170}
 ACTIONS = ["상세 보기", "길 안내", "주변 추천"]
 # T-W35 실측 상한(px). build-137에서 0px가 되면 해당 상한을 걷는다.
-# 자리·펼친 자리·추천 핀·길 안내를 펼친 추천 핀의 본문 순서다.
+# 물높이 한 줄을 열기 전의 자리·길 안내를 펼친 자리·추천 핀·길 안내를 펼친 추천 핀 순서다.
 BODY_OVERFLOW = {
     (360, 90): (0, 12, 57, 109), (360, 100): (0, 28, 72, 124), (360, 170): (349, 460, 468, 541),
     (390, 90): (0, 12, 57, 109), (390, 100): (0, 28, 72, 124), (390, 170): (349, 460, 468, 541),
@@ -40,7 +40,7 @@ OPEN_PLACE = """() => {
   document.querySelector('#iSpeed').textContent='0.42 m/s';
   document.querySelector('#iSlack').textContent='내일 13:05';
   __QA.setSlackIn(__QA.tMin()+96);
-  document.querySelector('#fcTide').textContent='지금 1.42 m · 만조 13:05';
+  document.querySelector('#fcTide').textContent='물높이 1.4 m · 올라가는 중 · 다음 만조 13:05';
 }"""
 
 
@@ -61,11 +61,14 @@ VERTICAL_OVERFLOW = """root => [root, ...root.querySelectorAll('*')].flatMap(el 
 })"""
 
 
-def overflow_limit(width, percent, overflow):
+def overflow_limit(width, percent, overflow, tide_height):
     limits = {}
     regressions = []
     for i, (card, found) in enumerate(overflow.items()):
         limit = {'.cardBody': BODY_OVERFLOW[width, percent][i]}
+        if i == 0:
+            # 물높이는 기본 표시로 옮겼으므로 추가된 행의 높이만 계산한다.
+            limit['.cardBody'] += tide_height
         if i >= 2:
             limit.update(PIN_INNER_OVERFLOW[percent])
         limits[card] = limit
@@ -217,7 +220,13 @@ def main():
                 overflow = {'자리 카드': place.evaluate(VERTICAL_OVERFLOW)}
                 if percent in (100,170):
                     page.screenshot(path=shot(f'place-{width}-{percent}.png'))
-                place.locator('#fcExtras summary').evaluate('(b)=>b.click()')
+                assert place.locator('#fcTide').is_visible()
+                tide_height = place.locator('#fcTide').evaluate("""e => {
+                  const s=getComputedStyle(e);
+                  return Math.ceil(e.getBoundingClientRect().height + parseFloat(s.marginTop));
+                }""")
+                assert place.evaluate("""e => Math.abs(e.querySelector('#iSlack').getBoundingClientRect().right
+                  - e.querySelector('#iSpeed').getBoundingClientRect().right) <= 1""")
                 place.locator('#fcNav').evaluate('(b)=>b.click()')
                 assert place.locator('#fcNavs').is_visible()
                 settle(page)
@@ -242,6 +251,10 @@ def main():
                 score = popup.locator('.pp-score').evaluate("e=>{const r=e.getBoundingClientRect(), t=document.createRange(); t.selectNodeContents(e); const x=t.getBoundingClientRect(); return {text:e.textContent.trim(), width:r.width, textWidth:x.width, font:getComputedStyle(e).fontSize, clipped:x.right>r.right+1}}")
                 print('score', width, percent, json.dumps(score, ensure_ascii=False))
                 pin_value = popup.locator('.pointMetric:last-child .pointValue').text_content()
+                assert popup.locator('.pointMetric:first-child .pointValue').evaluate("""e => {
+                  const range=document.createRange(); range.selectNodeContents(e);
+                  return range.getClientRects().length===1 && e.textContent.includes('–');
+                }""")
                 if percent in (100,170):
                     popup.locator('.pointMetric:last-child .pointValue').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
@@ -254,7 +267,7 @@ def main():
                 safety_gap = round(abs(collapsed['safety']-pin['safety']),1)
                 clipped = sorted(set(collapsed['clipped']+expanded['clipped']+pin['clipped']))
                 clear = all(tool['area']==0 for card in (collapsed,expanded) for tool in card['tools'])
-                limits, regressions = overflow_limit(width, percent, overflow)
+                limits, regressions = overflow_limit(width, percent, overflow, tide_height)
                 status = '❌ 악화' if regressions else '⚠️ 알려진 결함' if any(overflow.values()) else '✅ 목표 충족'
                 print(status, f'V{width}-{percent} 세로 넘침(px), 목표 0',
                       json.dumps(dict(actual=overflow, limits=limits, regressions=regressions), ensure_ascii=False))

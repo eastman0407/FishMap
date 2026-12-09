@@ -137,7 +137,8 @@ with sync_playwright() as playwright:
           '내 위치' in page.locator('#todayPlace').inner_text())
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'
           and page.locator('.mainNav button').all_inner_texts() == ['오늘', '지도', '기록']
-          and not page.locator('#nowCard').is_visible())
+          and not page.locator('.app').is_visible()
+          and page.locator('#nowSegNow').is_visible())
     check('A2 키 없이 이유가 보이고 예시 숫자가 없으며 낚시 시작 가능',
           '공공데이터 키' in page.locator('#todayWhy').inner_text()
           and not page.locator('#todayHours').is_visible()
@@ -197,6 +198,21 @@ with sync_playwright() as playwright:
     check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
     page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
     expect(score_badge).to_have_text('추천 점수 49점')
+    page.evaluate("""() => {
+      const {map, ROMS, setT}=__QA, {lat,lng:lon}=map.getCenter();
+      const key='p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1);
+      const tile=ROMS.mem.get(key);
+      const make=(time,speed)=>({lat,lon,dir:90,speed:speed/1.9438,time:'2026-12-08T'+time+':00+09:00'});
+      tile.items=[...['02:15','03:00','03:45'].map(t=>make(t,0)),...tile.items,
+        ...['14:15','15:00','15:45'].map(t=>make(t,0.65)),...['20:15','21:00','21:45'].map(t=>make(t,0))];
+      delete tile.field;
+      setT(600);
+    }""")
+    expect(page.locator('#todayHours')).to_have_text('13:30–16:30')
+    expect(page.locator('#todayBestLabel')).to_have_text('오늘 최고')
+    check('A4d 네 시간대의 점수를 비교해 첫 시간이 아닌 최고점을 강조',
+          page.locator('#todayOptions li').count()==3 and '49점' in page.locator('#todayOptions').inner_text()
+          and '지남' in page.locator('#todayOptions').inner_text())
     check('A5 바람·파도·수온에 기존 자료가 표시됨',
           '5.0m/s' in page.locator('#todayWind').inner_text()
           and page.locator('#todayWave').inner_text() == '0.7 m'
@@ -259,9 +275,9 @@ with sync_playwright() as playwright:
                       and sizes[4] == theme and sizes[5] >= 4.5, sizes)
                 action_gaps = page.locator('#todayPlan').evaluate("""button => {
                   const actions = button.parentElement.getBoundingClientRect();
-                  const weather = document.querySelector('.todayWeather').getBoundingClientRect();
+                  const previous = document.querySelector('#todayTide').getBoundingClientRect();
                   const forecast = document.querySelector('#todayMapDetails').getBoundingClientRect();
-                  return [actions.top - weather.bottom, forecast.top - actions.bottom];
+                  return [actions.top - previous.bottom, forecast.top - actions.bottom];
                 }""")
                 check(f'G{width} {scale} {theme} 버튼 위아래 간격 일치',
                       action_gaps[0] > 0 and abs(action_gaps[0] - action_gaps[1]) < 0.5, action_gaps)
@@ -299,8 +315,8 @@ with sync_playwright() as playwright:
         id=>document.querySelector(id).textContent.includes('받지 못함'))""")
     check('E9 조석·바람 요청이 끝나면 받지 못한 이유 표시',
           '받지 못했어요' in page.locator('#todayWhy').inner_text())
-    page.locator('#todayMapForecast').click()
-    forecast_visible = page.locator('#nowCard').is_visible()
+    forecast_visible = (page.locator('#nowCard').is_visible() and page.locator('#nowSegNow').is_visible()
+                        and page.locator('#ncNext').count()==0 and page.locator('#ncPg3 dt').text_content()=='날씨')
     page.locator('[data-main-tab=map]').click()
     check('A13 지도 예보는 오늘에서 열리고 지도에는 선택한 자리 유지',
           forecast_visible and active(page) == '지도'

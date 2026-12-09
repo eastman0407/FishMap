@@ -106,7 +106,7 @@ exec(src+r'''
     go(13,34.93,128.07,0)
     wait("!__QA.RD.loading && __QA.RD.pts.length>0 && !!__QA.TIDE.cur",20)
     tapmap(200,470)
-    tap(pg.locator('#fcExtras summary'))
+    pg.locator('#fcTide').wait_for()
     before,after=E("""(() => {
       const read=()=>['#iSpeed','#fcTide'].map(q=>document.querySelector(q).innerText);
       const before=read();

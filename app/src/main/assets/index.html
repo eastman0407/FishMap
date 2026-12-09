@@ -240,7 +240,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 바닥 12px. 크기 안 적은 small이 브라우저 기본 10.8px로 떨어지는 것을 막는다 */
 .app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .mapbox{position:relative;flex:1;min-height:0}
-#map{position:absolute;inset:0;background:var(--panel-sunk)}
+#map{position:absolute;inset:0;background:var(--panel-sunk);touch-action:none}
 .flow-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:450}
 #flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450;transform-origin:0 0}
 /* 상단 검색 */
@@ -418,33 +418,6 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .grip{height:18px;margin:calc(-1 * var(--space-2)) 0 var(--space-hair);display:flex;justify-content:center;align-items:center;cursor:grab;touch-action:none}
 .grip span{width:42px;height:4px;border-radius:var(--radius-sm);background:var(--grip)}
 .nowcard{touch-action:none;overflow:hidden;flex-wrap:nowrap!important;padding-bottom:var(--space-2)!important}
-.ncpages,.ncpages *{user-select:none;-webkit-user-select:none;-webkit-user-drag:none}.ncpages{overflow:hidden;width:100%;margin-top:var(--space-1)}.ncslide{display:flex;transition:transform .22s var(--ease,ease-out);will-change:transform}.ncpg{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:var(--space-1);overflow:hidden}
-.nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{background:var(--panel-highlight);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-title)*var(--fs));flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}.ncgrp{display:flex;gap:var(--space-1);flex:none}
-.nowcard .tchip.drift{color:var(--text-hi)}.nowcard .tchip.sky{font-size:calc(var(--fs-body)*var(--fs))!important}.nowcard .tchip.sky .chartIcon{font-size:calc(var(--fs-lg)*var(--fs));vertical-align:-2px}
-/* build-138: 쪽 틀. 높이를 가장 높은 쪽(물때)에 맞춰 못박아 두어, 쪽을 넘겨도 카드가 들썩이지
-   않고 지도 가림 면적이 쪽마다 달라지지 않는다. 좌우로 -8px 빼 끝 단추가 카드 가장자리까지 닿는다
-   (그래야 44px을 쓰면서 글 자리를 안 먹는다). 옛 점 줄과 그 바깥 여백을 이 틀이 그대로 삼킨다. */
-.ncframe{position:relative;overflow:hidden;margin:var(--space-1) calc(-1 * var(--space-2)) 0;width:auto;flex:none;touch-action:none}
-.ncframe #ncPages{margin:0;height:100%}
-.ncframe .ncslide{height:100%}.ncframe .ncpg{height:100%;min-height:44px}
-.ncframe .ncpg{position:relative;display:block;padding:0}
-/* 넘김 단추 하나로 **돌려 쓴다**(물때 → 바람·밀림 → 날씨 → 물때).
-   이전·다음을 왼쪽 아래·오른쪽 위로 어긋나게 두는 안을 먼저 재 봤는데, 틀이 보통글씨에서 48px뿐이라
-   44px 단추가 세로로 넘쳐 반대쪽 줄을 덮었다(글 덮음 939px²). 같은 줄에 나란히 두면 360px에서
-   글 자리가 176px밖에 안 남아 물때(250px)가 안 들어간다. 그래서 오른쪽 한 자리만 44px로 비운다.
-   뒤로 가는 길은 가로 쓸기로 남는다(쓸기는 양쪽 다 된다). */
-.ncnav{position:absolute;z-index:2;right:0;top:0;bottom:0;width:44px;min-height:44px;border:0;
-  border-radius:0;background:none;color:var(--text-hi);font-size:calc(var(--fs-lg)*var(--fs));
-  line-height:1;padding:0;cursor:pointer}
-/* 칩 속 두 줄: 윗줄에 주제 이름(작게·흐리게)과 주된 값, 아랫줄에 나머지 */
-.ncline{position:absolute;left:var(--space-2);right:var(--space-2);display:flex;align-items:center;
-  gap:var(--space-1);white-space:nowrap;font-size:calc(var(--fs-body)*var(--fs));line-height:1.15;height:max-content}
-.ncline>*{flex:none}
-.ncline.top{top:0}.ncline.bottom{bottom:0}
-.nctitle{font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis} /* 🔴 좁을 때 줄어드는 것은 **제목**이다. 값은 안 줄인다(T-W43) */
-/* 단추가 선 오른쪽 44px은 두 줄 다 비운다 — 그래야 단추가 글을 안 덮는다 */
-.ncpg .ncline{right:44px}
-.ncframe.one .ncpg .ncline{right:var(--space-2)}
 .ncstn{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .ncdots{display:none}
 .ncdots_unused{display:flex;gap:var(--space-1);margin-top:var(--space-1);height:4px}.ncdots i,.ncdots button{flex:1;border-radius:var(--radius-sm);background:var(--panel-inactive);border:none;padding:0;height:100%;position:relative;cursor:pointer}
@@ -598,10 +571,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .pin{width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .favpin{font-size:calc(var(--fs-lg)*var(--fs));line-height:18px;text-shadow:0 0 3px var(--black)}
 /* 입질 버튼 왼쪽에 44px 이상의 누름 영역을 두고, 자세한 출처는 눌러서 읽는다. */
-.leaflet-control-attribution{font-size:0!important;background:rgba(var(--surf),.7)!important;color:var(--text-attribution)!important;margin-right:80px!important;min-width:44px;max-width:76px;min-height:44px;box-sizing:border-box;padding-top:24px!important;cursor:pointer}
-.leaflet-control-attribution a{font-size:0!important;color:var(--text-attribution-link)!important}
-.leaflet-control-attribution::after{content:'지도 출처 ›';font-size:var(--fs-caption);color:var(--text-attribution)}
-#toast[data-attribution]{white-space:nowrap;overflow-x:auto;max-width:86%;width:max-content;min-height:44px;box-sizing:border-box;line-height:28px}
+#mapCredits{flex:none;background:var(--panel);text-align:end}
+#mapCredits .leaflet-control-attribution{float:none;margin:0;padding:2px 10px;background:none;color:var(--text-attribution);font:inherit;font-size:12px;line-height:1.35;word-break:keep-all}
+#mapCredits a{color:var(--text-attribution-link);text-decoration:underline}
 /* 1차-가 (U-13·14·17·22·40·42, build-50): 누르는 범위 44 이상 · 글씨 12px 이상 · 부품 대비 3:1 · 버튼 글자 한 줄 */
 .btn.play{min-width:48px}
 select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
@@ -761,7 +733,6 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
 @media (prefers-reduced-motion:reduce){#locBtn.locating::after{animation:none;opacity:.6}}
 #ncPages[hidden],#ncDots[hidden]{display:none!important}
 /* 지금 카드 칩: 값이 바뀌어도 카드 크기가 안 흔들리게 — 한 줄 고정(줄바꿈 금지). 칩을 폭에 맞게 늘려 채우고 글씨는 가운데(사용자 선택 ③). */
-.ncslide{align-items:center}.ncpg{flex-wrap:nowrap;gap:var(--space-1) var(--space-1);align-items:center}.ncpg[inert]{height:0;overflow:hidden}
 /* build-138: 가운데 맞춤이 앞글자를 먹었다. overflow:hidden인 상자를 가운데로 맞추면 넘친 글이
    앞뒤 양쪽으로 잘려 나간다 — 14.8℃가 4.8℃로, 서풍 1.4가 풍 1.4로 보이던 까닭이다.
    nowrap 탓인 줄 알았는데 대조로 재 보니 nowrap을 풀어도 잘림은 98→93개로 거의 그대로고
@@ -771,10 +742,7 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
    서로를 밀어냈다 — 만조·간조 칩이 쪽 폭을 다 쓰면 뒤의 최강 유속 칩이 `overflow:hidden`에 잘려
    흔적도 없이 사라졌다(`qa_b67` B2). `0 1 auto`로 **넘칠 때만 줄어들게** 한다. 늘지는 않으니
    T-014(가)의 '안늘림'은 그대로다. 줄어든 칩은 각자 줄임표(또는 만조 칩은 줄바꿈)로 끝난다. */
-.nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncpg>.ncgrp{flex:0 1 auto;min-width:0}
-.nowcard .ncpg>.tchip,.nowcard .ncpg>.windchip,.nowcard .ncgrp>.tchip{padding:var(--space-1) var(--space-1);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;text-align:left;justify-content:center}
 /* 조석 칩만 2줄: 윗줄 관측소 이름(작게·흐리게·이름 길면 …), 아랫줄 만조/간조·시각(안 잘림) */
-.nowcard .ncpg>.tchip.tide{padding-top:var(--space-hair);padding-bottom:var(--space-hair)}  /* 2026-12-06: white-space:normal을 뺐다 — 702줄의 nowrap을 물려받아 한 줄로 끝난다 */
 .nowcard .tchip.tide .stn{display:block;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);font-weight:400;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nowcard .tchip.tide .tmain{display:block;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ncdots{height:8px}.ncdots i,.ncdots button{width:8px;height:8px;border:1px solid var(--text-muted);background:transparent}
@@ -785,7 +753,6 @@ html[data-theme=light] .mapbox .ibtn.on,html[data-theme=light] .mapbox .ibtn.fol
 html[data-theme=light] .legend,html[data-theme=light] .nowcard{border-color:var(--line-control-contrast)}
 html[data-theme=light] .cfst{background:var(--panel-station-light);color:var(--text-station-light)}
 html[data-theme=light] .cfst.strong{color:var(--text-danger-soft)}
-html[data-theme=light] .nowcard .ncpg>.tchip,html[data-theme=light] .nowcard .ncpg>.windchip,html[data-theme=light] .nowcard .ncgrp>.tchip{background:var(--panel-chip-light)}
 /* 🔴 E-AA(승인 2026-12-06): 지도 보기 시트 바닥은 밝은 모드에서 **흰색**인데 시트 안 단추는
    어두운 패널에 맞춘 `--line`을 윤곽으로 쓰고 있었다 — 채움 1.09 : 1, 윤곽 2.43 : 1로
    **눌리는 자리의 경계가 안 보였다**(WCAG 1.4.11은 3 : 1, `qa_b67` B1). 밝은 모드에서만
@@ -810,18 +777,18 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 /* FishMap map presentation */
 .zoomb[hidden],.todayWxWarning[hidden],#mapWxWarning[hidden]{display:none}
 .mapbox:has(#torchBtn:not([hidden])) .zoomb{bottom:calc(154px + env(safe-area-inset-bottom))}
-.mapTimeHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
-.mapTimeHead .samplebadge{min-height:44px;min-width:max(44px,3.25em);max-width:50%;padding-inline:var(--space-1);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.mapTimeHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-1) var(--space-2)}
+.mapTimeHead #mapNow{flex:1 1 11em;min-width:0;word-break:keep-all}
+.mapTimeHead .samplebadge{flex:0 0 auto;min-height:44px;min-width:44px;max-width:100%;padding-inline:var(--space-2);white-space:normal;word-break:keep-all;overflow-wrap:normal;cursor:pointer}
+#mapTime #mnState{white-space:normal}
+#mapTime #mnSpd{white-space:nowrap}
+#layerPanel .lcell .ibtn{height:auto;flex-wrap:wrap;justify-content:center;white-space:normal;word-break:keep-all;overflow:visible}
 #vdayTag,#mapWxWarning{grid-column:1/-1;justify-self:start}
 .zoomSetting{display:flex;align-items:center;gap:var(--space-2);min-height:44px}
 .zoomSetting input{flex:none;width:auto;height:auto}
 #planBtn{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 #nowCard{display:flex;gap:var(--space-2);touch-action:auto}
-#nowCard #ncFrame{touch-action:pan-y}
 #nowCard .seg button{min-height:44px}
-#todayMapDetails>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
-#todayMapDetails:not([open]) #nowCard{display:none}
-#todayMapDetails[open]>summary{margin-bottom:var(--space-2)}
 .nowcard.recv #todayMapEmpty{display:none}
 #todayWxWarning{color:var(--status-weather);scroll-margin-top:12px}
 #nowRec .rr{width:100%;min-height:44px;height:auto;flex-wrap:wrap;text-align:left;white-space:normal}
@@ -829,14 +796,33 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #nowRec .more{flex-wrap:wrap;white-space:normal;gap:var(--space-2)}
 #nowRec .rchips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 #nowRec .btn{height:auto;min-height:44px;white-space:normal}
+#todayMapDetails{margin-top:var(--space-3);border-top:1px solid var(--line)}
+#nowCard{margin:0;border:0;border-radius:0;background:none;padding-inline:0}
+#nowCard>:is(#forecastContext,#nowRec){white-space:normal!important;overflow:visible}
+#nowCard.recv #forecastContext{display:none}
+#nowSeg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+#nowSeg button{height:auto;white-space:normal;transition:none;border:0;border-bottom:2px solid transparent;border-radius:0;background:var(--panel);color:var(--text-muted);padding:var(--space-2)}
+#nowSeg button.on{color:var(--text-accent-soft);border-bottom-color:currentColor}
+#ncPages{margin:0}
+.forecastRow{display:grid;grid-template-columns:minmax(5em,1fr) minmax(0,2.5fr);gap:var(--space-2);padding-block:var(--space-2);border-bottom:1px solid var(--line);word-break:keep-all}
+.forecastRow[hidden]{display:none}
+.forecastRow dt{font-weight:700}
+.forecastRow dd{min-width:0;margin:0}
+.forecastRow dd>.tchip.drift,.forecastRow dd>.dd{display:block;color:var(--text-muted)}
+.forecastValues{flex-wrap:wrap;gap:0 var(--space-2)}
+#nowCard .forecastRow .tchip{padding:0;border:0;background:none;font-size:inherit;white-space:normal;overflow:visible;color:inherit}
+#nowCard #tideChip{text-align:start;position:relative;min-height:44px;width:100%;padding-inline-end:var(--space-4)}
+#tideChip strong,#tideChip small{display:block}
+#tideChip small{color:var(--text-muted)}
+#tideChip::after{content:'›';position:absolute;inset-inline-end:0;top:0}
+#nowRec .rr{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;align-items:center;gap:var(--space-2);padding:var(--space-2) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:52px;word-break:keep-all}
+#nowRec .rr .rrPlace{min-width:0}
+#nowRec .rr .rrPlace small{display:block;color:var(--text-muted);font-weight:400}
+#nowRec .rr .rrRank{font-weight:800;color:var(--text-accent-soft)}
+#nowRec .recActions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+#nowRec .recActions [data-fit-today]{flex:1 1 12em}
 
 .nowcard{background:rgba(var(--surf),.97);border-radius:var(--radius-lg)}
-.nowcard .ncpg>#tideChip{position:absolute;inset:0 44px 0 0;width:auto;max-width:none;height:100%;margin:0;padding:0 15px 0 var(--space-2);border-radius:0}
-.ncframe.one .ncpg>#tideChip{right:0}
-.nowcard #tideChip .ncline{position:static;line-height:1.15;left:auto;right:auto}
-.nowcard #tideChip .ncline.top{font-size:calc(var(--fs-caption)*var(--fs))}
-.nowcard #tideChip{min-height:48px;text-align:left;padding:var(--space-1) var(--space-5) var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
-#tideChip::after{content:'›';inset:auto;right:3px;top:50%;width:auto;height:auto;transform:translateY(-50%);pointer-events:none}
 .side.under .ibtn{min-width:48px;min-height:48px}
 .side.under{flex-direction:column;gap:var(--space-2)}
 
@@ -895,6 +881,17 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .pointMetric .pointValue{display:block;font-size:calc(var(--fs-lg)*var(--fs));line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
 #pinPop .fc-h .nm{overflow:visible}#pinPop .fc-title{display:block;overflow:hidden;text-overflow:ellipsis}#pinPop .pp-score{white-space:nowrap}.pp-score b{font-weight:700}.pp-score .grade{font-size:inherit;padding:0;margin:0;border:0}.pp-meta,.pp-kind{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-1)}
 .pointMetric .pointMeta{font-size:calc(var(--fs-body)*var(--fs));color:var(--text);line-height:1.35}
+:is(#fCard,#pinPop) .cardSafety{word-break:keep-all}
+:is(#fCard,#pinPop) .pointMetrics{display:block;margin-top:var(--space-2);border-block:1px solid var(--line)}
+:is(#fCard,#pinPop) .pointMetric{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-hair) var(--space-2);padding:var(--space-1) 0;border:0;border-radius:0;background:none}
+:is(#fCard,#pinPop) .pointMetric + .pointMetric{border-top:1px solid var(--line)}
+:is(#fCard,#pinPop) .pointValue{margin-inline-start:auto;font-size:calc(var(--fs-title)*var(--fs));line-height:1.28;white-space:nowrap}
+#fCard .pointLabel{display:flex;flex:1 1 0;flex-wrap:wrap;align-items:baseline;gap:var(--space-hair) var(--space-2);min-width:min-content}
+:is(#fCard,#pinPop) .pointMetric .pointMeta{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);flex:1 0 100%;word-break:keep-all}
+:is(#fCard,#pinPop) .pointMetric .pointMeta:empty{display:none}
+:is(#fCard,#pinPop) .pointMeta .wt{display:inline-flex;align-items:baseline;white-space:nowrap}
+:is(#fCard,#pinPop) .pointMeta :is(.wt:empty,.wt .dt){display:none}
+#fCard .pointMetric #iState .tag{white-space:normal}
 #info .pointMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 #info .pointValue{font-size:calc(var(--fs-hero)*var(--fs))}
 #info .fc-a{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
@@ -903,30 +900,22 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #pointTime{margin-top:var(--space-2)}
 #info #slider{touch-action:pan-y}
 :is(#fCard,#pinPop) .fc-a{grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.1fr)}
-:is(#fCard,#pinPop) .fc-a .btn{height:auto;min-height:48px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#fCard,#pinPop) .fc-a .btn{height:auto;min-height:48px;min-width:0;white-space:normal;line-height:1.3;word-break:keep-all}
 :is(#fCard,#pinPop) .fc-a [aria-controls]{padding-inline:0}
 :is(#fCard,#pinPop) .fc-a{margin-inline:calc(-1 * var(--space-1))}
 :is(#fCard,#pinPop) .navs{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#fCard,#pinPop) .navs[hidden]{display:none}
 :is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pinPop :is(.fc-a,.navs) .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
-/* build-132: 싹부 시간과 `지금!` 딸지는 **못 문장이 아니고 값 둘**이다. 한 칸에 가로로 붙이려다
-   폭 360·글싨 115% 이상에서 둘 다 잔렸다(qa_card). 사용자가 말한 '한 줄'은
-   읽는 글이 다음 줄로 넘어가지 않는 것이지 값 둘을 반드시 한 줄에 나란히라는 뜻이 아니다.
-   **값이 제므료 한 줄이면 지킨 것이다** — 잔리는 대신 딸지를 아랫줄로 내린다. */
-
-/* build-132: 폭 360·글싨 160%에서는 `01:39 ~ 03:09`가 **한 값만으로도** 한 줄을 넘는다.
-   시각은 잔리면 쏰못없으니(T-W26 표) 줄임표로 끬지 않고 **`~`에서만 넘긴다** —
-   시각 하나하나는 `.hm`으로 묶어 줄바꿈을 함부로 허용하지 않는다. 사용자가 말한 '한 줄'은
-   읽는 것이 두 줄로 나뉘지 않는 것이지 **한 값이 반드시 한 줄에 들어가야 한다**는 뜻은 아니다. */
-
+#pinPop .navs .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard button:active{opacity:.75}
 @media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}@keyframes pointCardIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
 @media(prefers-reduced-motion:reduce){:is(#fCard,#pinPop).show{animation:none}}
 #detailBan ul{margin:var(--space-1) 0;padding-inline-start:var(--space-4)}
 
-#fCard .pointExtras summary{cursor:pointer;min-height:44px;line-height:1.25;align-content:center;color:var(--text-muted)}
+#fCard #fcTide{margin-top:var(--space-1);color:var(--text-muted);word-break:keep-all}
+#fCard #fcTide:empty{display:none}
+#fCard #fcTide .pointTideNext{display:inline-block}
 .recpin{width:26px;height:26px;box-shadow:var(--shadow-1)}
 .favpin .fishmapIcon{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.side.under{transition:none}.loadov .spin{animation:none}}
@@ -945,7 +934,7 @@ body:not([data-main=map]) .app{visibility:hidden}
 .mainNav .navIcon{width:21px;height:21px;flex:none}
 .mainPage{position:fixed;inset:0 0 var(--main-nav-h);overflow:auto;padding:calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) var(--space-4);scroll-padding-block:var(--space-3);background:var(--bg);color:var(--text);font-size:calc(var(--fs-body) * var(--fs));line-height:1.42;overflow-wrap:anywhere}
 .mainPage[hidden],.todayCard[hidden],.todayCard.todayRow[hidden]{display:none}
-:is(#todayPage,#recordPage,.mainNav){touch-action:pan-y pinch-zoom}
+:is(#todayPage,#recordPage,#mapTime,.mainNav){touch-action:pan-y pinch-zoom}
 .mainNav{user-select:none}
 .mainPageInner{max-width:600px;margin:auto}
 .mainPage h1{font-size:calc(var(--fs-hero) * var(--fs));line-height:1.18;margin:0}
@@ -955,7 +944,7 @@ body:not([data-main=map]) .app{visibility:hidden}
 .todayHead .todayButton:first-child,.todayRow>span:first-child{flex:1;min-width:0}
 .todayHead #todayPlace{text-align:start;word-break:keep-all}
 .todayButton{border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);padding:var(--space-2) var(--space-3);min-height:var(--preview-touch);font:inherit;font-weight:700;cursor:pointer}
-.todayButton:focus-visible,.mainNav button:focus-visible,#todayMapForecast:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
+.todayButton:focus-visible,.mainNav button:focus-visible,#nowSeg button:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
 .todayCard{display:block;margin:0 0 var(--preview-section-gap);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
 button.todayCard{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
@@ -966,6 +955,12 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 .todayHero{border-color:var(--line-control-contrast)}
 .todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
 .todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);margin-top:var(--space-2)}
+#todayBestLabel{margin-top:var(--space-2);color:var(--text-accent-soft);font-weight:750}
+.todayOptions{margin:var(--space-3) 0 0}
+.todayOptions ul{list-style:none;margin:0;padding:0}
+.todayOptions li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 var(--space-2);padding-block:var(--space-2);border-bottom:1px solid var(--line);word-break:keep-all;font-variant-numeric:tabular-nums}
+.todayOptions li strong{flex:1 0 auto;max-width:100%}
+.todayOptions li>span:last-child{margin-inline-start:auto;font-weight:750}
 #todayWinScore{border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
 #todayWinScore[hidden]{display:none}
 .todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16}
@@ -1026,12 +1021,10 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 .todayWeather.fishConditions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .todayWeather>div{min-width:0;padding:var(--space-2)}
 .todayWeather>div+div{border-inline-start:1px solid var(--line)}
-.todayWeather dt .fishmapIcon,.todayActions .fishmapIcon,#todaySettings .fishmapIcon,#todayMapForecast .fishmapIcon{margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
+.todayWeather dt .fishmapIcon,.todayActions .fishmapIcon,#todaySettings .fishmapIcon{margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
 .todayWeather dd{margin:var(--space-hair) 0 0;font-weight:750;font-variant-numeric:tabular-nums;word-break:keep-all}
 .todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
 .todayActions+#todayMapDetails{margin-top:var(--preview-section-gap)}
-#todayMapDetails>summary{min-height:var(--preview-touch)}
-#todayMapDetails:not([open]){padding-block:var(--space-1)}
 #todayOpenMap{width:100%;margin-top:var(--space-3)}
 #todayPlaces{display:grid;gap:6px}
 #recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
@@ -1142,19 +1135,18 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
       <div class="pointMetrics">
-        <div class="pointMetric"><span class="lb" id="slackLbl">다음 정조</span><b class="pointValue" id="iSlack">—</b><span class="bdg soon" id="iSlackIn" style="display:none"></span></div>
+        <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
         <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="iSpeed">—</b><div class="pointMeta"><b id="iDir"></b> <span id="iState"></span><span class="wt" id="fcTemp"></span></div></div>
       </div>
         <div class="fc-near" id="iNear" style="display:none"></div>
-      <details class="pointExtras" id="fcExtras"><summary>물높이</summary>
-        <div class="fc-l" id="fcTide"></div>
-      </details>
+      <div class="fc-l" id="fcTide"></div>
       </div>
       <div class="fc-a"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
       <div class="navs" id="fcNavs" hidden><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버<wbr>지도</button></div>
     </div>
   </div>
 
+  <div id="mapCredits" aria-label="지도 출처"></div>
   <div class="sheet">
     <div class="info" id="info">
       <div class="grip" id="infoGrip" title="끌어서 접기·펴기"><span></span></div>
@@ -1237,12 +1229,14 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
       <div class="todayRow"><h1 id="todayTitle">오늘의 승부시간</h1><span class="todayTag" id="todaySource">예보 확인 중</span></div>
+      <p class="todayNote" id="todayBestLabel" hidden></p>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
         <span class="todayTag" id="todayWinScore" hidden></span>
       </div>
       <p class="todayNote" id="todayWhy" role="status"></p>
       <div id="todayCurve"></div>
+      <div id="todayOptions" class="todayOptions" hidden></div>
     </section>
     <dl class="todayWeather" aria-label="지금 바다 날씨">
       <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd id="todayWind">확인 중</dd></div>
@@ -1256,26 +1250,25 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <button type="button" class="todayButton" id="todayPlan"><span data-chart-icon="date" aria-hidden="true"></span>다른 날 (3주)</button>
       <button type="button" class="todayButton" id="todayRec"><span data-chart-icon="pin" aria-hidden="true"></span>갈 만한 곳</button>
     </div>
-    <details class="todayCard" id="todayMapDetails">
-      <summary id="todayMapForecast"><span data-chart-icon="map" aria-hidden="true"></span>지도 예보·오늘 추천</summary>
-      <section class="nowcard" id="nowCard" aria-labelledby="todayMapForecast">
-        <p class="todayNote" id="todayMapContext"></p>
-        <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="btn btn--segment on" id="nowSegNow">예보</button><button class="btn btn--segment" data-v="rec">오늘 추천</button></span></div>
-        <div class="ncframe" id="ncFrame" hidden>
-          <div class="ncpages" id="ncPages"><div class="ncslide" id="ncSlide">
-            <div class="ncpg" id="ncPg1" data-topic="물때"><button type="button" class="tchip tide" id="tideChip" title="만조·간조 시각 보기"></button></div>
-            <div class="ncpg" id="ncPgW" data-topic="바람·밀림"><span class="ncline top"><strong class="nctitle">바람·밀림</strong><span class="windchip" id="windChip"></span></span><span class="ncline bottom"><span class="tchip drift" id="driftChip"></span></span></div>
-            <div class="ncpg" id="ncPg2" data-topic="날씨"><span class="ncline top"><strong class="nctitle">날씨</strong><span class="ncgrp" id="wxChip"><span class="tchip wx" id="wtChip"></span></span></span><span class="ncline bottom"><span class="tchip wx" id="wvChip"></span></span></div>
-            <div class="ncpg" id="ncPg3" data-topic="하늘"><span class="ncline top"><strong class="nctitle">하늘</strong><span class="tchip wx sky" id="skyChip"></span></span><span class="ncline bottom"><span class="dd" id="wtDd"></span></span></div>
-          </div></div>
-          <button type="button" class="ncnav" id="ncNext" hidden>›</button>
+    <section id="todayMapDetails" aria-label="지도 예보와 오늘 추천">
+      <div id="nowCard" class="nowcard">
+        <div class="nchead" id="nowHead"><div class="seg" id="nowSeg" role="group" aria-label="지도 정보 보기"><button type="button" data-v="now" class="btn btn--segment on" id="nowSegNow" aria-pressed="true">지도 예보</button><button type="button" class="btn btn--segment" data-v="rec" aria-pressed="false">오늘 추천</button></div></div>
+        <div id="forecastContext">
+          <p class="todayNote" id="todayMapContext"></p>
+          <div id="ncFrame" hidden>
+            <dl id="ncPages">
+              <div class="forecastRow" id="ncPg1"><dt>물때</dt><dd><button type="button" class="tchip tide" id="tideChip" title="만조·간조 시각 보기"></button></dd></div>
+              <div class="forecastRow" id="ncPgW"><dt>바람·밀림</dt><dd><span class="windchip" id="windChip"></span><span class="tchip drift" id="driftChip"></span></dd></div>
+              <div class="forecastRow" id="ncPg2"><dt>파도·수온</dt><dd><div class="forecastValues" id="wxChip"><span class="tchip wx" id="wvChip"></span><span class="tchip wx" id="wtChip"></span></div><span class="dd" id="wtDd"></span></dd></div>
+              <div class="forecastRow" id="ncPg3"><dt>날씨</dt><dd><span class="tchip wx sky" id="skyChip"></span></dd></div>
+            </dl>
+          </div>
+          <p class="todayNote" id="todayMapEmpty" hidden></p>
         </div>
-        <p class="todayNote" id="todayMapEmpty" hidden></p>
-        <div id="ncStash" hidden></div>
         <div class="ncrec" id="nowRec"></div>
-      </section>
-      <button type="button" class="todayButton" id="todayOpenMap">이 장소 지도에서 보기</button>
-    </details>
+      </div>
+      <button type="button" class="todayButton" id="todayOpenMap">현재 장소 지도에서 보기</button>
+    </section>
     </div>
   </div>
 </main>
@@ -1580,7 +1573,7 @@ function setupLayers(){
   }else{
     sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'위성영상 © Esri, Maxar, Earthstar Geographics'});
     satLabel=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
-    street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap 기여자'});
+    street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 기여자</a>'});
   }
   esriSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'위성영상 © Esri'});
   esriLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
@@ -1599,17 +1592,12 @@ $('#layerBtn').onclick=()=>{
 };
 const toastHome=$('#toast').parentElement;
 const attribution=map.attributionControl.getContainer&&map.attributionControl.getContainer();
-if(attribution){
-  attribution.setAttribute('role','button'); attribution.setAttribute('tabindex','0'); attribution.setAttribute('aria-label','지도 출처 전체 보기');
-  const showAttribution=()=>{if(toast(attribution.textContent,10000)){$('#toast').setAttribute('data-attribution','');$('#toast').setAttribute('tabindex','0');}};
-  attribution.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showAttribution();});
-  attribution.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showAttribution();}});
-}
+if(attribution)$('#mapCredits').append(attribution);
 function favUndoVisible(t){return t.hasAttribute('data-fav-undo')&&t.style.display==='block';}
 function toast(msg,ms,favUndo=false){const t=$('#toast');
   if(favUndoVisible(t)&&!favUndo)return false;
   const host=favUndo?document.body:toastHome; if(t.parentElement!==host)host.appendChild(t);
-  delete t.dataset.record;t.removeAttribute('data-attribution');t.removeAttribute('tabindex');t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
+  delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
   clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
     if(t.parentElement!==toastHome)toastHome.appendChild(t);},ms||2600);
   return true;}
@@ -2365,7 +2353,7 @@ function updateWxChip(){
   const T=wtV(c.lat,c.lng,th), Tn=T!=null?wtV(c.lat,c.lng,th+24):null, dd=Tn!=null?Tn-T:null, w=wxAt(th), N=x=>`<b class="num">${x}</b>`;
   wt.innerHTML=T!=null?`${TEMP_VALUE_ICON} ${N(T.toFixed(1)+'℃')}`:''; wt.style.display=T!=null?'inline-block':'none';
   const hasW=w&&w.wav!=null; wv.innerHTML=hasW?`${chartIcon('waves')} ${N(w.wav.toFixed(1)+'m')}`:''; wv.style.display=hasW?'inline-block':'none';
-  const ic=wxIcon(w,th); sk.innerHTML=ic?`${chartIcon(ic.e)}${ic.t?' '+ic.t:''}`:''; sk.style.display=ic?'inline-block':'none'; sk.title=ic?(w.pty?ic.t:(SKYW[w.sky]||'')):''; sk.setAttribute('aria-label',ic?(ic.t||SKYW[w.sky]||''):'');
+  const ic=wxIcon(w,th); sk.innerHTML=ic?`${chartIcon(ic.e)} ${escH(ic.t||SKYW[w.sky]||'')}`:''; sk.style.display=ic?'inline-block':'none'; sk.title=ic?(w.pty?ic.t:(SKYW[w.sky]||'')):''; sk.setAttribute('aria-label',ic?(ic.t||SKYW[w.sky]||''):'');
   $('#wxChip').style.display=(T!=null||hasW)?'flex':'none';
   // build-138: 내일 수온 증감은 아랫줄로 내렸다(윗줄은 지금 값이 먼저다)
   const ddEl=$('#wtDd'); if(ddEl){ddEl.innerHTML=dd!=null?`내일 ${N(sgn(dd))}`:''; ddEl.style.display=dd!=null?'':'none';}
@@ -2376,86 +2364,21 @@ function updateWxChip(){
   wn.style.display=W.length?'block':'none';
   $('#todayWxWarning').hidden=$('#mapWxWarning').hidden=!W.length;
 }
-// 물때와 날씨 페이지에 정보가 들어올 때만 표시한다.
-// 검토 9: 데이터가 늦게 오거나 갱신 중 잠깐 비어도 페이지를 떨구지 않는다(한 번 내용이 있었던 페이지는 뷰가 바뀔 때까지 유지).
-//        보던 페이지는 페이지 번호가 아니라 '어느 페이지였는지'로 지켜 데이터 갱신에 튀지 않게 한다.
-var NCP={i:0,n:0,raf:0,sticky:new Set()};
-function ncReset(){NCP.sticky.clear(); NCP.key=null; NCP.i=0; ncFitSoon();} // 뷰(지금↔오늘 추천)가 바뀌면 초기화
-function ncFitSoon(){cancelAnimationFrame(NCP.raf); NCP.raf=requestAnimationFrame(ncRepage);}
-$('#todayMapDetails').addEventListener('toggle',e=>{if(e.target.open)nowView();});
-function ncRepage(){
-  const sl=$('#ncSlide'), pages=[$('#ncPg1'),$('#ncPgW'),$('#ncPg2'),$('#ncPg3')];
-  const curId=(sl.children[NCP.i]||{}).id;
-  // build-138: 쪽에 주제 이름을 넣고 나니 **빈 쪽도 글자가 있어** 전부 '내용 있음'으로 세어졌다
-  // (바람을 끈 상태에서 '바람·밀림' 제목만 덩그러니 뜬 것을 그림에서 봤다).
-  // 그래서 제목이 아니라 **값 칩**만 본다.
-  const shownIn=(e,root)=>{for(let x=e; x&&x!==root; x=x.parentElement)
-    if(x.hidden||getComputedStyle(x).display==='none')return false; return true;};
-  // 값은 글자일 수도 **그림일 수도** 있다(하늘 칩은 아이콘만 들 때가 있다). 글자만 세면
-  //   아이콘뿐인 쪽이 통째로 접힌다 — 2026-12-08에 '하늘' 쪽을 나누면서 드러났다.
-  const hasVal=page=>[...page.querySelectorAll('.tchip,.windchip,.dd')]
-    .some(e=>(e.textContent.trim()||e.firstElementChild)&&shownIn(e,page.parentElement));
-  // 🔴 2026-12-08 (T-W43, GPT가 잡음): 한 번 값을 본 쪽을 `sticky`에 넣기만 하고 **빼지 않았다.**
-  //   바람을 켰다가 끄면 제목만 남은 쪽이 그대로 떠 있었다. 넣고 빼기를 둘 다 한다.
-  pages.forEach(page=>{ if(hasVal(page)) NCP.sticky.add(page.id); else NCP.sticky.delete(page.id); });
-  const shown=pages.filter(page=>NCP.sticky.has(page.id));
-  const empty=$('#todayMapEmpty');
-  empty.hidden=shown.length>0;
-  empty.textContent=CONF.realData?'지도의 이 위치·시각에 표시할 예보가 없어요.':'설정에 공공데이터 키를 넣으면 지도 예보를 볼 수 있어요.';
-  const key=shown.map(page=>page.id).join(',');
-  if(key===NCP.key){ncLockHeight();return;}
-  NCP.key=key;
-  for(const page of pages)(shown.includes(page)?sl:$('#ncStash')).appendChild(page);
-  $('#ncFrame').hidden=!shown.length;
-  NCP.n=shown.length;
-  const keep=shown.findIndex(page=>page.id===curId);
-  ncGo(keep>=0?keep:Math.min(NCP.i,Math.max(0,NCP.n-1)),true);
-  ncLockHeight();
+let forecastFrame=0;
+function ncFitSoon(){
+  cancelAnimationFrame(forecastFrame);
+  forecastFrame=requestAnimationFrame(()=>{
+    const rows=[...$('#ncPages').children];
+    for(const row of rows){
+      row.hidden=![...row.querySelectorAll('.tchip,.windchip,.dd')].some(value=>
+        value.style.display!=='none'&&(value.textContent.trim()||value.firstElementChild));
+    }
+    const hasForecast=rows.some(row=>!row.hidden), empty=$('#todayMapEmpty');
+    $('#ncFrame').hidden=!hasForecast;
+    empty.hidden=hasForecast;
+    empty.textContent=CONF.realData?'이 위치·시각의 예보가 없어요.':'설정에 공공데이터 키를 넣으면 예보를 볼 수 있어요.';
+  });
 }
-// build-138: 쪽마다 높이가 다르면 넘길 때 카드가 들썩이고 지도 가림 면적도 쪽마다 달라진다.
-// 가장 높은 쪽에 틀 높이를 못박는다. 재려면 틀의 고정 높이를 잠깐 풀어야 한다.
-// 줄이 position:absolute라 scrollHeight에는 안 잡힌다 — 두 줄의 실제 높이를 더해서 잰다.
-// 조석 칩은 쪽을 통째로 쓰므로 칩 속의 두 줄을 본다.
-function ncPageH(pg){const ls=pg.querySelectorAll('.ncline');
-  // 🔴 2026-12-08: 줄이 없는 쪽(예: 조석을 못 받아 한 줄 글만 있는 물때 칩)에서 `scrollHeight`를
-  //   쓰면 **틀 높이가 그대로 되돌아와** 높이가 제자리에 묶인다(큰글씨로 키워도 안 자랐다).
-  //   자식의 실제 높이로 잰다.
-  if(!ls.length)return Math.ceil(Math.max(0,...[...pg.children].map(e=>e.getBoundingClientRect().height||e.offsetHeight||0)));
-  let top=0,bot=0;
-  ls.forEach(l=>{const h=l.getBoundingClientRect().height||l.offsetHeight;
-    if(l.classList.contains('bottom'))bot=Math.max(bot,h); else top=Math.max(top,h);});
-  return Math.ceil(top+bot);}
-function ncLockHeight(){const f=$('#ncFrame'); if(!f||f.hidden)return;
-  f.style.height='auto';
-  const h=Math.max(0,...[...$('#ncSlide').children].map(pg=>{
-    const was=pg.inert, hid=pg.getAttribute('aria-hidden');
-    pg.inert=false; pg.setAttribute('aria-hidden','false');
-    const v=ncPageH(pg);
-    pg.inert=was; if(hid!=null)pg.setAttribute('aria-hidden',hid);
-    return v;}));
-  f.style.height=(h||0)+'px';}
-function ncGo(i,instant){NCP.i=Math.max(0,Math.min(NCP.n-1,i)); const sl=$('#ncSlide'); if(!sl)return; if(instant){sl.style.transition='none';} sl.style.transform=`translateX(${-NCP.i*100}%)`; if(instant){void sl.offsetWidth; sl.style.transition='';}
-  [...sl.children].forEach((p,k)=>{p.inert=k!==NCP.i; p.setAttribute('aria-hidden',String(k!==NCP.i));});
-  // build-138: 점 줄을 없애고 쪽 끝의 44×44 이전·다음 단추로 바꿨다(점은 실제 누름이 11×9px이었다).
-  // 이름은 번호가 아니라 **갈 주제**로 적는다 — 읽어 주는 기계가 '2쪽'보다 '바람·밀림'을 말한다.
-  const kids=[...sl.children], nx=$('#ncNext'), f=$('#ncFrame');
-  if(f)f.classList.toggle('one',NCP.n<2);
-  if(nx){nx.hidden=NCP.n<2;
-    const to=kids[(NCP.i+1)%Math.max(1,NCP.n)];
-    nx.setAttribute('aria-label',((to&&to.dataset.topic)||'다음')+' 보기');}}
-// 쪽 넘기기: 폭 30% 넘게 밀거나 빠르게 튕기면 다음 쪽, 아니면 제자리 (끌어당기며 따라가지 않고 놓을 때 딱 넘어감). 카드 위 밀기는 지도를 안 움직임
-(function(){const el=$('#ncPages'); let x0=0,y0=0,tm=0,on=false,swiped=false;
-  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;tm=performance.now();on=true;swiped=false;});
-  el.addEventListener('pointermove',e=>{if(on&&!swiped&&Math.abs(e.clientX-x0)>8&&Math.abs(e.clientX-x0)>Math.abs(e.clientY-y0)){swiped=true; try{el.setPointerCapture(e.pointerId);}catch(_){}}});
-  const end=e=>{if(!on)return; on=false; if(!swiped)return; const dx=e.clientX-x0, dt=Math.max(1,performance.now()-tm), w=el.clientWidth||300, fast=Math.abs(dx)/dt>0.5&&Math.abs(dx)>24;
-    if(Math.abs(dx)>w*0.3||fast){const n=dx<0?NCP.i+1:NCP.i-1; if(n>=0&&n<NCP.n){ncGo(n); haptic('tick');}} el._sw=performance.now();};
-  el.addEventListener('dragstart',e=>e.preventDefault());   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',()=>{on=false;});
-  el.addEventListener('click',e=>{if(el._sw&&performance.now()-el._sw<300){e.stopPropagation();e.preventDefault();}},true);
-  // 끝 단추를 눌러 옆 쪽으로 (쓸기 말고도 되게). 쓸고 뗀 직후의 눌림은 무시한다.
-  $('#ncFrame').addEventListener('click',e=>{const b=e.target.closest('.ncnav'); if(!b)return;
-    e.stopPropagation(); if(el._sw&&performance.now()-el._sw<300)return;
-    ncGo((NCP.i+1)%Math.max(1,NCP.n)); haptic('tick');});
-  window.addEventListener('resize',ncFitSoon);})();
 ncFitSoon();
 // 시각 th(시간)의 바람 {u: 동쪽, v: 북쪽, m/s} — 예보 범위 밖이면 가장 가까운 값
 function windAt(th,D=WIND.data){
@@ -4016,8 +3939,7 @@ function updateTideChips(){
   // build-138: 윗줄에 주제·관측소·들날물(관측소만 길면 줄임), 아랫줄에 다음 조석(안 잘림).
   // 관측소 전체 이름은 눌러서 여는 조석 상세와 읽어 줄 이름에 그대로 남는다.
   if(nx){const nxt=`다음 ${nx.hi?'만조':'간조'} ${hhmm(nx.ms)}${new Date(nx.ms).getDate()!==new Date(now).getDate()?' (내일)':''}`;
-    tc.innerHTML=`<span class="ncline top"><strong class="nctitle">물때</strong><span class="ncstn">${escH(TIDE.cur.st.n)}</span>${ph?`<span> · ${escH(ph.name)}</span>`:''}</span>`
-                +`<span class="ncline bottom">${escH(nxt)}</span>`;
+    tc.innerHTML=`<strong>${escH(nxt)}</strong><small>${escH(TIDE.cur.st.n)}${ph?' · '+escH(ph.name):''}</small>`;
     tc.setAttribute('aria-label',`물때, ${TIDE.cur.st.n} 기준${ph?', '+ph.name:''}, ${nxt}, 조석 자세히`);}
   NOWS.tide=nx?`${nx.hi?'만조':'간조'} ${hhmm(nx.ms)}`:''; NOWS.ph=ph?ph.name:''; nowMini();
 }
@@ -4446,8 +4368,9 @@ document.querySelectorAll('.side .ibtn').forEach(b=>{let tm=null; b.addEventList
   b.addEventListener('contextmenu',e=>e.preventDefault());
   b.addEventListener('click',e=>{const held=b._lp; b._lp=false; if(held&&e.detail>0){e.stopImmediatePropagation(); e.preventDefault();}},true);});
 // REQ-71: 보기 토글(M3-8) — 지금 ↔ 오늘 추천(M3-9). 마지막 보기를 기억
-function nowView(v){const prev=pref('nowView','now'); if(v)setPref('nowView',v); v=pref('nowView','now'); const c=$('#nowCard'); c.classList.toggle('recv',v==='rec');
-  document.querySelectorAll('#nowSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); if(v!==prev)ncReset(); if(v==='rec')nowRecRender(true);else todayPins.clearLayers(); nowMini();}
+function nowView(v){if(v==='rec')showRecommendationSource('today'); if(v)setPref('nowView',v); v=pref('nowView','now'); const c=$('#nowCard'); c.classList.toggle('recv',v==='rec');
+  document.querySelectorAll('#nowSeg button').forEach(b=>{const selected=b.dataset.v===v; b.classList.toggle('on',selected); b.setAttribute('aria-pressed',String(selected));});
+  if(v==='rec')nowRecRender(true);else{todayPins.clearLayers(); $('#nowRec')._R=null;} nowMini();}
 $('#nowSeg').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; e.stopPropagation(); nowView(b.dataset.v);});
 const recStep=m=>/유속/.test(m)?'1/4 유속 예보 받는 중':/조석/.test(m)?'2/4 조석 예보 받는 중':/섬/.test(m)?'3/4 섬 다리 확인 중':m?'4/4 점수 계산 중':'1/4 준비 중';
 const MWAVE='<svg class="mwv" viewBox="0 0 32 12" width="28" height="12" aria-hidden="true"><g class="mw"><path d="M0 6 q4-5 8 0 t8 0 t8 0 t8 0 t8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></g></svg>'; // U-23: M3 계산 중 작은 물결 + 단계
@@ -4471,23 +4394,27 @@ function drawTodayRanks(rows,sg){
   });
 }
 async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
-  if(!CONF.realData){todayPins.clearLayers();box.innerHTML='<div class="more"><span>공공데이터 키를 ⚙️ 설정에 넣으면 볼 수 있어요</span></div>';return;}
+  if(!CONF.realData){todayPins.clearLayers();box._R=null;box.innerHTML='<div class="more"><span>공공데이터 키를 설정에 넣으면 볼 수 있어요.</span></div>';return;}
   await recLoad(); if(pref('nowView','now')!=='rec')return;
   const Q=nowRecQ(), b=Q?Q.b:'me', R=REC.today;
   const chips=`<div class="rchips"><button data-nb="me" class="btn btn--secondary ${b!=='pt'?'on':''}">◎ 내 주변</button><button data-nb="pt" class="btn btn--secondary ${b==='pt'?'on':''}">${chartIcon('pin')} 찍은 자리 주변</button></div>`;
-  if(!R||REC.todayKey!==nowRecKey(Q)||R.err||!R.pick){todayPins.clearLayers();box.innerHTML=chips+`<div class="more"><span>${R&&R.err&&REC.todayKey===nowRecKey(Q)?escH(R.err):MWAVE+'오늘 추천 계산 중 · '+recStep(REC.ovMsg)}</span><button class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
-    if(start&&!REC.busy&&REC.todayKey!==nowRecKey(Q))todayRun(Q); return;}
+  if(!R||REC.todayKey!==nowRecKey(Q)||R.err||!R.pick){todayPins.clearLayers();box._R=null;box.innerHTML=chips+`<div class="more"><span>${R&&R.err&&REC.todayKey===nowRecKey(Q)?escH(R.err):MWAVE+'오늘 추천 계산 중 · '+recStep(REC.ovMsg)}</span><button class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
+    if(start&&REC.todayKey!==nowRecKey(Q))todayRun(Q); return;}
   const sg=R.sg, P=R.pick.slice(0,3), me=recMe();
-  drawTodayRanks(P,sg);
-  box.innerHTML=chips+P.map((c,i)=>{const w=c.best&&c.best.w, km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
-    return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="nm">${'①②③'[i]} ${escH(recName(c,sg))}</span><span class="sc">${shownScore(c.score)}점</span>${w?bdgHtml(winBadge(w)):''}${km!=null?`<span class="km">${chartIcon('compass')} ${km<10?km.toFixed(1):Math.round(km)}km</span>`:''}</button>`;}).join('')
-    +(()=>{const ws=P.map(c=>c.best&&c.best.w).filter(Boolean), same=ws.length>1&&ws.every(x=>x.s===ws[0].s&&x.t===ws[0].t); const lab=escH(R.Q?R.Q.label:sg.n);
-      return `<div class="more"><span>${same?`${lab} · ⏰ 승부 ${hhmm(ws[0].s)}~${hhmm(ws[0].t)}`:`${lab} · 딱지 = 승부 시간까지`}</span><button class="btn btn--ghost" data-go="1">자세히 ›</button></div><button class="btn" data-fit-today style="min-height:44px">추천 번호 지도에 맞추기</button>`;})(); nowMini();}
+  if(box._R!==R)drawTodayRanks(P,sg);
+  box._R=R;
+  box.innerHTML=chips+`<p class="todayNote">${escH(R.Q?R.Q.label:sg.n)}</p>`+P.map((c,i)=>{
+    const w=c.best&&c.best.w, km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null, badge=w?winBadge(w):null;
+    const timing=badge?(badge.k==='soon'?`승부시간까지 ${badge.t.replace(/ 뒤$/,'')}`:badge.t):'';
+    const detail=[timing,km!=null?`${km<10?km.toFixed(1):Math.round(km)} km`:'' ].filter(Boolean).join(' · ');
+    return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${escH(recName(c,sg))}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
+  }).join('')+`<div class="recActions">${P.length?'<button type="button" class="btn btn--primary" data-fit-today>추천 장소 지도에서 보기</button>':''}<button type="button" class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
+  nowMini();}
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-go]')){openPlan();return;}
-  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14});}return;}
-  const nb=e.target.closest('[data-nb]'); if(nb){if(nb.dataset.nb==='pt'&&!sel){toast('📍 지도에서 자리를 먼저 찍어 주세요',2500);return;} if(nb.dataset.nb==='me'&&!recMe())toast('현위치가 꺼져 있어 지도 가운데 지역으로 봐요',2500); NOWREC.b=nb.dataset.nb; nowRecRender(true); return;} const r=e.target.closest('.rr'); const R=REC.today; if(!r||!R)return;
+  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){showRecommendationSource('today'); showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14});}return;}
+  const nb=e.target.closest('[data-nb]'); if(nb){if(nb.dataset.nb==='pt'&&!sel){toast('지도에서 자리를 먼저 찍어 주세요.',2500);return;} if(nb.dataset.nb==='me'&&!recMe())toast('지도 가운데를 기준으로 추천해요.',2500); NOWREC.b=nb.dataset.nb; showRecommendationSource('today'); nowRecRender(true); return;} const r=e.target.closest('.rr'); const R=e.currentTarget._R; if(!r||!R)return;
   // U-10 덧붙임: 자리 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
-  const i=+r.dataset.i, c=R.pick[i]; showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
+  const i=+r.dataset.i, c=R.pick[i]; showRecommendationSource('today'); showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1}); pinPop(c,i,R.sg);
   setTimeout(fcPlace,1100);});
 // 관측 수온·기압은 받는 데 몇 초 걸려서 기록을 먼저 저장하고 나중에 채움 (REQ-58)
 async function biteObsFill(t,lat,lng){ if(!CONF.realData)return; const o=await dtObs(lat,lng); if(!o)return;
@@ -4752,8 +4679,14 @@ $('#alertLead').onchange=()=>{
 };
 // ================= 시·군·구 추천 장소 (REQ-46, 강의자료 1부 3·4장 + 2부 1장) =================
 // 해안선 점(400m 간격)마다 점수: 승부 시간 유속이 알맞은가(0.4) + 300m 안 바위(0.3) + 주변보다 센 물길(물골, 0.15) + 오늘 물때와 장소 성격(0.15)
-const REC={data:null,layer:L.layerGroup().addTo(map),res:null,busy:false};
-const todayPins=L.layerGroup().addTo(map);
+const REC={data:null,layer:L.layerGroup().addTo(map),res:null,busy:false,pinSource:'rec'};
+const todayPins=L.layerGroup();
+function showRecommendationSource(source){
+  if(REC.pinSource!==source)pinPopClose();
+  REC.pinSource=source;
+  if(source==='today'){map.removeLayer(REC.layer); todayPins.addTo(map);}
+  else{map.removeLayer(todayPins); if(REC.pinsVisible!==false)REC.layer.addTo(map);}
+}
 // U-44: 읽을 때 한 곳에서 '창원시성산구' → '창원시 성산구' (시 아래 구가 붙은 이름만)
 const sggFixName=n=>n.replace(/^(.{1,6}시)(.{1,6}구)$/,'$1 $2');
 async function recLoad(){if(REC.data)return REC.data;try{REC.data=await loadAsset('sgg.json');for(const r of REC.data)r.n=sggFixName(r.n);}catch(e){REC.data=null;}return REC.data;}
@@ -5021,7 +4954,7 @@ function recRender(ul,R){
   // 찍은 자리 주변에서는 즐겨찾기도 목록과 같은 순위 번호로 표시한다.
   REC.favRec={};
   P.forEach((c,i)=>{if(c.fav){REC.favRec[favKey(c.la,c.lo)]={c,i,sg};if(R.Q?.b!=='pt')return;}
-    L.marker([c.la,c.lo],{title:`추천 ${i+1}위`,alt:`추천 ${i+1}위`,zIndexOffset:500,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
+    L.marker([c.la,c.lo],{title:`출조 추천 ${i+1}위`,alt:`출조 추천 ${i+1}위`,zIndexOffset:500,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
     .on('click',ev=>{L.DomEvent.stopPropagation(ev);pinPop(c,i,sg);}).addTo(REC.layer);});
   recVillage(ul,P,sg);
 }
@@ -5056,7 +4989,7 @@ function pinPop(c,i,sg){{const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTim
   box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><span class="co pp-score"><b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b></span></span><button class="star" data-a="fav" aria-label="즐겨찾기"></button><button class="x" data-a="x" aria-label="닫기">×</button></div>`
     +`<div class="cardSafety pp-ban" role="status"></div>`
     +`<div class="pointMetrics">`
-    +(w?(()=>{const b=winBadge(w); return `<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue"><span class="hm">${hhmm(w.s)}</span> ~ <span class="hm">${hhmm(w.t)}</span></b>${bdgHtml(b)}</div>`;})():'')
+    +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
     +`<div class="pointMetric"><div class="lb">유속</div><b class="pointValue">${c.best?spdText(c.best.sp):'—'}</b><div class="pointMeta">${c.best?`<span class="tag ${spC}">${spT}</span>`:''} <span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div></div></div>`
     +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · '+b.end:''}</div>`;})():'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
@@ -5082,13 +5015,15 @@ $('#pinPop').addEventListener('click',e=>{const box=$('#pinPop'), P=box._c; if(!
   if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,one:REC.onePin}; REC.onePin=null; pinPopClose(); select(P.c.la,P.c.lo,P.c.fav||`추천 ${P.i+1} ${P.c.dong||P.sg.n}`,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
 function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
-  $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([c.la,c.lo],14,{duration:1}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
+  showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([c.la,c.lo],14,{duration:1}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'사리 쪽 (물살 셈) → 잔잔한 곳 유리',weak:'조금 쪽 (물살 약함) → 물살 센 곳 유리',mid:'중간 물때 → 물때 영향 적음'};
 async function recRun(Qin){
   if(REC.busy){toast('계산 중이에요. 끝나면 다시 눌러 주세요');return;} await recLoad();
   if(!CONF.realData){$('#recSub').textContent='공공데이터 키를 ⚙️ 설정에 넣어야 유속으로 추천할 수 있어요';return;}
   const Q=Qin||recQ(); if(Q.err){$('#recSub').textContent=Q.err; toast(Q.err,2500); return null;}
   const di=Qin?0:(+$('#recDay').value||0), day0=tideDay()+di*DAY;
+  if(REC.busy)return;
+  showRecommendationSource('rec');
   REC.busy=true; recBtn(); $('#recList').innerHTML=''; $('#recShow').style.display='none'; REC.layer.clearLayers(); REC.favRec={};
   try{
     REC.ovOn=true; REC.ovMsg=''; loadOv();
@@ -5097,7 +5032,7 @@ async function recRun(Qin){
     recSubText(R); recRender($('#recList'),R); haptic('done');
     if(!$('#planPanel').classList.contains('show')&&!Qin)toast(`추천 ${R.pick.length}곳을 지도에 표시했어요 · 핀을 누르면 정보·길 안내`,3500);
     return R;
-  }catch(e){$('#recSub').textContent='추천을 못 만들었어요 — '+errText(e);}finally{REC.busy=false; REC.ovOn=false; loadOv(); recBtn();}
+  }catch(e){$('#recSub').textContent='추천을 못 만들었어요 — '+errText(e);}finally{REC.busy=false; REC.ovOn=false; loadOv(); recBtn(); if(REC.todayQ){REC.todayQ=false;todayRun();}}
 }
 function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·지역·추천 n곳) + 'n곳 중·승부 기준' 한 줄 + 💡 순서 이유 칩
   const his=R.pick.map(c=>c.best&&c.best.w&&c.best.w.hi).filter(x=>x!=null), hs=his.length&&his.every(x=>x===his[0])?(his[0]?'만조':'간조'):null;
@@ -5114,10 +5049,11 @@ function nowRecQ(){const me=recMe(); let b=NOWREC.b||(sel?'pt':'me');
   const c=map.getCenter(), sg=sggOf(c.lat,c.lng); if(!sg)return null; return {type:'area',sg,dong:-1,b:'map',label:sg.n+' (지도 가운데)'};}
 const nowRecKey=Q=>Q?[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,tideDay()].join('|'):'';
 async function todayRun(Q){
-  if(REC.busy){REC.todayQ=true;return;} if(!CONF.realData)return; await recLoad(); Q=Q||nowRecQ(); if(!Q){REC.today={err:'지도를 바닷가로 옮기거나 ◎ 현위치를 켜 주세요'}; nowRecRender(); return;}
-  REC.busy=true; recBtn(); REC.todayKey=nowRecKey(Q);
+  if(!CONF.realData)return; await recLoad(); if(REC.busy){REC.todayQ=true;return;}
+  Q=Q||nowRecQ(); if(!Q){REC.todayKey=''; REC.today={err:'지도를 바닷가로 옮기거나 현위치를 켜 주세요.'}; nowRecRender(); return;}
+  REC.busy=true; recBtn(); REC.todayKey=nowRecKey(Q); REC.today=null;
   try{REC.ovOn=!$('#planPanel').classList.contains('show')&&false; const R=await recArea(Q,tideDay(),m=>{REC.ovMsg=m; const st=$('#nowRec .more span'); if(st&&st.querySelector('.mwv'))st.innerHTML=MWAVE+'오늘 추천 계산 중 · '+recStep(m);}); REC.today=R; nowRecRender();}
-  catch(e){REC.today={err:'추천을 못 만들었어요 — '+errText(e)};}
+  catch(e){REC.today={err:'추천을 못 만들었어요 — '+errText(e)}; nowRecRender();}
   finally{REC.busy=false; recBtn(); if(REC.todayQ){REC.todayQ=false;todayRun();}}
 }
 // 섬 항목을 길게 누르면 '다리로 가는 섬 ↔ 배 타는 섬' 직접 바꾸기 (폰에 저장, 백업 포함)
@@ -5128,10 +5064,10 @@ function recLong(e){const li=e.target.closest('li[data-ring]'); if(!li)return; e
   let tm=null; ul.addEventListener('touchstart',e=>{const t=e.target; REC.lpDone=false; tm=setTimeout(()=>{REC.lpDone=true;recLong({target:t,currentTarget:ul,preventDefault(){}});},650);},{passive:true});
   const stop=()=>{clearTimeout(tm);}; ul.addEventListener('touchend',stop); ul.addEventListener('touchmove',stop); ul.addEventListener('touchcancel',stop);});
 $('#recGo').onclick=()=>recRun();
-$('#recShow').onclick=()=>{showRecPins(true);$('#planPanel').classList.remove('show');showMain('map'); const R=REC.res; if(R&&R.Q&&R.Q.type==='radius')recCircle(R.Q);};
+$('#recShow').onclick=()=>{showRecPins(true);$('#planPanel').classList.remove('show');showMain('map');};
 function showRecPins(show){
   REC.pinsVisible=show;
-  if(show)REC.layer.addTo(map);else{map.removeLayer(REC.layer);pinPopClose();}
+  if(show)showRecommendationSource('rec');else if(REC.pinSource==='rec'){map.removeLayer(REC.layer);pinPopClose();}
   $('#recClear').textContent=show?'핀 숨기기':'핀 표시';
   $('#recClear').setAttribute('aria-pressed',String(show));
 }
@@ -5400,7 +5336,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcN
     // 지도 영역의 높이를 유지하면서 같은 시간 조작부를 그래프 위로 옮긴다.
     mapTime.style.height=getComputedStyle(mapTime).height; $('#pointTime').prepend(time);
   }else if(m!=='sheet'&&time.parentElement!==mapTime){mapTime.append(time); mapTime.style.height=''; slDeco();}
-  if(m!=='card'){ $('#fcExtras').open=false; fc.querySelector('.cardBody').scrollTop=0; }
+  if(m!=='card')fc.querySelector('.cardBody').scrollTop=0;
   // 🔴 자리 카드가 뜨면 처음 안내(#onb)는 **할 일을 다 한 것이다** — '지도를 눌러 자리 고르기'를
   //   이미 했으니까. 그런데 z-index 1200으로 카드 위에 남아 **☆를 덮는다**(카드가 좁아지면
   //   ☆가 x=238로 밀려 안내 카드 112~299 안에 들어가고, ☆ 대신 '알겠어요'가 눌려
@@ -5430,7 +5366,7 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   const cap=Math.max(fixed+88,Math.floor(H*0.5));
   const full=Math.min(fixed+body.scrollHeight,cap);
   const mr=M.getBoundingClientRect();
-  const obstacles=['.top','.side','.legend','#biteFab','.zoomb','.leaflet-control-attribution']
+  const obstacles=['.top','.side','.legend','#biteFab','.zoomb']
     .map(q=>$(q)?.getBoundingClientRect()).filter(Boolean)
     .filter(r=>r.width&&r.height).map(r=>({
       left:Math.floor(r.left-mr.left)-margin, right:Math.ceil(r.right-mr.left)+margin,
@@ -5821,7 +5757,6 @@ function updateUI(){
     // E-2(build-126): 시계와 물때를 **한 줄**로 합쳤다. 위에 유속 줄이 생겼는데 바닥 줄이 높아지면
     //   지도가 짧아지고 자리 카드가 위로 밀려 오른쪽 세로줄을 덮는다(qa_design D6가 잡아냈다).
     $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)} · <small>${mulText(d.getTime(),la,lo)}</small>`; }
-  $('#nowSegNow').textContent=VDAY.k?'그날':NOWF.on?'예보':fmt(tMin)+' 예보';
   mapNowLine();
   // E-10(build-126): 지금에 있으면 '현재로'는 눌러도 아무 일이 없다. 아무 일 없는 단추는 안 보인다.
   $('#nowBtn').textContent=VDAY.k?'↩ 오늘로':'현재로'; $('#nowBtn').hidden=NOWF.on&&!VDAY.k;
@@ -5891,7 +5826,7 @@ function updateUI(){
 // 상태창 물높이 한 줄: "🌊 1.2m ↑ · 만조 15:20"
 function tideShort(){if(!TIDE.cur)return ''; const ser=TIDE.cur.ser, now=t0.getTime()+tMin*60000, h=tideAtMs(ser,now); if(h==null)return '';
   const h2=tideAtMs(ser,now+600000), up=h2!=null&&h2>h, ex=tideExtremes(ser,now,now+30*3600e3)[0];
-  return numHtml(`🌊 ${h.toFixed(1)}m ${up?'↑ 들어옴':'↓ 빠짐'}`+(ex?` · ${ex.hi?'만조':'간조'} ${hhmm(ex.ms)}`:''));}
+  return numHtml(`물높이 ${h.toFixed(1)} m ${up?'· 올라가는 중':'· 내려가는 중'}`)+(ex?` <span class="pointTideNext">· 다음 ${ex.hi?'만조':'간조'} ${hhmm(ex.ms)}</span>`:'');}
 // 지금 물높이 + 다음 만조·간조 (조석예보 있을 때)
 function tideSummary(){
   if(!TIDE.cur)return CONF.realData&&TIDE.err?`🌊 물높이: ${TIDE.err}`:'';
@@ -6119,7 +6054,7 @@ function loadFavs(){try{return JSON.parse(localStorage.getItem(FK)||'[]');}catch
 function saveFavs(a){try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){toast('이 환경에선 저장이 안 돼요');}drawFavPins();}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
-  .on('click',ev=>{L.DomEvent.stopPropagation(ev);const r=REC.pinsVisible!==false&&REC.favRec&&REC.favRec[favKey(f.lat,f.lng)];
+  .on('click',ev=>{L.DomEvent.stopPropagation(ev);const r=REC.pinSource==='rec'&&REC.pinsVisible!==false&&REC.favRec&&REC.favRec[favKey(f.lat,f.lng)];
     if(r)pinPop(r.c,r.i,r.sg); else select(f.lat,f.lng,f.name);}).addTo(favLayer);});}
 function favKey(la,lo){return (+la).toFixed(5)+','+(+lo).toFixed(5);}
 function updatePinStar(){
@@ -6843,7 +6778,7 @@ function showMain(tab,focus=false){
       }else if(!fishSession)saveTodayPlace(todayLocation());
     }
     renderToday();
-    if($('#todayMapDetails').open)nowView();
+    nowView();
   }
   if(tab==='fish'){
     renderFish();
@@ -6853,13 +6788,13 @@ function showMain(tab,focus=false){
 for(const b of mainTabs)b.onclick=()=>showMain(b.dataset.mainTab);
 
 // 지도는 가장자리에서 안쪽으로 밀 때만 탭을 넘긴다. 화면 맨 끝은 Android 뒤로 가기 동작에 남긴다.
-const MAP_SWIPE_INSET=16, MAP_SWIPE_EDGE=56;
+const MAP_SWIPE_INSET=16, MAP_SWIPE_EDGE=78;
 let mainSwipe=null, mainSwipeClickUntil=0;
 document.addEventListener('pointerdown',e=>{
   mainSwipe=null;
   mainSwipeClickUntil=0;
   if(!e.isPrimary||e.button!==0)return;
-  const surface=e.target.closest('#todayPage,#recordPage,.mainNav');
+  const surface=e.target.closest('#todayPage,#recordPage,#mapTime,.mainNav');
   const tab=mainTabs.findIndex(b=>b.dataset.mainTab===document.body.dataset.main);
   if(tab<0||e.target.closest('input,select,textarea,[contenteditable],#ncPages'))return;
   let mapEdge=null;
@@ -7225,13 +7160,21 @@ function todayPlot(ser,d0,ex,win,rock){
   </figure>`;
 }
 
-function todayRecommendationScore(area,place,win,day0,weather){
+function todayRankedWindows(area,place,day,day0,weather){
+  if(!day?.wins.length)return [];
   const {lat,lng}=place;
-  if(winAvgSpeed(lat,lng,win.x.ms)==null)return null;
   const nearby=recParts({type:'radius',la:lat,lo:lng,km:5}).find(([sg])=>sg===area)?.[1]||[];
-  const wins=[{s:win.s,t:win.t,ms:win.x.ms,hi:win.x.hi}];
-  const score=recScore(sgSub(area,nearby),()=>({wins}),day0,[],null,null,{lat,lng,weather});
-  return score==null?null:shownScore(score);
+  const coast=sgSub(area,nearby);
+  return day.wins.map(win=>{
+    if(winAvgSpeed(lat,lng,win.x.ms)==null)return {win,score:null};
+    const wins=[{s:win.s,t:win.t,ms:win.x.ms,hi:win.x.hi}];
+    const score=recScore(coast,()=>({wins}),day0,[],null,null,{lat,lng,weather});
+    return {win,score:score==null?null:shownScore(score)};
+  });
+}
+function todayWinTime(win,d0){
+  const stamp=ms=>`${ms<d0?'어제 ':ms>=d0+DAY?'내일 ':''}${hhmm(ms)}`;
+  return `${stamp(win.s)}–${stamp(win.t)}`;
 }
 
 function renderToday(){
@@ -7256,7 +7199,6 @@ function renderToday(){
   const missing=!CONF.realData?keyNeeded:tideBusy?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 장소의 조석 예보를 받지 못했어요. 장소나 연결을 확인해 주세요.';
   const ex=tide?tideExtremes(tide.ser,d0-DAY,d0+2*DAY):[];
   const day=ex.length?planDays(ex,d0,1,place.lat,place.lng)[0]:null;
-  const win=day?.wins.find(w=>w.t>now);
   const phase=tidePhaseFrom(ex,now), next=ex.find(e=>e.ms>now);
   const md=mulddae(now,isWestSea(place.lat,place.lng));
   const rocks=alertRocks(place.lat,place.lng), fixed=fishAlertPlace(place,now);
@@ -7264,7 +7206,11 @@ function renderToday(){
   const enabled=!!alertHere(place.lat,place.lng);
   const th=(now-t0.getTime())/3600e3, grid=kmaGrid(place.lat,place.lng);
   const sameGrid=data=>data?.grid?.nx===grid.nx&&data.grid.ny===grid.ny;
-  const recommendation=win?todayRecommendationScore(area,place,win,d0,sameGrid(WX.data)):null;
+  const ranked=todayRankedWindows(area,place,day,d0,sameGrid(WX.data));
+  const best=ranked.filter(row=>row.score!=null).sort((a,b)=>b.score-a.score||(b.win.t>now)-(a.win.t>now))[0];
+  const win=best?.win||day?.wins.find(w=>w.t>now);
+  const recommendation=best?.score;
+  const other=ranked.filter(row=>row.win!==win);
   const wind=CONF.realData&&sameGrid(WIND.data)?windSide(th,place.lat,place.lng,0)?.base:null;
   const wave=CONF.realData&&sameGrid(WX.data)?wxAt(th)?.wav:null;
   const temp=CONF.realData?wtV(place.lat,place.lng,th):null;
@@ -7272,7 +7218,8 @@ function renderToday(){
     day?.wins.length?'오늘 승부시간이 모두 지났어요.':tide?'오늘 승부시간을 표시할 조석 자료가 없어요.':missing;
   const text={
     todaySource:!CONF.realData?'키 필요':offline?'오프라인':tide?'조석 예보':tideBusy?'예보 받는 중':'조석 자료 없음',
-    todayHours:win?`${hhmm(win.s)}–${hhmm(win.t)}`:'',
+    todayHours:win?todayWinTime(win,d0):'',
+    todayBestLabel:best?(win.t<=now?'오늘 최고 · 지남':'오늘 최고'):'',
     todayWinScore:recommendation!=null?`추천 점수 ${recommendation}점`:forecastMissing('유속 예보',RD.loading),
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
@@ -7286,6 +7233,7 @@ function renderToday(){
   };
   for(const [id,value] of Object.entries(text))if($('#'+id).textContent!==value)$('#'+id).textContent=value;
   $('#todayHours').hidden=!win;
+  $('#todayBestLabel').hidden=!best;
   $('#todayWinScore').hidden=!win;
   $('#todayRock').hidden=!rocks.length;
   $('#todayAlert').hidden=!tide&&!enabled;
@@ -7293,6 +7241,10 @@ function renderToday(){
   const plot=tide?todayPlot(tide.ser,d0,day?.ex||[],win,rock):'';
   const curve=plot||(tide?'<p class="todayNote">오늘 물높이 곡선 자료가 없어요.</p>':'');
   if($('#todayCurve')._markup!==curve){$('#todayCurve').innerHTML=curve;$('#todayCurve')._markup=curve;}
+  const options=$('#todayOptions');
+  options.hidden=!other.length;
+  const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<=now?' · 지남':''}</span><span>${score!=null?score+'점':'점수 없음'}</span></li>`).join('')}</ul>`:'';
+  if(options._markup!==markup){options.innerHTML=markup;options._markup=markup;}
 }
 
 let todayPlaceOpener=null;
