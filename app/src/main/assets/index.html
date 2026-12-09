@@ -31,7 +31,6 @@
   --ctrl-h-md: 44px;
   --ctrl-h-lg: 52px;
   --preview-touch: 48px;
-  --preview-press: 100ms;
   --preview-section-gap: 9px;
   --forecast-window: var(--status-score);
   --map-limit-text: var(--map-limit);
@@ -176,7 +175,7 @@
   --ring-focus: 0 0 0 6px var(--ring-me);
 }
 html[data-theme=light] {
-  --bg: #edf6fa;
+  --bg: #f4f7f7;
   --surf: 255,255,255;
   --panel: #ffffff;
   --panel2: #f3f8fb;
@@ -965,8 +964,6 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 #fishAlertStatus{word-break:keep-all}
 .todayTag{display:inline-block;padding:var(--space-hair) var(--space-2);border-radius:var(--radius-sm);background:var(--panel-highlight);color:var(--text-muted);font-weight:650;font-size:calc(var(--fs-caption) * var(--fs))}
 .todayHero{border-color:var(--line-control-contrast)}
-html[data-theme=light] :is(.todayHero,.fishTiming){background:var(--panel-forecast)}
-html[data-theme=light] .mainNav button[aria-current=page]{color:var(--accent);border-color:var(--accent)}
 .todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
 .todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);margin-top:var(--space-2)}
 #todayWinScore{border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
@@ -1032,7 +1029,6 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 .todayWeather dt .fishmapIcon,.todayActions .fishmapIcon,#todaySettings .fishmapIcon,#todayMapForecast .fishmapIcon{margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
 .todayWeather dd{margin:var(--space-hair) 0 0;font-weight:750;font-variant-numeric:tabular-nums;word-break:keep-all}
 .todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
-html[data-theme=light] .todayActions .todayButton{background:var(--panel2)}
 .todayActions+#todayMapDetails{margin-top:var(--preview-section-gap)}
 #todayMapDetails>summary{min-height:var(--preview-touch)}
 #todayMapDetails:not([open]){padding-block:var(--space-1)}
@@ -1052,14 +1048,22 @@ body[data-main=map] #mapTime{font-variant-numeric:tabular-nums}
 #mapTime .samplebadge{min-height:var(--preview-touch)}
 .panel .pbox h3,.panel .phead{line-height:1.25}
 .panel .pbox .x{min-width:var(--preview-touch);min-height:var(--preview-touch)}
-@media (prefers-reduced-motion:no-preference){
-  :is(.todayButton,.mainNav button){transition:transform var(--preview-press) ease-out}
-}
-:is(.todayButton,.mainNav button):active:not(:disabled){transform:scale(.98);filter:none}
-@media (prefers-reduced-motion:reduce){
-  :is(.todayButton,.mainNav button){transition:none}
-  :is(.todayButton,.mainNav button):active:not(:disabled){transform:none}
-}
+:is(.todayButton,.mainNav button){transition:none}
+:is(.todayButton,.mainNav button):active:not(:disabled){opacity:.8}
+html[data-theme=light] :is(#todayPage,#fishPage,#recordPage){background:var(--panel)}
+html[data-theme=light] :is(.todayHero,.fishTiming){padding-inline:0;border:0;border-radius:0}
+html[data-theme=light] .todayHero{padding-block:var(--space-4) var(--space-3)}
+html[data-theme=light] .todayHero :is(#todaySource,#todayWinScore){padding:0;background:none}
+html[data-theme=light] #todayWinScore{color:var(--status-score)}
+html[data-theme=light] .todayWeather{border-inline:0;border-radius:0}
+html[data-theme=light] .todayWeather>div:first-child{padding-inline-start:0}
+html[data-theme=light] #todayTide{padding-inline:0;border:0;border-radius:0;min-height:var(--preview-touch)}
+html[data-theme=light] #todayMapDetails{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0}
+html[data-theme=light] .todayActions .todayButton{border-radius:var(--radius-sm)}
+html[data-theme=light] .mainNav button[aria-current=page]{position:relative;color:var(--accent);background:none;border-color:transparent}
+html[data-theme=light] .mainNav button[aria-current=page]::after{content:"";position:absolute;inset:0 34% auto;height:2px;background:currentColor}
+html[data-theme=light] #recordPage #logList>li{margin:0;padding-inline:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+html[data-theme=light] #recordPage #logMng{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel)}
 body:not([data-main=map]) #toast{position:fixed;bottom:calc(var(--main-nav-h) + 12px);z-index:2100}
 body:not([data-main=map]) :is(#riseBand,#risePill){top:calc(10px + env(safe-area-inset-top))}
 html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
