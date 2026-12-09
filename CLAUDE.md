@@ -12,6 +12,7 @@
 - `app/src/main/java/kr/fishmap/app/MainActivity.java` — 안드로이드 WebView 껍데기·네이티브 다리(AndroidBridge: getPref/setPref/httpGet/haptic/알람 등).
 - `형상관리.md` — **요구사항 추적·빌드 이력·검증 기록·화면 이름표.** 기능 변경 시 같은 커밋으로 갱신한다.
 - `docs/PROGRESS.md` — **작업 진행 로그(최근 세션 요약·대기 항목).** 아래 '대화 마무리 규칙' 참고.
+- **12월 8일 개편 시험판** 작업을 이어갈 때는 `gpt/redesign-v2` 브랜치에서 [`docs/PROGRESS.md`의 2026-12-09 인수인계](docs/PROGRESS.md#2026-12-09-개편-시험판-인수인계)를 확인한다.
 - `docs/이름표.md`, `docs/이름표/*.png` — 화면·기능 이름표(이미지). `tools/make_nametags.py`로 재생성.
 - `docs/앱개발표준.md` — 디자인 표준(HIG·터치 44·대비 4.5:1·한 줄 원칙 등).
 - `test/` — 브라우저 QA(파이썬, Playwright)·node 단위시험. `test/tools/` 하네스.
