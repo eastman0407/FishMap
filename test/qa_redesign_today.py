@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from qa_browser import launch_chromium
 from qa_paths import APP_URL, QA_DIR
@@ -163,7 +163,8 @@ with sync_playwright() as playwright:
     }""")
     page.wait_for_function("document.querySelector('#todayTemp').textContent==='16.3 ℃'")
     check('A4 첫 남은 시간과 오늘 극치가 원자료 시각·높이와 일치',
-          page.get_by_role('heading', name='오늘의 승부시간', exact=True).is_visible()
+          page.get_by_role('heading', name='오늘의 승부시간', level=1, exact=True).is_visible()
+          and page.locator('.todayHero h1').all_inner_texts() == ['오늘의 승부시간']
           and page.locator('#todayHours').inner_text() == '07:30–10:30'
           and '색 띠는 승부시간' in page.locator('#todayCurve figcaption').inner_text()
           and page.locator('.todayExtremes strong').all_inner_texts() == [
@@ -174,6 +175,7 @@ with sync_playwright() as playwright:
           page.locator('#todayWinScore').is_visible()
           and '유속 예보' in page.locator('#todayWinScore').inner_text()
           and '점' not in page.locator('#todayWinScore').inner_text())
+    page.wait_for_selector('#todayRock')
     set_win_forecast = """speeds => {
       const {map,ROMS,setT} = __QA, {lat,lng:lon} = map.getCenter();
       const items = ['08:15','09:00','09:45'].map((time,i)=>({
@@ -184,12 +186,17 @@ with sync_playwright() as playwright:
       ROMS.mem.set(key,{items,b,run:ROMS.run});
       setT(600);
     }"""
-    for speeds, score in [([0, 0, 0], 0), ([0.15, 0.225, 0.3], 50)]:
+    score_badge = page.locator('#todayWinScore')
+    for speeds, score in [([0, 0, 0], 27), ([0.15, 0.225, 0.3], 49)]:
         page.evaluate(set_win_forecast, speeds)
-        page.wait_for_function("(expected)=>document.querySelector('#todayWinScore').textContent===expected",
-                               arg=f'유속 적합도 {score}점')
-        check(f'A4b 승부시간의 유속 적합도 {score}점과 조석 구간 표시',
-              page.locator('#todayWinScore').is_visible() and page.locator('#todayHours').inner_text() == '07:30–10:30')
+        expect(score_badge).to_have_text(f'추천 점수 {score}점')
+        check(f'A4b 승부시간의 추천 점수 {score}점과 조석 구간 표시',
+              score_badge.is_visible() and page.locator('#todayHours').inner_text() == '07:30–10:30')
+    page.evaluate("() => {__QA.WX.data.wav.fill(2.6); __QA.setT(600);}")
+    expect(score_badge).to_have_text('추천 점수 31점')
+    check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
+    page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
+    expect(score_badge).to_have_text('추천 점수 49점')
     check('A5 바람·파도·수온에 기존 자료가 표시됨',
           '5.0m/s' in page.locator('#todayWind').inner_text()
           and page.locator('#todayWave').inner_text() == '0.7 m'
