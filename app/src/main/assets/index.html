@@ -33,6 +33,7 @@
   --preview-touch: 48px;
   --preview-press: 100ms;
   --preview-section-gap: 9px;
+  --forecast-window: var(--status-score);
   --map-limit-text: var(--map-limit);
   --map-risk-text: var(--map-risk);
   /* 검색창 안내글(= 지금 화면 가운데 지명) 흐린 정도. 1에 가까울수록 진함 (M1 합치기, build-114) */
@@ -175,17 +176,17 @@
   --ring-focus: 0 0 0 6px var(--ring-me);
 }
 html[data-theme=light] {
-  --bg: #e9eef2;
+  --bg: #edf6fa;
   --surf: 255,255,255;
   --panel: #ffffff;
-  --panel2: #f2f5f8;
+  --panel2: #f3f8fb;
   --panel-sunk: #dde1e3;
-  --line: #9aa8b4;
-  --text: #2b3744;
-  --text-muted: #52606e;
+  --line: #a5bac7;
+  --text: #17364a;
+  --text-muted: #435e6e;
   --text-hi: #0a1420;
   --text-hi-info: #276661;
-  --accent: #0a1420;   /* C-05-1 */
+  --accent: #006279;
   --on-accent: #ffffff;
   /* C-05-2: 밝은 바탕지도 위에서는 같은 띠를 어둡게 깐다.
      전에는 어두운 모드 색을 그대로 써서 위쪽 세 칸(연민트·연올리브·연노랑)이
@@ -209,9 +210,10 @@ html[data-theme=light] {
   /* C-06-8(build-119): 여기 있던 --night-active/-backdrop/-control/-surface 넷을 지웠다.
      밤낚시는 data-theme=night라는 별개 모드라 밝은 모드와 겹칠 수 없다 — 쓰이지 않는 회색이었다.
      어두운 모드(:root)의 네 값만 남는다. */
-  --panel-control: #dfe2e6;
-  --panel-forecast: #e7f0f7;
-  --panel-highlight: #dfe3e6;
+  --panel-control: #e0eef3;
+  --panel-forecast: #e1f2f8;
+  --panel-highlight: #d9edf4;
+  --forecast-window: #00859b;
   --panel-inactive: #e3e5e7;
   --panel-search: #dddfe1;
   --status-good-bg: #dff3ea;
@@ -222,7 +224,7 @@ html[data-theme=light] {
   --status-success-text: #4c6054;
   --status-warn-bg: #fbeedd;
   --status-weather: #7d582d;
-  --text-accent-soft: #276661;
+  --text-accent-soft: #176778;
   --text-attribution: #545d67;
   --text-attribution-link: #4b646c;
   --text-highlight-soft: #585d63;
@@ -960,8 +962,11 @@ button.todayCard{width:100%;text-align:left;font:inherit;color:inherit;cursor:po
 button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 .todayCard p{margin:4px 0 0}
 .todayNote{color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
+#fishAlertStatus{word-break:keep-all}
 .todayTag{display:inline-block;padding:var(--space-hair) var(--space-2);border-radius:var(--radius-sm);background:var(--panel-highlight);color:var(--text-muted);font-weight:650;font-size:calc(var(--fs-caption) * var(--fs))}
 .todayHero{border-color:var(--line-control-contrast)}
+html[data-theme=light] :is(.todayHero,.fishTiming){background:var(--panel-forecast)}
+html[data-theme=light] .mainNav button[aria-current=page]{color:var(--accent);border-color:var(--accent)}
 .todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
 .todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);margin-top:var(--space-2)}
 #todayWinScore{border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
@@ -1024,11 +1029,14 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 .todayWeather.fishConditions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .todayWeather>div{min-width:0;padding:var(--space-2)}
 .todayWeather>div+div{border-inline-start:1px solid var(--line)}
+.todayWeather dt .fishmapIcon,.todayActions .fishmapIcon,#todaySettings .fishmapIcon,#todayMapForecast .fishmapIcon{margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
 .todayWeather dd{margin:var(--space-hair) 0 0;font-weight:750;font-variant-numeric:tabular-nums;word-break:keep-all}
 .todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+html[data-theme=light] .todayActions .todayButton{background:var(--panel2)}
 .todayActions+#todayMapDetails{margin-top:var(--preview-section-gap)}
 #todayMapDetails>summary{min-height:var(--preview-touch)}
 #todayMapDetails:not([open]){padding-block:var(--space-1)}
+#todayOpenMap{width:100%;margin-top:var(--space-3)}
 #todayPlaces{display:grid;gap:6px}
 #recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
 #recordPage #tabLog{margin-top:var(--space-3)}
@@ -1058,6 +1066,7 @@ html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --bg:#150504;--panel:#260a08;--panel2:#31100d;--line:#653028;--line-control-contrast:#a16257;
   --text:#ffd9cf;--text-muted:#e3a695;--panel-highlight:#54211a;--accent:#ffd9cf;--on-accent:#260a08;
   --status-warn-bg:#54211a;--status-score:#ffbd96;--text-accent-soft:#ff9c83;--danger-outline:#f07b6c;--danger-text:#ff9e91;
+  --forecast-window:var(--status-score);
   --line-focus:#ffbd96;
 }
 html[data-theme=night] :is(#nowCard,#dataModeBadge){filter:var(--nightF)}
@@ -1200,7 +1209,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
   <div class="mainPageInner">
     <header class="todayHead">
       <button type="button" class="todayButton" id="todayPlace" aria-haspopup="dialog" aria-controls="todayPlacePanel" aria-expanded="false" hidden>장소 고르기 ▾</button>
-      <button type="button" class="todayButton" id="todaySettings">설정</button>
+      <button type="button" class="todayButton" id="todaySettings"><span data-chart-icon="settings" aria-hidden="true"></span>설정</button>
     </header>
     <section class="todayCard" id="todayFind" aria-labelledby="todayFindTitle" hidden>
       <h1 id="todayFindTitle">어디서 낚시하세요?</h1>
@@ -1231,20 +1240,20 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <p class="todayNote" id="todayWhy" role="status"></p>
       <div id="todayCurve"></div>
     </section>
+    <dl class="todayWeather" aria-label="지금 바다 날씨">
+      <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd id="todayWind">확인 중</dd></div>
+      <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd id="todayWave">확인 중</dd></div>
+      <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd id="todayTemp">확인 중</dd></div>
+    </dl>
     <button type="button" class="todayCard todayRow" id="todayTide" aria-haspopup="dialog">
       <span><strong id="todayMul">물때</strong><br><span class="todayNote" id="todayNext"></span></span><strong>조석 ›</strong>
     </button>
-    <dl class="todayWeather" aria-label="지금 바다 날씨">
-      <div><dt class="todayNote">바람</dt><dd id="todayWind">확인 중</dd></div>
-      <div><dt class="todayNote">파도</dt><dd id="todayWave">확인 중</dd></div>
-      <div><dt class="todayNote">수온</dt><dd id="todayTemp">확인 중</dd></div>
-    </dl>
     <div class="todayActions">
-      <button type="button" class="todayButton" id="todayPlan">다른 날 (3주)</button>
-      <button type="button" class="todayButton" id="todayRec">갈 만한 곳</button>
+      <button type="button" class="todayButton" id="todayPlan"><span data-chart-icon="date" aria-hidden="true"></span>다른 날 (3주)</button>
+      <button type="button" class="todayButton" id="todayRec"><span data-chart-icon="pin" aria-hidden="true"></span>갈 만한 곳</button>
     </div>
     <details class="todayCard" id="todayMapDetails">
-      <summary id="todayMapForecast">지도 예보·오늘 추천</summary>
+      <summary id="todayMapForecast"><span data-chart-icon="map" aria-hidden="true"></span>지도 예보·오늘 추천</summary>
       <section class="nowcard" id="nowCard" aria-labelledby="todayMapForecast">
         <p class="todayNote" id="todayMapContext"></p>
         <div class="nchead" id="nowHead"><span class="seg" id="nowSeg"><button data-v="now" class="btn btn--segment on" id="nowSegNow">예보</button><button class="btn btn--segment" data-v="rec">오늘 추천</button></span></div>
@@ -1261,6 +1270,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
         <div id="ncStash" hidden></div>
         <div class="ncrec" id="nowRec"></div>
       </section>
+      <button type="button" class="todayButton" id="todayOpenMap">이 장소 지도에서 보기</button>
     </details>
     </div>
   </div>
@@ -2047,6 +2057,8 @@ const CHART_INK={
   'moon':'<path d="M14 3C8 3 4 7 5 13C6 19 14 22 19 16C13 17 9 10 14 3Z"/>',
   'letters':'<path d="M3 19L8 5L13 19 M5 13H11 M15 13H21V19H15Z"/><path class="hair" d="M15 10H21"/>',
   'waves':'<path d="M3 9C6 6 9 12 12 9S18 6 21 9"/><path class="hair" d="M3 15C6 12 9 18 12 15S18 12 21 15"/>',
+  'wind':'<path d="M3 9H16A3 3 0 1 0 13 6 M3 13H19A2 2 0 1 0 17 11"/><path class="hair" d="M3 17H12A2 2 0 1 1 10 19"/>',
+  'temperature':TEMP_ICON.slice(TEMP_ICON.indexOf('>')+1,-6),
   'key':'<path d="M12 8A4 4 0 1 1 4 8A4 4 0 1 1 12 8Z M11 11L20 20 M15 15L18 12 M17 17L20 14"/>',
   'eye':'<path d="M3 12Q12 1 21 12Q12 23 3 12Z"/><circle class="dot" cx="12" cy="12" r="2"/>',
   'backup':'<path d="M4 3H17L20 6V21H4Z M8 3V9H16V3 M8 21V14H16V21"/>',
@@ -6942,7 +6954,7 @@ function fishAlertStatus(reason='',warning=true){
 async function syncFishAlerts(place,tide,tideReason){
   if(!NATIVE){fishAlertStatus('웹에서는 휴대폰 안전 알림을 예약할 수 없어요.',false);return;}
   if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
-    fishAlertStatus('이 앱은 알림 예약을 지원하지 않아요.');return;
+    fishAlertStatus('휴대폰 알림이 안 울려요.',false);return;
   }
   const perm=NATIVE.notifyStatus();
   if(perm!=='ok'){
@@ -7195,7 +7207,7 @@ function todayPlot(ser,d0,ex,win,rock){
   const low=Math.min(...heights), high=Math.max(...heights);
   const x=ms=>10+(ms-d0)/DAY*300, y=h=>96-(h-low)/(high-low||1)*78;
   const points=samples.map(p=>`${x(p.ms).toFixed(2)},${y(p.h).toFixed(2)}`).join(' ');
-  const range=win?`<rect x="${x(Math.max(win.s,d0))}" y="10" width="${x(Math.min(win.t,end))-x(Math.max(win.s,d0))}" height="86" fill="var(--status-score)" opacity=".24"/>`:'';
+  const range=win?`<rect x="${x(Math.max(win.s,d0))}" y="10" width="${x(Math.min(win.t,end))-x(Math.max(win.s,d0))}" height="86" fill="var(--forecast-window)" opacity=".24"/>`:'';
   const rockHeight=rock&&-rock.d;
   const line=rock&&rockHeight>=low&&rockHeight<=high?`<path d="M10 ${y(rockHeight)}H310" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 4"/>`:'';
   const dots=ex.map(e=>`<circle cx="${x(e.ms)}" cy="${y(e.h)}" r="3.5" fill="var(--text-accent-soft)" stroke="var(--panel)"/>`).join('');
@@ -7345,6 +7357,11 @@ $('#todayAlert').onclick=()=>{
 };
 $('#todayPlan').onclick=()=>openPlan('plan','center');
 $('#todayRec').onclick=()=>openPlan('rec');
+$('#todayOpenMap').onclick=()=>{
+  const {lat,lng}=todayLocation();
+  showMain('map',true);
+  map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
+};
 $('#mapWxWarning').onclick=()=>{
   showMain('today');
   const notice=$(coastPlace(todayLocation())?'#todayWxWarning':'#todayChoose');
