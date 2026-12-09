@@ -9,6 +9,7 @@ import argparse, base64, json, os, re, sys
 ap = argparse.ArgumentParser()
 ap.add_argument('--assets', default='app/src/main/assets')
 ap.add_argument('--version', default='')
+ap.add_argument('--preview', action='store_true', help='Use storage isolated from the public site')
 ap.add_argument('--out', default='dist/fishmap.html')
 ap.add_argument('--leaflet-js'); ap.add_argument('--leaflet-css')
 a = ap.parse_args()
@@ -52,8 +53,9 @@ if os.path.exists(os.path.join(_DEPTH, 'index.json')):
         emb['depth/' + key + '.json'] = json.load(open(os.path.join(_DEPTH, key + '.json'), encoding='utf-8'))
 if os.path.exists(os.path.join(A, 'bridges.json')):  # REQ-60 섬 다리 자료 (CI에서 만듦)
     emb['bridges.json'] = json.load(open(os.path.join(A, 'bridges.json'), encoding='utf-8'))
+preview = 'window.__WEBPREVIEW=true;' if a.preview else ''
 new_head = ('<style>' + css + '</style>\n<script>' + safe(js) + '</script>\n'
-            '<script>window.__WEBVER=' + json.dumps(a.version) + ';window.__EMBED=' + safe(json.dumps(emb, ensure_ascii=False, separators=(',', ':'))) + ';</script>')
+            '<script>' + preview + 'window.__WEBVER=' + json.dumps(a.version) + ';window.__EMBED=' + safe(json.dumps(emb, ensure_ascii=False, separators=(',', ':'))) + ';</script>')
 html = html[:head_old.start()] + new_head + html[head_old.end():]
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="theme-color" content="#0a1520">', 1)
 os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)

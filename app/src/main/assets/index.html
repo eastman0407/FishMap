@@ -1121,7 +1121,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
-    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB"><span>📍 <b>지도를 눌러</b> 자리 고르기</span><span>🔍 <b>확대</b>하면 물 흐름이 떠요</span><span>⚙️ <b>설정에 키</b>를 넣으면</span><span>실제 예보로 바뀌어요</span><span><small style="color:var(--text-muted)">지금은 샘플이에요</small></span><span><small style="color:var(--text-muted)">실제 조류·추천이 아닙니다</small></span></div><button id="onbX">알겠어요</button></div>
+    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB"><span>📍 <b>지도를 눌러</b> 자리 고르기</span><span>🔍 <b>확대</b>하면 물 흐름이 떠요</span><span>⚙️ <b>설정에 키</b>를 넣으면</span><span>실제 예보로 바뀌어요</span><span><small style="color:var(--text-muted)">샘플 · 실제 조류·추천 아님</small></span></div><button id="onbX">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
     <!-- U-10 (build-49): 자리 카드 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
@@ -1515,7 +1515,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
           <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2)">붙여넣은 글로 가져오기</button>
         </details>
       </div>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자리 카드의 🎣 입질! 버튼이 그 순간을 적어 둬요 · 폰 안에만 저장</div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 휴대폰에 저장돼요.</div>
     </div>
   </div>
 </div>
@@ -1649,12 +1649,19 @@ function sampleAt(lat,lon,th){
 
 // ================= 국립해양조사원 ROMS 직접 호출 (앱 전용) =================
 const NATIVE=window.AndroidBridge||null;
+// The trial and public site share an origin, so the trial uses its own storage keys.
+const storageName=key=>window.__WEBPREVIEW?'fishmap-preview:'+key:key;
+const localStorage={
+  getItem:key=>window.localStorage.getItem(storageName(key)),
+  setItem:(key,value)=>window.localStorage.setItem(storageName(key),value),
+  removeItem:key=>window.localStorage.removeItem(storageName(key)),
+};
 const nativeCbs={}; window.__nativeCb=(id,code,body)=>{const f=nativeCbs[id];delete nativeCbs[id];if(f)f(code,body);};
 // 앱이 인터넷 없이 '저장된 자료'를 돌려주면 상태코드 1000+경과분 → stale(분)로 표시
 const NET={staleMin:0};
 // ── 웹(HTML) 버전: 안드로이드 앱이 하던 '받은 자료 저장'을 브라우저 저장소(IndexedDB)로 (REQ-50) ──
 const WEBCACHE={db:null,
-  open(){if(this.db)return this.db;this.db=new Promise((r,j)=>{try{const q=indexedDB.open('fishmap_http',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);}catch(e){j(e);}});return this.db;},
+  open(){if(this.db)return this.db;this.db=new Promise((r,j)=>{try{const q=indexedDB.open(storageName('fishmap_http'),1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error);}catch(e){j(e);}});return this.db;},
   cat(u){return u.includes('/roms/')?'roms':u.includes('tideFcst')?'tide':u.includes('VilageFcst')?'wind':'misc';},
   async tx(mode,f){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('h',mode),st=t.objectStore('h');let out;const q=f(st);if(q)q.onsuccess=()=>{out=q.result;};t.oncomplete=()=>r(out);t.onerror=()=>j(t.error);});},
   get(u){return this.tx('readonly',st=>st.get(u)).catch(()=>null);},
@@ -2635,7 +2642,7 @@ const PRE={on:true,hours:12,done:0,total:0};
 // ── 4) 계산 결과 폰에 저장 (앱 안 저장소 IndexedDB): 열쇠 = 구역|예보 시각|경계값 지문 → 다시 켜도 본 곳은 바로
 //     값은 16비트 정수로 줄여 저장(구역 1개 약 120KB), 8일 지나면 '지난 자료 청소' 때 삭제, 최대 300개
 const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)return Promise.resolve(SIMDB.db);
-  return new Promise(res=>{try{const r=indexedDB.open('fishmap-sim',1);r.onupgradeneeded=()=>r.result.createObjectStore('res');
+  return new Promise(res=>{try{const r=indexedDB.open(storageName('fishmap-sim'),1);r.onupgradeneeded=()=>r.result.createObjectStore('res');
     r.onsuccess=()=>{SIMDB.db=r.result;res(SIMDB.db);};r.onerror=()=>{SIMDB.ok=false;res(null);};}catch(e){SIMDB.ok=false;res(null);}});},
   async get(k){const db=await SIMDB.open();if(!db)return null;return new Promise(res=>{try{const q=db.transaction('res').objectStore('res').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(e){res(null);}});},
   async put(k,v){const db=await SIMDB.open();if(!db)return;try{db.transaction('res','readwrite').objectStore('res').put(v,k);}catch(e){}},
@@ -4663,10 +4670,10 @@ function alertRock(rocks,lat,lng,now,tide){
 async function alertEvents(lat,lng,tide=TIDE.cur,fixed){
   const now=Date.now(), out=[];
   if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi);
-    if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차오르기 전에 짐을 챙겨 안전한 곳으로 나오세요.`});}
+    if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
   await rockEnsure();
   const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
-  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 간출암(약 ${(-best.d).toFixed(1)}m)이 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 빠져나오세요.`});
+  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 간출암(약 ${(-best.d).toFixed(1)}m)이 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 나오세요.`});
   return out.sort((a,b)=>a.ms-b.ms);
 }
 function cancelSafetyAlarm(id){
@@ -6299,7 +6306,7 @@ for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id
   catch(e){toast('복원하지 못했어요 — '+errText(e),3500);}
 };
 // REQ-77 F26 설정 옮기기 링크: 웹판 주소 + #cfg-(키·즐겨찾기를 섞은 글자). '#' 뒤는 서버로 안 감. 7일 지나면 못 씀
-const WEB_URL='https://eastman0407.github.io/fishmap-web/', XFER_DAYS=7, XFER_KEYS={dataKey:'공공데이터 키',vworldKey:'브이월드 키'};
+const WEB_URL=window.__WEBPREVIEW?'https://eastman0407.github.io/fishmap-web/preview/':'https://eastman0407.github.io/fishmap-web/', XFER_DAYS=7, XFER_KEYS={dataKey:'공공데이터 키',vworldKey:'브이월드 키'};
 const b64u={enc:t=>{const b=new TextEncoder().encode(t);let s='';for(const c of b)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},
   dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}};
 function xferMake(o){const d={v:1,exp:Date.now()+XFER_DAYS*864e5,p:{}};
@@ -6757,7 +6764,7 @@ recLoad().then(()=>{
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
   if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
-  else toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플(예시)이에요 — 실제 조류·추천이 아니니 출조 판단은 하지 마세요. ⚙️ 설정에 공공데이터 키를 넣으면 실제로 바뀌어요',5000);
+  else toast(CONF.realData?'조류 예보를 보려면 지도를 확대하세요.':'샘플 조류·추천이에요. 출조 판단에 쓰지 마세요. 실제 예보는 설정에서 키를 넣으세요.',5000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
@@ -6933,14 +6940,14 @@ function fishAlertStatus(reason='',warning=true){
   $('#fishAlertStatus').hidden=!text;
 }
 async function syncFishAlerts(place,tide,tideReason){
-  if(!NATIVE){fishAlertStatus('알림은 직접 켜세요',false);return;}
+  if(!NATIVE){fishAlertStatus('웹에서는 휴대폰 안전 알림을 예약할 수 없어요.',false);return;}
   if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
-    fishAlertStatus('이 앱에서 안전 알림을 예약할 수 없어요.');return;
+    fishAlertStatus('이 앱은 알림 예약을 지원하지 않아요.');return;
   }
   const perm=NATIVE.notifyStatus();
   if(perm!=='ok'){
     fishAlertRequest=null;
-    fishAlertStatus('휴대폰 설정에서 이 앱의 안전 알림을 허용해 주세요.');return;
+    fishAlertStatus('휴대폰 설정에서 알림을 허용하세요.');return;
   }
   if(!tide){
     fishAlertRequest=null;
@@ -6968,7 +6975,7 @@ async function syncFishAlerts(place,tide,tideReason){
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
     request.until=events[0]?.ms??Infinity;
     request.failed=items.length<events.length;
-    if(!events.length)fishAlertStatus('다가오는 만조나 바위 잠김 시각을 확인할 수 없어요.');
+    if(!events.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
     else if(request.failed)fishAlertStatus(items.length
       ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
     else fishAlertStatus(items.some(x=>x.mode==='inexact')?'휴대폰 알림이 몇 분 늦을 수 있어요.':'',false);
@@ -7255,7 +7262,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?[next?`${next.hi?'만조':'간조'} ${new Date(next.ms).getDate()!==new Date(now).getDate()?'내일 ':''}${hhmm(next.ms)}`:'다음 조석 시각 없음',tide.st.n+' 기준'].join(' · '):forecastMissing('조석 예보',tideBusy),
     todayRockTitle:rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:rock?`${Math.round(rock.dm)} m 옆 바위 · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayAlert:enabled?'알림 끄기':'알림 켜기',
     todayWind:wind||forecastMissing('바람 예보',WIND.loading),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:forecastMissing('파고 예보',WIND.loading),
