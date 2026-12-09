@@ -30,6 +30,9 @@
   --ctrl-h-sm: 36px;
   --ctrl-h-md: 44px;
   --ctrl-h-lg: 52px;
+  --preview-touch: 48px;
+  --preview-press: 100ms;
+  --preview-section-gap: 9px;
   --map-limit-text: var(--map-limit);
   --map-risk-text: var(--map-risk);
   /* 검색창 안내글(= 지금 화면 가운데 지명) 흐린 정도. 1에 가까울수록 진함 (M1 합치기, build-114) */
@@ -936,51 +939,56 @@ body{--main-nav-h:calc(61px + env(safe-area-inset-bottom))}
 .app{bottom:var(--main-nav-h)}
 body:not([data-main=map]) .app{visibility:hidden}
 .mainNav{position:fixed;z-index:1500;inset:auto 0 0;height:var(--main-nav-h);padding:0 8px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;background:var(--panel);border-top:1px solid var(--line)}
-.mainNav button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;margin:0 2px;border:1px solid transparent;border-radius:var(--radius-md);background:none;color:var(--text-muted);font-size:calc(14px * var(--fs));cursor:pointer}
-.mainNav button[aria-current=page]{color:var(--text);background:var(--panel-highlight);border-color:var(--line);font-weight:700}
-.mainNav .navIcon{width:20px;height:20px;flex:none}
-.mainPage{position:fixed;inset:0 0 var(--main-nav-h);overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 12px 16px;background:var(--bg);color:var(--text);font-size:calc(14px * var(--fs));line-height:1.42;overflow-wrap:anywhere}
+.mainNav button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:var(--preview-touch);margin:0 var(--space-hair);border:1px solid transparent;border-radius:var(--radius-md);background:none;color:var(--text-muted);font-size:calc(var(--fs-body) * var(--fs));cursor:pointer}
+.mainNav button[aria-current=page]{color:var(--text);background:var(--panel-highlight);border-color:var(--line-control-contrast);font-weight:800}
+.mainNav .navIcon{width:21px;height:21px;flex:none}
+.mainPage{position:fixed;inset:0 0 var(--main-nav-h);overflow:auto;padding:calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) var(--space-4);scroll-padding-block:var(--space-3);background:var(--bg);color:var(--text);font-size:calc(var(--fs-body) * var(--fs));line-height:1.42;overflow-wrap:anywhere}
 .mainPage[hidden],.todayCard[hidden],.todayCard.todayRow[hidden]{display:none}
 :is(#todayPage,#recordPage,.mainNav){touch-action:pan-y pinch-zoom}
 .mainNav{user-select:none}
 .mainPageInner{max-width:600px;margin:auto}
-.mainPage h1{font-size:calc(23px * var(--fs));margin:0}
-.mainPage h2{font-size:calc(16px * var(--fs));margin:0}
-.todayHead,.todayRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.todayHead{justify-content:flex-end;margin-bottom:10px}
+.mainPage h1{font-size:calc(var(--fs-hero) * var(--fs));line-height:1.18;margin:0}
+.mainPage h2{font-size:calc(var(--fs-title) * var(--fs));line-height:1.3;margin:0}
+.todayHead,.todayRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.todayHead{justify-content:flex-end;margin-bottom:var(--space-3)}
 .todayHead .todayButton:first-child,.todayRow>span:first-child{flex:1;min-width:0}
-.todayButton{border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);padding:7px 11px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
-.todayButton:focus-visible,.mainNav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.todayCard{display:block;margin:0 0 9px;padding:12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.todayHead #todayPlace{text-align:start;word-break:keep-all}
+.todayButton{border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);padding:var(--space-2) var(--space-3);min-height:var(--preview-touch);font:inherit;font-weight:700;cursor:pointer}
+.todayButton:focus-visible,.mainNav button:focus-visible,#todayMapForecast:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
+.todayCard{display:block;margin:0 0 var(--preview-section-gap);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
 button.todayCard{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 .todayCard p{margin:4px 0 0}
-.todayNote{color:var(--text-muted);font-size:calc(13px * var(--fs))}
-.todayTag{display:inline-block;padding:3px 8px;border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:700;font-size:calc(13px * var(--fs))}
-.todayHero .todayRow{flex-wrap:wrap}
-.todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px var(--space-2)}
+.todayNote{color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
+.todayTag{display:inline-block;padding:var(--space-hair) var(--space-2);border-radius:var(--radius-sm);background:var(--panel-highlight);color:var(--text-muted);font-weight:650;font-size:calc(var(--fs-caption) * var(--fs))}
+.todayHero{border-color:var(--line-control-contrast)}
+.todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
+.todayWin{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);margin-top:var(--space-2)}
+#todayWinScore{border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
 #todayWinScore[hidden]{display:none}
-.todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16;margin-top:6px}
-.todayPlot{margin:9px 0 0}
+.todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16}
+.todayPlot{margin:var(--space-3) 0 0;padding-top:var(--space-2);border-top:1px solid var(--line)}
 .todayPlot svg{display:block;width:100%;height:auto}
 .todayAxis,.todayExtremes{display:grid;gap:3px 8px;margin:0;padding:0;list-style:none}
 .todayAxis{grid-template-columns:repeat(5,1fr);text-align:center;font-size:calc(12px * var(--fs))}
-.todayExtremes{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+.todayExtremes{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--space-2);font-variant-numeric:tabular-nums}
 .todayExtremes li{display:flex;flex-wrap:wrap;gap:0 5px}
 .todayPlot figcaption{margin-top:7px}
 .todayRock{border-color:var(--danger-outline)}
 .todayRock h2{color:var(--danger-text)}
+.todayRock p{word-break:keep-all}
+.todayRock .fishmapIcon{margin-inline-end:var(--space-1)}
 #todayRock>div{flex:1 1 180px;min-width:0}
-#fishStart{width:100%;margin-bottom:9px}
+#fishStart{width:100%;margin-bottom:var(--preview-section-gap)}
 .fishPrimary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 #todayFind .todayButton,#todayBlocked .todayButton,.forecastKey .todayButton{margin-top:8px}
 #todayFind .todayButton{display:block;width:100%}
 .forecastKey.todayRow{align-items:center}
 .forecastKey p{flex:1 1 180px;margin:0}
 .fishHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.fishHead h1{min-width:0}
+.fishHead h1{min-width:0;word-break:keep-all}
 #fishEnd{flex:none}
-.fishTiming{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:12px;margin-bottom:9px}
+.fishTiming{text-align:center;background:var(--panel);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);padding:var(--space-4);margin-bottom:var(--preview-section-gap)}
 .fishTiming p{margin:4px 0 0}
 #fishTime{font-weight:800;font-size:min(calc(56px * var(--fs)),20vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
 #fishTime[data-message]{font-size:calc(24px * var(--fs));line-height:1.2}
@@ -993,7 +1001,8 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 #fishWater{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px}
 #fishWater[hidden],#fishWaterGauge[hidden],#fishLocationCard[hidden]{display:none}
 .fishControls{display:grid;gap:8px}
-#fishBite{min-height:86px;font-size:calc(24px * var(--fs));background:var(--status-score);color:var(--bg)}
+#fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
+#fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
 #fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
 #fishTorch:disabled{cursor:default}
 #fishTorchNote{margin:0}
@@ -1011,23 +1020,45 @@ body[data-main=fish] #biteAsk{align-items:flex-end;overflow:auto}
 body[data-main=fish] #biteAsk :is(#biteP,#biteMe,#biteNo){height:auto;min-height:44px;white-space:normal;padding:8px}
 html[data-theme=night] :is(#fishTime,#fishWaterGauge){--status-score:var(--danger-text)}
 html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--white)}
-.todayWeather{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px}
+.todayWeather{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 var(--preview-section-gap);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
 .todayWeather.fishConditions{grid-template-columns:repeat(2,minmax(0,1fr))}
-.todayWeather>div{padding:8px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
-.todayWeather dd{margin:2px 0 0;font-weight:700}
-.todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.todayActions+#todayMapDetails{margin-top:9px}
+.todayWeather>div{min-width:0;padding:var(--space-2)}
+.todayWeather>div+div{border-inline-start:1px solid var(--line)}
+.todayWeather dd{margin:var(--space-hair) 0 0;font-weight:750;font-variant-numeric:tabular-nums;word-break:keep-all}
+.todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.todayActions+#todayMapDetails{margin-top:var(--preview-section-gap)}
+#todayMapDetails>summary{min-height:var(--preview-touch)}
+#todayMapDetails:not([open]){padding-block:var(--space-1)}
 #todayPlaces{display:grid;gap:6px}
-#recordPage #tabLog{margin-top:12px}
+#recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
+#recordPage #tabLog{margin-top:var(--space-3)}
+#recordPage #logList>li{padding:var(--space-3);margin-block:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
+#recordPage #logMng{padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2)}
 #recordPage #logList .lg .row{flex-wrap:wrap}
-#recordPage #logList .lg .btn,#recordPage #logMng .btn{height:auto;min-height:44px;white-space:normal}
+#recordPage #logList .lg .btn,#recordPage #logMng .btn{height:auto;min-height:var(--preview-touch);white-space:normal}
 #recordPage #logList .l1{flex-wrap:wrap}
+body[data-main=map] .search input{--q-hint-alpha:.82;border-color:var(--line-control-contrast)}
+body[data-main=map] .search input:focus-visible{outline:2px solid var(--line-focus);outline-offset:-3px}
+body[data-main=map] :is(.side .ibtn,#biteFab){border-color:var(--line-control-contrast)}
+body[data-main=map] #mapTime{font-variant-numeric:tabular-nums}
+#mapTime .samplebadge{min-height:var(--preview-touch)}
+.panel .pbox h3,.panel .phead{line-height:1.25}
+.panel .pbox .x{min-width:var(--preview-touch);min-height:var(--preview-touch)}
+@media (prefers-reduced-motion:no-preference){
+  :is(.todayButton,.mainNav button){transition:transform var(--preview-press) ease-out}
+}
+:is(.todayButton,.mainNav button):active:not(:disabled){transform:scale(.98);filter:none}
+@media (prefers-reduced-motion:reduce){
+  :is(.todayButton,.mainNav button){transition:none}
+  :is(.todayButton,.mainNav button):active:not(:disabled){transform:none}
+}
 body:not([data-main=map]) #toast{position:fixed;bottom:calc(var(--main-nav-h) + 12px);z-index:2100}
 body:not([data-main=map]) :is(#riseBand,#risePill){top:calc(10px + env(safe-area-inset-top))}
 html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --bg:#150504;--panel:#260a08;--panel2:#31100d;--line:#653028;--line-control-contrast:#a16257;
   --text:#ffd9cf;--text-muted:#e3a695;--panel-highlight:#54211a;--accent:#ffd9cf;--on-accent:#260a08;
   --status-warn-bg:#54211a;--status-score:#ffbd96;--text-accent-soft:#ff9c83;--danger-outline:#f07b6c;--danger-text:#ff9e91;
+  --line-focus:#ffbd96;
 }
 html[data-theme=night] :is(#nowCard,#dataModeBadge){filter:var(--nightF)}
 html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
@@ -1186,7 +1217,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     </div>
     <div id="todayForecast" hidden>
     <section class="todayCard todayRow todayRock" id="todayRock" aria-labelledby="todayRockTitle" hidden>
-      <div><h2 id="todayRockTitle">바위 잠김</h2><p class="todayNote" id="todayRockInfo"></p></div>
+      <div><h2><span data-chart-icon="warning" aria-hidden="true"></span><span id="todayRockTitle">바위 잠김</span></h2><p class="todayNote" id="todayRockInfo"></p></div>
       <button type="button" class="todayButton" id="todayAlert" aria-pressed="false">알림 켜기</button>
     </section>
     <div class="todayCard todayWxWarning" id="todayWxWarning" tabindex="-1" role="status" hidden><strong id="todayWxContext"></strong><div id="warnChip"></div></div>
@@ -1266,7 +1297,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <button type="button" class="todayButton" id="fishKeyOpen">키 넣기</button>
     </div>
     <div class="fishControls">
-      <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog">입질!</button>
+      <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>입질!</button>
       <div class="todayActions">
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false" aria-describedby="fishTorchNote">손전등</button>
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false">빨간 화면</button>
@@ -1476,12 +1507,12 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <div id="logMng">
         <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 표로 내보내기</button>
         <button class="btn" id="logImp"><span data-chart-icon="import"></span> 표에서 가져오기</button>
-        <p class="note">가져오면 지금 기록을 모두 바꿔요 · 되돌릴 수 있어요</p>
+        <p class="note">가져오면 기존 기록이 모두 바뀌어요. 되돌릴 수 있어요.</p>
         <input type="file" id="logFile" accept=".csv,text/csv,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
         <button class="btn" id="logUndoImp" style="display:none;flex:1 1 100%"></button>
         <details id="logPasteWrap" style="flex:1 1 100%"><summary id="logPasteSum">붙여넣기로 가져오기</summary>
           <textarea id="logPasteBox" rows="4" placeholder="내보낸 표(CSV) 글을 그대로 붙여넣어요"></textarea>
-          <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2);min-height:44px">붙여넣은 글로 가져오기</button>
+          <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2)">붙여넣은 글로 가져오기</button>
         </details>
       </div>
       <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자리 카드의 🎣 입질! 버튼이 그 순간을 적어 둬요 · 폰 안에만 저장</div>
