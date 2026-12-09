@@ -227,6 +227,14 @@ with sync_playwright() as playwright:
                 check(f'L{width} {scale} {theme} 가로 넘침·탭 겹침 없음, 터치 44px, 글자 대비 4.5:1',
                       sizes[0] == 0 and sizes[1] == 0 and sizes[2] >= 44 and sizes[3] == 0
                       and sizes[4] == theme and sizes[5] >= 4.5, sizes)
+                action_gaps = page.locator('#todayPlan').evaluate("""button => {
+                  const actions = button.parentElement.getBoundingClientRect();
+                  const weather = document.querySelector('.todayWeather').getBoundingClientRect();
+                  const forecast = document.querySelector('#todayMapDetails').getBoundingClientRect();
+                  return [actions.top - weather.bottom, forecast.top - actions.bottom];
+                }""")
+                check(f'G{width} {scale} {theme} 버튼 위아래 간격 일치',
+                      action_gaps[0] > 0 and abs(action_gaps[0] - action_gaps[1]) < 0.5, action_gaps)
                 viewport = page.evaluate("""() => {
                   const page=document.querySelector('#todayPage');
                   page.scrollTop=0;
