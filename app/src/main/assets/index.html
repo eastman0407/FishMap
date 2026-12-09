@@ -814,7 +814,8 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #nowCard #tideChip{text-align:start;position:relative;min-height:44px;width:100%;padding-inline-end:var(--space-4)}
 #tideChip strong,#tideChip small{display:block}
 #tideChip small{color:var(--text-muted)}
-#tideChip::after{content:'›';position:absolute;inset-inline-end:0;top:0}
+#tideChip::after{content:'›';inset:50% 0 auto auto;width:auto;height:auto;transform:translateY(-50%);pointer-events:none}
+#tideChip:disabled::after{content:none}
 #nowRec .rr{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;align-items:center;gap:var(--space-2);padding:var(--space-2) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:52px;word-break:keep-all}
 #nowRec .rr .rrPlace{min-width:0}
 #nowRec .rr .rrPlace small{display:block;color:var(--text-muted);font-weight:400}
@@ -6715,7 +6716,7 @@ recLoad().then(()=>{
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
   if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
-  else toast(CONF.realData?'조류 예보를 보려면 지도를 확대하세요.':'샘플 조류·추천이에요. 출조 판단에 쓰지 마세요. 실제 예보는 설정에서 키를 넣으세요.',5000);
+  else if(!CONF.realData)toast('샘플 조류·추천이에요. 출조 판단에 쓰지 마세요. 실제 예보는 설정에서 키를 넣으세요.',5000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
