@@ -140,6 +140,7 @@ def accessibility(page):
                 page.keyboard.press('Escape')
                 tab(page, 'map')
                 page.evaluate("__QA.select(34.92,128.07,'삼천포항')")
+                page.locator('#fcGrip').click()
                 page.locator('#fcSetToday').evaluate("e=>e.scrollIntoView({block:'nearest'})")
                 card = page.evaluate(MEASURE, '#fcSetToday')
                 page.locator('#fcClose').evaluate('b=>b.click()')
@@ -194,6 +195,7 @@ def main():
         page.mouse.up()
         page.wait_for_function('c=>Math.abs(__QA.map.getCenter().lat-c.lat)>.005', arg=center)
         page.mouse.click(210, 370)
+        page.locator('#fcGrip').click()
         expect(page.locator('#fcSetToday')).to_be_visible()
         tab(page, 'today')
         check('P2 지도 끌기와 일반 자리 누르기 뒤에도 포인트·추천 기준 보존',

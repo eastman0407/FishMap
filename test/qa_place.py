@@ -141,6 +141,8 @@ def main():
                 page.evaluate("__QA.pinPopClose(); __QA.pointView('none')")
                 page.locator('#sstBtn').evaluate('(button) => button.click()')
                 page.wait_for_function("__QA.SST.ov && document.querySelector('#sstTicks').children.length === 3")
+                hidden_initially = not page.locator(SST_LEGEND).is_visible()
+                page.locator('#legendToggle').click()
                 settle(page)
                 # 수온 범례는 유속 범례의 자식이다. 상하위 두 상자의 교차는 세지 않는다.
                 found = page.evaluate(MEASURE, (ATTRIBUTION, '#biteFab', SST_LEGEND))
@@ -150,9 +152,10 @@ def main():
                     row['count'] == count and row['contained'] and min(row['gaps']) > 0
                     for row, count in zip(content['rows'], (4, 3)))
                 check(f'P{width}-{setting}-위성 수온·출처·입질',
-                      all(len(x['visible']) == 3 and not x['outside'] and not x['overlaps']
+                      hidden_initially and all(len(x['visible']) == 3 and not x['outside'] and not x['overlaps']
                           for x in (found, parent)) and labels_ok,
                       dict(found, legend_overlaps=parent['overlaps'], content=content))
+                page.locator('#legendToggle').click()
                 page.locator('#sstBtn').evaluate('(button) => button.click()')
             page.close()
         browser.close()

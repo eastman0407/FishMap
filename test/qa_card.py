@@ -113,7 +113,8 @@ MEASURE = """root => {
       if(r.left<left-1||r.right>right+1||r.top<top-1||r.bottom>bottom+1){clipped.push(text);break;}
     }
   }
-  const safety=root.querySelector('#iBan,.pp-ban')?.getBoundingClientRect();
+  const warning=root.querySelector('#iBan,.pp-ban');
+  const safety=warning?.checkVisibility()?warning.getBoundingClientRect():null;
   const heading=root.querySelector('.fc-h')?.getBoundingClientRect();
   const tools=['.legend','#biteFab','#zoomInBtn','#zoomOutBtn'].map(q=>{
     const r=document.querySelector(q).getBoundingClientRect();
@@ -174,6 +175,7 @@ def verify_flows(page):
     from_pin = popup.is_visible()
     page.evaluate('__QA.pinPopClose()')
     page.evaluate(OPEN_PLACE)
+    page.locator('#fcGrip').click()
     page.locator('#fcGraph').click()
     page.evaluate('__QA.infoFold(true)')
     page.wait_for_function("__QA.PV.mode!=='sheet'")
@@ -217,6 +219,7 @@ def main():
                 set_font(page, setting, percent)
                 page.evaluate(OPEN_PLACE)
                 place = page.locator('#fCard')
+                place.locator('#fcGrip').click()
                 settle(page)
                 collapsed = place.evaluate(MEASURE)
                 overflow = {'자리 카드': place.evaluate(VERTICAL_OVERFLOW)}
@@ -271,7 +274,8 @@ def main():
                                 for card in (collapsed,pin))
                             and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
                                     for a,b in zip(collapsed['actions'],pin['actions'])))
-                safety_gap = round(abs(collapsed['safety']-pin['safety']),1)
+                safety_gap = (round(abs(collapsed['safety']-pin['safety']),1)
+                              if collapsed['safety'] is not None and pin['safety'] is not None else None)
                 clipped = sorted(set(collapsed['clipped']+expanded['clipped']+pin['clipped']))
                 clear = all(tool['area']==0 for card in (collapsed,expanded) for tool in card['tools'])
                 limits, regressions = overflow_limit(width, percent, overflow, tide_height)
@@ -281,7 +285,7 @@ def main():
                 print(json.dumps(dict(width=width,font=percent,clipping=len(clipped),texts=clipped,slots=slots_ok,
                                       safety_gap=safety_gap,place=collapsed,expanded=expanded,pin=pin), ensure_ascii=False))
                 values_shown = place_value==pin_value=='0.42 m/s'
-                results.append(slots_ok and safety_gap<=1 and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
+                results.append(slots_ok and (safety_gap is None or safety_gap<=1) and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
                                and all(card['fitsMap'] for card in (collapsed,expanded,pin)))
                 results.append(not regressions)
             if width==411:

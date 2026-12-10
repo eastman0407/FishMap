@@ -450,7 +450,8 @@ LOG_MARK = {1:'.ptabs',2:'#favBtn',3:'#logPinRow',4:'#logPat',5:'#tabLog details
 FAV_MARK = {1:'#favList .fav, #favList .empty',2:'.favMore',3:'#favList [data-del]',4:'#favExport',
             5:'#favImportOpen',6:'#favImportText',7:'#favImport',8:'#favClose',9:'#toast .undo'}
 CARD = {1:'#fcName',2:'#fcStar',3:'#fcClose',4:'#iBan',5:'#iSlack',6:'#iSpeed',
-        7:'#iNear',8:'#fcExtras summary',9:'#fcGraph',10:'#fcNav',11:'#fcNearRec',12:'#fcNavs'}
+        7:'#iNear',8:'#fcTide',9:'#fcGraph',10:'#fcNav',11:'#fcNearRec',12:'#fcNavs',
+        13:'#fcGrip span',14:'#fcSetToday'}
 PIN = {1:'.pp-h .nm',2:'#pinPop [data-a=fav]',3:'#pinPop [data-a=x]',4:'.pp-ban',
        5:'#pinPop .pointMetrics',6:'.pp-meta',7:'.pp-addr',8:'#pinPop [data-a=copy]',
        9:'#pinPop [data-a=sel]',10:'#pinPop [data-a=navs]',11:'#pinPop [data-a=near]',
@@ -1000,7 +1001,7 @@ def favorite_screens(page):
 def detail_screens(page):
     choose_point(page, lat=34.725)
     capture(page, '7_자리카드', '#fCard', CARD)
-    click(page, '#fcExtras summary')
+    click(page, '#fcGrip')
     click(page, '#fcNav')
     page.wait_for_timeout(350)
     capture(page, 'F28_물높이길안내', '#fCard', CARD)
@@ -1028,6 +1029,7 @@ def detail_screens(page):
     close(page)
     close(page)
     choose_point(page, 34.745, 127.805, '돌산 북쪽 앞바다')
+    click(page, '#fcGrip')
     click(page, '#fcGraph')
     page.evaluate('window.__nt.compareHold()')
     click(page, '#compareAdd')
