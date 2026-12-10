@@ -7,7 +7,6 @@ body=r'''
     PP="document.querySelector('#pinPop').classList.contains('show')"
     FC="document.querySelector('#fCard').classList.contains('show')"
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # ── U-44 ──
     r=E("['창원시성산구','안산시상록구','포항시남구','사천시','수원시','중구','서귀포시','부산 해운대구'].map(__QA.sggFixName)")
     check('N1 시·구 이름 붙은 것만 띄움 (사천시·중구 등은 그대로)', r==['창원시 성산구','안산시 상록구','포항시 남구','사천시','수원시','중구','서귀포시','부산 해운대구'], r)

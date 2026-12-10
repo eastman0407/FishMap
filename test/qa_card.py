@@ -7,19 +7,20 @@ from qa_browser import launch_chromium
 from qa_paths import APP_URL, QA_DIR, shot
 
 
-SCALES = {"s": 90, "m": 100, "l": 170}
+SCALES = {"s": 90, "m": 100, "l": 130}
 ACTIONS = ["상세 보기", "길 안내", "주변 추천"]
 # T-W35 실측 상한(px). build-137에서 0px가 되면 해당 상한을 걷는다.
 # 물높이 한 줄을 열기 전의 자리·길 안내를 펼친 자리·추천 핀·길 안내를 펼친 추천 핀 순서다.
 BODY_OVERFLOW = {
-    (360, 90): (0, 12, 57, 109), (360, 100): (0, 28, 72, 124), (360, 170): (349, 460, 468, 541),
-    (390, 90): (0, 12, 57, 109), (390, 100): (0, 28, 72, 124), (390, 170): (349, 460, 468, 541),
-    (411, 90): (0, 0, 57, 109), (411, 100): (0, 28, 72, 124), (411, 170): (252, 363, 468, 541),
+    (360, 90): (0, 12, 57, 109), (360, 100): (0, 28, 72, 124), (360, 130): (349, 460, 468, 541),
+    (390, 90): (0, 12, 57, 109), (390, 100): (0, 28, 72, 124), (390, 130): (349, 460, 468, 541),
+    (411, 90): (0, 0, 57, 109), (411, 100): (0, 28, 72, 124), (411, 130): (252, 363, 468, 541),
 }
 PIN_INNER_OVERFLOW = {
     90: {'.fc-title': 1, '[data-a="copy"]': 10},
     100: {'.fc-title': 2, '[data-a="copy"]': 9},
-    170: {'.fc-title': 3, '[data-a="copy"]': 2},
+    # 2026-12-10 큰 글씨 170→130: 상한은 170에서 잰 값이었다. 130에서 실측 6px(100의 9px보다 작다).
+    130: {'.fc-title': 3, '[data-a="copy"]': 6},
 }
 BRIDGE = """window.AndroidBridge={
   _p:{onbSeen:'1',theme:'dark',currentDisplayUnit:'m/s'},
@@ -219,7 +220,7 @@ def main():
                 settle(page)
                 collapsed = place.evaluate(MEASURE)
                 overflow = {'자리 카드': place.evaluate(VERTICAL_OVERFLOW)}
-                if percent in (100,170):
+                if percent in (100,130):
                     page.screenshot(path=shot(f'place-{width}-{percent}.png'))
                 assert place.locator('#fcTide').is_visible()
                 tide_height = place.locator('#fcTide').evaluate("""e => {
@@ -234,7 +235,7 @@ def main():
                 expanded = place.evaluate(MEASURE)
                 overflow['펼친 자리 카드'] = place.evaluate(VERTICAL_OVERFLOW)
                 place_value = place.locator('#iSpeed').text_content()
-                if percent in (100,170):
+                if percent in (100,130):
                     place.locator('#iSpeed').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'place-nav-{width}-{percent}.png'))
                 page.evaluate(OPEN_PIN)
@@ -242,7 +243,7 @@ def main():
                 page.wait_for_function("document.querySelector('#pinPop')._c?.addr")
                 settle(page)
                 overflow['추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
-                if percent in (100,170):
+                if percent in (100,130):
                     page.screenshot(path=shot(f'pin-{width}-{percent}.png'))
                 popup.locator('[data-a="navs"]').evaluate('(b)=>b.click()')
                 assert popup.locator('.navs').is_visible()
@@ -256,7 +257,7 @@ def main():
                   const range=document.createRange(); range.selectNodeContents(e);
                   return range.getClientRects().length===1 && e.textContent.includes('–');
                 }""")
-                if percent in (100,170):
+                if percent in (100,130):
                     popup.locator('.pointMetric:last-child .pointValue').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
                 page.evaluate('__QA.pinPopClose()')

@@ -57,7 +57,7 @@ def check(label, condition, detail=''):
 
 def page_for(browser, keyed, fresh=False):
     page = browser.new_page(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Seoul',
-                            is_mobile=True, device_scale_factor=1, has_touch=True)
+                            is_mobile=True, device_scale_factor=1, has_touch=True, reduced_motion='reduce')
     page.set_default_timeout(6000)
     page.clock.set_fixed_time(datetime.fromisoformat('2026-12-08T10:00:00+09:00'))
     page.add_init_script(BRIDGE.replace('KEYED', 'true' if keyed else 'false'))
@@ -138,7 +138,7 @@ with sync_playwright() as playwright:
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'
           and page.locator('.mainNav button').all_inner_texts() == ['오늘', '지도', '기록']
           and not page.locator('.app').is_visible()
-          and page.locator('#nowSegNow').is_visible())
+          and page.locator('#nowRec').is_visible())
     check('A2 키 없이 이유가 보이고 예시 숫자가 없으며 낚시 시작 가능',
           '공공데이터 키' in page.locator('#todayWhy').inner_text()
           and not page.locator('#todayHours').is_visible()
@@ -198,30 +198,46 @@ with sync_playwright() as playwright:
     check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
     page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
     expect(score_badge).to_have_text('추천 점수 49점')
-    check('A4c1 일부만 점수가 있으면 확인된 최고로 표시',
-          page.locator('#todayBestLabel').inner_text().startswith('확인된 최고'))
+    check('A4c1 일부 점수만 있어도 진행 중인 승부를 표시',
+          page.locator('#todayBestLabel').inner_text() == '지금 승부')
     page.evaluate("""() => {
       const {map, ROMS, setT}=__QA, {lat,lng:lon}=map.getCenter();
       const key='p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1);
       const tile=ROMS.mem.get(key);
       const make=(time,speed)=>({lat,lon,dir:90,speed:speed/1.9438,time:'2026-12-08T'+time+':00+09:00'});
-      tile.items=[...['02:15','03:00','03:45'].map(t=>make(t,0)),...tile.items,
-        ...['14:15','15:00','15:45'].map(t=>make(t,0.65)),...['20:15','21:00','21:45'].map(t=>make(t,0))];
+      tile.items=[...['02:15','03:00','03:45'].map(t=>make(t,0.65)),...tile.items,
+        ...['14:15','15:00','15:45'].map(t=>make(t,0.26)),...['20:15','21:00','21:45'].map(t=>make(t,0))];
       delete tile.field;
       setT(600);
     }""")
     expect(page.locator('#todayHours')).to_have_text('13:30–16:30')
-    expect(page.locator('#todayBestLabel')).to_have_text('오늘 최고')
-    check('A4d 네 시간대의 점수를 비교해 첫 시간이 아닌 최고점을 강조',
-          page.locator('#todayOptions li').count()==3 and '49점' in page.locator('#todayOptions').inner_text()
-          and '지남' in page.locator('#todayOptions').inner_text())
+    expect(page.locator('#todayBestLabel')).to_have_text('다음 승부')
+    check('A4d 지난 고득점은 제외하고 남은 최고점을 강조, 지난 구간은 맨 아래',
+          page.locator('#todayOptions li strong').all_inner_texts() == [
+              '07:30–10:30', '19:30–22:30', '01:30–04:30']
+          and int(page.locator('#todayOptions li > span:last-child').last.inner_text().rstrip('점'))
+              > int(score_badge.inner_text().split()[-1].rstrip('점'))
+          and page.locator('#todayOptions li .todayNote').all_inner_texts() == [
+              '간조 전후', '간조 전후', '만조 전후 · 지남'])
+    page.clock.set_fixed_time(datetime.fromisoformat('2026-12-08T23:00:00+09:00'))
+    page.evaluate('__QA.setT(600)')
+    expect(page.locator('#todayWhy')).to_have_text('오늘 승부시간이 모두 지났어요.')
+    check('A4e 모든 구간이 지나면 강조와 점수 배지를 숨기고 구간 목록을 유지',
+          not page.locator('#todayHours').is_visible() and not score_badge.is_visible()
+          and not page.locator('#todayBestLabel').is_visible()
+          and page.locator('#todayOptions li').count()==4)
+    page.clock.set_fixed_time(datetime.fromisoformat('2026-12-08T10:00:00+09:00'))
+    page.evaluate('__QA.setT(600)')
+    expect(page.locator('#todayHours')).to_have_text('13:30–16:30')
     check('A5 바람·파도·수온에 기존 자료가 표시됨',
           '5.0m/s' in page.locator('#todayWind').inner_text()
           and page.locator('#todayWave').inner_text() == '0.7 m'
-          and page.locator('#todayTemp').inner_text() == '16.3 ℃')
+          and page.locator('#todayTemp').inner_text() == '16.3 ℃'
+          and page.locator('#todayCurve + .todayWeather + #todayOptions').count()==1)
     page.locator('#todayTide').click()
     check('A6 기존 조석표가 같은 관측소와 다음 만조를 열고 뒤로 닫힘',
-          '삼천포' in page.locator('#tideTitle').inner_text()
+          page.locator('#todayNext').inner_text() == '삼천포 기준'
+          and '삼천포' in page.locator('#tideTitle').inner_text()
           and '만조 15:00' in page.locator('#tideList .next').inner_text()
           and back(page) and not page.locator('#tidePanel').is_visible())
     page.wait_for_selector('#todayRock')
@@ -235,8 +251,13 @@ with sync_playwright() as playwright:
     check('A9 다른 날은 기존 날짜별과 같은 기준을 열고 뒤로 닫힘',
           page.locator('.ptabs [data-tab=plan]').get_attribute('aria-selected') == 'true'
           and page.locator('#planBase').input_value() == 'center' and back(page))
-    page.locator('#todayRec').click()
-    check('A10 갈 만한 곳은 기존 추천을 열고 뒤로 닫힘',
+    plan=page.locator('#todayPlan')
+    check('A10 다른 날이 한 줄을 채우고 오늘 추천은 기본으로 펼쳐짐',
+          plan.evaluate('e=>e.offsetWidth===e.parentElement.clientWidth')
+          and page.locator('#todayRec,#nowSeg,#forecastContext').count()==0
+          and page.locator('#todayRecTitle').inner_text()=='오늘 추천')
+    page.locator('#nowRec [data-go]').click()
+    check('A10a 오늘 추천 자세히에서 기존 추천을 열고 뒤로 닫힘',
           page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected') == 'true' and back(page))
 
     shot_dir = os.environ.get('R01_SHOTS')
@@ -253,28 +274,48 @@ with sync_playwright() as playwright:
                   const nav=document.querySelector('.mainNav');
                   const nodes=[...page.querySelectorAll('button, .todayWeather dd, .todayExtremes li, #todayHours, #todayWinScore'),...nav.querySelectorAll('button')];
                   const shown=nodes.filter(el=>el.getClientRects().length);
-                  const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{
+                  const canvas=document.createElement('canvas');
+                  canvas.width=canvas.height=1;
+                  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+                  const luminance=()=>[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{
                     const x=v/255;
                     return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;
                   }).reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);
                   const contrast=el=>{
-                    const fg=luminance(getComputedStyle(el).color);
-                    let bg;
-                    for(let box=el;box;box=box.parentElement){
-                      const fill=getComputedStyle(box).backgroundColor;
-                      if(!fill.startsWith('rgba')){bg=luminance(fill);break;}
+                    const fills=[];
+                    for(let box=el;box;box=box.parentElement)fills.push(getComputedStyle(box).backgroundColor);
+                    for(const fill of ['#fff',...fills.reverse()]){
+                      ctx.fillStyle=fill;
+                      ctx.fillRect(0,0,1,1);
                     }
-                    return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+                    const bg=luminance();
+                    ctx.fillStyle=getComputedStyle(el).color;
+                    ctx.fillRect(0,0,1,1);
+                    const fg=luminance();
+                    return [(Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05),
+                      el.id||el.className||el.tagName,el.textContent.trim().slice(0,25)];
                   };
+                  const text=[page,nav].flatMap(root=>{
+                    const nodes=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), parents=new Set();
+                    for(let n;n=nodes.nextNode();){
+                      const el=n.parentElement;
+                      if(n.textContent.trim()&&!el.closest('svg,.srOnly')&&el.getClientRects().length
+                          &&el.checkVisibility({visibilityProperty:true}))parents.add(el);
+                    }
+                    return [...parents];
+                  });
+                  const worst=text.map(contrast).sort((a,b)=>a[0]-b[0])[0];
                   return [page.scrollWidth-page.clientWidth,
                     Math.max(...shown.map(el=>el.scrollWidth-el.clientWidth)),
-                    Math.min(...shown.filter(el=>el.tagName==='BUTTON').map(el=>el.offsetHeight)),
+                    Math.min(...shown.filter(el=>el.tagName==='BUTTON').map(el=>Math.min(el.offsetWidth,el.offsetHeight))),
                     nav.getBoundingClientRect().top-page.getBoundingClientRect().bottom,
-                    document.documentElement.dataset.theme, Math.min(...[...shown,...page.querySelectorAll('.todayNote,.todayTag,#todayRockTitle')].map(contrast))];
+                    document.documentElement.dataset.theme, worst,
+                    Number(getComputedStyle(document.documentElement).getPropertyValue('--fs'))];
                 }""")
                 check(f'L{width} {scale} {theme} 가로 넘침·탭 겹침 없음, 터치 44px, 글자 대비 4.5:1',
                       sizes[0] == 0 and sizes[1] == 0 and sizes[2] >= 44 and sizes[3] == 0
-                      and sizes[4] == theme and sizes[5] >= 4.5, sizes)
+                      and sizes[4] == theme and sizes[5][0] >= 4.5
+                      and sizes[6] == (1.3 if scale=='l' else 1), sizes)
                 action_gaps = page.locator('#todayPlan').evaluate("""button => {
                   const actions = button.parentElement.getBoundingClientRect();
                   const previous = document.querySelector('#todayTide').getBoundingClientRect();
@@ -294,7 +335,7 @@ with sync_playwright() as playwright:
                 if shot_dir and width == 390 and theme == 'light':
                     page.locator('#todayPage').evaluate('(el)=>el.scrollTop=0')
                     page.evaluate("document.querySelector('#toast').style.display='none'")
-                    page.screenshot(path=Path(shot_dir) / ('실제_오늘_390.png' if scale == 'm' else '실제_오늘_170.png'))
+                    page.screenshot(path=Path(shot_dir) / ('실제_오늘_390.png' if scale == 'm' else '실제_오늘_130.png'))
 
     page.locator('#todayPlace').click()
     check('A11 장소 목록과 뒤로가기 뒤 초점 복귀',
@@ -317,11 +358,10 @@ with sync_playwright() as playwright:
         id=>document.querySelector(id).textContent.includes('받지 못함'))""")
     check('E9 조석·바람 요청이 끝나면 받지 못한 이유 표시',
           '받지 못했어요' in page.locator('#todayWhy').inner_text())
-    forecast_visible = (page.locator('#nowCard').is_visible() and page.locator('#nowSegNow').is_visible()
-                        and page.locator('#ncNext').count()==0 and page.locator('#ncPg3 dt').text_content()=='날씨')
+    rec_visible = page.locator('#nowRec').is_visible()
     page.locator('[data-main-tab=map]').click()
-    check('A13 지도 예보는 오늘에서 열리고 지도에는 선택한 자리 유지',
-          forecast_visible and active(page) == '지도'
+    check('A13 오늘 추천에서 지도로 이동해도 선택한 자리 유지',
+          rec_visible and active(page) == '지도'
           and '부산 기장 대변항' in page.locator('#fcName').inner_text())
     check('A14 지도 뒤로가기는 자리부터 닫고 오늘로 이동',
           back(page) and active(page) == '지도' and back(page) and active(page) == '오늘' and not back(page))

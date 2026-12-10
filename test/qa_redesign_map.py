@@ -90,11 +90,26 @@ with sync_playwright() as playwright:
         open_page(page)
         for theme in ('dark', 'light', 'night'):
             page.evaluate('theme => __QA.setTheme(theme)', theme)
-            for mode, percent in (('m',100),('l',170)):
+            for mode, percent in (('m',100),('l',130)):
                 set_font(page, mode, percent)
                 geometry = map_geometry(page)
                 check(f'B1 {width}px · {percent}% · {theme}', geometry['inside'] and geometry['hit']
                       and geometry['area']==0 and geometry['min']>=44, geometry)
+                current_line = page.evaluate("""() => {
+                  const speed=document.querySelector('#mnSpd'), state=document.querySelector('#mnState');
+                  __QA.mapNowLineWithFlow({pend:true});
+                  const waiting=[speed.textContent,state.hidden,getComputedStyle(state).display,
+                    parseFloat(getComputedStyle(speed).fontSize),getComputedStyle(speed).color,
+                    speed.scrollWidth<=speed.clientWidth,speed.getBoundingClientRect().right<=innerWidth];
+                  __QA.mapNowLineWithFlow({vE:0.6,vN:0});
+                  return [waiting,speed.textContent,!state.hidden&&!!state.textContent,
+                    parseFloat(getComputedStyle(speed).fontSize),getComputedStyle(speed).color];
+                }""")
+                waiting, speed, judged, size, color = current_line
+                check(f'B1a {width}px · {percent}% · {theme} 유속 계산 대기와 완료',
+                      waiting[:3]==['유속 계산 중…',True,'none'] and waiting[3]<size
+                      and waiting[4]!=color and all(waiting[5:])
+                      and speed=='0.31 m/s' and judged, current_line)
                 if SHOTS and width==390 and theme=='light':
                     page.locator('#toast').wait_for(state='hidden')
                     # Leaflet calculates the tile fade from the wall clock.
@@ -103,7 +118,7 @@ with sync_playwright() as playwright:
                         .filter(tile=>tile.src.includes('/World_Imagery/')&&tile.naturalWidth>0
                             &&getComputedStyle(tile).opacity==='1'
                             &&getComputedStyle(tile.parentElement).opacity==='1').length>=4""")
-                    path = Path(SHOTS) / f"실제_지도_{'390' if mode=='m' else '170'}.png"
+                    path = Path(SHOTS) / f"실제_지도_{'390' if mode=='m' else '130'}.png"
                     page.screenshot(path=path, animations='disabled')
         if width!=390:
             page.close()
@@ -147,13 +162,11 @@ with sync_playwright() as playwright:
             page.locator('#mapWxWarning').click()
         else:
             click_tab(page,'today')
-        check('B10 오늘에 지도 기준과 경고 원문 표시', page.locator('#todayWxWarning').is_visible()
-              and '지도 가운데' in page.locator('#todayWxContext').inner_text()
-              and '파고' in page.locator('#warnChip').inner_text())
-        check('B11 오늘에서 네 주제 값에 접근', page.locator('#todayPage #nowCard').is_visible()
-              and page.locator('#nowCard .forecastRow').count()==4
-              and page.locator('#ncPg3 dt').inner_text()=='날씨')
-        page.locator('#nowSeg [data-v=rec]').click()
+        check('B10 경고 제목에는 위치·시각을 붙이지 않고 경고 원문을 표시', page.locator('#todayWxWarning').is_visible()
+              and page.locator('#todayWxContext').inner_text()=='파고·비 경고'
+              and '파고 2.8m' in page.locator('#warnChip').inner_text())
+        check('B11 오늘 추천만 기본으로 펼침', page.locator('#todayRecTitle').is_visible()
+              and page.locator('#nowSeg,#forecastContext').count()==0)
         check('B12 오늘 추천의 자료 없음 안내', page.locator('#nowRec').is_visible()
               and '공공데이터 키' in page.locator('#nowRec').inner_text())
 
@@ -235,11 +248,10 @@ with sync_playwright() as playwright:
     click_tab(page, 'map')
     check('B26 밀기 중 브라우저 오류 없음', not gesture_errors, gesture_errors)
     rank_layers = page.evaluate("""() => {
-      const {map,REC,recRender,nowView,todayPins,drawTodayRanks}=__QA;
+      const {map,REC,recRender,todayPins,drawTodayRanks}=__QA;
       const sg={n:'삼천포'}, make=(lat,lng,score)=>({la:lat,lo:lng,score,dong:'시험 자리'});
       const regular={sg,pick:[make(34.920,128.070,.6),make(34.921,128.071,.5)]};
       recRender(document.querySelector('#recList'),regular);
-      nowView('rec');
       drawTodayRanks([make(34.918,128.074,.7)],sg);
       const first=[map.hasLayer(todayPins),map.hasLayer(REC.layer),todayPins.getLayers()[0].options.title];
       document.querySelector('#recShow').click();
@@ -256,7 +268,7 @@ with sync_playwright() as playwright:
     }"""))
     for width in (360,390):
         page.set_viewport_size({'width':width,'height':844})
-        for mode,percent in (('m',100),('l',170)):
+        for mode,percent in (('m',100),('l',130)):
             set_font(page,mode,percent)
             measured = page.evaluate("""() => {
               const badge=document.querySelector('#dataModeBadge');

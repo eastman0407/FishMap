@@ -32,7 +32,7 @@ exec(src+r'''
     def shown(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return !!(e&&e.checkVisibility({{opacityProperty:true,visibilityProperty:true}}))}})()")
     def text(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return e?e.innerText:''}})()")
     pg.get_by_role('button', name='지도', exact=True).click()
-    go(13,34.93,128.07,0); pg.wait_for_timeout(1200); E("document.querySelector('#nowSeg [data-v=now]').click()")
+    go(13,34.93,128.07,0); pg.wait_for_timeout(1200)
     # ── T1 찍은 자리의 '언제 물이 멈추나'를 한 번에 ──
     TAPS[0]=0; tapmap(200,470)
     ready=wait(r"""(() => {

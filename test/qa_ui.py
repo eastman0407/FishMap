@@ -52,8 +52,13 @@ exec(src+'''
     for _ in range(100):
         if E("!__QA.REC.busy"): break
         pg.wait_for_timeout(300)
-    card=E("(()=>{const c=document.querySelector('#nowCard');return [c.classList.contains('topchips'),!!c.querySelector('#tideChip'),!!c.querySelector('#windChip'),!!c.querySelector('.samplebadge'),getComputedStyle(document.querySelector('#tideChip')).display]})()")
-    check('U6 지금 카드 하나에 조석·물때·바람·상태', card[:4]==[True,True,True,True] and card[4]!='none', card)
+    pg.locator('[data-main-tab=today]').click()
+    check('U6 오늘 추천은 바로 보이고 날씨·조석은 오늘 화면의 지정 위치에서 확인',
+          pg.locator('#nowRec').is_visible()
+          and pg.locator('#todayCurve + .todayWeather + #todayOptions').count()==1
+          and pg.locator('#todayNext').inner_text()=='삼천포 기준'
+          and pg.locator('#nowSeg,#forecastContext').count()==0)
+    pg.locator('[data-main-tab=map]').click()
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     pg.locator('#planPanel #favBtn').click()
     check('U7 출조 도우미에서 즐겨찾기를 열면 출조 도우미는 닫힘',
