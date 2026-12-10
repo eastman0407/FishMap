@@ -116,28 +116,31 @@ exec(source + r'''
                 info = real.evaluate("""() => {
                   const e=document.querySelector('.leaflet-control-attribution');
                   if(!e) return null;
-                  const pseudo=getComputedStyle(e,'::after'); e.click();
-                  const t=document.querySelector('#toast'), range=document.createRange();
-                  range.selectNodeContents(t);
-                  const tops=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1).map(r=>Math.round(r.top));
-                  const a=e.getBoundingClientRect();
+                  const range=document.createRange();
+                  range.selectNodeContents(e);
+                  const fragments=[...range.getClientRects()].filter(r=>r.width&&r.height);
+                  const a=e.getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect();
                   const overlaps=['.legend','#biteFab'].map(s=>{const b=document.querySelector(s).getBoundingClientRect();
                     return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));});
-                  return {lines:new Set(tops).size, text:e.textContent, overlaps, label:pseudo.content, clipped:e.scrollWidth>e.clientWidth,
-                    shown:pseudo.display!=='none' && pseudo.visibility==='visible' && +pseudo.opacity>0 && parseFloat(pseudo.fontSize)>0 && a.width>0 && a.height>0,
-                    rect:a.toJSON(), legend:document.querySelector('.legend').getBoundingClientRect().toJSON()};
+                  // 글자 범위는 10px 줄 상자 밖으로 조금 나와도 보인다. 실제 경계인 지도와 가로 스크롤을 잰다.
+                  const clipped=e.scrollWidth>e.clientWidth||fragments.some(r=>
+                    r.left<map.left||r.right>map.right||r.top<map.top||r.bottom>map.bottom);
+                  return {text:e.textContent, overlaps, clipped,
+                    anchored:e.parentElement.id==='mapCredits'&&a.right>=map.right-5&&map.bottom-a.bottom<=4
+                      && a.left>=map.left&&a.bottom<=map.bottom,
+                    shown:e.checkVisibility()&&a.width>0&&a.height>0,
+                    font:parseFloat(getComputedStyle(e).fontSize)};
                 }""")
-                check(f'긴 출처 한 줄 {w}@{fs}', bool(info and '국립해양조사원' in info['text'] and info['lines']==1), info)
+                check(f'긴 출처 지도 오른쪽 아래 {w}@{fs}', bool(info and info['anchored'] and '국립해양조사원' in info['text']), info)
                 check(f'긴 출처 범례·입질 단추와 겹침 없음 {w}@{fs}', bool(info and not any(info['overlaps'])), info)
-                check(f'출처 버튼 문구가 보이고 잘리지 않음 {w}@{fs}', bool(info and '지도 출처 ›' in info['label'] and info['shown'] and not info['clipped']), info)
-        detail = real.evaluate("""() => {
-          const e=document.querySelector('.leaflet-control-attribution'), r=e.getBoundingClientRect();
-          const original=e.textContent, style=getComputedStyle(e); e.click();
-          const t=document.querySelector('#toast');
-          return {width:r.width,height:r.height,
-            full:t.textContent===original,shown:getComputedStyle(t).display!=='none'};
+                check(f'지도 출처가 읽히고 잘리지 않음 {w}@{fs}', bool(info and info['shown'] and info['font']>=10 and not info['clipped']), info)
+        providers = real.evaluate("""() => {
+          const attribution=document.querySelector('#mapCredits .leaflet-control-attribution');
+          const link=attribution.querySelector('a[href*="leafletjs.com"]');
+          return link?.checkVisibility() && attribution.textContent.includes('국립해양조사원')
+            && /Esri|OpenStreetMap|Carto/i.test(attribution.textContent);
         }""")
-        check('긴 출처 44px 터치·전체 보기', bool(detail and detail['width']>=44 and detail['height']>=44 and detail['full'] and detail['shown']), detail)
+        check('지도 출처 · 지도 공급자와 추가 출처를 인라인 표시', providers)
         for theme in ('dark', 'light'):
             contrast = real.evaluate("""theme => {
               document.documentElement.dataset.theme=theme;
@@ -188,7 +191,7 @@ exec(source + r'''
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
         E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#fcNav').click()")
+        E("document.querySelector('#fcGrip').click(); document.querySelector('#fcNav').click()")
         seen.extend([dict(x, at=f'자리 카드/{fs}') for x in cuts('place')])
         E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
         E("document.querySelector('#pinPop [data-a=navs]').click()")

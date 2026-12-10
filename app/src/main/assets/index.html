@@ -862,9 +862,14 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #banLeg{white-space:normal;line-height:1.5}
 #cfSwitchHint,#cfSwitchHint2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#banLeg span.bl{display:inline-block;white-space:nowrap}#banLeg [hidden],#banLeg span.bl[hidden]{display:none}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
-#fCard{left:10px;right:var(--point-card-right, 10px);top:auto;bottom:var(--point-card-bottom, calc(190px + env(safe-area-inset-bottom)));width:auto;max-height:var(--point-card-max-height, calc(100% - 198px));background:var(--panel);border-color:var(--text-muted)}
-#pinPop{max-height:calc(100% - 16px)}
+#fCard{left:10px;right:var(--point-card-right,10px);top:auto;bottom:var(--point-card-bottom,0px);width:auto;max-height:var(--point-card-max-height,100%);background:var(--panel);border-color:var(--text-muted);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
 :is(#fCard,#pinPop){padding:var(--space-2) var(--space-3)}
+#fCard{padding-top:0}
+#fcGrip{display:grid;place-items:center;flex:none;align-self:center;width:calc(100% - 188px);min-width:44px;height:44px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+#fcGrip:active{cursor:grabbing}
+#fcGrip span{width:40px;height:5px;border-radius:5px;background:var(--text-muted);pointer-events:none}
+#fCard:not(.expanded) :is(#fcMore,.fc-a,.navs){display:none}
+#pinPop{max-height:calc(100% - 16px)}
 :is(#fCard,#pinPop).show{display:flex;flex-direction:column}
 .cardBody{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 :is(#fCard,#pinPop) .fc-a,:is(#fCard,#pinPop) .navs{flex-shrink:0}
@@ -917,8 +922,14 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 :is(#fCard,#pinPop) .navs .btn{height:auto;min-height:44px;min-width:0;padding:var(--space-1) var(--space-hair);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :is(#fCard,#pinPop) .navs .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fCard .fc-a .btn{overflow-wrap:anywhere;min-height:44px}
+#fCard .fc-h{min-height:0}
+#fCard .fc-h button{position:absolute;top:0}
+#fcClose{right:var(--space-2)}
+#fCard #fcStar{right:calc(44px + var(--space-3));min-width:46px}
+#fCard .pointMetrics,#fCard .fc-a,#fCard .navs{margin-top:var(--space-1)}
 #fCard button:active{opacity:.75}
-@media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}@keyframes pointCardIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}#fCard.expanded :is(#fcTide,.fc-a){animation:pointCardIn .18s var(--ease)}@keyframes pointCardIn{from{opacity:0}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){:is(#fCard,#pinPop).show{animation:none}}
 #detailBan ul{margin:var(--space-1) 0;padding-inline-start:var(--space-4)}
 
@@ -1110,6 +1121,10 @@ html[data-theme=night] .mapbox>:is(.side,#biteFab,#mapCredits),html[data-theme=n
 html[data-theme=night] :is(.side,#biteFab,.legend,#mapCredits){
   --panel:#260a08;--surf:38,10,8;--text:#ffd9cf;--accent:#ffd9cf;--line:#653028;--line-control-contrast:#a16257;
 }
+html[data-theme=night] .mapbox>#fCard{
+  filter:none;--panel:#260a08;--panel-control:#31100d;--text:#ffd9cf;--text-hi:#ffe7df;
+  --text-muted:#e3a695;--line:#653028;--accent:#ffd9cf;
+}
 html[data-theme=night] #dataModeBadge{
   --status-sample-bg:#40150e;--status-warn-bg:#54211a;--status-good-bg:#32100d;
   --status-sample:#ffd9cf;--status-good:#ffb7a4;
@@ -1183,8 +1198,9 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
     <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB"><span>📍 <b>지도를 눌러</b> 자리 고르기</span><span>🔍 <b>확대</b>하면 물 흐름이 떠요</span><span>⚙️ <b>설정에 키</b>를 넣으면</span><span>실제 예보로 바뀌어요</span><span><small style="color:var(--text-muted)">샘플 · 실제 조류·추천 아님</small></span></div><button id="onbX">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
-    <!-- U-10 (build-49): 자리 카드 F28 — 찍은 자리 위에 떠 있는 작은 창. 꼬리가 자리를 가리킴 -->
+    <!-- F28 자리 카드: 시간 판 위의 두 단계 시트 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
+      <button id="fcGrip" type="button" aria-label="자리 카드 펼치기" aria-expanded="false" aria-controls="fcMore fcActions"><span aria-hidden="true"></span></button>
       <div class="cardBody" tabindex="0">
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
@@ -1192,10 +1208,12 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
         <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
         <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="iSpeed">—</b><div class="pointMeta"><b id="iDir"></b> <span id="iState"></span><span class="wt" id="fcTemp"></span></div></div>
       </div>
+      <div id="fcMore">
         <div class="fc-near" id="iNear" style="display:none"></div>
-      <div class="fc-l" id="fcTide"></div>
+        <div class="fc-l" id="fcTide"></div>
       </div>
-      <div class="fc-a"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button><button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button></div>
+      </div>
+      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button><button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button></div>
       <div class="navs" id="fcNavs" hidden><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버<wbr>지도</button></div>
     </div>
   </div>
@@ -5415,14 +5433,14 @@ function infoFold(on){if(on&&PV.mode==='sheet')INFO_DRAG.animate(true); else if(
 const PV={mode:'none'};
 // U-28: P6에서 연 시트의 '돌아갈 곳'. 시트가 아닌 모습으로 바뀌면 버림(그 자리 추천 핀 하나도 지움)
 function pvBackDrop(){const b=PV.back; PV.back=null; if(b&&b.one){try{map.removeLayer(b.one);}catch(e){}}}
-function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcNav'),false); const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
+function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
   const time=$('#timeControls'), mapTime=$('#mapTime');
   const opening=m==='sheet'&&time.parentElement===mapTime;
   if(opening){
     // 지도 영역의 높이를 유지하면서 같은 시간 조작부를 그래프 위로 옮긴다.
     mapTime.style.height=getComputedStyle(mapTime).height; $('#pointTime').prepend(time);
   }else if(m!=='sheet'&&time.parentElement!==mapTime){mapTime.append(time); mapTime.style.height=''; slDeco();}
-  if(m!=='card')fc.querySelector('.cardBody').scrollTop=0;
+  setPointCardExpanded(false);
   // 🔴 자리 카드가 뜨면 처음 안내(#onb)는 **할 일을 다 한 것이다** — '지도를 눌러 자리 고르기'를
   //   이미 했으니까. 그런데 z-index 1200으로 카드 위에 남아 **☆를 덮는다**(카드가 좁아지면
   //   ☆가 x=238로 밀려 안내 카드 112~299 안에 들어가고, ☆ 대신 '알겠어요'가 눌려
@@ -5435,7 +5453,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; setCardNav($('#fcN
   if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
   if(m==='sheet'&&sel){$('#namebox').style.display='none'; updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
     if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:!RM()});}catch(e){}});}
-  placeBottom(); fcPlace();}
+  placeBottom(); fcPlace(true);}
 // P6: 핀 위·아래에서 지금 카드와 지도 도구가 비어 있는 공간을 찾는다.
 function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; let p; try{p=map.latLngToContainerPoint([la,lo]);}catch(e){return;}
   const M=$('#map'), W=M.clientWidth, H=M.clientHeight;
@@ -5524,101 +5542,97 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; 
   box.style.maxHeight=height+'px';
   box.style.left=x+'px'; box.style.top=y+'px'; box.classList.toggle('below',below);
   const t=box.querySelector('.tail'); if(t)t.style.left=Math.round(Math.max(12,Math.min(w-24,p.x-x-6)))+'px';}
-function fcPlace(){const pp=$('#pinPop'); if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);}
-map.on('move moveend zoomend resize',fcPlace);
-// M5 범례·M6 입질 버튼·M7 알림 띠는 시트 위쪽 가장자리를 따라 오르내림 (시트에 안 가려짐)
-function placeBottom(){const el=$('#info'), h=el.classList.contains('show')?el.getBoundingClientRect().height:0;
-  const safe=offset=>`calc(${h+offset}px + env(safe-area-inset-bottom))`;
-  const legend=$('.legend'), bite=$('#biteFab'), zoom=$('.zoomb'), card=$('#fCard');
-  legend.style.bottom=safe(36); bite.style.bottom=safe(36);
-  if(document.body.dataset.main==='map')$('#toast').style.bottom=safe(Math.max(106,44+legend.offsetHeight));
-  if(PV.mode!=='card')return;
-  const mapBox=$('.mapbox').getBoundingClientRect();
-  const controls=[legend,bite,zoom].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
-  const bottom=Math.min(mapBox.bottom,...controls.map(r=>r.top))-8;
-  // build-124 판정(Claude): 위 끝을 `#nowCard`·`.side` **아래**로 밀던 것을 지도 위 끝으로 되돌렸다.
-  //   그렇게 재니 411x700에서 카드 상한이 **172px**인데 본문이 223px이라 **유속·다음 정조 값 칸이
-  //   반만 보이고 굴러야 했다**(760에서도 232px로 굴렀다). 카드는 좌우 꽉 찬 폭인데 오른쪽 세로줄은
-  //   오른쪽에만 있다 - 그걸 피하려고 **세로로 줄이면 값이 잘린다.** 값이 잘리는 것은 C-08-3이
-  //   고치라고 한 바로 그 문제다. 오른쪽 줄과 겹치는 것(C-08-4)은 **승인 대기**라 규칙 3대로 안 건드린다.
-  // 🔴 2026-12-06 사용자 지시: **임의 지점 상태창과 추천 상태창을 비슷하게** 한다.
-  //   build-130에서 추천 핀 팝업만 '먼저 있던 것을 안 덮는다'로 바꿔 둘이 어긋났다.
-  //   지점 카드도 **지금 카드 아래에서 멈춘다.** build-124가 이 제한을 걷은 까닭은 '값 칸이
-  //   반만 보이고 굴러야 한다'였는데, 그 뒤 본문이 구르게 되어(.cardBody, C-08-3) **값은 남고
-  //   닿을 수 있다** — E-AB에서 승인하신 방식과 같다. E-AD(지점 카드가 지금 카드를 덮는 것)도
-  //   이것으로 구조적으로 사라진다.
-  // E-X 수정 (build-132): 오른쪽을 당기는 기준을 **재는 것**으로 바꿨다.
-  //   build-129에서는 카드 위 끝이 단추 줄(.side) 아래로 올라올 때 **카드 통째로** right:68px을 걸었다.
-  //   그런데 덮는 것은 카드 위 몸통이고, 좁아진 것은 **맨 아래 단추 줄까지**다. 그래서 폭 360·글씨 160%에서
-  //   카드가 282px로 주어들어 `상세 보기`·`길 안내`·`주변 추천`이 잘렸다
-  //   (qa_card: 폭 282에서 잘리고, 폭 333에서는 안 잘린다). 단추 이름이 잘리는 것은
-  //   글씨를 키운 사람에게 더 나쁜 일이라 그대로 둘 수 없다.
-  //   그래서 이렇게 골랐다 — **전에는 카드가 길면 좁혔고, 이제는 좁혀도 단추 이름이 안 잘릴 때만 좁힌다.**
-  //   좁힐 수 없으면 폭을 다 쓰고, 대신 **카드가 단추 줄 아래에서 시작하게** 해 겹침을 그대로 막는다
-  //   (qa_design·qa_b54·qa_pinplace가 재는 겹침 0은 지킨다).
-  //   키가 줄어드는 대가는 이제 **몸통이 굴러서**(.cardBody, C-08-3·E-AB) 값이 남는다 —
-  //   build-129 당시에는 그게 없어서 세로로 줄이면 값이 잘렸다. 전제가 바뀌었다.
-  const sd=$('.side');
-  const sideBottom=(sd&&getComputedStyle(sd).display!=='none'&&sd.offsetHeight>0)?sd.getBoundingClientRect().bottom:0;
-  const searchBottom=$('.top').getBoundingClientRect().bottom;
-  const topBase=Math.max(mapBox.top,searchBottom)+8;
-  let narrow=false, lower=0;
-  // 🔴 **되먹임 고리를 끊는다.** 좁히는 것은 정말 겹칠 때만 하는데(build-131과 같은 전제,
-  //   겹치지도 않는데 좁히면 카드가 길어져 처음 안내 카드 밑으로 올라가 ☆를 덮는다 — qa_b49 C18),
-  //   그 '겹치나'를 **지금 폭 그대로** 재면 안 된다. 좁히면 카드가 세로로 길어져 위끝이 올라가
-  //   '겹친다'가 더 참이 되고, 넓히면 짧아져 '안 겹친다'가 된다 — 판정이 제 결과에 매달린다.
-  //   그래서 부를 때마다 좁힘↔넓힘이 번갈아 뒤집혔다. 2026-12-07 qa_flow T3가 그걸 잡았다:
-  //   ☆가 x=238과 296을 오갔고, 시험이 좌표를 읽은 뒤 누르는 사이에 카드가 움직여 **☆ 누름이
-  //   빗나가 즐겨찾기가 저장되지 않았다**(실기기에서는 카드가 옆으로 튀는 것으로 보인다).
-  //   고치는 법 — **언제나 '넓은 폭·안 미룬 자리'의 틀에서 잰다.** 그 틀은 이 판정의 결과에
-  //   달려 있지 않으므로 몇 번을 불러도 답이 같다.
-  if(card.classList.contains('show')&&sideBottom>0){
-    const host=card.offsetParent||document.documentElement;
-    const pr=card.style.getPropertyValue('--point-card-right'), pm=card.style.getPropertyValue('--point-card-max-height');
-    card.style.setProperty('--point-card-right','10px');
-    card.style.setProperty('--point-card-max-height', Math.max(0,bottom-topBase)+'px');
-    const topWide=card.getBoundingClientRect().top;   // 넓게 폈을 때의 위끝 (재는 동안만)
-    // 잰 틀은 **같은 틀 안에서 바로 되돌린다** — ResizeObserver가 다시 돌지 않게(fcNeed와 같은 방식).
-    if(pr)card.style.setProperty('--point-card-right',pr); else card.style.removeProperty('--point-card-right');
-    if(pm)card.style.setProperty('--point-card-max-height',pm); else card.style.removeProperty('--point-card-max-height');
-    if(topWide<sideBottom){
-      const need=fcNeed(card);                     // 단추 줄이 요구하는 최소 카드 폭(재서 얻는다)
-      const narrowW=host.clientWidth-10-68, wideW=host.clientWidth-20;
-      // 좁혀도 들어가면 좁힌다. 폭을 다 써도 안 들어가면(그럴 리 거의 없지만)
-      //   키만 얇고 얻을 게 없으니 좁힌 쪽으로 둔다 — 그럴 땐 줄임표(.fc-a .btn)가 맡는다.
-      narrow = need<=0 || need<=narrowW || need>wideW
-        || (document.documentElement.dataset.fs==='l'&&narrowW>=240&&bottom-sideBottom<180);
-      if(!narrow) lower = sideBottom+8;
+function fcPlace(keepPinVisible=false){
+  if(keepPinVisible===true&&PV.mode==='card'&&sel&&document.body.dataset.main==='map'){
+    const mapRect=$('#map').getBoundingClientRect(), card=$('#fCard').getBoundingClientRect();
+    const p=map.latLngToContainerPoint([sel.lat,sel.lng]), x=p.x+mapRect.left, y=p.y+mapRect.top;
+    // 줄어든 지도에서 핀의 반지름(10px)까지 시트 위에 남긴다.
+    if(!PV.revealing&&card.width&&x+10>card.left&&x-10<card.right&&y+10>card.top&&y-10<card.bottom){
+      PV.revealing=true;
+      try{
+        map.stop?.();
+        const y=map.latLngToContainerPoint([sel.lat,sel.lng]).y+mapRect.top;
+        const shift=Math.ceil(y-card.top+16);
+        if(shift>0)map.panBy([0,shift],{animate:false});
+      }finally{PV.revealing=false;}
     }
   }
-  card.style.setProperty('--point-card-right', narrow?'68px':'10px');
-  const top=Math.max(topBase, lower);
-  card.style.setProperty('--point-card-bottom', (mapBox.bottom-bottom)+'px');
-  card.style.setProperty('--point-card-max-height', Math.max(0,bottom-top)+'px');}
-// 단추 줄이 잘리지 않으려면 카드 폭이 얼마나 필요한지 재서 돌린다. 크기를 못 박았다 —
-//   글씨·글자꼴·단추 이름이 바뀌어도 이 셈은 같이 바뀐다.
-//   재는 동안만 `max-content`를 입혀 보고 **그 틀에서 바로 되돌린다** —
-//   ResizeObserver가 다시 돌지 않게 한 틀 어긋나지 않게 한다.
-function fcNeed(card){try{
-  // 단추 이름이 들어가야 하는 줄은 둘이다 — `.fc-a`(상세 보기·길 안내·주변 추천)와
-  //   `.navs`(TMAP·카카오맵·네이버지도). 둘 다 재서 **더 넓은 쪽을** 쓴다 —
-  //   `카카오맵`은 폭 282·글씨 160%에서 잘렸다(qa_card). `.navs`는 접혀 있을 때 hidden이니
-  //   그때는 어차피 자리가 필요 없어 세지 않는다(offsetParent가 null).
-  let rowNeed=0, g=null;
-  for(const row of card.querySelectorAll('.fc-a,.navs')){
-    if(!row.offsetParent)continue;
-    const pw=row.style.width, pc=row.style.gridTemplateColumns;
-    row.style.gridTemplateColumns='repeat(3,max-content)'; row.style.width='max-content';
-    rowNeed=Math.max(rowNeed,row.scrollWidth);
-    row.style.width=pw; row.style.gridTemplateColumns=pc;
-    g=g||row;
+  const pp=$('#pinPop');
+  if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);
+}
+map.on('move zoomend resize',fcPlace);
+map.on('moveend',()=>fcPlace(true));
+function placeBottom(){
+  const mapBox=$('.mapbox').getBoundingClientRect(), card=$('#fCard');
+  const legend=$('.legend'), bite=$('#biteFab'), zoom=$('.zoomb');
+  const open=PV.mode==='card';
+  let lift=0, toolOffset=36;
+  if(open){
+    const credits=$('#mapCredits').getBoundingClientRect();
+    const bottom=credits.height?Math.ceil(mapBox.bottom-credits.top)+2:0;
+    const top=$('.top').getBoundingClientRect().bottom;
+    const tools=Math.max(legend.offsetHeight,bite.offsetHeight);
+    toolOffset=Math.max(toolOffset,bottom+8);
+    const maxHeight=Math.max(0,Math.floor(mapBox.bottom-top-tools-toolOffset-8));
+    const side=$('.side').getBoundingClientRect();
+    card.style.setProperty('--point-card-bottom',bottom+'px');
+    card.style.setProperty('--point-card-max-height',maxHeight+'px');
+    // 오른쪽 단추와 같은 높이에서도 시트와 단추를 함께 누를 수 있게 폭을 비운다.
+    card.style.setProperty('--point-card-right','10px');
+    if(side.width&&card.getBoundingClientRect().top<side.bottom+8){
+      card.style.setProperty('--point-card-right',Math.ceil(mapBox.right-side.left+8)+'px');
+    }
+    lift=card.offsetHeight;
+    if(!zoom.hidden){
+      const biteRight=mapBox.right-bite.getBoundingClientRect().left;
+      zoom.style.right=Math.ceil(biteRight+8)+'px';
+      zoom.style.bottom=`calc(${lift+toolOffset}px + env(safe-area-inset-bottom))`;
+    }
   }
-  if(!g)return 0;
-  const cw=card.getBoundingClientRect().width, gw=g.getBoundingClientRect().width;
-  return rowNeed+Math.max(0,cw-gw);
-}catch(e){return 0;}}
-try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace();});
-  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','.side','#fCard'])bottomObserver.observe($(id));}catch(e){}
+  if(!open||zoom.hidden){zoom.style.right='';zoom.style.bottom='';}
+  const info=$('#info');
+  if(info.classList.contains('show'))lift=info.offsetHeight;
+  const safe=offset=>`calc(${lift+offset}px + env(safe-area-inset-bottom))`;
+  legend.style.bottom=safe(toolOffset); bite.style.bottom=safe(toolOffset);
+  if(document.body.dataset.main==='map')$('#toast').style.bottom=safe(Math.max(106,44+legend.offsetHeight));
+}
+function setPointCardExpanded(expanded){
+  const card=$('#fCard'), grip=$('#fcGrip');
+  card.classList.toggle('expanded',expanded);
+  grip.setAttribute('aria-expanded',String(expanded));
+  grip.setAttribute('aria-label',expanded?'자리 카드 접기':'자리 카드 펼치기');
+  if(!expanded){
+    card.querySelector('.cardBody').scrollTop=0;
+    setCardNav($('#fcNav'),false);
+  }
+}
+{
+  const grip=$('#fcGrip');
+  let drag=null, dragged=false;
+  const expand=on=>{setPointCardExpanded(on); placeBottom(); fcPlace(true);};
+  grip.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,y:e.clientY}; dragged=false;
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dy=e.clientY-drag.y;
+    drag=null;
+    if(Math.abs(dy)<32)return;
+    dragged=true;
+    if(dy<0)expand(true);
+    else if($('#fCard').classList.contains('expanded'))expand(false);
+    else pointView('none');
+  });
+  grip.addEventListener('lostpointercapture',()=>{drag=null;});
+  grip.addEventListener('click',e=>{
+    if(dragged&&e.detail){dragged=false;return;}
+    expand(!$('#fCard').classList.contains('expanded'));
+  });
+}
+try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace(true);});
+  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -5701,10 +5715,6 @@ function fcDest(){const cp=sel?coastPt(sel.lat,sel.lng):null, ok=cp&&cp.km<15; r
 function setCardNav(button,show){
   $('#'+button.getAttribute('aria-controls')).hidden=!show;
   button.setAttribute('aria-expanded',String(show));
-  // 길 안내 줄(.navs)은 카드 상자의 키를 바꾸지 않는다 — 몸통이 굴러 받아내기 때문이다.
-  //   그래서 ResizeObserver가 알아차리지 못한다. 그러나 줄이 나오면 `카카오맵`이
-  //   들어갈 폭이 필요해진다(build-132 fcNeed). 직접 다시 재도록 부른다.
-  try{placeBottom();}catch(e){}
 }
 $('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden); haptic('tick');};
 $('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); navOpen(b.dataset.nav,d.la,d.lo,d.nm);});
