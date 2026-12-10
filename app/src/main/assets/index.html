@@ -3392,6 +3392,7 @@ function drawStillFlow(now){
   }
   xF.globalAlpha=1;
 }
+let flowFadeAcc=0;
 function stepFlow(now){
   const dt=flowFrameAt===null?1/60:Math.max(0,Math.min(0.05,(now-flowFrameAt)/1000));
   flowFrameAt=now;
@@ -3405,8 +3406,12 @@ function stepFlow(now){
   const still=flowMotion.matches;
   if(still){wasStillFlow=true;drawStillFlow(now);return;}
   if(wasStillFlow){xF.clearRect(0,0,W,H);wasStillFlow=false;}
-  // 꼬리: 지수 감쇠로 끝을 가늘게(build-65 방식). 주사율 무관 — 60fps에서 프레임당 약 0.9 유지.
-  xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-dt/0.16)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over';
+  // 꼬리: 지수 감쇠로 끝을 가늘게(build-65 방식, τ 0.16s). 주사율 무관.
+  // 2026-12-10: 지우기는 **초당 30번으로 고정**한다. 캔버스 알파는 0~255 정수라 매 프레임 0.9를 곱하면
+  //   옅은 꼬리가 반올림으로 안 줄어 찌꺼기로 남았다(60Hz 4~5/255, 120Hz 9/255 → 바다 위 네모난 보랏빛 얼룩).
+  //   한 번에 크게 곱하면 멈추는 값이 1/255로 내려간다. 감쇠 속도(τ)는 그대로다.
+  flowFadeAcc+=dt;
+  if(flowFadeAcc>=1/30-1e-4){xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-flowFadeAcc/0.16)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over'; flowFadeAcc=0;}
   simFramePrep();
   const th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), WP=new Path2D();
   divfMaybe(th);
