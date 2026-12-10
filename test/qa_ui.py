@@ -20,6 +20,7 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""")
 # 기준 만조: 오늘 0시(KST)+11시41분
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 assert 'tideFcstHghLw' in src
 exec(src+'''
     go(12,34.92,128.07,0)
