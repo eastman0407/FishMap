@@ -54,16 +54,42 @@ def open_page(page):
 
 
 def map_geometry(page):
-    return page.evaluate("""() => {
+    return page.evaluate(r"""() => {
       const box=document.querySelector('.mapbox').getBoundingClientRect();
-      const controls=[...document.querySelectorAll('.side button,#biteFab')];
+      const controls=[...document.querySelectorAll('.side button,#biteFab,#legendToggle')];
       const rects=controls.map(b=>b.getBoundingClientRect());
       const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))
                           *Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-      const area=rects.reduce((sum,a,i)=>sum+rects.slice(i+1).reduce((s,b)=>s+overlap(a,b),0),0);
-      const inside=rects.every(r=>r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom);
-      const hit=rects.every((r,i)=>controls[i].contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)));
-      return {area,inside,hit,min:Math.min(...rects.flatMap(r=>[r.width,r.height]))};
+      const boxes=[...document.querySelectorAll('.side,.legend,#mapCredits,#biteFab')].map(e=>e.getBoundingClientRect());
+      const area=boxes.reduce((sum,a,i)=>sum+boxes.slice(i+1).reduce((s,b)=>s+overlap(a,b),0),0);
+      const inside=boxes.every(r=>r.width>0&&r.height>0&&r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom);
+      const blocked=rects.flatMap((r,i)=>{
+        const target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+        return controls[i].contains(target)?[]:[[controls[i].id,target?.id||target?.className]];
+      });
+      const badge=document.querySelector('#dataModeBadge'), badgeRect=badge.getBoundingClientRect();
+      const colors=s=>s.match(/[\d.]+/g).map(Number);
+      const lum=rgb=>rgb.slice(0,3).map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+          .reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+      const contrast=(fg,bg)=>{
+        const a=lum(fg), b=lum(bg);
+        return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+      };
+      const text=[...document.querySelectorAll('.side button,#biteFab,#legendTitle,#legendTicks span,#legendHint,'
+          +'#mapCredits .leaflet-control-attribution,#mapCredits a,#dataModeBadge .samplebadge,.slLabel')];
+      const ratios=text.filter(e=>e.checkVisibility({visibilityProperty:true})).map(e=>{
+        let layers=[];
+        for(let p=e;p;p=p.parentElement){
+          const bg=colors(getComputedStyle(p).backgroundColor), alpha=bg[3]??1;
+          if(alpha)layers.unshift([bg,alpha]);
+          if(alpha===1||p.matches('#mapCredits .leaflet-control-attribution,#biteFab'))break;
+        }
+        const fg=colors(getComputedStyle(e).color);
+        return [e.id||e.textContent||e.className,Math.min(...[0,255].map(base=>contrast(fg,
+          layers.reduce((rgb,[bg,a])=>rgb.map((c,i)=>a*bg[i]+(1-a)*c),[base,base,base]))))];
+      });
+      return {area,inside,blocked,min:Math.min(badgeRect.width,badgeRect.height,...rects.flatMap(r=>[r.width,r.height])),
+        contrast:ratios.reduce((min,row)=>row[1]<min[1]?row:min,['',Infinity])};
     }""")
 
 
@@ -80,6 +106,40 @@ def touch_drag(session, start, end):
     session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
 
 
+def forecast_labels(page):
+    page.evaluate("""() => {
+      const {map,CF,CONF,TIDE,cfDraw,drawTideStation}=__QA;
+      const size=map.getSize();
+      const point=(c,n,x,y)=>{
+        const p=map.containerPointToLatLng([x,y]);
+        return {c,n,la:p.lat,lo:p.lng};
+      };
+      const center=point('center','삼천포',size.x/2,size.y/2);
+      CF.st=[center,point('edge','오른쪽',size.x-3,size.y/2)];
+      for(const [i,station] of CF.st.entries()){
+        CF.ser.set(station.c,{t:[Date.now()-864e5,Date.now()+864e5],vE:[0,0],vN:[3-i,3-i]});
+      }
+      CONF.realData=true;
+      TIDE.cur={st:center};
+      cfDraw();
+      drawTideStation();
+    }""")
+    page.evaluate('() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+    return page.evaluate("""() => {
+      const box=document.querySelector('#map').getBoundingClientRect();
+      const cf=[...document.querySelectorAll('.cfst')];
+      const tide=document.querySelector('.tidest'), rect=tide.getBoundingClientRect();
+      const currents=cf.map(e=>e.getBoundingClientRect()).sort((a,b)=>a.x-b.x);
+      const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))
+                          *Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+      return {count:currents.length,bothValues:cf.every(e=>e.textContent.includes('m/s')),
+        area:currents.reduce((sum,r)=>sum+overlap(r,rect),0),
+        below:rect.top>=currents[0].bottom,
+        inside:[rect,...currents].every(r=>r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom),
+        edgeOverflow:Math.max(0,currents.at(-1).right-box.right)};
+    }""")
+
+
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
     for width, height in VIEWPORTS:
@@ -93,8 +153,13 @@ with sync_playwright() as playwright:
             for mode, percent in (('m',100),('l',130)):
                 set_font(page, mode, percent)
                 geometry = map_geometry(page)
-                check(f'B1 {width}px · {percent}% · {theme}', geometry['inside'] and geometry['hit']
-                      and geometry['area']==0 and geometry['min']>=44, geometry)
+                toggle = page.locator('#legendToggle')
+                toggle.evaluate('(button)=>button.click()')
+                expanded = map_geometry(page)
+                toggle.evaluate('(button)=>button.click()')
+                check(f'B1 {width}px · {percent}% · {theme} 접힘/펼침',
+                      all(g['inside'] and not g['blocked'] and g['area']==0 and g['min']>=44 and g['contrast'][1]>=4.5
+                          for g in (geometry,expanded)), [geometry,expanded])
                 current_line = page.evaluate("""() => {
                   const speed=document.querySelector('#mnSpd'), state=document.querySelector('#mnState');
                   __QA.mapNowLineWithFlow({pend:true});
@@ -271,19 +336,24 @@ with sync_playwright() as playwright:
         for mode,percent in (('m',100),('l',130)):
             set_font(page,mode,percent)
             measured = page.evaluate("""() => {
-              const badge=document.querySelector('#dataModeBadge');
+              const button=document.querySelector('#dataModeBadge'), badge=button.querySelector('.samplebadge');
               badge.textContent='항내 추정';
               document.querySelector('#mnSpd').textContent='약 0.06 m/s';
               document.querySelector('#mnState').textContent='거의 정조 · 추정';
               const range=document.createRange(); range.selectNodeContents(badge);
-              return [range.getClientRects().length,badge.scrollWidth<=badge.clientWidth,
-                badge.getBoundingClientRect().right<=innerWidth];
+              const r=badge.getBoundingClientRect(), b=button.getBoundingClientRect();
+              return [range.getClientRects().length,badge.scrollWidth<=badge.clientWidth,r.right<=innerWidth,
+                parseFloat(getComputedStyle(badge).fontSize),r.height<b.height,Math.min(b.width,b.height)>=44];
             }""")
-            check(f'B28 {width}px {percent}% 항내 추정 글자가 한 줄로 표시', measured==[1,True,True], measured)
-    check('B29 지도 출처가 지도 터치 영역 아래에 자리함', page.evaluate("""() => {
+            check(f'B28 {width}px {percent}% 13px 항내 추정 한 줄, 44px 터치',
+                  measured==[1,True,True,13,True,True], measured)
+    check('B29 지도 오른쪽 아래에 공급자 출처가 9~10px로 표시', page.evaluate("""() => {
       const credits=document.querySelector('#mapCredits .leaflet-control-attribution');
       const box=document.querySelector('.mapbox').getBoundingClientRect();
-      return !!credits && !credits.closest('.mapbox') && credits.getBoundingClientRect().top>=box.bottom-1;
+      const r=credits.getBoundingClientRect(), size=parseFloat(getComputedStyle(credits).fontSize);
+      return !!credits.closest('.mapbox')&&/Esri|OpenStreetMap|브이월드/.test(credits.textContent)
+          &&r.bottom<=box.bottom&&r.bottom>=box.bottom-8&&r.right<=box.right&&r.right>=box.right-8
+          &&size>=9&&size<=10;
     }"""))
     page.emulate_media(reduced_motion='no-preference')
     feedback = page.evaluate("""() => {
@@ -310,6 +380,42 @@ with sync_playwright() as playwright:
     check('B32 탭 줄 밀기로 탭이 바뀔 때도 한 번만 진동',
           active.get_attribute('data-main-tab')=='record' and page.evaluate('window.tapFeedback')==['selection'],
           [active.get_attribute('data-main-tab'), page.evaluate('window.tapFeedback'), y, page.evaluate("[innerWidth,document.querySelector('.mainNav').getBoundingClientRect().top]")])
+    click_tab(page,'map')
+    toggle=page.get_by_role('button',name='범례, 펼치기')
+    check('B33 범례 첫 화면은 설명을 접음', toggle.get_attribute('aria-expanded')=='false'
+          and not page.locator('#legendHint').is_visible() and page.locator('#legendTicks').is_visible())
+    toggle.focus()
+    page.keyboard.press('Enter')
+    check('B34 범례 키보드 펼침과 다시 접기',
+          page.get_by_role('button',name='범례, 접기').get_attribute('aria-expanded')=='true'
+          and page.locator('#legendHint').is_visible())
+    page.keyboard.press('Space')
+    check('B35 범례 다시 접힘', toggle.get_attribute('aria-expanded')=='false'
+          and not page.locator('#legendHint').is_visible())
+    page.evaluate('__QA.vdaySet(0); __QA.slDeco()')
+    days=page.evaluate("""() => {
+      const q=id=>document.getElementById(id), r=id=>q(id).getBoundingClientRect();
+      const visible=id=>q(id).checkVisibility({visibilityProperty:true});
+      return [visible('slDayA'),visible('slDayB'),visible('slCurrent'),r('slCurrent').top>r('slNow').bottom,
+              r('slDayB').left>document.querySelector('.slmid').getBoundingClientRect().right,
+              getComputedStyle(q('slCurrent')).fontWeight];
+    }""")
+    check('B36 오늘·내일과 지금의 위치 및 강조', days==[True,True,True,True,True,'750'], days)
+    page.clock.set_fixed_time(FIXED_TIME-timedelta(hours=10))
+    page.evaluate('__QA.slDeco()')
+    check('B37 겹친 오늘만 숨기고 지금과 내일을 표시',
+          page.locator('#slCurrent').is_visible() and not page.locator('#slDayA').is_visible()
+          and page.locator('#slDayB').is_visible())
+    page.evaluate('__QA.vdaySet(3)')
+    dates=[page.locator(f'#slDay{k}').text_content() for k in 'AB']
+    check('B38 다른 날에는 해당 날짜와 다음 날짜를 표시하고 지금 숨김',
+          dates==['12/11','12/12'] and all(page.locator(f'#slDay{k}').is_visible() for k in 'AB')
+          and not page.locator('#slCurrent').is_visible(), dates)
+    page.clock.set_fixed_time(FIXED_TIME)
+    page.evaluate('__QA.vdaySet(0); __QA.map.setView([34.92,128.07],13,{animate:false})')
+    labels=forecast_labels(page)
+    check('B39 겹친 삼천포는 유속 아래, 오른쪽 유속은 지도 안',
+          labels=={'count':2,'bothValues':True,'area':0,'below':True,'inside':True,'edgeOverflow':0}, labels)
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')

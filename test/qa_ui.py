@@ -26,17 +26,22 @@ exec(src+'''
     for _ in range(60):
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
-    side, inset, gaps, widths=E("""(() => {
+    side, inset, gaps, sizes, shared, widths=E("""(() => {
       const side=document.querySelector('.side');
       const buttons=[...side.querySelectorAll('.ibtn')];
       const bounds=buttons.map(b=>b.getBoundingClientRect());
       return [buttons.map(b=>b.id), bounds[0].top-side.getBoundingClientRect().top,
         bounds.slice(1).map((r,i)=>r.top-bounds[i].bottom),
+        bounds.map(r=>[r.width,r.height]), buttons.every((b,i)=>{
+          const s=getComputedStyle(b);
+          return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.color===getComputedStyle(buttons[0]).color
+              &&s.borderTopWidth===(i?'1px':'0px');
+        })&&getComputedStyle(side).backgroundColor!=='rgba(0, 0, 0, 0)',
         ['#q','.top'].map(s=>document.querySelector(s).getBoundingClientRect().width)];
     })()""")
-    check('U1 지도 도구 셋은 첫 칸부터 일정한 간격, 검색 입력은 검색줄 전체를 채움',
-          side==['locBtn','planBtn','layersBtn'] and inset==0 and gaps[0]==gaps[1]>0 and widths[0]==widths[1],
-          [side,inset,gaps,widths])
+    check('U1 지도 도구 넷은 한 판에 44×44px과 구분선, 검색 입력은 검색줄 전체를 채움',
+          side==['locBtn','layersBtn','mapFavBtn','planBtn'] and inset==0 and gaps==[0,0,0]
+          and sizes==[[44,44]]*4 and shared and widths[0]==widths[1], [side,inset,gaps,sizes,shared,widths])
     E("document.querySelector('#layersBtn').click()")
     ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
     check('U2 보기 시트에 밤낚시 포함 토글 9개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
@@ -59,6 +64,13 @@ exec(src+'''
           and pg.locator('#todayNext').inner_text()=='삼천포 기준'
           and pg.locator('#nowSeg,#forecastContext').count()==0)
     pg.locator('[data-main-tab=map]').click()
+    card=E("""(() => {
+      const c=document.querySelector('#nowCard'), tide=c.querySelector('#tideChip');
+      const badge=document.querySelector('#mapTime button#dataModeBadge');
+      return [!!tide?.getClientRects().length,!!c.querySelector('#windChip'),
+        !!badge?.querySelector('.samplebadge')?.textContent.trim(),badge?.getBoundingClientRect().height];
+    })()""")
+    check('U6b 시간 조작부에 44px 자료 상태 단추', card[2] and card[3]>=44, card)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     pg.locator('#planPanel #favBtn').click()
     check('U7 출조 도우미에서 즐겨찾기를 열면 출조 도우미는 닫힘',
