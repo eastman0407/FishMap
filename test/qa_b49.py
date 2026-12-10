@@ -39,7 +39,6 @@ exec(src+r'''
     main_tab('map')
     E("document.querySelector('#zoomButtonsChk').click()")
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # 하단에 찍은 핀은 지도 도구 위에 고정된 카드의 아래쪽에서도 볼 수 있어야 한다.
     tapn(200,E("__QA.H()")-36)
     fc=rect('#fCard'); inf=shown('#info'); pin=selected_pin()

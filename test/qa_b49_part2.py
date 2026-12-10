@@ -61,15 +61,15 @@
     check('R7 목록 › → 출조 도우미 추천 탭에 같은 목록', R and li[0] and li[1]==R.get('n') and '찍은 자리 주변 5km' in li[2] and shown('#tabRec'), li)
     E("document.querySelector('#planClose').click()"); pg.wait_for_timeout(300)
     # M3 오늘 추천 빠른 기준 칩
-    tapn(200,470); E("__QA.REC.todayKey=''"); E("document.querySelector('#nowSeg [data-v=rec]').click()"); pg.wait_for_timeout(500); recwait()
+    tapn(200,470); E("__QA.REC.todayKey=''"); main_tab('today'); pg.wait_for_timeout(500); recwait()
     pg.wait_for_timeout(500)
-    m3=E("[[...document.querySelectorAll('#nowRec .rchips button')].map(b=>b.textContent.trim()+(b.classList.contains('on')?'*':'')),document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec .more').textContent]")
+    m3=E("[[...document.querySelectorAll('#nowRec .rchips button')].map(b=>b.textContent.trim()+(b.classList.contains('on')?'*':'')),document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec').textContent]")
     # R8의 선택 기준과 5km 범위는 유지한다. 현재 문구는 ‘찍은 자리 주변’이다.
     check('R8 M3 오늘 추천: 빠른 기준 칩, 찍은 자리 기본, 상위 3곳',
-          m3[0]==['◎ 내 주변','찍은 자리 주변*'] and 1<=m3[1]<=3 and '찍은 자리 주변 5km' in m3[2]
+          m3[0]==['내 주변','찍은 자리 주변*'] and 1<=m3[1]<=3 and '찍은 자리 주변 5km' in m3[2]
           and pg.locator('#nowRec [data-nb=pt] svg[data-symbol="pin"]').count()==1, m3)
     E("document.querySelector('#nowRec .rchips [data-nb=me]').click()"); pg.wait_for_timeout(500); recwait(); pg.wait_for_timeout(300)
-    m4=E("document.querySelector('#nowRec .more').textContent")
+    m4=E("document.querySelector('#nowRec').textContent")
     check('R9 ◎ 내 주변인데 현위치 꺼짐 → 지도 가운데 지역으로', '지도 가운데' in m4, m4)
     E("__QA.pointView('none')"); E("document.querySelector('#nowRec .rr')?.click()"); pg.wait_for_timeout(1300)
     pp=rect('#pinPop'); pin=E("(()=>{const P=document.querySelector('#pinPop')._c; if(!P)return null; const p=__QA.map.latLngToContainerPoint([P.c.la,P.c.lo]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
@@ -77,7 +77,7 @@
     pp_slots=slots('#pinPop','data-a')
     check('R10 M3 추천 줄 → 핀을 덮지 않는 P6와 꼬리·세 단추', shown('#pinPop') and pp[4]=='flex' and not shown('#info') and pin and not (pp[0]<=pin[0]<=pp[2] and pp[1]<=pin[1]<=pp[3]) and E("!!document.querySelector('#pinPop .tail')") and three_slots(pp_slots,['sel','navs','near']), [pp,pin,pp_slots])
     pg.screenshot(path=shot('b49_recpop.png'))
-    E("__QA.pinPopClose()"); E("document.querySelector('#nowSeg [data-v=now]').click()")
+    E("__QA.pinPopClose()"); main_tab('map')
     # ── U-4 M2 아이콘만 ──
     E("__QA.pointView('none')"); pg.wait_for_timeout(200)
     # U4a는 아이콘 전용 지도 버튼과 접근성을 잰다. C-07의 세 SVG 버튼과 보기 안의 밤낚시 위치를 확인한다.

@@ -31,11 +31,12 @@ exec(src+r'''
     E("document.querySelector('#xferAsk').style.display='none';document.querySelector('#biteAsk').style.display='none';document.querySelector('#favPanel').classList.remove('show')")
 
     # 2026-12-07 build-133: 0.9·1.0·1.7배를 도입하고 큰 글씨 잘림을 줄이도록 글자 토큰을 바꿨다.
+    # T-R06에서 크게를 1.3배로 바꿨다.
     # 안내는 세 배수에서 공통 토큰을 따르고 본문에는 12px 바닥을 적용한다.
     E("document.querySelector('#onb').hidden=false")
     previous=E("document.documentElement.dataset.fs")
     samples=[]
-    for scale, factor in [('s',0.9),('m',1.0),('l',1.7)]:
+    for scale, factor in [('s',0.9),('m',1.0),('l',1.3)]:
         pg.locator(f'#fontSeg button[data-fs={scale}]').evaluate('b=>b.click()')
         v=E("(()=>{"+G+"""
             const r=document.querySelector('#onb').getBoundingClientRect();

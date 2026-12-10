@@ -14,7 +14,6 @@ body=r'''
     SH="document.querySelector('#info').classList.contains('show')"
     main_tab('map')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # ── U-27 ──
     tap(200,470); s1=E("__QA.sel()&&[__QA.sel().lat,__QA.sel().lng]")
     tap(150,560); a=E(f"[{FC},!!__QA.sel(),document.querySelectorAll('.pin').length]")

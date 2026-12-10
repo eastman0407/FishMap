@@ -20,7 +20,7 @@ exec(src+r'''
     # 요소 이름(위반을 알아보는 열쇠): id → 조상 id + 태그/클래스
     KEYJS=r"""const key=e=>{if(e.id)return '#'+e.id; const c=(e.className&&typeof e.className==='string')?'.'+e.className.trim().split(/\s+/)[0]:''; let p=e.parentElement,pid=''; while(p&&!pid){if(p.id)pid='#'+p.id; else if(p.className&&typeof p.className==='string'&&/^(fcard|igrid|legend|lcell|stats|rchips|ticks|tl)$/.test(p.className.split(' ')[0]))pid='.'+p.className.split(' ')[0]; p=p.parentElement;} return (pid?pid+' ':'')+(c||e.tagName)+(e.dataset&&e.dataset.go?'[data-go]':'');};
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};"""
-    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,#layerPanel .lcell small'))continue;
+    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,#layerPanel .lcell small,.srOnly'))continue;
       const r=e.getBoundingClientRect(), a=getComputedStyle(e,'::after'); let w=Math.max(r.width,parseFloat(a.width)||0), h=Math.max(r.height,parseFloat(a.height)||0);
       const lab=e.tagName==='INPUT'&&e.closest('label'); if(lab){const q=lab.getBoundingClientRect(); w=Math.max(w,q.width); h=Math.max(h,q.height);}
       if(w<43.5||h<43.5)o.push([key(e),Math.round(w),Math.round(h)]);} return o;"""
@@ -50,7 +50,6 @@ exec(src+r'''
     def at(name,w,prep):
         pg.set_viewport_size({'width':w,'height':860}); pg.wait_for_timeout(250); prep(); pg.wait_for_timeout(450); measure(f'{name}@{w}'); screens.append(f'{name}@{w}')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1200)
-    E("document.querySelector('#nowSeg [data-v=now]').click()")
     for w in (360,411):
         at('메인',w,lambda: E("__QA.pointView('none')"))
         at('지점 상태창',w,lambda: tap(w/2,470))
@@ -59,8 +58,8 @@ exec(src+r'''
         at('설정',w,lambda: (E("document.querySelector('#layerClose').click()"), E("document.querySelector('#layersBtn').click()"), E("document.querySelector('#setBtn').click()")))
         at('추천 탭',w,lambda: (E("document.querySelector('#setClose').click()"), E("document.querySelector('#planBtn').click()")))
         at('기록 탭',w,lambda: E("document.querySelector('.ptabs [data-tab=log]').click()"))
-        at('위 카드 추천',w,lambda: (E("document.querySelector('#planClose').click()"), E("document.querySelector('#nowSeg [data-v=rec]').click()")))
-        E("document.querySelector('#nowSeg [data-v=now]').click()")
+        at('오늘 추천',w,lambda: (E("document.querySelector('#planClose').click()"), pg.locator('[data-main-tab=today]').click()))
+        pg.locator('[data-main-tab=map]').click()
     # D4 부품 대비 3:1 (막대·손잡이)
     def cr(a,b):
         def L(c):
