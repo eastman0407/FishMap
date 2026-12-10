@@ -971,8 +971,21 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 .todayOptions li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 var(--space-2);padding-block:var(--space-2);border-bottom:1px solid var(--line);word-break:keep-all;font-variant-numeric:tabular-nums}
 .todayOptions li strong{flex:1 0 auto;max-width:100%}
 .todayOptions li>span:last-child{margin-inline-start:auto;font-weight:750}
-#todayWinScore{border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
+#todayWinScoreText{display:inline-block;padding:var(--space-hair) var(--space-2);border-radius:var(--radius-pill);background:var(--status-warn-bg);color:var(--status-score);font-weight:750}
 #todayWinScore[hidden]{display:none}
+/* 점수 근거 (2026-12-10 초안 3): 점수 딱지를 누르면 항목별 막대가 펼쳐진다. 딱지는 작지만 누름 자리는 44px. */
+button#todayWinScore{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-family:inherit;line-height:inherit;cursor:pointer}
+button#todayWinScore:disabled{cursor:default}
+button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
+.scoreBox{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);display:grid;gap:var(--space-2);font-size:calc(var(--fs-body) * var(--fs))}
+.scoreBox[hidden]{display:none}
+.scoreRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--space-2);align-items:baseline}
+.scoreRow b{font-weight:650;min-width:0;overflow-wrap:anywhere}
+.scoreRow .pt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.scoreRow .why{grid-column:1/-1;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs));overflow-wrap:anywhere}
+.scoreBar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.scoreBar i{display:block;height:100%;background:var(--status-score)}
+.scoreNote{margin:0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 .todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16}
 .todayPlot{margin:var(--space-3) 0 0;padding-top:var(--space-2);border-top:1px solid var(--line)}
 .todayPlot svg{display:block;width:100%;height:auto}
@@ -1056,8 +1069,8 @@ body[data-main=map] #mapTime{font-variant-numeric:tabular-nums}
 html[data-theme=light] :is(#todayPage,#fishPage,#recordPage){background:var(--panel)}
 html[data-theme=light] :is(.todayHero,.fishTiming){padding-inline:0;border:0;border-radius:0}
 html[data-theme=light] .todayHero{padding-block:var(--space-4) var(--space-3)}
-html[data-theme=light] .todayHero :is(#todaySource,#todayWinScore){padding:0;background:none}
-html[data-theme=light] #todayWinScore{color:var(--status-score)}
+html[data-theme=light] .todayHero :is(#todaySource,#todayWinScoreText){padding:0;background:none}
+html[data-theme=light] #todayWinScoreText{color:var(--status-score)}
 html[data-theme=light] .todayWeather{border-inline:0;border-radius:0}
 html[data-theme=light] .todayWeather>div:first-child{padding-inline-start:0}
 html[data-theme=light] #todayTide{padding-inline:0;border:0;border-radius:0;min-height:var(--preview-touch)}
@@ -1257,8 +1270,9 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <p class="todayNote" id="todayBestLabel" hidden></p>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
-        <span class="todayTag" id="todayWinScore" hidden></span>
+        <button type="button" class="todayTag" id="todayWinScore" aria-expanded="false" aria-controls="todayScoreBox" hidden><span id="todayWinScoreText"></span></button>
       </div>
+      <div class="scoreBox" id="todayScoreBox" role="region" aria-label="추천 점수 근거" hidden></div>
       <p class="todayNote" id="todayWhy" role="status"></p>
       <div id="todayCurve"></div>
       <dl class="todayWeather" aria-label="지금 바다 날씨">
@@ -7307,6 +7321,16 @@ function todayRankedWindows(area,place,day,day0,weather){
     return {win,score:c?.score==null?null:shownScore(c.score),parts:c?.score==null?null:scoreParts(c)};
   });
 }
+let todayScoreOpen=false;
+function scoreBoxHTML(p){
+  const r=v=>Math.round(v);
+  const row=(x,max)=>`<div class="scoreRow"><b>${escH(x.name)}</b><span class="pt">${x.v<0?'−':'+'}${Math.abs(r(x.v))}${max?` / ${r(max)}`:''}</span>`
+    +(max?`<span class="scoreBar" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,x.v/max*100)).toFixed(0)}%"></i></span>`:'')
+    +(x.why?`<span class="why">${escH(x.why)}</span>`:'')+'</div>';
+  return p.rows.map(x=>row(x,x.max)).join('')+(p.pen?row(p.pen):'')+(p.pb?row(p.pb):'')
+    +`<p class="scoreNote">${p.capped?`합계 ${r(p.raw)}점이라 100점으로 맞췄어요. `:''}점수는 참고용이에요.</p>`;
+}
+$('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};
 function todayWinTime(win,d0){
   const stamp=ms=>`${ms<d0?'어제 ':ms>=d0+DAY?'내일 ':''}${hhmm(ms)}`;
   return `${stamp(win.s)}–${stamp(win.t)}`;
@@ -7354,7 +7378,7 @@ function renderToday(){
     todaySource:!CONF.realData?'키 필요':offline?'오프라인':tide?'조석 예보':tideBusy?'예보 받는 중':'조석 자료 없음',
     todayHours:win?todayWinTime(win,d0):'',
     todayBestLabel:win?(win.s<=now?'지금 승부':'다음 승부'):'',
-    todayWinScore:recommendation!=null?`추천 점수 ${recommendation}점`:forecastMissing('유속 예보',RD.loading),
+    todayWinScoreText:recommendation!=null?`추천 점수 ${recommendation}점${best.parts?(todayScoreOpen?' ▴':' ▾'):''}`:forecastMissing('유속 예보',RD.loading),
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy),
@@ -7369,6 +7393,11 @@ function renderToday(){
   $('#todayHours').hidden=!win;
   $('#todayBestLabel').hidden=!win;
   $('#todayWinScore').hidden=!win;
+  { const parts=recommendation!=null&&best.parts, btn=$('#todayWinScore'), box=$('#todayScoreBox');
+    btn.disabled=!parts; btn.setAttribute('aria-expanded',String(!!parts&&todayScoreOpen));
+    box.hidden=!parts||!todayScoreOpen||!win;
+    const html=parts&&todayScoreOpen?scoreBoxHTML(parts):'';
+    if(box._markup!==html){box.innerHTML=html;box._markup=html;} }
   $('#todayRock').hidden=!rocks.length;
   $('#todayAlert').hidden=!tide&&!enabled;
   $('#todayAlert').setAttribute('aria-pressed',String(enabled));

@@ -1,5 +1,6 @@
 """오늘 첫 화면, 기존 도구 연결, 기록 탭, 화면 폭·배율·색 모드 회귀 시험."""
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -190,14 +191,35 @@ with sync_playwright() as playwright:
     score_badge = page.locator('#todayWinScore')
     for speeds, score in [([0, 0, 0], 27), ([0.15, 0.225, 0.3], 49)]:
         page.evaluate(set_win_forecast, speeds)
-        expect(score_badge).to_have_text(f'추천 점수 {score}점')
+        expect(score_badge).to_have_text(f'추천 점수 {score}점 ▾')
         check(f'A4b 승부시간의 추천 점수 {score}점과 조석 구간 표시',
               score_badge.is_visible() and page.locator('#todayHours').inner_text() == '07:30–10:30')
     page.evaluate("() => {__QA.WX.data.wav.fill(2.6); __QA.setT(600);}")
-    expect(score_badge).to_have_text('추천 점수 31점')
+    expect(score_badge).to_have_text('추천 점수 31점 ▾')
     check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
+    # 2026-12-10 점수 근거(초안 3): 딱지를 누르면 다섯 항목·감점이 펼쳐지고, 합이 보이는 점수와 같다.
+    score_badge.click()
+    box = page.locator('#todayScoreBox')
+    expect(box).to_be_visible()
+    parts = page.evaluate("""() => {
+      const box=document.querySelector('#todayScoreBox'), btn=document.querySelector('#todayWinScore');
+      const rows=[...box.querySelectorAll('.scoreRow')].map(r=>[r.querySelector('b').textContent,
+        parseFloat(r.querySelector('.pt').textContent.replace('−','-'))]);
+      const r=btn.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {rows, expanded:btn.getAttribute('aria-expanded'), text:btn.textContent,
+        overflow:box.scrollWidth-box.clientWidth, hit:btn.contains(hit)};
+    }""")
+    names=[n for n,_ in parts['rows']]
+    total=sum(v for _,v in parts['rows'])
+    check('A4c2 점수 딱지를 누르면 항목별 근거, 합이 점수와 맞음(반올림 ±3)',
+          names[:5]==['유속이 알맞음','갯바위 가까움','오늘 물때와 맞음','물골','수온'] and '파도·비 감점' in names
+          and abs(total-31)<=3 and parts['expanded']=='true' and parts['text'].endswith('▴')
+          and parts['overflow']==0 and parts['hit'], parts)
+    score_badge.click()
+    expect(box).to_be_hidden()
+    check('A4c3 다시 누르면 접힘', score_badge.get_attribute('aria-expanded')=='false')
     page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
-    expect(score_badge).to_have_text('추천 점수 49점')
+    expect(score_badge).to_have_text('추천 점수 49점 ▾')
     check('A4c1 일부 점수만 있어도 진행 중인 승부를 표시',
           page.locator('#todayBestLabel').inner_text() == '지금 승부')
     page.evaluate("""() => {
@@ -216,7 +238,7 @@ with sync_playwright() as playwright:
           page.locator('#todayOptions li strong').all_inner_texts() == [
               '07:30–10:30', '19:30–22:30', '01:30–04:30']
           and int(page.locator('#todayOptions li > span:last-child').last.inner_text().rstrip('점'))
-              > int(score_badge.inner_text().split()[-1].rstrip('점'))
+              > int(re.search(r'(\d+)점',score_badge.inner_text()).group(1))
           and page.locator('#todayOptions li .todayNote').all_inner_texts() == [
               '간조 전후', '간조 전후', '만조 전후 · 지남'])
     page.clock.set_fixed_time(datetime.fromisoformat('2026-12-08T23:00:00+09:00'))
