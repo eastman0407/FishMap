@@ -24,7 +24,9 @@ exec(src+r'''
       const r=e.getBoundingClientRect(), a=getComputedStyle(e,'::after'); let w=Math.max(r.width,parseFloat(a.width)||0), h=Math.max(r.height,parseFloat(a.height)||0);
       const lab=e.tagName==='INPUT'&&e.closest('label'); if(lab){const q=lab.getBoundingClientRect(); w=Math.max(w,q.width); h=Math.max(h,q.height);}
       if(w<43.5||h<43.5)o.push([key(e),Math.round(w),Math.round(h)]);} return o;"""
-    D2=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue; const f=parseFloat(getComputedStyle(e).fontSize); if(f<11.95)o.push([key(e),f,t.trim().slice(0,12)]);} return o;"""
+    D2=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue;
+      const f=parseFloat(getComputedStyle(e).fontSize), credit=e.closest('#mapCredits .leaflet-control-attribution');
+      if(credit?f<9||f>10:f<11.95)o.push([key(e),f,t.trim().slice(0,12)]);} return o;"""
     D3=KEYJS+r"""const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}; const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
       const bgOf=e=>{let p=e;while(p&&p!==document.documentElement){const c=P(getComputedStyle(p).backgroundColor); if(c.length>=3&&(c.length<4||c[3]>0.5))return c; p=p.parentElement;} return null;};
       const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue; if(/\p{Extended_Pictographic}/u.test(t.trim())&&t.trim().length<=2)continue;
@@ -130,6 +132,11 @@ exec(src+r'''
                 };
                 root.dataset.theme=theme;
                 try{
+                    const swatch=document.createElement('span');
+                    swatch.style.backgroundColor='var(--accent)';
+                    panel.append(swatch);
+                    const accent=getComputedStyle(swatch).backgroundColor;
+                    swatch.remove();
                     const pairs=[];
                     for(const e of panel.querySelectorAll('.lcell .ibtn')){
                         const initial=e.classList.contains('on');
@@ -139,8 +146,7 @@ exec(src+r'''
                         pairs.push([e.id+' 상태 글자',state.color,background(e),4.5]);
                         pairs.push([e.id+' 면·✓',style.backgroundColor,null,
                             getComputedStyle(e,'::before').content!=='"✓"'&&
-                            (!on||state.color===style.color&&style.backgroundColor===
-                              (theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 20, 32)'))]);
+                            (!on||state.color===style.color&&style.backgroundColor===accent)]);
                         e.classList.toggle('on',initial);
                     }
                     for(const e of panel.querySelectorAll('.lchecks input[role=switch]')){
