@@ -4850,7 +4850,8 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     let pen=0; if(c.wav!=null)pen+=c.wav>=2.5?0.15:c.wav>=1.5?0.06:0; if(r48!=null)pen+=r48>=30?0.08:r48>=10?0.03:0;
     c.tc=tc; c.pen=pen;
     c.pb=c.fav?0:patBias(c,PAT); c.score=Math.max(0,0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc-pen+c.pb);}
-  if(target)return cand.find(c=>c.target)?.score??null;
+  // target.parts: 점수만이 아니라 그 후보를 통째로 돌려준다(점수 근거 펼치기용, 2026-12-10). 계산은 그대로다.
+  if(target){const c=cand.find(c=>c.target); return target.parts?(c?{...c,str}:null):(c?.score??null);}
   coast.sort((a,b)=>b.score-a.score); const top=[];
   for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const favC=cand.filter(c=>c.fav);
@@ -7288,6 +7289,21 @@ function todayPlot(ser,d0,ex,win,rock){
   </figure>`;
 }
 
+// 점수 근거 (2026-12-10, 사용자 승인 초안 3): recScore의 항목을 **그대로** 화면 점수(×125) 단위로 나눠 보인다.
+//   비중은 recScore 안의 0.35·0.2·0.15·0.2·0.1·감점·내 기록 보정과 같다. 여기서 새로 계산하는 것은 없다.
+function scoreParts(c){
+  const S=125, str={strong:'사리 쪽',weak:'조금 쪽',mid:'중간 물때'}[c.str]||'';
+  const rows=[
+    ['유속이 알맞음',0.35*(c.best?c.best.f:0),0.35,c.best?spdText(c.best.sp):'유속 예보 없음'],
+    ['갯바위 가까움',0.2*Math.min(c.rocks,4)/4,0.2,`300m 안 ${c.rocks}곳`],
+    ['오늘 물때와 맞음',0.2*c.rule,0.2,[str,c.kind].filter(Boolean).join(' · ')],
+    ['물골',0.15*c.ch,0.15,c.ch>=0.05?'주변보다 셈':'주변과 비슷'],
+    ['수온',0.1*c.tc,0.1,c.tnote||'이 지역 평균과 비슷']
+  ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why}));
+  const pen=c.pen?{name:'파도·비 감점',v:-c.pen*S,why:[c.wav!=null?`파고 ${c.wav.toFixed(1)}m`:'',].filter(Boolean).join(' · ')}:null;
+  const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건'}:null;
+  return {rows,pen,pb,raw:c.score*S,capped:c.score*S>100};
+}
 function todayRankedWindows(area,place,day,day0,weather){
   if(!day?.wins.length)return [];
   const {lat,lng}=place;
@@ -7296,8 +7312,8 @@ function todayRankedWindows(area,place,day,day0,weather){
   return day.wins.map(win=>{
     if(winAvgSpeed(lat,lng,win.x.ms)==null)return {win,score:null};
     const wins=[{s:win.s,t:win.t,ms:win.x.ms,hi:win.x.hi}];
-    const score=recScore(coast,()=>({wins}),day0,[],null,null,{lat,lng,weather});
-    return {win,score:score==null?null:shownScore(score)};
+    const c=recScore(coast,()=>({wins}),day0,[],null,null,{lat,lng,weather,parts:true});
+    return {win,score:c?.score==null?null:shownScore(c.score),parts:c?.score==null?null:scoreParts(c)};
   });
 }
 function todayWinTime(win,d0){
