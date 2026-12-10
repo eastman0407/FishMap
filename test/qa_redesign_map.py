@@ -209,9 +209,12 @@ with sync_playwright() as playwright:
     touch_drag(touch, (36, edge_y), (40, edge_y + 100))
     check('B23 지도 가장자리에서 세로로 밀면 지도 유지', active.get_attribute('data-main-tab')=='map')
     center = page.evaluate('__QA.map.getCenter()')
+    page.evaluate('__QA.FOLLOW_SET().on=true')
     touch_drag(touch, (322, edge_y), (140, edge_y))
     check('B24 지도 오른쪽 가장자리를 안으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
           and page.evaluate('center=>__QA.map.getCenter().equals(center)', center))
+    check('B24a 가장자리 탭 전환에서 내 위치 따라가기 유지', page.evaluate('__QA.FOLLOW_SET().on'))
+    page.evaluate('__QA.FOLLOW_SET().on=false')
     click_tab(page, 'map')
     touch_drag(touch, (68, edge_y), (250, edge_y))
     check('B25 지도 왼쪽 가장자리를 안으로 밀면 오늘', active.get_attribute('data-main-tab')=='today'
@@ -230,6 +233,13 @@ with sync_playwright() as playwright:
     }""")
     check('B27 목록을 바꿔도 지도에는 해당 추천 번호만 표시', rank_layers==[
         [True,False,'오늘 추천 1위'],[False,True,'출조 추천 1위']], rank_layers)
+    check('B27a 순위를 새로 표시할 때 열린 추천 팝업의 옛 번호 제거', page.evaluate("""() => {
+      const {REC,recRender}=__QA, list=document.querySelector('#recList'), popup=document.querySelector('#pinPop');
+      REC.layer.getLayers()[0].fire('click');
+      const wasOpen=popup.classList.contains('show');
+      recRender(list,list._R);
+      return wasOpen&&!popup.classList.contains('show');
+    }"""))
     for width in (360,390):
         page.set_viewport_size({'width':width,'height':844})
         for mode,percent in (('m',100),('l',170)):

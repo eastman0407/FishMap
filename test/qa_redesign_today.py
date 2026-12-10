@@ -198,6 +198,8 @@ with sync_playwright() as playwright:
     check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
     page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
     expect(score_badge).to_have_text('추천 점수 49점')
+    check('A4c1 일부만 점수가 있으면 확인된 최고로 표시',
+          page.locator('#todayBestLabel').inner_text().startswith('확인된 최고'))
     page.evaluate("""() => {
       const {map, ROMS, setT}=__QA, {lat,lng:lon}=map.getCenter();
       const key='p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1);
@@ -339,10 +341,15 @@ with sync_playwright() as playwright:
           and page.locator('#recordPage #catchStats').count() == 1)
     page.locator('#logList li').click()
     page.locator('#logList [data-go]').click()
-    from_log = active(page) == '지도' and '기록한 자리' in page.locator('#fcName').inner_text()
+    card_title = page.locator('#fcName .fc-title')
+    expect(card_title).to_be_visible()
+    expect(card_title).to_have_text('기록한 자리')
+    from_log_tab, from_log_name = active(page), card_title.inner_text()
+    from_log = from_log_tab == '지도' and '기록한 자리' in from_log_name
     page.locator('[data-main-tab=record]').click()
+    returned=back(page)
     check('A16 기록 자리에서 지도로 이동하고 뒤로 기록 탭을 닫을 수 있음',
-          from_log and back(page) and active(page) == '오늘')
+          from_log and returned and active(page) == '오늘', [from_log_tab,from_log_name,returned,active(page)])
     check('A17 페이지 오류 없음', not errors, errors)
     browser.close()
 

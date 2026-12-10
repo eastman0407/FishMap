@@ -113,6 +113,7 @@ MEASURE = """root => {
     }
   }
   const safety=root.querySelector('#iBan,.pp-ban')?.getBoundingClientRect();
+  const heading=root.querySelector('.fc-h')?.getBoundingClientRect();
   const tools=['.legend','#biteFab','#zoomInBtn','#zoomOutBtn'].map(q=>{
     const r=document.querySelector(q).getBoundingClientRect();
     const w=Math.max(0,Math.min(r.right,card.right)-Math.max(r.left,card.left));
@@ -121,7 +122,7 @@ MEASURE = """root => {
   });
   const scroller=root.querySelector('.cardBody')||root;
   const map=document.querySelector('.mapbox').getBoundingClientRect();
-  return {actions,clipped,safety:safety?safety.top-card.top:null,width:card.width,height:card.height,
+  return {actions,clipped,safety:safety&&heading?safety.top-heading.bottom:null,width:card.width,height:card.height,
           content:scroller.scrollHeight,scroll:scroller.scrollHeight-scroller.clientHeight,tools,
           fitsMap:card.top>=map.top-1&&card.bottom<=map.bottom+1};
 }"""
