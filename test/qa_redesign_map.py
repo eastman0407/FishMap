@@ -173,8 +173,8 @@ with sync_playwright() as playwright:
     check('B14 오늘의 세로 끌기는 탭 유지, 세로 스크롤 허용', pan_y and active.get_attribute('data-main-tab')=='today')
     page.locator('#todayPage').evaluate('el=>el.scrollTop=0')
     touch_drag(touch, (310, 35), (90, 36))
-    check('B15 오늘 본문에서 왼쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map'
-          and not page.locator('#setPanel').is_visible())
+    check('B15 오늘 본문을 좌우로 밀어도 오늘 유지', active.get_attribute('data-main-tab')=='today')
+    click_tab(page, 'map')
     touch_drag(touch, (275, 240), (95, 240))
     check('B16 지도 본문 좌우 끌기는 탭 유지, Leaflet 드래그 활성',
           active.get_attribute('data-main-tab')=='map' and page.evaluate('__QA.map.dragging.enabled()'))
@@ -186,12 +186,14 @@ with sync_playwright() as playwright:
     touch_drag(touch, (305, 30), (90, 30))
     check('B18 마지막 탭에서 더 왼쪽으로 밀면 기록 유지', active.get_attribute('data-main-tab')=='record')
     touch_drag(touch, (90, 30), (305, 30))
-    check('B19 기록 본문에서 오른쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map')
+    check('B19 기록 본문을 좌우로 밀어도 기록 유지', active.get_attribute('data-main-tab')=='record')
+    touch_drag(touch, (106, y), (316, y))
+    check('B19a 기록에서 탭 줄을 오른쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map')
     touch_drag(touch, (106, y), (316, y))
     check('B20 지도에서 탭 줄을 오른쪽으로 밀면 오늘', active.get_attribute('data-main-tab')=='today')
-    page.mouse.move(104, y)
+    page.mouse.move(200, y)
     page.mouse.down()
-    page.mouse.move(32, y, steps=6)
+    page.mouse.move(50, y, steps=6)
     page.mouse.up()
     check('B21 같은 탭 단추 위를 마우스로 밀어도 클릭이 따라오지 않음',
           active.get_attribute('data-main-tab')=='map')
@@ -208,18 +210,30 @@ with sync_playwright() as playwright:
     }""")
     touch_drag(touch, (36, edge_y), (40, edge_y + 100))
     check('B23 지도 가장자리에서 세로로 밀면 지도 유지', active.get_attribute('data-main-tab')=='map')
-    center = page.evaluate('__QA.map.getCenter()')
-    page.evaluate('__QA.FOLLOW_SET().on=true')
-    touch_drag(touch, (322, edge_y), (140, edge_y))
-    check('B24 지도 오른쪽 가장자리를 안으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
-          and page.evaluate('center=>__QA.map.getCenter().equals(center)', center))
-    check('B24a 가장자리 탭 전환에서 내 위치 따라가기 유지', page.evaluate('__QA.FOLLOW_SET().on'))
-    page.evaluate('__QA.FOLLOW_SET().on=false')
+    touch_drag(touch, (322, edge_y), (80, edge_y))
+    check('B24 지도 오른쪽 가장자리를 밀어도 지도 유지', active.get_attribute('data-main-tab')=='map')
+    touch_drag(touch, (68, edge_y), (300, edge_y))
+    check('B25 지도 왼쪽 가장자리를 밀어도 지도 유지', active.get_attribute('data-main-tab')=='map'
+          and page.evaluate('__QA.map.dragging.enabled()'))
+    page.emulate_media(reduced_motion='no-preference')
+    def slow_drag(x0, x1, release=True):
+        touch.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x0,'y':y}]})
+        for step in range(1, 5):
+            touch.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x0+(x1-x0)*step/4,'y':y}]})
+            page.wait_for_timeout(120)
+        shift = page.evaluate("document.querySelector('.mapbox').style.transform")
+        touch.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        page.wait_for_timeout(300)
+        return shift
+    shift = slow_drag(250, 190)
+    check('B25a 임계점 전에는 화면이 따라오다가 놓으면 제자리', shift=='translateX(-60px)'
+          and active.get_attribute('data-main-tab')=='map'
+          and page.evaluate("document.querySelector('.mapbox').style.transform")=='', shift)
+    slow_drag(300, 150)
+    check('B25b 천천히 밀어도 임계점을 넘기면 다음 탭', active.get_attribute('data-main-tab')=='record')
+    page.emulate_media(reduced_motion='reduce')
     click_tab(page, 'map')
-    touch_drag(touch, (68, edge_y), (250, edge_y))
-    check('B25 지도 왼쪽 가장자리를 안으로 밀면 오늘', active.get_attribute('data-main-tab')=='today'
-          and page.evaluate('center=>__QA.map.getCenter().equals(center)&&__QA.map.dragging.enabled()', center))
-    check('B26 가장자리 전환 중 브라우저 오류 없음', not gesture_errors, gesture_errors)
+    check('B26 밀기 중 브라우저 오류 없음', not gesture_errors, gesture_errors)
     rank_layers = page.evaluate("""() => {
       const {map,REC,recRender,nowView,todayPins,drawTodayRanks}=__QA;
       const sg={n:'삼천포'}, make=(lat,lng,score)=>({la:lat,lo:lng,score,dong:'시험 자리'});
@@ -278,16 +292,12 @@ with sync_playwright() as playwright:
     }""")
     check('B31 진동 끄기와 시스템 동작 줄이기 적용', reduced==[['selection'],0], reduced)
     page.evaluate("AndroidBridge.setPref('haptic','1'); window.tapFeedback=[]")
-    swipe_y = page.evaluate("""() => {
-      const x=innerWidth-68;
-      for(let y=140;y<document.querySelector('#map').getBoundingClientRect().bottom-30;y+=10){
-        const el=document.elementFromPoint(x,y);
-        if(el?.closest('#map')&&!el.closest('.leaflet-control,.leaflet-interactive'))return y;
-      }
-    }""")
-    touch_drag(touch, (322, swipe_y), (140, swipe_y))
-    check('B32 가장자리 밀기로 탭이 바뀔 때도 한 번만 진동',
-          active.get_attribute('data-main-tab')=='record' and page.evaluate('window.tapFeedback')==['selection'])
+    nav = page.locator('.mainNav').bounding_box()
+    y = nav['y'] + nav['height'] / 2
+    touch_drag(touch, (315, y), (105, y))
+    check('B32 탭 줄 밀기로 탭이 바뀔 때도 한 번만 진동',
+          active.get_attribute('data-main-tab')=='record' and page.evaluate('window.tapFeedback')==['selection'],
+          [active.get_attribute('data-main-tab'), page.evaluate('window.tapFeedback'), y, page.evaluate("[innerWidth,document.querySelector('.mainNav').getBoundingClientRect().top]")])
     browser.close()
 
 print(f'결과: {sum(results)}/{len(results)}')

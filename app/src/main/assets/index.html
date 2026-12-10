@@ -5993,7 +5993,7 @@ function followStart(quiet=false){
 // 지도를 직접 움직이거나 다른 지점을 고르면 '현위치 이동' 강조(.on)를 끈다. (검토 4: .on이 안 꺼지던 결함)
 function locDim(){ if(!FOLLOW.on) $('#locBtn').classList.remove('on'); }
 function mapDragFeedback(){todayMapChoice=null; if(FOLLOW.on&&!FOLLOW.panning&&!fishSession)followStop('지도를 움직여서 따라가기를 껐어요'); locDim();}
-map.on('dragstart',()=>{if(mainSwipe?.mapEdge)mainSwipe.mapEdge.dragged=true; else mapDragFeedback();});
+map.on('dragstart',mapDragFeedback);
 $('#locBtn').onclick=()=>{
   if(!navigator.geolocation){toast('이 브라우저는 위치 기능을 지원하지 않아요');return;}
   if(FOLLOW.on){followStop('따라가기 끔');return;}
@@ -6894,59 +6894,70 @@ function chooseMainTab(tab){
 }
 for(const b of mainTabs)b.onclick=()=>chooseMainTab(b.dataset.mainTab);
 
-// 지도는 가장자리에서 안쪽으로 밀 때만 탭을 넘긴다. 화면 맨 끝은 Android 뒤로 가기 동작에 남긴다.
-const MAP_SWIPE_INSET=16, MAP_SWIPE_EDGE=78;
+// 하단 탭 줄을 밀 때만 탭을 넘긴다. 화면이 손가락을 따라오고, 너비의 1/4을 넘기거나 빠르게 튕기면 넘어간다.
+const SWIPE_RATIO=.25, SWIPE_FLICK=.5, SWIPE_FLICK_MIN=40;
 let mainSwipe=null, mainSwipeClickUntil=0;
+const swipeView=tab=>tab==='map'?mainMapBox:$(`#${tab}Page .mainPageInner`);
+function swipeSettle(el,from){
+  el.style.transform='';
+  if(from&&!RM()&&el.animate)el.animate([{transform:`translateX(${from}px)`},{transform:'none'}],
+    {duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
 function cancelMainSwipe(){
-  const dragged=mainSwipe?.mapEdge?.dragged;
+  const g=mainSwipe;
   mainSwipe=null;
-  if(dragged)mapDragFeedback();
+  if(!g?.moving)return;
+  mainSwipeClickUntil=performance.now()+350;
+  swipeSettle(g.el,g.shift);
 }
 document.addEventListener('pointerdown',e=>{
   cancelMainSwipe();
   mainSwipeClickUntil=0;
-  if(!e.isPrimary||e.button!==0)return;
-  const surface=e.target.closest('#todayPage,#recordPage,#mapTime,.mainNav');
+  if(!e.isPrimary||e.button!==0||!e.target.closest('.mainNav'))return;
   const tab=mainTabs.findIndex(b=>b.dataset.mainTab===document.body.dataset.main);
-  if(tab<0||e.target.closest('input,select,textarea,[contenteditable],#ncPages'))return;
-  let mapEdge=null;
-  if(!surface){
-    if(e.pointerType==='mouse'||mainTabs[tab].dataset.mainTab!=='map'||e.target.closest('.leaflet-control,.leaflet-interactive'))return;
-    const mapSurface=e.target.closest('#map');
-    if(!mapSurface)return;
-    const bounds=mapSurface.getBoundingClientRect();
-    const left=e.clientX-bounds.left, right=bounds.right-e.clientX;
-    if(left>=MAP_SWIPE_INSET&&left<=MAP_SWIPE_EDGE)mapEdge={direction:1,center:map.getCenter()};
-    else if(right>=MAP_SWIPE_INSET&&right<=MAP_SWIPE_EDGE)mapEdge={direction:-1,center:map.getCenter()};
-    else return;
-  }else if(e.pointerType==='mouse'&&!surface.matches('.mainNav'))return;
-  mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab,mapEdge};
+  if(tab<0)return;
+  mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab,el:swipeView(mainTabs[tab].dataset.mainTab),
+    moving:false,armed:false,shift:0,lastX:e.clientX,lastT:e.timeStamp,speed:0};
 });
 document.addEventListener('pointermove',e=>{
-  if(mainSwipe?.id!==e.pointerId)return;
-  const dx=Math.abs(e.clientX-mainSwipe.x), dy=Math.abs(e.clientY-mainSwipe.y);
-  if(dy>12&&dy>=dx)cancelMainSwipe();
+  const g=mainSwipe;
+  if(g?.id!==e.pointerId)return;
+  const dx=e.clientX-g.x, dy=e.clientY-g.y;
+  if(!g.moving){
+    if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){mainSwipe=null;return;}
+    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    g.moving=true;
+    mainEntrance?.cancel();
+  }
+  if(e.timeStamp>g.lastT){g.speed=(e.clientX-g.lastX)/(e.timeStamp-g.lastT); g.lastX=e.clientX; g.lastT=e.timeStamp;}
+  const next=mainTabs[g.tab+(dx<0?1:-1)];
+  // 맨 끝 탭에서는 조금만 끌려온다.
+  g.shift=RM()?0:next?dx:Math.sign(dx)*Math.min(32,Math.abs(dx)/4);
+  g.el.style.transform=g.shift?`translateX(${g.shift}px)`:'';
+  const armed=!!next&&Math.abs(dx)>=innerWidth*SWIPE_RATIO;
+  if(armed&&!g.armed)haptic('selection');
+  g.armed=armed;
 });
 document.addEventListener('pointercancel',e=>{
   if(mainSwipe?.id===e.pointerId)cancelMainSwipe();
 });
 document.addEventListener('pointerup',e=>{
-  if(mainSwipe?.id!==e.pointerId)return;
-  const {x,y,tab,mapEdge}=mainSwipe;
-  const dx=e.clientX-x, dy=e.clientY-y;
-  const next=mainTabs[tab+(dx<0?1:-1)];
-  if(!next||Math.abs(dx)<56||Math.abs(dx)<Math.abs(dy)*1.5||
-      mainTabs[tab].dataset.mainTab!==document.body.dataset.main||
-      (mapEdge&&Math.sign(dx)!==mapEdge.direction)){cancelMainSwipe();return;}
+  const g=mainSwipe;
+  if(g?.id!==e.pointerId)return;
+  const dx=e.clientX-g.x;
+  const next=mainTabs[g.tab+(dx<0?1:-1)];
+  const flick=e.timeStamp-g.lastT<80&&Math.abs(g.speed)>=SWIPE_FLICK&&
+    Math.sign(g.speed)===Math.sign(dx)&&Math.abs(dx)>=SWIPE_FLICK_MIN;
+  const armed=Math.abs(dx)>=innerWidth*SWIPE_RATIO;
+  if(!g.moving||!next||!(armed||flick)||mainTabs[g.tab].dataset.mainTab!==document.body.dataset.main){cancelMainSwipe();return;}
   mainSwipe=null;
   mainSwipeClickUntil=performance.now()+350;
-  if(mapEdge){
-    const wasDragging=map.dragging.enabled();
-    if(wasDragging)map.dragging.disable();
-    map.setView(mapEdge.center,map.getZoom(),{animate:false});
-    if(wasDragging)map.dragging.enable();
-  }
-  chooseMainTab(next.dataset.mainTab);
+  g.el.style.transform='';
+  showMain(next.dataset.mainTab);
+  if(!g.armed)haptic('selection');
+  mainEntrance?.cancel();
+  // 새 화면은 손가락이 끌고 온 만큼 옆에서 이어 들어온다.
+  swipeSettle(swipeView(next.dataset.mainTab),-Math.sign(dx)*Math.max(0,innerWidth-Math.abs(dx)));
 });
 document.addEventListener('click',e=>{
   if(e.detail===0||performance.now()>=mainSwipeClickUntil)return;
