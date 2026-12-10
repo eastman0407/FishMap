@@ -23,10 +23,14 @@ def check(name, ok, details=''):
     print('✅' if ok else '❌', name, details, flush=True)
 
 
-def open_page(page):
+def open_page(page, today_point=False):
     page.set_default_timeout(6000)
     page.clock.set_fixed_time(FIXED_TIME)
-    page.add_init_script(BRIDGE)
+    if today_point:
+        page.add_init_script(BRIDGE + """
+          AndroidBridge._p.todayPlaceV1=JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'});""")
+    else:
+        page.add_init_script(BRIDGE)
 
     def route(request):
         url = request.request.url
@@ -147,7 +151,7 @@ with sync_playwright() as playwright:
                                 is_mobile=True, has_touch=True, device_scale_factor=1)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        open_page(page)
+        open_page(page, today_point=True)
         for theme in ('dark', 'light', 'night'):
             page.evaluate('theme => __QA.setTheme(theme)', theme)
             for mode, percent in (('m',100),('l',130)):
@@ -219,7 +223,8 @@ with sync_playwright() as playwright:
         check('B8 오늘로 복귀', not page.locator('#vdayTag').is_visible()
               and page.evaluate('__QA.VDAY.k===0&&__QA.NOWF.on&&__QA.tMin()===__QA.nowMin()'))
         page.evaluate("""() => {
-          __QA.WX.data={times:[Date.now()],wav:[2.8],sky:[4],pty:[1],pcp:[70]};
+          const grid=__QA.kmaGrid(34.92,128.07);
+          __QA.WX.data={grid,times:[Date.now()],wav:[2.8],sky:[4],pty:[1],pcp:[70]};
           __QA.updateWxChip();
         }""")
         check('B9 지도에서 파고·비 경고 진입', page.locator('#mapWxWarning').is_visible())

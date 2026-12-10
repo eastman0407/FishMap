@@ -7,6 +7,7 @@ import sys, time
 sys.argv=sys.argv[:1]
 _c=open('test/qa_b48.py').read(); exec(_c.split("exec(src+'''")[0])
 src=src+_c.split("exec(src+'''")[1].split("    go(13,34.92,128.07,0); pg.wait_for_timeout(800)\n    btn=")[0]
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 KNOWN={
  # (build-50) U-13·14·17·40은 고쳐서 목록에서 뺌. 남은 알려진 위반만 여기에 적음
  'D1':{},'D2':{},'D4':{},

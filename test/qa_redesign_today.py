@@ -40,6 +40,7 @@ window.AndroidBridge = {
   }
 };
 if (KEYED) {
+  AndroidBridge.prefs.todayPlaceV1=JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'});
   AndroidBridge.prefs.dataKey='test';
   AndroidBridge.prefs.tideSt2=JSON.stringify([
     {c:'DT_0061',n:'삼천포',la:34.92,lo:128.07},
@@ -87,14 +88,13 @@ def active(page):
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
     page = page_for(browser, False, fresh=True)
-    page.wait_for_function("document.querySelector('#todayPlaceReason').textContent.includes('해안에서 먼')")
-    check('E1 새 설치 내륙에서 장소 찾기와 시작 불가 이유 표시',
+    check('E1 저장한 포인트가 없는 새 설치는 장소 찾기 표시',
           page.get_by_role('heading', name='어디서 낚시하세요?').is_visible()
           and page.locator('#todayLocate').is_visible() and page.locator('#todaySearch').is_visible()
           and page.locator('#todayChoose').is_visible() and not page.locator('#fishStart').is_visible()
           and not page.locator('#todayForecast').is_visible())
     page.locator('#fishStart').evaluate('(button)=>button.click()')
-    check('E2 내륙은 시작을 호출해도 출조 저장과 낚시 화면 진입을 막음',
+    check('E2 포인트가 없으면 시작을 호출해도 출조 저장과 낚시 화면 진입을 막음',
           active(page) == '오늘' and page.evaluate("localStorage.getItem('qa:fishingSession')") is None)
     for scale in ('m', 'l'):
         for width in (360, 390, 411):
@@ -119,7 +119,7 @@ with sync_playwright() as playwright:
           and page.locator('#grpKey').get_attribute('open') is not None
           and page.locator('#keyIn').evaluate('(el)=>el===document.activeElement') and back(page))
     page.locator('#todayChoose').click()
-    check('E4 내륙 안내의 장소 고르기와 뒤로가기 초점 복귀', page.locator('#todayPlacePanel').is_visible()
+    check('E4 첫 화면의 장소 고르기와 뒤로가기 초점 복귀', page.locator('#todayPlacePanel').is_visible()
           and back(page) and page.locator('#todayChoose').evaluate('(el)=>el===document.activeElement'))
     page.locator('#todaySearch').click()
     page.wait_for_function("document.activeElement.id==='q'")
@@ -134,7 +134,7 @@ with sync_playwright() as playwright:
     page.reload()
     page.evaluate('_map.flyTo([34.9251,128.0701],12)')
     page.wait_for_function("document.querySelector('#todaySource').textContent==='키 필요'")
-    check('E6a 지도 가운데가 같은 화소 안에서 어긋나도 저장한 장소 이름 유지',
+    check('E6a 다시 켠 뒤 지도 가운데가 달라도 저장한 장소 이름 유지',
           '내 위치' in page.locator('#todayPlace').inner_text())
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'
           and page.locator('.mainNav button').all_inner_texts() == ['오늘', '지도', '기록']
@@ -272,7 +272,7 @@ with sync_playwright() as playwright:
     page.locator('#todayPlan').click()
     check('A9 다른 날은 기존 날짜별과 같은 기준을 열고 뒤로 닫힘',
           page.locator('.ptabs [data-tab=plan]').get_attribute('aria-selected') == 'true'
-          and page.locator('#planBase').input_value() == 'center' and back(page))
+          and page.locator('#planBase').input_value() == 'today' and back(page))
     plan=page.locator('#todayPlan')
     check('A10 다른 날이 한 줄을 채우고 오늘 추천은 기본으로 펼쳐짐',
           plan.evaluate('e=>e.offsetWidth===e.parentElement.clientWidth')
@@ -281,6 +281,22 @@ with sync_playwright() as playwright:
     page.locator('#nowRec [data-go]').click()
     check('A10a 오늘 추천 자세히에서 기존 추천을 열고 뒤로 닫힘',
           page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected') == 'true' and back(page))
+
+    page.locator('[data-main-tab=map]').click()
+    page.evaluate("""() => {
+      _map.flyTo([35.62,129.45],12);
+      const grid=__QA.kmaGrid(35.62,129.45);
+      __QA.WX.data={grid,times:[Date.now()],wav:[2.8],pcp:[0],sky:[1],pty:[0]};
+      __QA.TIDE.cur=null;
+    }""")
+    page.locator('[data-main-tab=today]').click()
+    expect(page.locator('#todayNext')).to_have_text('삼천포 기준')
+    expect(page.locator('#todayWave')).to_have_text('0.7 m')
+    check('A10b 지도 밖에서도 저장 포인트의 조석·파고·바위·추천을 확인',
+          page.locator('#todayRock').is_visible() and not page.locator('#todayWxWarning').is_visible()
+          and page.evaluate("__QA.nowRecQ().la===34.92&&__QA.map.getCenter().lat>35"))
+    page.locator('#todayOpenMap').click()
+    page.locator('[data-main-tab=today]').click()
 
     shot_dir = os.environ.get('R01_SHOTS')
     for scale in ('m', 'l'):
@@ -361,10 +377,12 @@ with sync_playwright() as playwright:
 
     page.locator('#todayPlace').click()
     check('A11 장소 목록과 뒤로가기 뒤 초점 복귀',
-          page.get_by_role('button', name='부산 기장 대변항').is_visible() and back(page)
+          page.get_by_text('주요 항구 20곳', exact=True).is_visible()
+          and not page.get_by_role('button', name='부산 기장 대변항').is_visible() and back(page)
           and page.locator('#todayPlace').evaluate('(el)=>el===document.activeElement'))
     page.evaluate('window.noWeather=true; window.forecastDelay=700')
     page.locator('#todayPlace').click()
+    page.get_by_text('주요 항구 20곳', exact=True).click()
     page.get_by_role('button', name='부산 기장 대변항').click()
     page.wait_for_function("document.querySelector('#todayPlace').textContent.includes('부산')")
     check('A12 새 장소에 이전 조석·날씨·바위 수치가 남지 않음',
@@ -390,8 +408,8 @@ with sync_playwright() as playwright:
     page.locator('[data-main-tab=map]').click()
     page.evaluate('_map.flyTo([35.5,127.6],12)')
     page.locator('[data-main-tab=today]').click()
-    check('E7 저장한 해안 장소가 있어도 현재 내륙에서 시작 차단, 해안 장소 저장 보존',
-          page.locator('#todayChoose').is_visible() and not page.locator('#fishStart').is_visible()
+    check('E7 지도가 내륙이어도 저장한 해안 포인트에서 시작 가능',
+          page.locator('#todayPlaceName').inner_text() == '부산 기장 대변항' and page.locator('#fishStart').is_visible()
           and not page.locator('#todayFind').is_visible()
           and page.evaluate("JSON.parse(localStorage.getItem('qa:todayPlaceV1')).name") == '부산 기장 대변항')
 

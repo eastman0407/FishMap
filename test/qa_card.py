@@ -261,8 +261,13 @@ def main():
                     popup.locator('.pointMetric:last-child .pointValue').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
                     page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
                 page.evaluate('__QA.pinPopClose()')
-                slots_ok = (all([b['label'] for b in card['actions']] == ACTIONS
-                                and all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'])
+                place_actions = collapsed['actions']
+                today_action = place_actions[-1]
+                slots_ok = ([b['label'] for b in place_actions] == ACTIONS + ['오늘 포인트로 정하기']
+                            and [b['label'] for b in pin['actions']] == ACTIONS
+                            and today_action['y'] >= place_actions[0]['h']
+                            and today_action['w'] >= .99 and today_action['h'] >= 44
+                            and all(all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'][:3])
                                 for card in (collapsed,pin))
                             and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
                                     for a,b in zip(collapsed['actions'],pin['actions'])))
