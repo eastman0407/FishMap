@@ -256,7 +256,7 @@ with sync_playwright() as playwright:
     check('B14 오늘의 세로 끌기는 탭 유지, 세로 스크롤 허용', pan_y and active.get_attribute('data-main-tab')=='today')
     page.locator('#todayPage').evaluate('el=>el.scrollTop=0')
     touch_drag(touch, (310, 35), (90, 36))
-    check('B15 오늘 본문을 좌우로 밀어도 오늘 유지', active.get_attribute('data-main-tab')=='today')
+    check('B15 오늘 위쪽 본문을 좌우로 밀어도 오늘 유지', active.get_attribute('data-main-tab')=='today')
     click_tab(page, 'map')
     touch_drag(touch, (275, 240), (95, 240))
     check('B16 지도 본문 좌우 끌기는 탭 유지, Leaflet 드래그 활성',
@@ -267,9 +267,9 @@ with sync_playwright() as playwright:
     check('B17 지도에서 탭 줄을 왼쪽으로 밀면 기록', active.get_attribute('data-main-tab')=='record'
           and page.locator('#recordPage #tabLog').is_visible())
     touch_drag(touch, (305, 30), (90, 30))
-    check('B18 마지막 탭에서 더 왼쪽으로 밀면 기록 유지', active.get_attribute('data-main-tab')=='record')
+    check('B18 마지막 탭의 위쪽 본문을 왼쪽으로 밀면 기록 유지', active.get_attribute('data-main-tab')=='record')
     touch_drag(touch, (90, 30), (305, 30))
-    check('B19 기록 본문을 좌우로 밀어도 기록 유지', active.get_attribute('data-main-tab')=='record')
+    check('B19 기록 위쪽 본문을 좌우로 밀어도 기록 유지', active.get_attribute('data-main-tab')=='record')
     touch_drag(touch, (106, y), (316, y))
     check('B19a 기록에서 탭 줄을 오른쪽으로 밀면 지도', active.get_attribute('data-main-tab')=='map')
     touch_drag(touch, (106, y), (316, y))
@@ -304,14 +304,15 @@ with sync_playwright() as playwright:
         for step in range(1, 5):
             touch.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x0+(x1-x0)*step/4,'y':y}]})
             page.wait_for_timeout(120)
-        shift = page.evaluate("document.querySelector('.mapbox').style.transform")
+        # T-R09에서는 지도 바닥과 시간 판을 포함한 전체 화면을 옮긴다.
+        shift = page.evaluate("document.querySelector('.app').style.transform")
         touch.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
         page.wait_for_timeout(300)
         return shift
     shift = slow_drag(250, 190)
     check('B25a 임계점 전에는 화면이 따라오다가 놓으면 제자리', shift=='translateX(-60px)'
           and active.get_attribute('data-main-tab')=='map'
-          and page.evaluate("document.querySelector('.mapbox').style.transform")=='', shift)
+          and page.evaluate("document.querySelector('.app').style.transform")=='', shift)
     slow_drag(300, 150)
     check('B25b 천천히 밀어도 임계점을 넘기면 다음 탭', active.get_attribute('data-main-tab')=='record')
     page.emulate_media(reduced_motion='reduce')

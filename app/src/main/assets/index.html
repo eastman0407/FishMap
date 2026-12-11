@@ -955,6 +955,10 @@ body[data-main=map] .mapbox{visibility:visible}
 .mainNav .navIcon{width:21px;height:21px;flex:none}
 .mainPage{position:fixed;inset:0 0 var(--main-nav-h);overflow:auto;padding:calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) var(--space-4);scroll-padding-block:var(--space-3);background:var(--bg);color:var(--text);font-size:calc(var(--fs-body) * var(--fs));line-height:1.42;overflow-wrap:anywhere}
 .mainPage[hidden],.todayCard[hidden],.todayCard.todayRow[hidden]{display:none}
+.mainPage[data-swipe-view]{display:block}
+body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
+.app[data-swipe-view]{background:var(--panel-sunk)}
+[data-swipe-edge]{box-shadow:0 0 0 32px var(--swipe-surface)}
 :is(#todayPage,#recordPage,#mapTime,.mainNav){touch-action:pan-y pinch-zoom}
 .mainNav{user-select:none}
 .mainPageInner{max-width:600px;margin:auto}
@@ -1109,6 +1113,7 @@ html[data-theme=light] .mainNav button[aria-current=page]::after{content:"";posi
 html[data-theme=light] #recordPage #logList>li{margin:0;padding-inline:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
 html[data-theme=light] #recordPage #logMng{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel)}
 body:not([data-main=map]) #toast{position:fixed;bottom:calc(var(--main-nav-h) + 12px);z-index:2100}
+body:is([data-main=today],[data-main=record]) #toast:not(:has(button)){pointer-events:none}
 body:not([data-main=map]) :is(#riseBand,#risePill){top:calc(10px + env(safe-area-inset-top))}
 html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --bg:#150504;--panel:#260a08;--panel2:#31100d;--line:#653028;--line-control-contrast:#a16257;
@@ -5642,16 +5647,15 @@ function select(lat,lng,name,opts){
   const co=`${lat.toFixed(3)}, ${lng.toFixed(3)}`;
   sel={lat,lng,name:name||co,co,auto:!name};
   const mapChoice=opts.todayPoint;
-  if(mapChoice)todayMapChoice=null;
   if(!name){
     const spot=sel, put=()=>{
       if(spot!==sel||!spot.auto)return;
       const label=placeName(lat,lng);
       if(label){spot.name=label;updateUI();}
-      if(mapChoice)saveTodayPlace(spot);
+      if(mapChoice)saveTodayPlace(spot,mapChoice);
     };
-    if(REC.data)put(); else recLoad().then(put);
-  }else if(mapChoice)saveTodayPlace(sel);
+    if(REC.data&&!mapChoice)put(); else recLoad().then(put);
+  }
   if(selMarker)map.removeLayer(selMarker);
   if(!opts.noPin) selMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
   if($('#pinPop').classList.contains('show'))pinPopClose();
@@ -5659,6 +5663,7 @@ function select(lat,lng,name,opts){
   computeEvents(); pointView(opts.sheet?'sheet':'card'); updateUI(); fcPlace();
   if(!BAN.data)banEnsure();
   updateBanStatus();
+  if(name&&mapChoice)saveTodayPlace(sel,mapChoice);
 }
 function renderCardSafety(summary,zones){
   const z=zones[0];
@@ -5735,7 +5740,14 @@ $('#fcStar').onclick=e=>{e.stopPropagation(); if(!sel)return; if(findFav(sel.lat
 ['fCard','pinPop'].forEach(id=>{const b=$('#'+id); ['click','pointerdown','dblclick','wheel'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));});
 // U-27 (build-52): 떠 있는 창(P6 추천 상태창·F28 자리 카드·M8 시트)이 있으면 지도 누르기 = 창만 닫기(선택 핀도 지움). 창이 없을 때만 그 자리 상태창
 function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){pinPopClose();c=true;} if(PV.mode!=='none'){pointView('none');c=true;} return c;}
-map.on('click',e=>{if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('📍 여기로 옮겼어요'); return;} /* U-26 옮겨 찍기: 창 닫기(U-27)보다 먼저 */ if(closeFloats())return; locDim(); select(e.latlng.lat,e.latlng.lng,null,{todayPoint:todayMapChoice==='map'}); haptic('selection');});
+map.on('click',e=>{
+  if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('📍 여기로 옮겼어요'); return;}
+  const choice=todayChoice('map');
+  if(closeFloats()&&!choice)return;
+  locDim();
+  select(e.latlng.lat,e.latlng.lng,null,{todayPoint:choice});
+  haptic('selection');
+});
 
 const cT=$('#tide'), xT=cT.getContext('2d');
 // U-7 (build-49): 그래프 = 위 칸 물높이(눈금·만조·간조 이름표) + 아래 유속 띠(색=세기, 정조 시각, 들물·날물 최대). 보고 있는 날 0~24시
@@ -6044,13 +6056,13 @@ function locDim(){ if(!FOLLOW.on) $('#locBtn').classList.remove('on'); }
 function mapDragFeedback(){if(FOLLOW.on&&!FOLLOW.panning&&!fishSession)followStop('지도를 움직여서 따라가기를 껐어요'); locDim();}
 map.on('dragstart',mapDragFeedback);
 $('#locBtn').onclick=()=>{
-  const todayPoint=todayMapChoice==='location';
-  if(todayPoint)todayMapChoice=null;
+  const todayPoint=todayChoice('location');
   if(!navigator.geolocation){toast('이 브라우저는 위치 기능을 지원하지 않아요');return;}
   if(!todayPoint&&FOLLOW.on){followStop('따라가기 끔');return;}
   if(!todayPoint&&meMarker&&sel&&sel.name==='내 위치'){followStart();return;}
   toast('현위치 찾는 중…',8000); LOCQ.busy=true; $('#locBtn').classList.add('locating');
   navigator.geolocation.getCurrentPosition(pos=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
+    if(todayPoint&&todayPoint!==todayMapChoice)return;
     const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
     placeMe(la,lo,ac);
     $('#locBtn').classList.add('on'); toast('한 번 더 누르면 따라가기',2000);
@@ -6058,6 +6070,7 @@ $('#locBtn').onclick=()=>{
     select(la,lo,'내 위치',{noPin:true,todayPoint});
     if(!KOREA.contains([la,lo]))toast('국내 범위 밖이에요. 조류 정보는 국내 바다만 제공돼요',3500);
   },err=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
+    if(todayPoint&&todayPoint!==todayMapChoice)return;
     const msg={1:'위치 권한이 거부됐어요. 브라우저 설정에서 허용해 주세요',2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
     toast(msg+(location.protocol==='http:'&&location.hostname!=='localhost'?' (https 주소에서만 동작)':''),4000);
   },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
@@ -6086,10 +6099,11 @@ res.addEventListener('click',e=>{const d=e.target.closest('div[data-lat]');if(!d
     map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6,animate:!RM()});
     fishingSet(true,false);
     fishingOpen(spot);
-    if(todayMapChoice==='search'){todayMapChoice=null;saveTodayPlace({lat:la,lng:lo,name:spot.name});}
+    const choice=todayChoice('search');
+    if(choice)saveTodayPlace({lat:la,lng:lo,name:spot.name},choice);
     return;
   }
-  map.flyTo([la,lo],12,{duration:1,animate:!RM()}); select(la,lo,d.dataset.name,{todayPoint:todayMapChoice==='search'});});
+  map.flyTo([la,lo],12,{duration:1,animate:!RM()}); select(la,lo,d.dataset.name,{todayPoint:todayChoice('search')});});
 // M1 합치기 (build-114): 누르면 '무엇을 찾을 수 있는지', 손을 떼면 다시 '지금 화면 가운데'
 $('#q').addEventListener('focus',applyQHint);
 $('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
@@ -6796,7 +6810,7 @@ resizeFlow(); drawFavPins(); updateUI(); loop();
 map.on('moveend',updateCenterName);
 recLoad().then(()=>{
   todayCoastLoading=false;
-  if(pendingTodayPlace){saveTodayPlace(pendingTodayPlace);pendingTodayPlace=null;}
+  if(pendingTodayPlace){const {place,choice}=pendingTodayPlace; pendingTodayPlace=null; saveTodayPlace(place,choice);}
   updateCenterName();
   if(fishSession){
     if(coastPlace(fishSession)&&map.getZoom()<REAL_MIN_ZOOM)map.setZoom(12,{animate:false});
@@ -6888,13 +6902,19 @@ function enterView(element,offset=0){
   return element.animate([{opacity:.86,transform:offset?`translateX(${offset}px)`:'none'},{opacity:1,transform:'none'}],
     {duration:160,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
-function showMain(tab,focus=false){
+function showMain(tab,focus=false,swiping=false){
+  if(!swiping){
+    mainSwipe=null;
+    clearSwipeMotion();
+  }
   const previous=document.body.dataset.main, fromMap=previous==='map';
   if(fromMap&&tab!=='map')todayMapChoice=null;
   document.body.dataset.main=tab;
   mainMap.inert=tab!=='map';
-  $('#todayPage').hidden=tab!=='today';
-  $('#recordPage').hidden=tab!=='record';
+  for(const id of ['today','record']){
+    const page=$(`#${id}Page`);
+    page.hidden=page.inert=tab!==id;
+  }
   $('#fishPage').hidden=tab!=='fish';
   const showReturn=!!fishSession&&tab!=='fish';
   $('#fishResume').hidden=!showReturn;
@@ -6906,14 +6926,8 @@ function showMain(tab,focus=false){
   }
   if(tab!=='map')$('#toast').style.removeProperty('bottom');
   if(tab==='record'){
-    $('#recordContent').append(recordLog);
-    recordLog.style.display='';
-    $('#logPins').checked=pref('logPins','0')==='1';
-    renderLog();
-  }else if(recordLog.parentElement!==recordHome){
-    recordHome.append(recordLog);
-    recordLog.style.display='none';
-  }
+    showRecordLog();
+  }else if(!swiping)hideRecordLog();
   for(const b of mainTabs){
     if(b.dataset.mainTab===tab){b.setAttribute('aria-current','page'); if(focus)b.focus();}
     else b.removeAttribute('aria-current');
@@ -6928,12 +6942,23 @@ function showMain(tab,focus=false){
     renderFish();
     if(focus)$('#fishPlace').focus();
   }
-  if(tab!==previous){
+  if(tab!==previous&&!swiping){
     mainEntrance?.cancel();
     const order=['today','map','record'];
     const offset=tab!=='map'&&order.includes(tab)&&order.includes(previous)?Math.sign(order.indexOf(tab)-order.indexOf(previous))*8:0;
     mainEntrance=enterView(tab==='map'?mainMapBox:$(`#${tab}Page .mainPageInner`),offset);
   }
+}
+function showRecordLog(){
+  $('#recordContent').append(recordLog);
+  recordLog.style.display='';
+  $('#logPins').checked=pref('logPins','0')==='1';
+  renderLog();
+}
+function hideRecordLog(){
+  if(recordLog.parentElement===recordHome)return;
+  recordHome.append(recordLog);
+  recordLog.style.display='none';
 }
 function chooseMainTab(tab){
   if(document.body.dataset.main===tab)return;
@@ -6942,49 +6967,108 @@ function chooseMainTab(tab){
 }
 for(const b of mainTabs)b.onclick=()=>chooseMainTab(b.dataset.mainTab);
 
-// 하단 탭 줄을 밀 때만 탭을 넘긴다. 화면이 손가락을 따라오고, 너비의 1/4을 넘기거나 빠르게 튕기면 넘어간다.
-const SWIPE_RATIO=.25, SWIPE_FLICK=.5, SWIPE_FLICK_MIN=40;
+// 두 화면의 간격을 화면 너비로 고정해 끌기와 놓기 중 경계가 벌어지지 않게 한다.
+const SWIPE_RATIO=1/5, SWIPE_FLICK=.3, SWIPE_FLICK_MIN=30, SWIPE_FLICK_MS=120;
 let mainSwipe=null, mainSwipeClickUntil=0;
-const swipeView=tab=>tab==='map'?mainMapBox:$(`#${tab}Page .mainPageInner`);
-function swipeSettle(el,from){
-  el.style.transform='';
-  if(from&&!RM()&&el.animate)el.animate([{transform:`translateX(${from}px)`},{transform:'none'}],
-    {duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+let swipeViews=[], swipeAnimations=[];
+const swipeView=tab=>tab==='map'?mainMap:$(`#${tab}Page`);
+const swipeTransform=x=>`translateX(${x}px)`;
+function clearSwipeMotion(){
+  for(const animation of swipeAnimations)animation.cancel();
+  swipeAnimations=[];
+  for(const view of swipeViews){
+    if(!view)continue;
+    view.removeAttribute('data-swipe-view');
+    view.removeAttribute('data-swipe-edge');
+    view.style.removeProperty('--swipe-surface');
+    view.style.removeProperty('transform');
+  }
+  swipeViews=[];
+  if(document.body.dataset.main!=='record')hideRecordLog();
+}
+function swipeDraw(g,next,dx){
+  if(RM()){if(swipeViews.length)clearSwipeMotion(); return;}
+  if(!dx){clearSwipeMotion(); return;}
+  const neighbor=next?swipeView(next.dataset.mainTab):null;
+  if(swipeViews[0]!==g.el||swipeViews[1]!==neighbor){
+    clearSwipeMotion();
+    swipeViews=[g.el,neighbor];
+    g.el.setAttribute('data-swipe-view','');
+    if(neighbor){
+      neighbor.setAttribute('data-swipe-view','');
+      if(next.dataset.mainTab==='record')showRecordLog();
+    }else{
+      g.el.style.setProperty('--swipe-surface',getComputedStyle(g.el).backgroundColor);
+      g.el.setAttribute('data-swipe-edge','');
+    }
+  }
+  g.offset=neighbor?Math.sign(dx)*-g.width:0;
+  g.shift=neighbor?Math.sign(dx)*Math.min(g.width,Math.abs(dx)):Math.sign(dx)*Math.min(32,Math.abs(dx)/4);
+  g.el.style.transform=swipeTransform(g.shift);
+  if(neighbor)neighbor.style.transform=swipeTransform(g.shift+g.offset);
+}
+function swipeSettle(g,next){
+  if(!swipeViews.length){
+    if(next)showMain(next.dataset.mainTab);
+    return;
+  }
+  if(next)showMain(next.dataset.mainTab,false,true);
+  const end=next?-g.offset:0;
+  swipeAnimations=swipeViews.flatMap((view,i)=>{
+    if(!view)return [];
+    const offset=i*g.offset;
+    return view.animate([{transform:swipeTransform(g.shift+offset)},{transform:swipeTransform(end+offset)}],
+      {duration:220,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+  });
+  const animations=swipeAnimations;
+  Promise.all(animations.map(animation=>animation.finished)).then(()=>{
+    if(swipeAnimations===animations)clearSwipeMotion();
+  },()=>{});
 }
 function cancelMainSwipe(){
   const g=mainSwipe;
   mainSwipe=null;
   if(!g?.moving)return;
   mainSwipeClickUntil=performance.now()+350;
-  swipeSettle(g.el,g.shift);
+  swipeSettle(g,null);
+}
+function swipeStartArea(e,tab){
+  if(e.target.closest('.mainNav'))return true;
+  if(tab==='map')return !!e.target.closest('#mapTime .mapTimeHead');
+  const page=e.target.closest('#todayPage,#recordPage');
+  if(!page||page.id!==tab+'Page')return false;
+  const {top,height}=page.getBoundingClientRect();
+  if(e.clientY<top+height*2/3)return false;
+  for(let el=e.target;el!==page;el=el.parentElement){
+    if(el.matches('input[type=range]')||getComputedStyle(el).touchAction==='none')return false;
+  }
+  return true;
 }
 document.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
   cancelMainSwipe();
   mainSwipeClickUntil=0;
-  if(!e.isPrimary||e.button!==0||!e.target.closest('.mainNav'))return;
-  const tab=mainTabs.findIndex(b=>b.dataset.mainTab===document.body.dataset.main);
-  if(tab<0)return;
-  mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab,el:swipeView(mainTabs[tab].dataset.mainTab),
-    moving:false,armed:false,shift:0,lastX:e.clientX,lastT:e.timeStamp,speed:0};
+  const current=document.body.dataset.main;
+  const tab=mainTabs.findIndex(b=>b.dataset.mainTab===current);
+  if(tab<0||!swipeStartArea(e,current))return;
+  clearSwipeMotion();
+  mainSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,tab,el:swipeView(current),width:document.documentElement.clientWidth,
+    moving:false,buzzed:false,shift:0,offset:0,lastX:e.clientX,lastT:e.timeStamp,speed:0};
 });
 document.addEventListener('pointermove',e=>{
   const g=mainSwipe;
   if(g?.id!==e.pointerId)return;
   const dx=e.clientX-g.x, dy=e.clientY-g.y;
   if(!g.moving){
-    if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){mainSwipe=null;return;}
-    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*2){mainSwipe=null;return;}
+    if(Math.abs(dx)<8)return;
     g.moving=true;
     mainEntrance?.cancel();
   }
-  if(e.timeStamp>g.lastT){g.speed=(e.clientX-g.lastX)/(e.timeStamp-g.lastT); g.lastX=e.clientX; g.lastT=e.timeStamp;}
+  if(e.clientX!==g.lastX&&e.timeStamp>g.lastT){g.speed=(e.clientX-g.lastX)/(e.timeStamp-g.lastT); g.lastX=e.clientX; g.lastT=e.timeStamp;}
   const next=mainTabs[g.tab+(dx<0?1:-1)];
-  // 맨 끝 탭에서는 조금만 끌려온다.
-  g.shift=RM()?0:next?dx:Math.sign(dx)*Math.min(32,Math.abs(dx)/4);
-  g.el.style.transform=g.shift?`translateX(${g.shift}px)`:'';
-  const armed=!!next&&Math.abs(dx)>=innerWidth*SWIPE_RATIO;
-  if(armed&&!g.armed)haptic('selection');
-  g.armed=armed;
+  swipeDraw(g,next,dx);
+  if(next&&!g.buzzed&&Math.abs(dx)>=g.width*SWIPE_RATIO){haptic('selection');g.buzzed=true;}
 });
 document.addEventListener('pointercancel',e=>{
   if(mainSwipe?.id===e.pointerId)cancelMainSwipe();
@@ -6994,18 +7078,15 @@ document.addEventListener('pointerup',e=>{
   if(g?.id!==e.pointerId)return;
   const dx=e.clientX-g.x;
   const next=mainTabs[g.tab+(dx<0?1:-1)];
-  const flick=e.timeStamp-g.lastT<80&&Math.abs(g.speed)>=SWIPE_FLICK&&
+  const flick=e.timeStamp-g.lastT<=SWIPE_FLICK_MS&&Math.abs(g.speed)>=SWIPE_FLICK&&
     Math.sign(g.speed)===Math.sign(dx)&&Math.abs(dx)>=SWIPE_FLICK_MIN;
-  const armed=Math.abs(dx)>=innerWidth*SWIPE_RATIO;
+  const armed=Math.abs(dx)>=g.width*SWIPE_RATIO;
   if(!g.moving||!next||!(armed||flick)||mainTabs[g.tab].dataset.mainTab!==document.body.dataset.main){cancelMainSwipe();return;}
   mainSwipe=null;
   mainSwipeClickUntil=performance.now()+350;
-  g.el.style.transform='';
-  showMain(next.dataset.mainTab);
-  if(!g.armed)haptic('selection');
-  mainEntrance?.cancel();
-  // 새 화면은 손가락이 끌고 온 만큼 옆에서 이어 들어온다.
-  swipeSettle(swipeView(next.dataset.mainTab),-Math.sign(dx)*Math.max(0,innerWidth-Math.abs(dx)));
+  swipeDraw(g,next,dx);
+  if(!g.buzzed)haptic('selection');
+  swipeSettle(g,next);
 });
 document.addEventListener('click',e=>{
   if(e.detail===0||performance.now()>=mainSwipeClickUntil)return;
@@ -7023,17 +7104,24 @@ function todayRecentPlaces(){
   return Array.isArray(places)?places.filter(p=>Number.isFinite(p?.lat)&&Number.isFinite(p?.lng)
     &&typeof p.name==='string'&&Number.isFinite(p.at)).slice(0,5):[];
 }
-function saveTodayPlace(place){
+function todayChoice(kind){return todayMapChoice?.kind===kind?todayMapChoice:null;}
+function saveTodayPlace(place,choice=null){
+  if(choice&&choice!==todayMapChoice)return;
   const {lat,lng,name}=place;
-  if(todayCoastLoading){pendingTodayPlace={lat,lng,name};return;}
+  if(todayCoastLoading){pendingTodayPlace={place:{lat,lng,name},choice};return;}
   if(!coastPlace(place)){toast('해안 근처에서 오늘 포인트를 골라 주세요');return;}
-  if(savedTodayPlace?.lat===lat&&savedTodayPlace.lng===lng&&savedTodayPlace.name===name)return;
-  const recent=todayRecentPlaces().filter(p=>Math.abs(p.lat-lat)>=1e-4||Math.abs(p.lng-lng)>=1e-4);
-  savedTodayPlace={lat,lng,name};
-  setPref(TODAY_PLACE_KEY,JSON.stringify(savedTodayPlace));
-  setPref(TODAY_RECENT_KEY,JSON.stringify([{...savedTodayPlace,at:Date.now()},...recent].slice(0,5)));
+  const same=savedTodayPlace?.lat===lat&&savedTodayPlace.lng===lng&&savedTodayPlace.name===name;
+  if(!same){
+    const recent=todayRecentPlaces().filter(p=>Math.abs(p.lat-lat)>=1e-4||Math.abs(p.lng-lng)>=1e-4);
+    savedTodayPlace={lat,lng,name};
+    setPref(TODAY_PLACE_KEY,JSON.stringify(savedTodayPlace));
+    setPref(TODAY_RECENT_KEY,JSON.stringify([{...savedTodayPlace,at:Date.now()},...recent].slice(0,5)));
+  }
+  if(choice)todayMapChoice=null;
+  if(choice?.returnToToday)showMain('today',true);
+  else if(same)return;
+  else if(document.body.dataset.main==='today'){renderToday();nowRecRender(true);}
   toast(`오늘 포인트를 ${name}${josaRo(name)} 바꿨어요`);
-  if(document.body.dataset.main==='today'){renderToday();nowRecRender(true);}
 }
 async function findTodayNearby(){
   const day=new Date().toDateString();
@@ -7544,9 +7632,9 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   current.append(label,currentName); list.append(current);
   const actions=document.createElement('div');
   actions.className='todayPlaceActions'; list.append(actions);
-  const locate=button(actions,'내 위치로',()=>{closeTodayPlaces(false);$('#todayLocate').click();});
+  const locate=button(actions,'내 위치로',()=>{closeTodayPlaces(false);startTodayLocation(true);});
   button(actions,'지도에서 고르기',()=>{
-    closeTodayPlaces(false); showMain('map',true); closeFloats(); todayMapChoice='map';
+    closeTodayPlaces(false); showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true};
     toast('지도에서 오늘 포인트로 정할 자리를 누르세요.',4000);
   });
   const choose=(name,lat,lng)=>{
@@ -7570,7 +7658,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
     empty.className='todayNote';empty.textContent='최근 본 곳이 없어요';list.append(empty);
   }
   recent.forEach(p=>button(list,p.name,()=>choose(p.name,p.lat,p.lng),p.at));
-  button(list,'지역 이름으로 찾기',todaySearch).id='todayPlaceSearch';
+  button(list,'지역 이름으로 찾기',()=>todaySearch(true)).id='todayPlaceSearch';
   const ports=document.createElement('details'), summary=document.createElement('summary');
   summary.className='todayButton';summary.textContent='주요 항구 20곳';
   ports.append(summary);list.append(ports);
@@ -7613,15 +7701,16 @@ for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','planPane
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault(); first?.focus();}
   });
 }
-$('#todayLocate').onclick=()=>{
+function startTodayLocation(returnToToday){
   showMain('map',true);
-  todayMapChoice='location';
+  todayMapChoice={kind:'location',returnToToday};
   $('#locBtn').click();
-};
-function todaySearch(){
+}
+$('#todayLocate').onclick=()=>startTodayLocation(false);
+function todaySearch(returnToToday){
   closeTodayPlaces(false);
   showMain('map',true);
-  todayMapChoice='search';
+  todayMapChoice={kind:'search',returnToToday};
   // 지도 검색창의 바깥 누름 처리가 끝난 뒤 결과 목록을 연다.
   requestAnimationFrame(()=>{if(document.body.dataset.main==='map')$('#q').focus();});
 }
@@ -7642,7 +7731,7 @@ $('#todayNearbyClose').onclick=()=>{
   renderTodayNearby(todayLocation());
   $('#todayPlace').focus();
 };
-$('#todaySearch').onclick=todaySearch;
+$('#todaySearch').onclick=()=>todaySearch(false);
 $('#todaySettings').onclick=()=>{haptic('tick'); $('#setBtn').click();};
 $('#fishKeyOpen').onclick=$('#todayKeyOpen').onclick=()=>{
   $('#setBtn').click();
