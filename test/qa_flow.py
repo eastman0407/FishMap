@@ -42,7 +42,8 @@ exec(src+r'''
         document.querySelector('#iSpeed').innerText.includes('m/s');
     })()""",3)
     c=text('#fCard')
-    check('T1 바다를 한 번 누르면 유속·방향·다음 정조 시각이 바로 보임 (누름 1번)', TAPS[0]==1 and ready is not None and re.search(r'다음 정조\s*\n?\s*(?:\S+\s+)?\d\d:\d\d',c) and 'm/s' in c, [TAPS[0], c.replace('\n',' | ')[:120]])
+    # 2026-12-11: F28 남은 시간 딱지가 "4시간 뒤"(두 낱말)라 정조 시각 앞에 낱말 둘까지 허용. 기준선부터 빨갛던 T1의 원인(앱 결함 아님).
+    check('T1 바다를 한 번 누르면 유속·방향·다음 정조 시각이 바로 보임 (누름 1번)', TAPS[0]==1 and ready is not None and re.search(r'다음 정조\s*\n?\s*(?:\S+\s+){0,2}\d\d:\d\d',c) and 'm/s' in c, [TAPS[0], c.replace('\n',' | ')[:120]])
     # ── T2 그래프로 하루 흐름 보고, 시각을 옮기면 값이 따라옴, 내리면 같은 자리 상태창 ──
     TAPS[0]=0; ok=tap(pg.locator('#fcGrip')) and tap(pg.locator('#fcGraph'))
     g1=E("[document.querySelector('#tide')._g&&document.querySelector('#tide')._g.hs.filter(v=>v!=null).length, document.querySelector('#iSum').innerText]")

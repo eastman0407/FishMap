@@ -54,6 +54,7 @@
   똑같이 실패했으니 전부터 있던 것이다. **일부러 위 목록에 넣지 않았다** — 넣으면 기준을 낮추는 것이고,
   시험이 늦은 것인지 앱 결함인지 아직 안 갈랐다. **`qa_flow`는 `QUICK`에 있어 빠른 시험이 깨진 채 돈다.**
   그러니 `quick`을 돌려 T3이 빨간 것을 보고 "내가 깼나" 하지 마라 — 먼저 D-08을 보라.
+  ✅ **2026-12-11 `qa_flow`는 풀렸다(8/8 세 번)** — 개편 브랜치에서 빨갛던 T1은 F28 딱지 '4시간 뒤'(두 낱말)를 시험 정규식이 못 받던 낡은 기대값이었다. `qa_full` B1·`qa_sim` S2·S8은 아직 D-08.
 
 ## 빌드·배포
 - **앱**: `main`에 푸시하면 GitHub Actions(`.github/workflows/build.yml`)가 APK·서명 AAB·단일 HTML을 만들어 `build-<run_number>` 공개 릴리스로 올린다. (수동 실행 `gh workflow run build.yml --ref <branch>` 도 가능.)
