@@ -213,8 +213,10 @@ def main():
         page.get_by_role('button', name='지도에서 고르기').click()
         page.mouse.click(160, 415)
         page.wait_for_function('old=>localStorage.getItem("todayPlaceV1")!==JSON.stringify(old)', arg=point)
-        check('P4 장소 창에서 시작한 지도 누름은 포인트 저장', stored(page) != point)
-        tab(page, 'today')
+        # T-R09에서 장소 창으로 시작한 선택은 저장 즉시 오늘로 돌아온다.
+        check('P4 장소 창에서 시작한 지도 누름은 포인트 저장 후 오늘로 복귀',
+              stored(page) != point and page.locator('[aria-current=page]').get_attribute('data-main-tab') == 'today'
+              and page.locator('body > #toast').is_visible())
         page.locator('#todayPlace').click()
         check('P5 현재 장소·동작·즐겨찾기·최근·검색·접힌 항구 순서',
               page.locator('#todayPlaces > *').evaluate_all("nodes=>nodes.map(e=>e.tagName)") ==
