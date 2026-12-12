@@ -9,7 +9,8 @@
 - 시험: qa_redesign_week 28/28(신규) · qa_card 22/22 · qa_card_sheet 29/29 · qa_redesign_today 110/110 · qa_redesign_map 81/81 · qa_today_point 36/36 · qa_design 17/17 · qa_ui 15/15 · qa_rec 32/32. 기대값 갱신: qa_card(아래 단추 3+알약) · qa_card_sheet(S4) · qa_redesign_today('조석 예보' 딱지 대기 제거).
 - 이름표: `docs/redesign/이름표_옮김표.md` 2026-12-13 절 + 그림 4장(`design-review-2026-12-13/`), `docs/이름표.md` 위치 문구. 옛 `tools/make_nametags.py`는 개편판 화면에서 `#results`를 못 찾아 멈춰 그림은 시험 하네스로 새로 찍었다(기준선 문제, 이번 변경과 무관).
 - 실기기 확인 필요: 이번 주 보기의 실제 예보 값(유속 약 7일·바람 약 3일 밖 '예보 전'), 처음 열 때 3주 조석 받는 시간(출조 도우미와 같은 호출, 6시간 저장), 글자 굵게 설정의 알약·날짜 칸.
-- 배포·링크: 아래 릴리스 줄 참고(배포 때 채움).
+- ✅ **배포 — 시험판 r9** (사용자 "깃허브에 업데이트"). APK는 `D:\Android` 도구로 로컬 빌드(`kr.fishmap.app.preview` 1.85-new(83), r8과 같은 서명 SHA-256 0807…e734, 자산은 r6 것). 웹 시험판은 `tools/build_web.py --preview`로 만들어 fishmap-web 저장소 `preview/index.html`에 올림(2e89ede).
+  [안드로이드 APK](https://github.com/eastman0407/FishMap/releases/download/preview-2026-12-13-r9/FishMap-preview-2026-12-13-r9.apk) · [아이폰 Safari 시험판](https://eastman0407.github.io/fishmap-web/preview/) · [단일 HTML](https://github.com/eastman0407/FishMap/releases/download/preview-2026-12-13-r9/FishMap-preview-2026-12-13-r9.html). 브랜치는 원격에 안 올림(릴리스는 기본 브랜치 태그, 본문에 로컬 커밋 e6bfeb7 표시).
 
 ## 2026-12-11 시험판 r8 — 탭 밀기 고침·지도 고르기 복귀
 - 사용자 보고(r7 실기기): 탭 줄 밀기가 낮고 잘 안 넘어가며 중간에 검은 틈. 원인: 지금 화면만 움직여 바탕이 보임 · 처음 12px 세로 ≥ 가로면 취소 · 1/4 너비.
