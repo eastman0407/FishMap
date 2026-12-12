@@ -864,11 +864,13 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #banLeg{white-space:normal;line-height:1.5}
 #cfSwitchHint,#cfSwitchHint2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#banLeg span.bl{display:inline-block;white-space:nowrap}#banLeg [hidden],#banLeg span.bl[hidden]{display:none}
 .cardSafety,.fishmapStatus{color:var(--text-hi);line-height:1.4;overflow-wrap:anywhere;font-size:max(var(--fs-caption),calc(var(--fs-body)*var(--fs)));margin-top:var(--space-1)}
-#fCard{left:10px;right:var(--point-card-right,10px);top:auto;bottom:var(--point-card-bottom,0px);width:auto;max-height:var(--point-card-max-height,100%);background:var(--panel);border-color:var(--text-muted);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+#fCard{left:10px;right:var(--point-card-right,10px);top:auto;bottom:var(--point-card-bottom,0px);width:auto;max-height:var(--point-card-max-height,100%);background:var(--panel);border-color:var(--text-muted);border-radius:var(--radius-lg)} /* 2026-12-13: 떠 있는 판은 네 모서리 모두 둥글게(둥글기 표: lg=떠 있는 판) */
 :is(#fCard,#pinPop){padding:var(--space-2) var(--space-3)}
 #fCard{padding-top:0}
-#fcGrip{display:grid;place-items:center;flex:none;align-self:center;width:calc(100% - 188px);min-width:44px;height:44px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
+#fcGrip{display:grid;place-items:start center;flex:none;align-self:flex-end;margin-right:106px;width:calc(100% - 282px);min-width:44px;height:56px;padding-top:6px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
 #fcGrip:active{cursor:grabbing}
+html[data-fs=l] #fcGrip{width:calc(100% - 302px)} /* 끌기 영역은 알약과 ☆ 사이 빈칸(알약이 가리지 않게) */
+html[data-fs=l] #fcGrip span{display:none} /* 큰 글씨에서는 자리가 좁아 끌기 막대를 지운다(끌기·톡 누르기는 그대로) */
 #fcGrip span{width:40px;height:5px;border-radius:5px;background:var(--text-muted);pointer-events:none}
 #fCard:not(.expanded) :is(#fcMore,.fc-a,.navs){display:none}
 #pinPop{max-height:calc(100% - 16px)}
@@ -926,7 +928,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard .fc-a .btn{overflow-wrap:anywhere;min-height:44px}
 #fCard .fc-h{min-height:0}
-#fCard .fc-h button{position:absolute;top:0}
+#fCard .fc-h button{position:absolute;top:12px}
 #fcClose{right:var(--space-2)}
 #fCard #fcStar{right:calc(44px + var(--space-3));min-width:46px}
 #fCard .pointMetrics,#fCard .fc-a,#fCard .navs{margin-top:var(--space-1)}
@@ -1089,7 +1091,8 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 #todayPlaces time{display:block}
 #todayPlaces details[open]{display:grid}
 #todayPlaces details .todayButton{margin-block-start:6px}
-#fCard #fcSetToday{display:block;width:fit-content;max-width:100%;margin:0 0 2px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--panel-control);color:var(--text);font-weight:700;height:auto;min-height:var(--ctrl-h-md);padding-block:var(--space-2);white-space:normal;word-break:keep-all;line-height:1.25;text-align:center}
+#fCard #fcSetToday{position:absolute;top:12px;left:var(--space-3);z-index:3;margin:0;display:flex;align-items:center;width:max-content;max-width:calc(100% - 118px);height:44px;min-height:44px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--panel-control);color:var(--text);font-weight:700;white-space:nowrap}
+html[data-fs=l] #fCard #fcSetToday{font-size:calc(11.5px*var(--fs));padding-inline:var(--space-2)}
 #recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
 #recordPage #tabLog{margin-top:var(--space-3)}
 #recordPage #logList>li{padding:var(--space-3);margin-block:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
