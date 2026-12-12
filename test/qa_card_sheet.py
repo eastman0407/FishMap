@@ -82,9 +82,10 @@ def behavior(page, session):
     page.evaluate("document.querySelector('#fcTide').textContent='물높이 1.4 m'")
     grip.click()
     large = dimensions(page)
-    check('S4 눌러 펼침 · 물높이와 단추 네 개 · 핀 가림 0',
+    check('S4 눌러 펼침 · 물높이와 아래 단추 셋 + 이름 위 알약 · 핀 가림 0',
           large['h'] > small['h'] and large['bottom'] == small['bottom'] and large['gap'] >= 0
-          and page.locator('#fcTide').is_visible() and page.locator('#fcActions button:visible').count() == 4, large)
+          and page.locator('#fcTide').is_visible() and page.locator('#fcActions button:visible').count() == 3
+          and page.locator('#fcSetToday').is_visible(), large)  # '오늘 포인트로 정하기'는 이름 위 알약으로 옮겨져 아래 단추는 셋
     check('S5 범례와 입질이 시트 높이만큼 비킴',
           all(abs(closed[i] - state[q] - state['h']) <= 1 and state[q] <= state['top']
               for state in (small, large) for i,q in enumerate(('legend','bite'))))

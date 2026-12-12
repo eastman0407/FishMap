@@ -806,7 +806,9 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #mapTime #mnSpd.pending{color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
 #mapTime #mnState[hidden]{display:none}
 #layerPanel .lcell .ibtn{height:auto;flex-wrap:wrap;justify-content:center;white-space:normal;word-break:keep-all;overflow:visible}
-#vdayTag,#mapWxWarning{grid-column:1/-1;justify-self:start}
+#vdayTag{grid-column:1/-1;justify-self:start}
+.mapBadgeCol{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);max-width:100%}
+#mapWxWarning{border-radius:var(--radius-pill);padding:0 var(--space-3);min-height:44px;font-weight:700}
 .zoomSetting{display:flex;align-items:center;gap:var(--space-2);min-height:44px}
 .zoomSetting input{flex:none;width:auto;height:auto}
 #nowCard{display:flex;gap:var(--space-2);touch-action:auto}
@@ -978,6 +980,11 @@ body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
 #todayNearbyClose{min-width:44px}
 .todayButton{border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);padding:var(--space-2) var(--space-3);min-height:var(--preview-touch);font:inherit;font-weight:700;cursor:pointer}
 .todayButton:focus-visible,.mainNav button:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
+#todayWeek{min-height:44px;padding:0 var(--space-3);color:var(--text-accent-soft);white-space:nowrap}
+#weekPanel .pbox{max-height:92vh;overflow:auto}
+.weekHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-3)}
+.weekHead b{flex:1;text-align:center}.weekHead .todayButton{min-width:var(--preview-touch)}.weekHead .todayButton:disabled{opacity:.4}
+.weekActs{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}
 .todayCard{display:block;margin:0 0 var(--preview-section-gap);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
 button.todayCard{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
@@ -1082,7 +1089,7 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 #todayPlaces time{display:block}
 #todayPlaces details[open]{display:grid}
 #todayPlaces details .todayButton{margin-block-start:6px}
-#fCard .fc-a #fcSetToday{grid-column:1/-1;overflow-wrap:anywhere;background:var(--panel);color:var(--text)}
+#fCard #fcSetToday{display:block;width:fit-content;max-width:100%;margin:0 0 2px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--panel-control);color:var(--text);font-weight:700;height:auto;min-height:var(--ctrl-h-md);padding-block:var(--space-2);white-space:normal;word-break:keep-all;line-height:1.25;text-align:center}
 #recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
 #recordPage #tabLog{margin-top:var(--space-3)}
 #recordPage #logList>li{padding:var(--space-3);margin-block:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
@@ -1101,7 +1108,7 @@ body[data-main=map] #mapTime{font-variant-numeric:tabular-nums}
 html[data-theme=light] :is(#todayPage,#fishPage,#recordPage){background:var(--panel)}
 html[data-theme=light] :is(.todayHero,.fishTiming){padding-inline:0;border:0;border-radius:0}
 html[data-theme=light] .todayHero{padding-block:var(--space-4) var(--space-3)}
-html[data-theme=light] .todayHero :is(#todaySource,#todayWinScoreText){padding:0;background:none}
+html[data-theme=light] .todayHero :is(#todayWinScoreText){padding:0;background:none}
 html[data-theme=light] #todayWinScoreText{color:var(--status-score)}
 html[data-theme=light] .todayWeather{border-inline:0;border-radius:0}
 html[data-theme=light] .todayWeather>div:first-child{padding-inline-start:0}
@@ -1207,6 +1214,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
       <button id="fcGrip" type="button" aria-label="자리 카드 펼치기" aria-expanded="false" aria-controls="fcMore fcActions"><span aria-hidden="true"></span></button>
       <div class="cardBody" tabindex="0">
+      <button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button>
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
       <div class="pointMetrics">
@@ -1218,7 +1226,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
         <div class="fc-l" id="fcTide"></div>
       </div>
       </div>
-      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button><button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button></div>
+      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
       <div class="navs" id="fcNavs" hidden><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버<wbr>지도</button></div>
     </div>
   </div>
@@ -1262,12 +1270,12 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
            "지금 나가도 되나"이고, 그 답은 유속이다. 시계는 그 아래 작은 줄로 내렸다. -->
       <div class="mapTimeHead">
         <div class="mnow" id="mapNow"><b id="mnSpd">—</b><span class="tag s" id="mnState"></span><span class="mnx"><span id="mnWhere"></span><span id="mnNext"></span></span></div>
-        <button type="button" id="dataModeBadge" title="예보 자료 상태" aria-description="누르면 예보 자료 설명이나 연결 설정을 열어요"><span class="samplebadge">샘플</span></button>
+        <div class="mapBadgeCol"><button type="button" id="dataModeBadge" title="예보 자료 상태" aria-description="누르면 예보 자료 설명이나 연결 설정을 열어요"><span class="samplebadge">샘플</span></button>
+        <button class="btn" id="mapWxWarning" hidden>파고·비 경고 보기</button></div>
       </div>
       <div class="trow" id="timeControls">
         <span class="tl" id="timeLabel">-</span>
         <span class="vday" id="vdayTag" hidden></span>
-        <button class="btn" id="mapWxWarning" hidden>파고·비 경고 보기</button>
         <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false">▶</button>
         <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i>
           <span class="slLabel" id="slDayA">오늘</span><span class="slLabel" id="slDayB">내일</span><b class="slLabel" id="slCurrent">지금</b>
@@ -1310,7 +1318,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="todayCard todayWxWarning" id="todayWxWarning" tabindex="-1" role="status" hidden><strong id="todayWxContext">파고·비 경고</strong><div id="warnChip"></div></div>
     <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
-      <div class="todayRow"><h1 id="todayTitle">오늘의 승부시간</h1><span class="todayTag" id="todaySource">예보 확인 중</span></div>
+      <div class="todayRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 ›</button></div>
       <p class="todayNote" id="todayBestLabel" hidden></p>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
@@ -1539,6 +1547,13 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="empty" id="tideSub" style="padding:0"></div>
     <ul class="tidelist" id="tideList"></ul>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 보고 있는 화면 가운데에서 가장 가까운 조위 관측소(지도에 <span data-chart-icon="gauge"></span> 표시) · 실제 지금 시각 기준</div>
+  </div>
+</div>
+<div class="panel" id="weekPanel">
+  <div class="pbox">
+    <h3 id="weekTitle">이번 주 보기 <button class="x" id="weekClose" aria-label="닫기">×</button></h3>
+    <div class="weekHead"><button type="button" class="todayButton" id="weekPrev" aria-label="이전 주">‹</button><b id="weekRange"></b><button type="button" class="todayButton" id="weekNext" aria-label="다음 주">›</button></div>
+    <div id="weekBody"></div>
   </div>
 </div>
 <div class="panel" id="planPanel">
@@ -6605,7 +6620,7 @@ window.__onBack=()=>{
   if($('#fishingPanel').classList.contains('show')){fishingClose();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
-  for(const id of ['comparePanel','setPanel','favPanel','tidePanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
+  for(const id of ['comparePanel','setPanel','favPanel','tidePanel','weekPanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
     if(id==='todayPlacePanel')closeTodayPlaces();
     else $('#'+id).classList.remove('show');
     return true;
@@ -7566,7 +7581,6 @@ function renderToday(){
   const why=win?[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · '):
     day?.wins.length?'오늘 승부시간이 모두 지났어요.':tide?'오늘 승부시간을 표시할 조석 자료가 없어요.':missing;
   const text={
-    todaySource:!CONF.realData?'키 필요':offline?'오프라인':tide?'조석 예보':tideBusy||loading?'예보 받는 중':'조석 자료 없음',
     todayHours:win?todayWinTime(win,d0):'',
     todayBestLabel:win?(win.s<=now?'지금 승부':'다음 승부'):'',
     todayWinScoreText:recommendation!=null?`추천 점수 ${recommendation}점${best.parts?(todayScoreOpen?' ▴':' ▾'):''}`:forecastMissing('유속 예보',RD.loading),
@@ -7672,7 +7686,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','planPanel','favPanel']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');
@@ -7752,6 +7766,104 @@ $('#todayAlert').onclick=()=>{
   });
 };
 $('#todayPlan').onclick=()=>{haptic('tick'); openPlan('plan','today');};
+// ── 이번 주 보기 (2026-12-13): 오늘 탭의 승부시간·물높이 곡선·날씨를 다른 날에도 똑같이 보여 준다 ──
+const WEEK={off:0,sel:0,open:false,req:0,cur:null,cache:new Map()};
+// 간조·만조 사이를 코사인으로 이어 10분 간격 곡선을 만든다 (tideSeries와 같은 방식)
+function exSeries(ex){
+  const out={t:[],h:[],unit:1,at:Date.now(),ex};
+  for(let i=0;i<ex.length-1;i++){const a=ex[i],b=ex[i+1];
+    for(let ms=a.ms;ms<b.ms;ms+=600000){const f=(ms-a.ms)/(b.ms-a.ms);out.t.push(ms);out.h.push((a.h+b.h)/2+(a.h-b.h)/2*Math.cos(Math.PI*f));}}
+  if(ex.length){out.t.push(ex.at(-1).ms);out.h.push(ex.at(-1).h);}
+  return out;
+}
+function weekCtx(place){
+  const grid=kmaGrid(place.lat,place.lng), same=d=>d?.grid?.nx===grid.nx&&d.grid.ny===grid.ny;
+  const local=todayData.place===place?todayData:{};
+  return {wx:same(WX.data)?WX.data:local.wx||null, rain:local.rain||{obs:same(WX.data)?RAIN.obs:null}, wind:same(WIND.data)?WIND.data:local.wind||null};
+}
+async function weekLoad(place){
+  const td=tideDay(), d0=td-new Date(td).getDay()*DAY, key=`${place.lat.toFixed(4)},${place.lng.toFixed(4)},${d0}`; // 출조 도우미 달력과 같이 이번 주 일요일부터 3주
+  const hit=WEEK.cache.get(key); if(hit&&Date.now()-hit.at<6*3600e3)return hit;
+  if(!await tideStations())return null;
+  const st=nearestStation(place.lat,place.lng); if(!st)return null;
+  const ex=await tideExDays(st.c,d0,PLAN.days); if(ex.length<6)return null;
+  const days=planDays(ex,d0,PLAN.days,place.lat,place.lng);
+  const res={at:Date.now(),d0,st,ser:exSeries(ex),days,c:weekCtx(place),area:sggOf(place.lat,place.lng),place};
+  WEEK.cache.set(key,res); return res;
+}
+// 그날의 대표 승부시간: 점수가 가장 높은 것 (오늘은 아직 안 지난 것만)
+function weekBest(res,day,now){
+  if(!day.ranked)day.ranked=res.area?todayRankedWindows(res.area,res.place,day,day.d,{wx:res.c.wx,rain:res.c.rain}):[];
+  const k=Math.round((day.d-tideDay())/DAY), rows=day.ranked.filter(r=>k>0||r.win.t>=now), pool=rows.length?rows:day.ranked;
+  const scored=pool.filter(r=>r.score!=null);
+  return scored.length?scored.reduce((a,b)=>b.score>a.score?b:a):pool[0]||null;
+}
+const weekInRange=(D,ms)=>!!(D&&D.times&&D.times.length&&ms>=D.times[0]-3*3600e3&&ms<=D.times.at(-1)+3*3600e3);
+function weekDraw(place,res){
+  const now=Date.now(), today=tideDay(), c=res.c, base=WEEK.off*7, days=res.days.slice(base,base+7);
+  const i=Math.min(Math.max(WEEK.sel,base),base+6), day=res.days[i], fe=RD.times.length?RD.times[RD.times.length-1]:0;
+  // 날짜 칸은 출조 도우미 달력(renderPlan)과 같은 모양·색: 물때 이름, 사리·중간·조금 띠, 해뜰·해질녘 겹침 해 표시
+  const strip=days.map((d,j)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
+    const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
+  const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win;
+  const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차 ${day.rg.toFixed(1)}m`:''}`;
+  let main='';
+  if(win){
+    const mid=(win.s+win.t)/2, th=(mid-t0.getTime())/3600e3;
+    const wind=weekInRange(c.wind,mid)?windText(th,c.wind):null;
+    const wv=weekInRange(c.wx,mid)?wxAt(th,c.wx)?.wav:null;
+    const tp=weekInRange({times:RD.times},mid)?wtV(place.lat,place.lng,th):null;
+    const warn=weekInRange(c.wx,mid)?wxWarn(th,place.lat,place.lng,true,c.wx,c.rain.obs):[];
+    const sc=best.score, parts=sc!=null&&best.parts;
+    const why=[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · ');
+    main=`<div class="todayWin"><div class="todayHours">${todayWinTime(win,day.d)}</div>`
+      +(sc!=null?`<button type="button" class="todayTag" data-wscore aria-expanded="${!!parts&&WEEK.open}" ${parts?'':'disabled'}>추천 점수 ${sc}점${parts?(WEEK.open?' ▴':' ▾'):''}</button>`:'<span class="todayTag">점수는 유속 예보가 나오면 보여요</span>')+`</div>`
+      +(parts&&WEEK.open?`<div class="scoreBox" role="region" aria-label="추천 점수 근거">${scoreBoxHTML(best.parts)}</div>`:'')
+      +`<p class="todayNote">${escH(why)}</p>`
+      +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
+      +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선')
+      +`<dl class="todayWeather" aria-label="이날 바다 날씨">
+        <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):'예보 전'}</dd></div>
+        <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':'예보 전'}</dd></div>
+        <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd>${tp!=null?tp.toFixed(1)+' ℃':'예보 전'}</dd></div></dl>`
+      +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도로</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div>`;
+  }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p>';
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>${SUN_ICON} 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div><p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준 · 승부시간은 만조·간조 앞뒤 1시간 30분 · 유속은 약 7일, 바람은 약 3일만 예보가 있어요</p>`;
+}
+async function weekShow(){
+  const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;
+  $('#weekRange').textContent=`${dstr(d0)} – ${dstr(d0+6*DAY)}`;
+  $('#weekPrev').disabled=WEEK.off<=0; $('#weekNext').disabled=WEEK.off>=2;
+  const msg=t=>{body.innerHTML=`<p class="todayNote" role="status">${t}</p>`;};
+  if(!place)return msg('먼저 오늘 포인트를 정해 주세요.');
+  if(!CONF.realData)return msg('설정의 공공데이터 키를 연결해 주세요.');
+  msg('조석 예보를 받고 있어요…');
+  let res=null; try{res=await weekLoad(place);}catch(e){}
+  if(req!==WEEK.req)return;
+  if(!res)return msg(navigator.onLine?'이 장소의 조석 예보를 받지 못했어요. 잠시 뒤 다시 열어 주세요.':'인터넷이 끊겨 조석 예보를 받지 못했어요.');
+  WEEK.cur=res; if(WEEK.sel<0)WEEK.sel=WEEK.off===0?Math.round((tideDay()-res.d0)/DAY):WEEK.off*7;
+  weekDraw(place,res);
+}
+$('#todayWeek').onclick=()=>{haptic('tick');WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
+$('#weekClose').onclick=()=>$('#weekPanel').classList.remove('show');
+$('#weekPanel').addEventListener('click',e=>{if(e.target.id==='weekPanel')$('#weekPanel').classList.remove('show');});
+$('#weekPrev').onclick=()=>{if(WEEK.off>0){WEEK.off--;WEEK.sel=-1;WEEK.open=false;weekShow();}};
+$('#weekNext').onclick=()=>{if(WEEK.off<2){WEEK.off++;WEEK.sel=-1;WEEK.open=false;weekShow();}};
+$('#weekBody').addEventListener('click',e=>{
+  const place=todayLocation(), res=WEEK.cur;
+  if(!place||!res)return;
+  const chip=e.target.closest('[data-wi]');
+  if(chip){WEEK.sel=+chip.dataset.wi;WEEK.open=false;haptic('tick');weekDraw(place,res);return;}
+  if(e.target.closest('[data-wscore]')){WEEK.open=!WEEK.open;haptic('tick');weekDraw(place,res);return;}
+  const day=res.days[WEEK.sel], k=Math.round((day.d-tideDay())/DAY);
+  if(e.target.closest('[data-wmap]')){
+    const w=weekBest(res,day,Date.now())?.win, at=w?Math.round((w.s-t0.getTime())/600000)*10:k*1440+360;
+    $('#weekPanel').classList.remove('show'); showMain('map'); vdaySet(k,at); haptic('tick'); return;}
+  if(e.target.closest('[data-wrec]')&&k<=6){
+    $('#weekPanel').classList.remove('show'); openPlan('rec','today'); showTab('rec'); const sl=$('#recDay'); if(sl)sl.value=String(k); recRun(); haptic('tick');}
+});
+
 $('#todayOpenMap').onclick=()=>{
   const place=todayLocation();
   if(!place)return;

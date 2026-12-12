@@ -133,7 +133,7 @@ with sync_playwright() as playwright:
           and page.evaluate("JSON.parse(localStorage.getItem('qa:todayPlaceV1')).lat") == 34.925)
     page.reload()
     page.evaluate('_map.flyTo([34.9251,128.0701],12)')
-    page.wait_for_function("document.querySelector('#todaySource').textContent==='키 필요'")
+    page.wait_for_function("document.querySelector('#todayKey') && !document.querySelector('#todayKey').hidden")  # 제목 옆 '조석 예보' 딱지가 '이번 주 보기' 단추로 바뀌어, 키 없음 안내 줄이 보일 때까지 기다린다
     check('E6a 다시 켠 뒤 지도 가운데가 달라도 저장한 장소 이름 유지',
           '내 위치' in page.locator('#todayPlace').inner_text())
     check('A1 시작 탭은 오늘, 탭 순서와 지도 숨김', active(page) == '오늘'

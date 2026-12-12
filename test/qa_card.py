@@ -265,11 +265,14 @@ def main():
                     page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
                 page.evaluate('__QA.pinPopClose()')
                 place_actions = collapsed['actions']
-                today_action = place_actions[-1]
-                slots_ok = ([b['label'] for b in place_actions] == ACTIONS + ['오늘 포인트로 정하기']
+                # '오늘 포인트로 정하기'는 이름 위 알약(#fcSetToday)으로 옮겨져 아래 단추 줄에는 셋만 남는다
+                pill = page.locator('#fCard #fcSetToday').bounding_box() or dict(height=44, y=-44)
+                head_box = page.locator('#fCard .fc-h').bounding_box()
+                heading_top = head_box['y'] if head_box else 1
+                slots_ok = ([b['label'] for b in place_actions] == ACTIONS
                             and [b['label'] for b in pin['actions']] == ACTIONS
-                            and today_action['y'] >= place_actions[0]['h']
-                            and today_action['w'] >= .99 and today_action['h'] >= 44
+                            and page.locator('#fCard #fcSetToday').inner_text().strip() == '오늘 포인트로 정하기'
+                            and pill is not None and pill['height'] >= 44 and pill['y'] + pill['height'] <= heading_top + 1
                             and all(all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'][:3])
                                 for card in (collapsed,pin))
                             and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
