@@ -828,8 +828,6 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #nowRec .rr .rrRank{font-weight:800;color:var(--text-accent-soft)}
 :is(.rrPlace,.rcn) .chartIcon{margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
 #recList li:focus-within{outline:2px solid var(--line-focus);outline-offset:2px}
-#nowRec .recActions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
-#nowRec .recActions [data-fit-today]{flex:1 1 12em}
 
 .nowcard{background:rgba(var(--surf),.97);border-radius:var(--radius-lg)}
 .side.under{flex-direction:column;gap:0;background:var(--panel);border-radius:var(--radius-md);box-shadow:0 0 0 1px var(--line-control-contrast),var(--shadow-1)}
@@ -982,7 +980,16 @@ body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
 #todayNearbyClose{min-width:44px}
 .todayButton{border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);padding:var(--space-2) var(--space-3);min-height:var(--preview-touch);font:inherit;font-weight:700;cursor:pointer}
 .todayButton:focus-visible,.mainNav button:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
-#todayWeek{min-height:44px;padding:0 var(--space-3);color:var(--text-accent-soft);white-space:nowrap}
+#todayWeek,#todayOpenMap,#todayPlan{min-height:44px;padding:0 var(--space-2);white-space:nowrap;flex:none}
+#todayWeek{color:var(--text-accent-soft)}
+.todayHero .todayRow.todayTitleRow{flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--space-1);min-height:44px}
+.todayTitleRow #todayTitle{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:min(calc(var(--fs-hero) * var(--fs)),5.6vw)}
+html[data-fs=l] .todayHero .todayRow.todayTitleRow{flex-wrap:wrap}
+html[data-fs=l] .todayTitleRow #todayTitle{font-size:min(calc(var(--fs-hero) * var(--fs)),5.6vw);flex:1 0 100%}
+.todayTideLine{display:flex;align-items:center;gap:var(--space-1);width:100%;margin-top:var(--space-1);text-align:left;white-space:nowrap;overflow:hidden}
+.todayTideLine .todayNote{font-weight:400;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.todayTideLine .todayNote::before{content:"· "}
+.todayRecHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:44px}
 #weekPanel .pbox{max-height:92vh;overflow:auto}
 .weekHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-3)}
 .weekHead b{flex:1;text-align:center}.weekHead .todayButton{min-width:var(--preview-touch)}.weekHead .todayButton:disabled{opacity:.4}
@@ -1080,8 +1087,6 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 .todayWeather dd{margin:var(--space-hair) 0 0;font-weight:750;font-variant-numeric:tabular-nums;word-break:keep-all}
 .todayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
 #todayForecast .todayActions{grid-template-columns:minmax(0,1fr)}
-.todayActions+#todayMapDetails{margin-top:var(--preview-section-gap)}
-#todayOpenMap{width:100%;margin-top:var(--space-3)}
 #todayPlaces{display:grid;gap:6px}
 #todayPlaces h4{margin:var(--space-2) 0 0}
 .todayPlaceCurrent{padding:var(--space-2) var(--space-3);border:2px solid var(--line-control-contrast);border-radius:var(--radius-md);overflow-wrap:anywhere}
@@ -1115,7 +1120,6 @@ html[data-theme=light] .todayHero :is(#todayWinScoreText){padding:0;background:n
 html[data-theme=light] #todayWinScoreText{color:var(--status-score)}
 html[data-theme=light] .todayWeather{border-inline:0;border-radius:0}
 html[data-theme=light] .todayWeather>div:first-child{padding-inline-start:0}
-html[data-theme=light] #todayTide{padding-inline:0;border:0;border-radius:0;min-height:var(--preview-touch)}
 html[data-theme=light] #todayMapDetails{padding-inline:0;border:0;border-top:1px solid var(--line);border-radius:0}
 html[data-theme=light] .todayActions .todayButton{border-radius:var(--radius-sm)}
 html[data-theme=light] .mainNav button[aria-current=page]{position:relative;color:var(--accent);background:none;border-color:transparent}
@@ -1321,7 +1325,8 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="todayCard todayWxWarning" id="todayWxWarning" tabindex="-1" role="status" hidden><strong id="todayWxContext">파고·비 경고</strong><div id="warnChip"></div></div>
     <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
-      <div class="todayRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 ›</button></div>
+      <div class="todayRow todayTitleRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayOpenMap">지도 보기</button><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 ›</button></div>
+      <button type="button" class="todayButton todayTideLine" id="todayTide" aria-haspopup="dialog"><strong>지금 물때:</strong><strong id="todayMul">물때</strong><span class="todayNote" id="todayNext"></span></button>
       <p class="todayNote" id="todayBestLabel" hidden></p>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
@@ -1337,18 +1342,11 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       </dl>
       <div id="todayOptions" class="todayOptions" hidden></div>
     </section>
-    <button type="button" class="todayCard todayRow" id="todayTide" aria-haspopup="dialog">
-      <span><strong id="todayMul">물때</strong><br><span class="todayNote" id="todayNext"></span></span><strong>조석 ›</strong>
-    </button>
-    <div class="todayActions">
-      <button type="button" class="todayButton" id="todayPlan"><span data-chart-icon="date" aria-hidden="true"></span>다른 날 (3주)</button>
-    </div>
     <section id="todayMapDetails" aria-labelledby="todayRecTitle">
+      <div class="todayRecHead"><h2 id="todayRecTitle">오늘 추천</h2><button type="button" class="todayButton" id="todayPlan">출조 도우미 ›</button></div>
       <div id="nowCard" class="nowcard">
-        <h2 id="todayRecTitle">오늘 추천</h2>
         <div class="ncrec" id="nowRec"></div>
       </div>
-      <button type="button" class="todayButton" id="todayOpenMap">현재 장소 지도에서 보기</button>
     </section>
     </div>
   </div>
@@ -4490,7 +4488,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   if(!R?.pick?.length){
     clearTodayRanks();
     const message=!request?'오늘 포인트를 고르면 주변을 추천해요.':R?.err?escH(R.err):R?.pick?'추천 장소를 찾지 못했어요.':MWAVE+'오늘 추천 계산 중 · '+recStep(matching?REC.ovMsg:'');
-    box.innerHTML=`<div class="more"><span role="status">${message}</span>${R?.err?'<button type="button" class="btn" data-retry-today>다시 시도</button>':''}<button type="button" class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
+    box.innerHTML=`<div class="more"><span role="status">${message}</span>${R?.err?'<button type="button" class="btn" data-retry-today>다시 시도</button>':''}</div>`;
     if(start&&request&&!matching)todayRun(request);
     return;
   }
@@ -4502,11 +4500,9 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
     const timing=badge?(badge.k==='soon'?`승부시간까지 ${badge.t.replace(/ 뒤$/,'')}`:badge.t):'';
     const detail=[timing,`${km<10?km.toFixed(1):Math.round(km)} km`].filter(Boolean).join(' · ');
     return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
-  }).join('')+`<div class="recActions">${P.length?'<button type="button" class="btn btn--primary" data-fit-today>추천 장소 지도에서 보기</button>':''}<button type="button" class="btn btn--ghost" data-go="1">자세히 ›</button></div>`;
+  }).join('');
 }
-$('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-go]')){openPlan('rec',undefined,e.currentTarget._R);return;}
-  if(e.target.closest('[data-retry-today]')){REC.todayKey=null; nowRecRender(true); return;}
-  if(e.target.closest('[data-fit-today]')){const bounds=todayPins.getLayers().map(pin=>pin.getLatLng());if(bounds.length){haptic('tick'); showRecommendationSource('today'); showMain('map',true); map.fitBounds(bounds,{paddingTopLeft:[24,$('.top').offsetHeight+24],paddingBottomRight:[72,105],maxZoom:14,animate:RM()?false:undefined});}return;}
+$('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-retry-today]')){REC.todayKey=null; nowRecRender(true); return;}
   const r=e.target.closest('.rr'); const R=e.currentTarget._R; if(!r||!R)return;
   // U-10 덧붙임: 자리 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
   const i=+r.dataset.i, c=R.pick[i]; haptic('selection'); showRecommendationSource('today'); showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); pinPop(c,i,R.sg,'today');

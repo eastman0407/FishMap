@@ -274,13 +274,14 @@ with sync_playwright() as playwright:
           page.locator('.ptabs [data-tab=plan]').get_attribute('aria-selected') == 'true'
           and page.locator('#planBase').input_value() == 'today' and back(page))
     plan=page.locator('#todayPlan')
-    check('A10 다른 날이 한 줄을 채우고 오늘 추천은 기본으로 펼쳐짐',
-          plan.evaluate('e=>e.offsetWidth===e.parentElement.clientWidth')
-          and page.locator('#todayRec,#nowSeg,#forecastContext').count()==0
-          and page.locator('#todayRecTitle').inner_text()=='오늘 추천')
-    page.locator('#nowRec [data-go]').click()
-    check('A10a 오늘 추천 자세히에서 기존 추천을 열고 뒤로 닫힘',
-          page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected') == 'true' and back(page))
+    check('A10 출조 도우미 버튼이 오늘 추천 제목 옆에 있고 3주 달력 버튼·자세히 버튼은 없음',
+          plan.inner_text().startswith('출조 도우미')
+          and plan.evaluate('e=>e.previousElementSibling.id==="todayRecTitle"&&e.getBoundingClientRect().height>=44')
+          and page.locator('#todayRec,#nowSeg,#forecastContext,#nowRec [data-go],#nowRec [data-fit-today],.todayActions #todayPlan').count()==0)
+    check('A10a 지도 보기는 이번 주 보기 왼쪽, 지금 물때는 제목줄 아래 한 줄',
+          page.locator('#todayOpenMap').inner_text()=='지도 보기'
+          and page.evaluate("document.querySelector('#todayOpenMap').nextElementSibling.id==='todayWeek'")
+          and page.locator('#todayTide').inner_text().startswith('지금 물때:'))
 
     page.locator('[data-main-tab=map]').click()
     page.evaluate("""() => {
@@ -354,14 +355,16 @@ with sync_playwright() as playwright:
                       sizes[0] == 0 and sizes[1] == 0 and sizes[2] >= 44 and sizes[3] == 0
                       and sizes[4] == theme and sizes[5][0] >= 4.5
                       and sizes[6] == (1.3 if scale=='l' else 1), sizes)
-                action_gaps = page.locator('#todayPlan').evaluate("""button => {
-                  const actions = button.parentElement.getBoundingClientRect();
-                  const previous = document.querySelector('#todayTide').getBoundingClientRect();
-                  const forecast = document.querySelector('#todayMapDetails').getBoundingClientRect();
-                  return [actions.top - previous.bottom, forecast.top - actions.bottom];
+                row_fit = page.evaluate("""() => {
+                  const t=document.querySelector('#todayTitle').getBoundingClientRect(),
+                    m=document.querySelector('#todayOpenMap').getBoundingClientRect(),
+                    w=document.querySelector('#todayWeek').getBoundingClientRect(),
+                    tide=document.querySelector('#todayTide').getBoundingClientRect();
+                  const one=Math.abs((t.top+t.bottom)/2-(m.top+m.bottom)/2)<=3&&Math.abs(m.top-w.top)<1;
+                  return [one, m.right<=w.left, tide.top-Math.max(m.bottom,w.bottom), tide.height];
                 }""")
-                check(f'G{width} {scale} {theme} 버튼 위아래 간격 일치',
-                      action_gaps[0] > 0 and abs(action_gaps[0] - action_gaps[1]) < 0.5, action_gaps)
+                check(f'G{width} {scale} {theme} 제목·지도 보기·이번 주 보기 한 줄, 물때 줄 아래 간격 일정',
+                      (row_fit[0] or scale == 'l') and row_fit[1] and 0 < row_fit[2] <= 16 and row_fit[3] >= 44, row_fit)
                 viewport = page.evaluate("""() => {
                   const page=document.querySelector('#todayPage');
                   page.scrollTop=0;
