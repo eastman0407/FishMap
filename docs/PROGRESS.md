@@ -2,6 +2,13 @@
 
 > 세션이 끝날 때("대화를 마칠게") 이 파일을 갱신한다. 최신이 위.
 
+## 2026-12-14 시험판 r12 — 오늘로 돌아가기·승부 띠 글자·날씨 한 줄
+- 사용자 요청: ① 오늘 탭에서 지도로 간 뒤 되돌아오는 길 ② 색 띠에 '승부' ③ 바람·파도·수온 한 줄 검토. 초안 후 "단추는 지도 십자(+) 위 반투명, 움직일 땐 숨기고 멈출 때만", "글자 크게는 세 칸 허용", "클로드·GPT 디자인팀과 상의해 수정안". 두 팀 의견은 같은 방향(십자 위 56px·250ms·88%, 띠 40px 기준 빗금, 300px 기준 한 줄).
+- 구현: `#backToday`(`.mapBackToday`) · `openMapFromToday()`·`todayReturnNext/On`·`backTodaySync/Check/Covered` · `todayPlot`의 `.bandText`/`.bandHatch`(+`todayBandFit()`이 폭을 재서 `data-wide`) · `.todayHero{container-type:inline-size}` + `@container (min-width:300px)`로 한 줄, `wxShort()`로 값 칸 문구 줄임.
+- 시험에서 잡은 것: 단추를 `transform:translate(-50%,-50%)`로 가운데 맞추면 눌리는 순간(:active 규칙이 transform을 덮어씀) 옆으로 밀려 클릭이 지도에 떨어졌다 → `left/right:0;margin-inline:auto;width:max-content`로 교체. 팝업·카드 변화 관찰이 보이는 단추를 깜빡이게 해서 `backTodayCheck`(보이면 겹침만 확인)로 분리. 스크롤 복원은 추천 목록 재그림 뒤 한 번 더(350ms).
+- 실기기 확인 필요: 글자 굵게에서 날씨 한 줄·제목 줄, 장갑 낀 엄지로 '‹ 오늘로' 누르기, TalkBack.
+- 기록 탭 빈 화면이 허전하다는 말씀: 초안 별도(미적용).
+
 ## 2026-12-13 시험판 r11 — 오늘 탭 윗줄 정리·출조 도우미 단추
 - 사용자 요청(폰 화면 보고 초안 여러 번): ① '현재 장소 지도에서 보기'→'지도 보기', '이번 주 보기' 왼쪽 ② '추천 장소 지도에서 보기'·'자세히'·'다른 날 (3주)' 삭제, 오늘 추천 옆에 '출조 도우미' ③ 제목을 줄여 한 줄에 두고 그 아래 물때 줄 ④ 물때 줄 앞에 '지금 물때:', '조석' 글자 삭제, 줄 전체가 조석 페이지 입구. "줄여서 한줄로, 줄간격 맞춰서".
 - 구현: `#todayTitle`을 `min(26px×배율, 5.6vw)`로 줄임(폭 360~411에서 한 줄) · `#todayOpenMap`을 `#todayWeek` 앞으로 · `#todayTide`를 히어로 카드 안 한 줄 단추로 바꾸고 `#todayMul`·`#todayNext` 아이디는 유지 · `#todayPlan`('출조 도우미 ›')은 `.todayRecHead`로 `#nowCard` 밖 오늘 추천 제목 옆 · `data-go`·`data-fit-today` 단추와 처리기 삭제(빈 추천 안내의 '자세히'도).

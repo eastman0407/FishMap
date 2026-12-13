@@ -168,7 +168,8 @@ with sync_playwright() as playwright:
           page.get_by_role('heading', name='오늘의 승부시간', level=1, exact=True).is_visible()
           and page.locator('.todayHero h1').all_inner_texts() == ['오늘의 승부시간']
           and page.locator('#todayHours').inner_text() == '07:30–10:30'
-          and '색 띠는 승부시간' in page.locator('#todayCurve figcaption').inner_text()
+          and '점선은 바위 높이' in page.locator('#todayCurve figcaption').inner_text()
+          and page.locator('#todayCurve .bandText, #todayCurve .bandHatch').count() == 2
           and page.locator('.todayExtremes strong').all_inner_texts() == [
               '만조 03:00', '간조 09:00', '만조 15:00', '간조 21:00']
           and page.locator('.todayExtremes .todayNote').all_inner_texts() == [
@@ -394,11 +395,11 @@ with sync_playwright() as playwright:
           and not page.locator('#todayWinScore').is_visible()
           and '0.7' not in page.locator('#todayWave').inner_text()
           and '삼천포' not in page.locator('#todayNext').inner_text())
-    page.wait_for_function("document.querySelector('#todayWind').textContent.includes('받는 중')")
+    page.wait_for_function("document.querySelector('#todayWind').textContent==='확인 중'")
     check('E8 조석·바람 요청을 기다리는 동안 받는 중으로 표시',
           '받는 중' in page.locator('#todayNext').inner_text())
-    page.wait_for_function("""['#todayNext','#todayWind'].every(
-        id=>document.querySelector(id).textContent.includes('받지 못함'))""")
+    page.wait_for_function("""document.querySelector('#todayNext').textContent.includes('받지 못함')
+        && document.querySelector('#todayWind').textContent==='없음'""")
     check('E9 조석·바람 요청이 끝나면 받지 못한 이유 표시',
           '받지 못했어요' in page.locator('#todayWhy').inner_text())
     rec_visible = page.locator('#nowRec').is_visible()
