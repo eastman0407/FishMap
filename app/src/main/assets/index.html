@@ -1337,9 +1337,32 @@ html[data-theme=night] #dataModeBadge{
   --status-sample:#ffd9cf;--status-good:#ffb7a4;
 }
 html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
+
+/* 시작 화면(r23): 앱을 켜면 로고·'현재/전체' 진행을 보여 주고, 첫 추천 계산이 끝나면 걷는다. 테마와 상관없이 항상 남색. */
+#boot{position:fixed;inset:0;z-index:5000;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#0E3B7A,#06214A);color:#F2F7FA;padding:0 32px calc(32px + env(safe-area-inset-bottom));transition:opacity .12s ease-in}
+#boot.out{opacity:0;pointer-events:none}
+#boot .bTop{flex:0 0 28vh;min-height:96px}
+#boot svg{width:132px;height:110px;flex:none}
+#boot h1{margin:8px 0 0;font-size:calc(24px*var(--fs));letter-spacing:-.035em;font-weight:700}
+#boot .bWait{width:min(100%,310px);margin-top:40px;display:grid;gap:12px}
+#boot .bRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#boot .bStep{font-size:calc(16px*var(--fs));font-weight:700}
+#boot .bCnt{font-size:calc(15px*var(--fs));font-weight:700;color:#52E2CE;font-variant-numeric:tabular-nums;white-space:nowrap}
+#boot .bBar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#boot .bBar i{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden;position:relative}
+#boot .bBar i.on{background:#52E2CE}
+#boot .bBar i.now::after{content:"";position:absolute;inset:0;width:55%;background:#52E2CE;border-radius:4px;animation:bootNow 1.2s ease-in-out infinite alternate}
+@keyframes bootNow{from{width:35%}to{width:75%}}
+#boot .bSub{margin:0;font-size:calc(15px*var(--fs));line-height:1.55;color:#B9CFDB}
+#boot.slow .bSub{color:#FFD9A0}
+#boot .bSkip{margin-top:20px;min-height:48px;width:100%;border-radius:10px;border:1px solid #587481;background:transparent;color:#F2F7FA;font:inherit;font-weight:700;display:none}
+#boot.slow .bSkip{display:block}
+@media (prefers-reduced-motion:reduce){#boot .bBar i.now::after{animation:none}#boot{transition:none}}
 </style>
 </head>
 <body data-main="today">
+<div id="boot" role="status" aria-live="polite"><div class="bTop"></div><svg viewBox="60 160 904 740" aria-hidden="true"><g transform="translate(512 430) scale(3.1)"><path fill="#FF7A59" fill-rule="evenodd" d="M0 -80C-44 -80 -72 -48 -72 -10C-72 34 -30 62 0 120C30 62 72 34 72 -10C72 -48 44 -80 0 -80ZM26 -8A26 26 0 1 0 -26 -8A26 26 0 1 0 26 -8Z"/></g><path d="M110 700C210.5 650 411.5 750 512 700S813.5 650 914 700" fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round"/><path d="M110 850C210.5 800 411.5 900 512 850S813.5 800 914 850" fill="none" stroke="#52E2CE" stroke-width="64" stroke-linecap="round"/></svg><h1>바다흐름지도</h1><div class="bWait"><div class="bRow"><span class="bStep" id="bStep">지도 준비하는 중</span><span class="bCnt" id="bCnt">1/4</span></div><div class="bBar" id="bBar"><i class="now"></i><i></i><i></i><i></i></div><p class="bSub" id="bSub">지도 화면과 내 자리를 불러오고 있어요</p><button type="button" class="bSkip" id="bSkip">지금 열기</button></div></div>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove();},25000);</script>
 <div class="app">
   <div class="mapbox">
     <div id="map"></div>
@@ -8531,6 +8554,33 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
   showMain('today');
 }
 findTodayNearby();
+
+// 시작 화면(r23): 실제 진행(암석 자료·첫 추천 계산)에 맞춰 1/4~4/4를 보여 주고, 끝나면 걷는다.
+(()=>{
+  const el=document.getElementById('boot'); if(!el)return;
+  const go=()=>{el.classList.add('out'); setTimeout(()=>el.remove(),160);};
+  // 저장된 오늘 자리가 없거나 낚시 중이거나 실데이터가 꺼져 있으면 기다릴 것이 없다
+  if(!CONF.realData||!savedTodayPlace||fishSession){go();return;}
+  const STEPS=[['지도 준비하는 중','지도 화면과 내 자리를 불러오고 있어요'],['유속 예보 받는 중','바다 흐름 예보를 받고 있어요'],['조석·섬 확인하는 중','물때 예보와 갈 수 있는 곳을 확인해요'],['오늘 점수 계산 중','곧 열려요']];
+  let rocks=false,cur=-1,t0=Date.now(),fin=false;
+  rockEnsure().then(()=>{rocks=true;},()=>{rocks=true;});
+  const stepNow=()=>!rocks?0:(REC.today||!REC.busy&&Date.now()-t0>4000)?4:/유속/.test(REC.ovMsg||'')||!REC.ovMsg?1:/조석|섬/.test(REC.ovMsg)?2:3;
+  const draw=i=>{
+    if(i===cur)return; cur=i; const k=Math.min(i,3);
+    document.getElementById('bStep').textContent=STEPS[k][0]; document.getElementById('bSub').textContent=STEPS[k][1];
+    document.getElementById('bCnt').textContent=(k+1)+'/4';
+    document.getElementById('bBar').innerHTML=STEPS.map((_,n)=>'<i class="'+(n<k?'on':n===k?'now':'')+'"></i>').join('');
+  };
+  const tick=()=>{
+    if(fin)return; const i=stepNow(), dt=Date.now()-t0;
+    if(i>=4||dt>20000){fin=true;go();return;}
+    draw(i);
+    if(dt>3000){el.classList.add('slow'); document.getElementById('bSub').textContent='조금 더 걸리고 있어요. 준비되면 바로 지도를 열게요.';}
+    setTimeout(tick,200);
+  };
+  document.getElementById('bSkip').onclick=()=>{fin=true;go();};
+  tick();
+})();
 
 })();
 </script>
