@@ -421,8 +421,12 @@ with sync_playwright() as playwright:
     page.locator('[data-main-tab=record]').click()
     check('A15 기록 탭에서 기존 기록, 통계, 내보내기·가져오기를 사용',
           active(page) == '기록' and page.locator('#recordPage #logList').get_by_text('기록한 자리', exact=False).is_visible()
-          and page.locator('#recordPage #logCsv').is_visible() and page.locator('#recordPage #logImp').is_visible()
+          and page.locator('#dataMove').is_visible() and not page.locator('#recordPage #logMng').count()
           and page.locator('#recordPage #catchStats').count() == 1)
+    page.locator('#dataMove').click()
+    check('A15b 데이터 옮기기 시트에서 저장하기·불러오기 사용',
+          page.locator('#movePanel #logCsv').is_visible() and page.locator('#movePanel #logImp').is_visible())
+    page.locator('#moveClose').click()
     page.locator('#logList li').click()
     page.locator('#logList [data-go]').click()
     card_title = page.locator('#fcName .fc-title')

@@ -115,6 +115,7 @@ exec(src+r'''
     # ── I10 앱에서는 '표에서 가져오기'가 붙여넣기를 편다 ──
     #   웹뷰에 파일 선택창이 없어(onShowFileChooser 미구현) 파일 고르기를 그대로 두면
     #   눌러도 아무 일이 없는 '죽은 단추'가 된다. 앱에서는 바로 붙여넣기가 열려야 한다.
+    E("document.getElementById('movePanel').classList.add('show')")  # r13: 가져오기는 '데이터 옮기기' 시트 안
     E("document.getElementById('logPasteWrap').open=false")
     E("document.getElementById('logImp').click()"); pg.wait_for_timeout(300)
     check('I10 앱에서 가져오기를 누르면 붙여넣기가 펴진다',

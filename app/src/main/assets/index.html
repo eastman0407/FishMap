@@ -379,6 +379,27 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 /* build-137: 왼쪽 칸의 값과 오른쪽 칸의 이름이 붙어 읽혀 짝이 어디서 끊기는지 안 보였다 */
 #logList .l2 .n:nth-child(2n){padding-left:var(--space-3);border-left:1px solid var(--line)}
 #logList .l2.one .n:nth-child(2n){padding-left:0;border-left:0}
+/* r13: 기록 탭 — 0건은 안내 카드, 있으면 건수 머리말 + 카드 3칸 + 자세히 */
+#logGuide{margin:var(--space-4) 0 var(--space-2);padding:var(--space-5) var(--space-4);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);background:var(--panel)}
+#logGuide h2{margin:0 0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs)*1.15)}
+#logGuide p{margin:0 0 var(--space-4);line-height:1.5;font-size:calc(var(--fs-body)*var(--fs))}
+#logGuide .btn{width:100%;min-height:48px}
+#logHead{margin:var(--space-3) 0}
+#logCount{display:block;font-size:calc(26px*var(--fs));line-height:1.15}
+#logSum{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));text-align:left}
+#logListHead{margin:var(--space-4) 0 0;font-size:calc(var(--fs-title)*var(--fs))}
+#logList .l2.main{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+#logList .l2.main .n{flex-direction:column;justify-content:flex-start;gap:0;padding:0;border:0}
+#logList .l2.main .n i{text-align:left;white-space:nowrap}
+#logList .l2.more{display:none}
+#logList li.open .l2.more{display:grid}
+#logList .logMore{display:flex;align-items:center;justify-content:flex-end;width:100%;min-height:44px;margin-top:var(--space-1);padding:0;border:0;background:none;color:var(--text-accent-soft);font:inherit;font-weight:700;cursor:pointer}
+html[data-fs=l] #logList .l2.main{grid-template-columns:1fr}
+html[data-fs=l] #logList .l2.main .n{flex-direction:row;justify-content:space-between;gap:var(--space-1)}
+html[data-fs=l] #logList .l2.main .n i{text-align:right}
+#movePanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#movePanel #logMng{margin-top:0;padding-top:0;border-top:0;flex-direction:column;flex-wrap:nowrap}
+#movePanel #logMng .btn{flex:none;width:100%;height:auto;min-height:var(--preview-touch);white-space:normal}
 #logPinRow{display:flex;align-items:center;gap:var(--space-2);min-height:44px;font-size:calc(var(--fs-body)*var(--fs))}
 #logPinRow input{width:22px;height:22px;flex:none}
 #logMng{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line);display:flex;gap:var(--space-2);flex-wrap:wrap}
@@ -1102,7 +1123,9 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 #todayPlaces details .todayButton{margin-block-start:6px}
 #fCard #fcSetToday{position:absolute;top:12px;left:var(--space-3);z-index:3;margin:0;display:flex;align-items:center;width:max-content;max-width:calc(100% - 118px);height:44px;min-height:44px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--panel-control);color:var(--text);font-weight:700;white-space:nowrap}
 html[data-fs=l] #fCard #fcSetToday{font-size:calc(11.5px*var(--fs));padding-inline:var(--space-2)}
-#recordTitle{padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
+.recTitleRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
+#recordTitle{margin:0;padding:0;min-width:0}
+#dataMove{flex:none;min-height:var(--preview-touch);padding-inline:var(--space-3);white-space:nowrap}
 #recordPage #tabLog{margin-top:var(--space-3)}
 #recordPage #logList>li{padding:var(--space-3);margin-block:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel)}
 #recordPage #logMng{padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2)}
@@ -1366,7 +1389,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
   </div>
 </main>
 <main class="mainPage" id="recordPage" aria-labelledby="recordTitle" hidden>
-  <div class="mainPageInner" id="recordContent"><h1 id="recordTitle">기록</h1></div>
+  <div class="mainPageInner" id="recordContent"><div class="recTitleRow"><h1 id="recordTitle">기록</h1><button type="button" class="btn" id="dataMove" aria-haspopup="dialog">데이터 옮기기</button></div></div>
 </main>
 <main class="mainPage" id="fishPage" aria-labelledby="fishPlace" hidden>
   <div class="mainPageInner">
@@ -1604,16 +1627,34 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">⚠️ 참고용: 유속 예보·간출암·물때 규칙으로 계산한 후보예요. 진입로·낚시 금지 구역·안전은 확인하지 못해요 · 행정구역: 통계청 SGIS(2018, 공공누리 1유형)</div>
     </div>
     <div id="tabLog" style="display:none">
+      <section id="logGuide" hidden>
+        <h2>첫 입질을 남겨 보세요</h2>
+        <p>낚시를 시작하고, 입질이 오면 ‘입질’을 눌러요.<br>물때와 유속도 함께 남아요.</p>
+        <button type="button" class="btn btn--primary" id="logToToday">오늘 탭으로</button>
+      </section>
+      <div id="logHead"><strong id="logCount"></strong><p id="logSum"></p></div>
+      <div id="logPat"></div>
+      <h2 id="logListHead">최근 기록</h2>
+      <ul class="plan" id="logList"></ul>
+      <details id="logStatsBox"><summary>내 입질 기록 통계</summary><div id="catchStats" class="fishmapStatus"></div></details>
       <!-- build-137: 켬/끔은 네모(67×20px)만 눌리던 것을 줄 전체(44px)로 넓혔다 -->
       <label id="logPinRow"><input type="checkbox" id="logPins"> 지도에 기록 위치 표시</label>
-      <div id="logPat"></div>
-      <details><summary>내 입질 기록 통계</summary><div id="catchStats" class="fishmapStatus"></div></details>
-      <div class="empty" id="logSum" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
-      <ul class="plan" id="logList"></ul>
-      <!-- build-137: 기록 관리 — 내보내기/가져오기만. 전체 지우기는 넣지 않는다(사용자 결정). -->
+      <div class="empty" id="logSaveNote" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 휴대폰에 저장돼요.</div>
+    </div>
+  </div>
+</div>
+<div class="panel" id="comparePanel"><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+  <h3 id="compareTitle">두 자리 비교 <button class="x" id="compareClose" aria-label="닫기">×</button></h3>
+  <div id="compareResults" aria-live="polite"></div>
+</div></div>
+<div class="panel" id="movePanel">
+  <div class="pbox">
+    <h3>데이터 옮기기 <button class="x" id="moveClose" aria-label="닫기">×</button></h3>
+    <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요. 기록은 이 휴대폰에 저장돼요.</p>
+    <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
-        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 표로 내보내기</button>
-        <button class="btn" id="logImp"><span data-chart-icon="import"></span> 표에서 가져오기</button>
+        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록 저장하기</button>
+        <button class="btn" id="logImp"><span data-chart-icon="import"></span> 저장해 둔 기록 불러오기</button>
         <p class="note">가져오면 기존 기록이 모두 바뀌어요. 되돌릴 수 있어요.</p>
         <input type="file" id="logFile" accept=".csv,text/csv,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
         <button class="btn" id="logUndoImp" style="display:none;flex:1 1 100%"></button>
@@ -1622,14 +1663,8 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
           <button class="btn" id="logPaste" style="width:100%;margin-top:var(--space-2)">붙여넣은 글로 가져오기</button>
         </details>
       </div>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 휴대폰에 저장돼요.</div>
-    </div>
   </div>
 </div>
-<div class="panel" id="comparePanel"><div class="pbox" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
-  <h3 id="compareTitle">두 자리 비교 <button class="x" id="compareClose" aria-label="닫기">×</button></h3>
-  <div id="compareResults" aria-live="polite"></div>
-</div></div>
 <div class="panel" id="favPanel">
   <div class="pbox">
     <h3>즐겨찾기 <button class="x" id="favClose" aria-label="닫기">×</button></h3>
@@ -4539,7 +4574,7 @@ function paCell(r){if(r.pa==null)return '';
   const d=r.dpa; if(d==null)return escH(paWord(null));
   return escH(paWord(d))+`<small class="sub">3시간 ${d>=0?'+':''}${Math.round(d)}</small>`;}
 // 이름/값 격자 한 칸씩. add는 escH로 막고, 속에 태그가 든 값만 addH로 넣는다.
-function logCells(r){const c=[];
+function logCells(r,part){const c=[];
   const add=(k,v)=>{if(v!=null&&v!=='')c.push([k,escH(String(v))]);};
   const addH=(k,v)=>{if(v)c.push([k,v]);};
   add('물때',r.mul); add('들·날물',r.phase);
@@ -4550,9 +4585,10 @@ function logCells(r){const c=[];
   addH('기압',paCell(r));
   add('파고',r.wav!=null?`${r.wav}m`:null);
   add('이틀 비',r.rain?`${r.rain}mm`:null);
-  return c.map(([k,v])=>`<span class="n"><b>${escH(k)}</b><i>${v}</i></span>`).join('');}
+  const MAIN=['물때','들·날물','유속'], pick=part==='main'?c.filter(x=>MAIN.includes(x[0])):part==='more'?c.filter(x=>!MAIN.includes(x[0])):c;
+  return pick.map(([k,v])=>`<span class="n"><b>${escH(k)}</b><i>${v}</i></span>`).join('');}
 // 칸이 한 줄에 하나뿐이면(큰글씨) 칸 사이 선이 필요 없다 — 그릴 때 재서 붙인다
-function logGridOne(){document.querySelectorAll('#logList .l2').forEach(g=>{
+function logGridOne(){document.querySelectorAll('#logList .l2.more').forEach(g=>{
   const k=g.children; if(!k.length)return;
   const one=k.length<2||Math.abs(k[0].getBoundingClientRect().top-k[1].getBoundingClientRect().top)>1;
   g.classList.toggle('one',one);});}
@@ -4560,15 +4596,21 @@ function logGridOne(){document.querySelectorAll('#logList .l2').forEach(g=>{
 function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir} ${r.wind}m/s`:'',
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파고 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 function renderLog(){
-  logMngSync(); renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList');
+  logMngSync(); renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList'), none=!a.length;
   const g={};for(const r of a){const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
-  $('#logSum').textContent=a.length?`입질 ${a.length}번`+(Object.keys(g).length?' · '+Object.entries(g).map(([k,n])=>`${k} ${n}`).join(' · '):'')+(topm.length?' · 많이 온 물때: '+topm.map(([k,n])=>`${k}(${n})`).join(' '):''):'아직 기록이 없어요';
+  // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
+  $('#logGuide').hidden=!none;
+  for(const id of ['#logHead','#logListHead','#logStatsBox','#logPinRow','#logPat'])$(id).style.display=none?'none':'';
+  $('#logCount').textContent=none?'':`입질 ${a.length}번`;
+  $('#logSum').textContent=none?'':[Object.keys(g).length?Object.entries(g).map(([k,n])=>`${k} ${n}`).join(' · '):'',topm.length?'많이 온 물때: '+topm.map(([k,n])=>`${k}(${n})`).join(' '):''].filter(Boolean).join(' · ');
+  $('#logSum').style.display=$('#logSum').textContent?'':'none';
+  $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
   L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span></div>`
-    +`<div class="l2">${logCells(r)}</div><div class="det lg">`
+    +`<div class="l2 main">${logCells(r,'main')}</div><div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div>`
+    +`<button type="button" class="logMore" data-more aria-expanded="false" aria-controls="logMore${i}">자세히 ▾</button><div class="det lg">`
     +`<input data-f="fish" aria-label="어종" placeholder="어종 (예: 갑오징어)" value="${(r.fish||'').replace(/"/g,'&quot;')}"><input data-f="memo" aria-label="메모" placeholder="메모 (채비·크기·자리 등)" value="${(r.memo||'').replace(/"/g,'&quot;')}">`
     +`<div class="row"><button class="btn btn--sm" data-go>${chartIcon('map')} 지도에서 보기</button><button class="btn btn--sm" data-del>${chartIcon('trash')} 지우기</button></div></div></li>`).join('');
-  logGridOne();
 }
 let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')return;
@@ -4651,12 +4693,12 @@ function logImportText(text){
   if(!String(text||'').trim()){toast('읽을 글이 없어요');return;}
   let next; try{next=logParse(text);}
   catch(err){console.error('가져오기 읽기 실패',err);
-    toast('표를 읽지 못했어요 · 이 앱의 ‘표로 내보내기’로 만든 글인지 확인해 주세요',6000);return;}
+    toast('표를 읽지 못했어요 · 이 앱의 ‘기록 저장하기’로 만든 글인지 확인해 주세요',6000);return;}
   let prevN; try{prevN=logReplace(next);}
   catch(err){console.error('가져오기 저장 실패',err);
     toast('저장하지 못했어요 · 폰 저장 공간이 부족해요. 기록은 그대로예요',6000);return;}
   const box=$('#logPasteBox'); if(box)box.value='';
-  haptic('tick');
+  haptic('tick'); $('#movePanel').classList.remove('show'); renderLog(); drawLogPins();
   toastAct(`${next.length}건으로 바꿨어요 · 이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
     ()=>{if(logUndoImport())toast(`이전 ${prevN}건으로 돌아왔어요`); else toast('되돌릴 기록이 없어요');},7000);}
 // build-137: 앱(웹뷰)에서는 파일 고르기 창이 열리지 않는다 — MainActivity의 WebChromeClient가
@@ -4679,6 +4721,11 @@ $('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
   try{ if(logUndoImport()){haptic('tick'); toast(`이전 ${n}건으로 돌아왔어요`);} else toast('되돌릴 기록이 없어요'); }
   catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}};
 logMngSync();
+// r13: 내보내기·가져오기는 제목줄 오른쪽 '데이터 옮기기' 시트로 뺐다
+$('#dataMove').onclick=()=>{logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=loadLog().length?'':'none'; $('#movePanel').classList.add('show');};
+$('#moveClose').onclick=()=>$('#movePanel').classList.remove('show');
+$('#movePanel').addEventListener('click',e=>{if(e.target.id==='movePanel')$('#movePanel').classList.remove('show');});
+$('#logToToday').onclick=()=>showMain('today',true);
 
 $('#logList').addEventListener('change',e=>{const f=e.target.dataset.f; if(!f)return; const li=e.target.closest('li'),a=loadLog(),r=a[+li.dataset.i]; if(!r)return;
   r[f]=e.target.value.trim(); saveLog(a); li.querySelector('.l1 span:last-child').innerHTML=r.fish?chartIcon('fish')+' '+escH(r.fish):'';});
@@ -4686,7 +4733,9 @@ $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>l
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); saveLog(a);renderLog();drawLogPins();
     toastUndo('입질 기록을 지웠어요',()=>{const b=loadLog(); b.splice(Math.min(i,b.length),0,r); saveLog(b); renderLog(); drawLogPins();}); return;}
   if(e.target.closest('[data-go]')){const r=loadLog()[i];$('#planPanel').classList.remove('show');showMain('map');map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
-  if(e.target.closest('.det'))return; li.classList.toggle('open');});
+  if(e.target.closest('.det'))return; li.classList.toggle('open');
+  const mb=li.querySelector('[data-more]'), on=li.classList.contains('open'); if(mb){mb.setAttribute('aria-expanded',String(on)); mb.textContent=on?'접기 ▴':'자세히 ▾';}
+  if(on)logGridOne();});
 // ================= 안전 알림 (REQ-45, 강의자료 2부 8장): 만조·바위 잠김 전에 휴대폰 알림 =================
 // 한 번에 한 곳만: 누른 지점의 '다음 만조' 1번 + 300m 안 간출암이 '다음에 잠기는 때' 1번 (24시간 안)
 const ALERT_R=300;
@@ -6633,7 +6682,7 @@ window.__onBack=()=>{
   if($('#fishingPanel').classList.contains('show')){fishingClose();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
-  for(const id of ['comparePanel','setPanel','favPanel','tidePanel','weekPanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
+  for(const id of ['comparePanel','setPanel','favPanel','movePanel','tidePanel','weekPanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
     if(id==='todayPlacePanel')closeTodayPlaces();
     else $('#'+id).classList.remove('show');
     return true;
@@ -7747,7 +7796,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');

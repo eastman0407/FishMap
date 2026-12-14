@@ -37,7 +37,7 @@ exec(src+'''
     check('L1 🎣 입질! 한 번에 시각·장소·물때·들물/날물·조차·유속 자동 저장', len(r)==1 and r0.get('name')=='실안 바위' and r0.get('mul') and r0.get('phase') and r0.get('rg') and r0.get('sp') is not None and abs(r0['t']/1000-E("Date.now()")/1000)<60, r0)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(200)
-    items=E("[...document.querySelectorAll('#logList>li')].map(l=>l.textContent)"); sm=E("document.querySelector('#logSum').textContent")
+    items=E("[...document.querySelectorAll('#logList>li')].map(l=>l.textContent)"); sm=E("document.querySelector('#logCount').textContent+' '+document.querySelector('#logSum').textContent")
     # E-W 고침(2026-12-06): '물 멈춤'은 글자가 아니라 **저장된 유속**으로 가린다. 모의 조석(12.42h 고정)과
     #   모의 유속은 서로 무관하게 만든 자료라 '만조 무렵에 물이 멈추는지'는 **이 자리에서 잴 수 없다**
     #   (실제로도 해협에서는 만조에 물이 가장 세다). 그래서 들물/날물/멈춤 셈은 아래 L2b에서

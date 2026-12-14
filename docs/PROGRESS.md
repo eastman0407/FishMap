@@ -2,6 +2,12 @@
 
 > 세션이 끝날 때("대화를 마칠게") 이 파일을 갱신한다. 최신이 위.
 
+## 2026-12-14 시험판 r13 — 기록 탭: 안내 카드·입질 N번·카드 3칸·데이터 옮기기
+- 사용자 요청: 기록 탭이 허전하다 → 두 디자인팀 초안 → "저장 파일 불러오기는 '데이터 옮기기'로 우측 상단에 버튼으로 따로 빼서" → "지금까지 수정한 것 시험판".
+- 구현: `#recordContent`의 `.recTitleRow`(+`#dataMove`) · `#movePanel`(옛 `#logMng` 이동) · `#logGuide`/`#logHead`/`#logCount`/`#logListHead`/`#logStatsBox` · `logCells(r,part)`('main'·'more') · 카드의 `.logMore` 단추. 상세는 형상관리.md r13.
+- 시험에서 잡은 것: 시트가 닫힌 채 `logImp`를 누르는 옛 시험은 붙여넣기 칸 focus가 실패 → 시험에서 시트를 먼저 연다(실사용은 시트가 열려 있어 문제 없음). 카드 나머지 칸이 접히면서 `qa_wx` W12가 보이는지 재다 실패 → 카드를 펼친 뒤 재도록 고침.
+- 사진 4건(문어·갑오징어)의 백업 CSV(`Desktop\FishMap-백업`)를 시트의 가져오기로 4건 읽힘을 확인.
+
 ## 2026-12-14 시험판 r12 — 오늘로 돌아가기·승부 띠 글자·날씨 한 줄
 - 사용자 요청: ① 오늘 탭에서 지도로 간 뒤 되돌아오는 길 ② 색 띠에 '승부' ③ 바람·파도·수온 한 줄 검토. 초안 후 "단추는 지도 십자(+) 위 반투명, 움직일 땐 숨기고 멈출 때만", "글자 크게는 세 칸 허용", "클로드·GPT 디자인팀과 상의해 수정안". 두 팀 의견은 같은 방향(십자 위 56px·250ms·88%, 띠 40px 기준 빗금, 300px 기준 한 줄).
 - 구현: `#backToday`(`.mapBackToday`) · `openMapFromToday()`·`todayReturnNext/On`·`backTodaySync/Check/Covered` · `todayPlot`의 `.bandText`/`.bandHatch`(+`todayBandFit()`이 폭을 재서 `data-wide`) · `.todayHero{container-type:inline-size}` + `@container (min-width:300px)`로 한 줄, `wxShort()`로 값 칸 문구 줄임.

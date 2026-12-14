@@ -112,6 +112,7 @@ exec(src+'''
     E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(500)
     # 2026-12-08 build-137: 큰 글씨에서 잘리던 한 줄을 이름/값 격자로 바꿨다.
     # 목록은 기압 추세와 반올림한 변화를 보여 주고 CSV는 관측 원값을 보존한다.
+    E("document.querySelectorAll('#logList li').forEach(l=>l.classList.add('open'))")  # r13: 조차·바람·수온·기압은 '자세히' 안
     cells=E("""[...document.querySelectorAll('#logList .l2 > .n')].map(e=>{
         const name=e.querySelector('b'), value=e.querySelector('i'), sub=value?.querySelector('small');
         const main=[...(value?.childNodes||[])].filter(n=>n!==sub).map(n=>n.textContent).join('').trim();
