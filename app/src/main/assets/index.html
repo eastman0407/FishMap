@@ -502,6 +502,17 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fpFoot .btn{min-height:48px;height:auto}.fpFoot #fpApply{flex:1}
 .logpin.ph{width:36px;height:36px;border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);filter:none;font-size:0}
 .logpin.ph img{display:block;width:100%;height:100%;object-fit:cover}
+/* r20: 기록 탭도 오늘 탭처럼 옅은 배경 위 카드로 구분 */
+#recordPage{background:var(--bg)!important;padding-inline:6px!important}
+#recordPage .recTitleRow{padding-inline:6px}
+#recordPage #logSumCard{background:var(--panel);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);box-shadow:0 2px 6px rgba(0,0,0,.10);padding:var(--space-3) 10px;margin:var(--space-3) 0}
+#recordPage #logSumCard #logHead{margin:0 0 var(--space-2)}
+#logSumCard .insPane .pat,#logSumCard .insPane #catchStats,#logSumCard .insPane .fishmapStatus{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+#logSumCard #logInsight{margin-top:var(--space-2)}
+#logSumCard :is(#logStatsBox,#logPat){border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+#recordPage #logListRow{padding-inline:6px}
+#recordPage :is(#logPinRow,#logSaveNote,#fishFlt,#fishFltNone){padding-inline:6px}
+.insTrack{overflow-y:hidden}
 /* r15b: 카드 구분 · 썸네일 · 추정 유속 */
 #recordPage #logList>li{border:1px solid var(--line-control-contrast)!important;border-radius:var(--radius-lg)!important;padding:var(--space-3)!important;margin:var(--space-3) 0!important;background:var(--panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #recordPage #logList>li.open,#recordPage #logList>li.editing{border:2px solid var(--accent)!important;padding:calc(var(--space-3) - 1px)!important}
@@ -1775,14 +1786,16 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
         <button type="button" class="btn btn--primary" id="logToToday">오늘 탭으로</button>
         <button type="button" class="btn" id="photoAdd2">사진으로 넣기</button>
       </section>
+      <section id="logSumCard" aria-label="입질 요약">
       <div id="logHead"><strong id="logCount"></strong><p id="logSum"></p></div>
       <div id="statFlt" aria-label="통계·패턴 어종"></div>
-      <section id="logInsight" aria-label="입질 요약">
+      <section id="logInsight" aria-label="패턴과 통계">
         <div class="insTabs" role="tablist" aria-label="요약 보기"><button type="button" role="tab" id="insTabPat" aria-selected="true" aria-controls="logPat" data-ins="0">내 입질 패턴</button><button type="button" role="tab" id="insTabStat" aria-selected="false" aria-controls="logStatsBox" data-ins="1">기록 통계</button></div>
         <div class="insTrack" id="insTrack" data-hswipe>
           <div id="logPat" class="insPane" role="tabpanel" aria-labelledby="insTabPat"></div>
           <div id="logStatsBox" class="insPane" role="tabpanel" aria-labelledby="insTabStat"><h4 class="insH">내 입질 기록 통계</h4><div id="catchStats" class="fishmapStatus"></div></div>
         </div>
+      </section>
       </section>
       <div id="logListRow"><h2 id="logListHead">최근 기록</h2><button type="button" class="btn" id="photoAdd">사진으로 넣기</button></div>
       <div id="fishFlt" class="fltRow" aria-label="기록 목록 어종"></div>
@@ -4878,13 +4891,14 @@ async function makeThumb(file){const url=URL.createObjectURL(file);
     return d.length<=14000?d:null;}catch(e){return null;}finally{URL.revokeObjectURL(url);}}
 function phCleanup(){const m=phLoad(), keep=new Set(loadLog().map(r=>String(r.t))); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)){delete m[k]; ch=true;}
   if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
+function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.scrollLeft/(tr.clientWidth||1)), p=tr.children[i], h=p?p.offsetHeight:0; tr.style.height=h>0?h+'px':'';}
 function renderLog(){
   logMngSync(); const PHM=phLoad(); renderPat(); const all=loadLog(), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>(r.fish||'').trim()===sf):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!all.length;
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
   $('#logGuide').hidden=!none;
-  for(const id of ['#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'])$(id).style.display=none?'none':'';
+  for(const id of ['#logSumCard','#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'])$(id).style.display=none?'none':'';
   $('#fishFlt').innerHTML=none?'':fltBtn('data-fishflt',fl,'기록 목록')+(fl.length?`<span class="fltCnt">전체 ${all.length}건 중 ${lst.length}건</span>`:''); $('#fishFltNone').hidden=none||!fl.length||lst.length>0;
   $('#statFlt').innerHTML=none?'':`<div class="fltRow">${fltBtn('data-fishstat',sf?[sf]:[],'통계·패턴')}${sf?'':'<span class="fltCnt">통계·패턴 · 어종: 전체</span>'}</div>`+(sf?`<div class="fltBand" role="status"><span><b>${escH(sf)}</b> 기록 ${a.length}건만으로 계산했어요</span><button type="button" class="btn" data-statall>전체 보기</button></div>`:'');
   for(const [id,t] of [['#insTabPat','내 입질 패턴'],['#insTabStat','기록 통계']]){const el=$(id); if(el)el.innerHTML=escH(t)+(sf?` · <b>${escH(sf)}</b>`:'');}
@@ -4898,6 +4912,7 @@ function renderLog(){
     +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-more aria-expanded="false" aria-controls="logMore${i}">자세히 ▾</button></div>`
     +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div><div class="edt" id="logEdt${i}"></div></li>`).join('');
   if(all.some(logNeedsEst))setTimeout(logBackfill,400);
+  insFit(); requestAnimationFrame(insFit); setTimeout(insFit,300);
 }
 // ================= r15: 채비 3칸 · 편집/자세히 · 사진으로 넣기 · 추정 들·날물 · 패턴/통계 스와이프 =================
 const attrH=s=>escH(String(s==null?'':s)).replace(/"/g,'&quot;');
@@ -5100,7 +5115,8 @@ $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#photoSave').onclick=photoSave;
 // ── 패턴/통계: 좌우로 밀어서 보기 (위쪽 탭 단추로도 갈 수 있다)
 {const tr=$('#insTrack'), tabs=[...document.querySelectorAll('.insTabs [role=tab]')], panes=[...tr.children]; let raf=0;
-  const mark=i=>{tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j)); b.tabIndex=i===j?0:-1;}); panes.forEach((p,j)=>{p.inert=i!==j;});};
+  const mark=i=>{tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j)); b.tabIndex=i===j?0:-1;}); panes.forEach((p,j)=>{p.inert=i!==j;}); tr.style.height=panes[i]&&panes[i].offsetHeight>0?panes[i].offsetHeight+'px':'';};
+  addEventListener('resize',()=>insFit());
   mark(0);
   tr.addEventListener('scroll',()=>{cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>mark(Math.round(tr.scrollLeft/(tr.clientWidth||1))));},{passive:true});
   tabs.forEach((b,i)=>{b.onclick=()=>{haptic('tick'); mark(i); tr.scrollTo({left:i*tr.clientWidth,behavior:RM()?'auto':'smooth'});};
