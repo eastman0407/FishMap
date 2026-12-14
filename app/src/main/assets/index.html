@@ -307,6 +307,23 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .btn:active:not(:disabled),button:not(.btn):active:not(:disabled),.fav:active{transform:scale(.96);filter:brightness(1.3)}
 .seg button:active::after,.x:active::after{transform:translate(-50%,-50%)}
 .btn:disabled,button:not(.btn):disabled{opacity:.45;cursor:default}
+.toast.rockHint{text-align:left;pointer-events:none;padding:var(--space-2) var(--space-3);min-width:min(86%,300px)}
+.rhH{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-1)}
+.rhL{display:flex;align-items:center;gap:var(--space-3);min-height:28px;font-size:calc(var(--fs-title)*var(--fs));line-height:1.3}
+.rhL b{font-weight:700}
+.rhI{flex:0 0 22px;display:flex;justify-content:center}
+.rhI i{display:block;box-sizing:border-box;border-radius:50%}
+.rhI .ex{width:12px;height:12px;background:var(--map-rock-ebb-fill);border:1.5px solid var(--dir-ebb)}
+.rhI .sb{width:12px;height:12px;border:2px solid var(--dir-flood);background:rgba(29,78,122,.12)}
+.rhI .wh{width:8px;height:8px;background:var(--text)}
+.toast.rockHint.wave,.toast.rockHint.waveOut{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0,0H150Q154,10 150,20T150,40T150,60T150,80T150,100H0Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M0,0H150Q154,10 150,20T150,40T150,60T150,80T150,100H0Z'/%3E%3C/svg%3E");-webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.toast.rockHint.wave{animation:rhIn .55s cubic-bezier(.2,.7,.3,1) both}
+.toast.rockHint.waveOut{animation:rhOut .3s ease-in both}
+.toast.rockHint.fade{animation:rhFade .15s ease-out both}
+@keyframes rhIn{from{-webkit-mask-position:78% 0;mask-position:78% 0}to{-webkit-mask-position:22% 0;mask-position:22% 0}}
+@keyframes rhOut{from{-webkit-mask-position:22% 0;mask-position:22% 0}to{-webkit-mask-position:78% 0;mask-position:78% 0}}
+@keyframes rhFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.toast.rockHint{animation:rhFade .15s ease-out both!important;-webkit-mask-image:none!important;mask-image:none!important}}
 .toast .undo{margin-left:var(--space-3);background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;cursor:pointer;position:relative}
 .toast .undo::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1100;background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;max-width:86%;text-align:center}
@@ -1968,7 +1985,7 @@ function toast(msg,ms,favUndo=false){const t=$('#toast');
   const host=favUndo||(tab&&tab!=='map')?document.body:toastHome;
   if(t.parentElement!==host)host.appendChild(t);
   if(tab&&tab!=='map')t.style.removeProperty('bottom');
-  delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
+  t.classList.remove('rockHint','wave','waveOut','fade'); delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);t.textContent=msg;t.style.display='block';
   clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
     const home=document.body.dataset.main==='map'?toastHome:document.body;
     if(t.parentElement!==home)home.appendChild(t);},ms||2600);
@@ -4077,9 +4094,27 @@ $('#sstTest').onclick=async()=>{const out=$('#tbOut'); out.style.display='block'
       else info=' · '+String(r.text||'').slice(0,120);
       lines.push(`${h.replace('https://','')} → ${r.status}${info} · ${Math.round(performance.now()-t0)}ms`);}catch(e){lines.push(`${h} → 오류 ${e.message}`);}}
   out.textContent='🛰️ 위성 수온 (NASA MUR jplMURSST41)\n범위 '+[b.s,b.n,b.w,b.e].join(', ')+' · 건너뛰기 '+b.st+'\n'+lines.join('\n');};
+// 바위 안내 토스트: 켜면 '지도 보기' 시트를 닫아 지도가 보일 때 점 모양 범례를 물결처럼 띄운다.
+// 처음 3번만(zoom 부족 안내는 항상). 물결 모션이 느린 폰이면 페이드로.
+function waveMode(){if(RM())return 'fade'; const n=+pref('waveSlow','0')||0; if(n<2)return 'wave'; const c=((+pref('waveSkip','0')||0)+1)%6; setPref('waveSkip',String(c)); return c===0?'wave':'fade';}
+function waveJudge(slow){const n=+pref('waveSlow','0')||0; setPref('waveSlow',String(slow>=2?n+1:0));}
+function rockHintShow(zoomLow){
+  const k=+pref('rockHintN','0')||0; if(!zoomLow&&k>=3)return;
+  const t=$('#toast'); if(!toast(' ',4500))return; if(!zoomLow)setPref('rockHintN',String(k+1));
+  t.textContent=''; t.classList.add('rockHint');
+  const h=document.createElement('div'); h.className='rhH'; h.textContent=zoomLow?'바위 표시 켬 · 지도를 더 확대하면 보여요':'바위 표시 켬 · 점을 누르면 자세히'; t.append(h);
+  for(const [c,b,x] of [['ex','주황 꽉 찬 점','지금 드러난 바위'],['sb','파란 빈 점','지금 잠긴 바위'],['wh','흰 작은 점','늘 드러난 바위']]){
+    const r=document.createElement('div'); r.className='rhL'; const ic=document.createElement('span'); ic.className='rhI'; ic.setAttribute('aria-hidden','true'); const d=document.createElement('i'); d.className=c; ic.append(d);
+    const bb=document.createElement('b'); bb.textContent=b; r.append(ic,bb,' '+x); t.append(r);}
+  const mode=waveMode(); t.classList.add(mode); window.__rockHint=mode;
+  if(mode==='wave'){let last=0,slow=0; const end=performance.now()+700; const f=n=>{if(last&&n-last>40)slow++; last=n; if(n<end)requestAnimationFrame(f); else waveJudge(slow);}; requestAnimationFrame(f);
+    setTimeout(()=>{if(t.classList.contains('wave')){t.classList.remove('wave'); t.classList.add('waveOut');}},4500-320);}}
+let rockHintPend=null;
+new MutationObserver(()=>{if(rockHintPend!==null&&!$('#layerPanel').classList.contains('show')){const z=rockHintPend; rockHintPend=null; setTimeout(()=>rockHintShow(z),120);}}).observe($('#layerPanel'),{attributes:true,attributeFilter:['class']});
 $('#rockBtn').onclick=async()=>{
   ROCK.on=!ROCK.on; setPref('rockOn',ROCK.on?'1':'0'); syncToggle($('#rockBtn'),ROCK.on);
-  if(ROCK.on)toast(map.getZoom()<ROCK_ZOOM?'바위 표시 켬 — 지도를 더 확대하면 보여요':'채운 주황 원=지금 드러난 간출암 · 속 빈 파란 원=지금 잠긴 간출암 · 작은 흰 점=노출암(항상 드러남)',4500);
+  if(ROCK.on){const z=map.getZoom()<ROCK_ZOOM; if($('#layerPanel').classList.contains('show'))rockHintPend=z; else rockHintShow(z);}
+  else{rockHintPend=null; toast('바위 표시를 껐어요',2000);}
   drawRocks();
 };
 $('#banBtn').onclick=async()=>{
