@@ -494,6 +494,8 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fltCnt{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 .mapFlt{position:absolute;left:10px;right:64px;top:62px;z-index:1050;flex-wrap:nowrap;overflow-x:auto;margin:0;padding-bottom:2px;scrollbar-width:none}
 .mapFlt[hidden]{display:none}
+/* 검색 중(입력 칸에 커서가 있거나 결과 목록이 열려 있을 때)에는 지도 위 '필터' 버튼이 결과 목록을 가리지 않도록 숨긴다 (r25) */
+body.srchOpen .mapFlt{display:none}
 .mapFlt .fltBtn,.mapFlt .fltChip{flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .mapFlt .fltBtn{background:rgba(var(--surf),.95)}
 .fpCard{position:relative}.fpCard.sel{border:2px solid var(--accent);background:var(--panel-selected-light,var(--panel2))}
@@ -6706,7 +6708,9 @@ const SPOTS=[
 ];
 const res=$('#results');
 let searchSeq=0;
-function showResults(html){res.innerHTML=html;res.style.display=html?'block':'none';}
+function showResults(html){res.innerHTML=html;res.style.display=html?'block':'none';srchSync();}
+function srchSync(){document.body.classList.toggle('srchOpen',res.style.display==='block'||document.activeElement===$('#q'));}
+$('#q').addEventListener('focus',srchSync);$('#q').addEventListener('blur',()=>setTimeout(srchSync,0));
 function item(name,sub,lat,lng,spot=''){
   const attr=t=>escH(t).replace(/"/g,'&quot;');
   return `<div data-lat="${Number(lat)}" data-lng="${Number(lng)}" data-name="${attr(name)}" data-spot="${attr(spot)}">${escH(name)}${sub?`<small>${escH(sub)}</small>`:''}</div>`;

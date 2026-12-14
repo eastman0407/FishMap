@@ -303,6 +303,11 @@ with sync_playwright() as playwright:
     page.locator('#logPins').check(); page.wait_for_timeout(300); page.locator('[data-main-tab=map]').click(); page.wait_for_timeout(700)
     mf = page.locator('#mapFishFlt')
     check('S77 지도: 기록 위치를 켜면 ‘필터’ 버튼이 보이고 44px', mf.is_visible() and '필터' in mf.inner_text() and mf.locator('[data-fishflt]').bounding_box()['height'] >= 44)
+    page.locator('#q').focus(); page.wait_for_timeout(200)
+    check('S79 검색 칸에 커서가 있으면 지도 위 ‘필터’ 버튼이 숨어 결과 목록을 안 가림', not mf.is_visible())
+    shown=page.evaluate("getComputedStyle(document.querySelector('#results')).display")
+    page.mouse.click(200, 430); page.wait_for_timeout(400)
+    check('S80 검색 칸 밖(지도)을 누르면 결과 목록이 닫히고 필터 버튼이 돌아옴', mf.is_visible() and page.evaluate("getComputedStyle(document.querySelector('#results')).display")=='none', shown)
     page.close()
     for w, big in ((360, True), (411, False)):
         page = open_record(browser, w, big, FL); page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(300)
