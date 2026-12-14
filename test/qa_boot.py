@@ -24,9 +24,10 @@ src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.
 assert 'tideFcstHghLw' in src
 import re
 exec(src+'''
+    pg.add_init_script('window.__BOOT_TEST=1')
     go(12,34.92,128.07,0)
     seen=[]; shotdone=False
-    for _ in range(150):
+    for _ in range(260):
         st=E("(()=>{const b=document.getElementById('boot'); return b?[document.getElementById('bCnt').textContent,document.getElementById('bStep').textContent,b.classList.contains('slow')]:null})()")
         if st is None: break
         if not seen or seen[-1][0]!=st[0]: seen.append(st)

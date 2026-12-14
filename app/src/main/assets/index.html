@@ -8571,15 +8571,22 @@ findTodayNearby();
     document.getElementById('bCnt').textContent=(k+1)+'/4';
     document.getElementById('bBar').innerHTML=STEPS.map((_,n)=>'<i class="'+(n<k?'on':n===k?'now':'')+'"></i>').join('');
   };
+  // 너무 빨리 지나가 안 보이던 문제(r24): 최소 1.6초는 보여 주고, 단계는 한 번에 한 칸씩(0.35초 이상 간격) 올라간다.
+  // 실제로 앞선 단계를 건너뛰지는 않는다 — 실제 진행보다 느리게만 따라간다.
+  let shown=0,lastAt=Date.now();
   const tick=()=>{
-    if(fin)return; const i=stepNow(), dt=Date.now()-t0;
-    if(i>=4||dt>20000){fin=true;go();return;}
-    draw(i);
+    if(fin)return;
+    if(window.__QA&&!window.__BOOT_TEST){fin=true;go();return;} // 시험 도구가 화면을 가리지 않게(시험 전용 변수)
+    const real=stepNow(), dt=Date.now()-t0, now=Date.now();
+    if(real>shown&&now-lastAt>=350){shown++; lastAt=now;}
+    if(shown>=4&&dt>=1600||dt>20000){fin=true;go();return;}
+    draw(Math.min(shown,3));
+    if(shown>=4)draw(3);
     if(dt>3000){el.classList.add('slow'); document.getElementById('bSub').textContent='조금 더 걸리고 있어요. 준비되면 바로 지도를 열게요.';}
-    setTimeout(tick,200);
+    setTimeout(tick,100);
   };
   document.getElementById('bSkip').onclick=()=>{fin=true;go();};
-  tick();
+  setTimeout(tick,0);
 })();
 
 })();
