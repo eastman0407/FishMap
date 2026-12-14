@@ -16,7 +16,7 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
     return reply(200,JSON.stringify({response:{header:{resultCode:'00',resultMsg:'NORMAL_SERVICE'},body:{items:{item:items.slice(0,n)},totalCount:items.length}}}));}
   if(url.includes('getVilageFcst')){window.__kmaCalls=(window.__kmaCalls||0)+1; const p2=v=>String(v).padStart(2,'0'), items=[];
     for(let h=-6;h<60;h++){const d=new Date(Date.now()+h*3600e3); const fd=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}`, ft=p2(d.getHours())+'00';
-      for(const [c,v] of [['UUU','2.0'],['VVV','-1.0'],['WAV',String(window.__wav||0.5)],['PCP',h<=0?(window.__pcp||'강수없음'):'강수없음'],['SKY','4'],['PTY','0']])items.push({category:c,fcstDate:fd,fcstTime:ft,fcstValue:v});}
+      for(const [c,v] of [['UUU',String(window.__uuu||'2.0')],['VVV',String(window.__vvv||'-1.0')],['WAV',String(window.__wav||0.5)],['PCP',h<=0?(window.__pcp||'강수없음'):'강수없음'],['SKY','4'],['PTY','0']])items.push({category:c,fcstDate:fd,fcstTime:ft,fcstValue:v});}
     return reply(200,JSON.stringify({response:{header:{resultCode:'00'},body:{items:{item:items},totalCount:items.length}}}));}
   if(url.includes('AsosHourlyInfoService')){window.__asosCalls=(window.__asosCalls||0)+1; window.__asosUrl=url; const items=[];
     for(let h=0;h<48;h++)items.push({tm:'x',stnId:'295',stnNm:'남해',rn:h<6?String(window.__rn||0):'',pa:'1012.0'});
@@ -79,13 +79,33 @@ exec(src+'''
     R=E("__QA.REC.res")
     l1=E("[...document.querySelectorAll('#recList li .rcs')].map(x=>x.textContent)")
     shown=[int(x.replace('좋음','').replace('괜찮음','').replace('보통','').replace('약함','').replace('점','')) for x in l1]
-    exp=[min(100,math.floor(c['score']*125+0.5)) for c in R['pick']]
-    check('W6 보이는 점수 = 계산 점수 ×1.25 (100에서 멈춤) + 등급 글자', shown==exp and all(any(g in x for g in ['좋음','괜찮음','보통','약함']) for x in l1), [l1[:3], exp[:3]])
+    exp=[min(100,math.floor(c['score']*E("__QA.SCORE_SCALE")+0.5)) for c in R['pick']]
+    check('W6 보이는 점수 = 계산 점수 × SCORE_SCALE(110) (100에서 멈춤) + 등급 글자', shown==exp and all(any(g in x for g in ['좋음','괜찮음','보통','약함']) for x in l1), [l1[:3], exp[:3]])
     l2=E("[...document.querySelectorAll('#recList li .rc-c')].map(x=>x.textContent)")
     check('W7 이유에 수온과 지역 안 비교(추운 철 → 따뜻한/차가운 편)', all('℃' in x for x in l2) and R['Tmed'] is not None and R['Tmed']<15, [l2[0][-60:], R['Tmed']])
     tw=[(c['T'],c['tc']) for c in R['pick'] if not c.get('fav') and c['T'] is not None]
     check('W8 추운 철엔 이 지역 가운데값보다 따뜻한 곳 수온 점수가 높음', all((t>R['Tmed']+0.3)<= (tc>0.5) for t,tc in tw if abs(t-R['Tmed'])>0.3), tw)
     base=[c['score'] for c in R['pick']]
+    # 4단계(r27): 반경이 시·군·구 경계에 걸치면 한 덩어리로 합쳐 한 번에 계산. 사천시·남해군이 242m로 맞닿은 곳(34.921,128.033)에서 시험.
+    mg = E("""(()=>{const parts=__QA.recParts({type:'radius',la:34.921,lo:128.033,km:5}); const M=__QA.sgMerge(parts), S=M.sg;
+      const names=parts.map(([sg])=>sg.n), tot=parts.reduce((a,[sg,i])=>a+i.length,0);
+      let okName=true, okCode=true, okDong=true, okRing=true;
+      parts.forEach(([sg,idx],k)=>idx.forEach((i,j)=>{const g=M.off[k]+j;
+        if(S.sn[g]!==sg.n)okName=false; if(S.sc[g]!==sg.c)okCode=false;
+        if(S.d[S.di[g]]!==((sg.d&&sg.di?sg.d[sg.di[i]]:'')||''))okDong=false; if(S.ri[g]!==(sg.ri?sg.ri[i]:-1))okRing=false;}));
+      return {names,tot,n:S.p.length/2,off:M.off,okName,okCode,okDong,okRing,asc:M.off.every((v,i)=>i===0?v===0:v>M.off[i-1])};})()""")
+    check('W6b 합치기: 사천시·남해군 두 구역이 한 목록으로(점 수 합, 점마다 시·군·구 이름·코드·동·섬 고리 그대로)',
+          len(mg['names'])>=2 and mg['n']==mg['tot'] and mg['okName'] and mg['okCode'] and mg['okDong'] and mg['okRing'] and mg['asc'], mg)
+    E("AndroidBridge._p.recBasis='me'; AndroidBridge._p.recKm='5'; __QA.placeMe(34.921,128.033,20); document.querySelector('.ptabs [data-tab=rec]').click()"); pg.wait_for_timeout(800)
+    E("__QA.REC.res=null; document.querySelector('#recGo').click()")
+    for _ in range(300):
+        if E("!__QA.REC.busy&&!!__QA.REC.res"): break
+        pg.wait_for_timeout(300)
+    RM = E("__QA.REC.res")
+    nm = [c.get('sgN') for c in RM.get('pick',[]) if not c.get('fav')]
+    check('W6c 경계에 걸친 반경 추천: 두 구역을 한 번에 계산하고 점마다 원래 시·군·구 이름이 남음, 지역 평균 수온 하나',
+          RM and not RM.get('err') and len(RM.get('parts',[]))>=2 and nm and all(n in RM['parts'] for n in nm) and (RM.get('Tmed') is None or isinstance(RM['Tmed'],(int,float))), [RM.get('parts'), nm, RM.get('err')])
+    E("AndroidBridge._p.recBasis='area'; document.querySelector('.ptabs [data-tab=rec]').click()"); pg.wait_for_timeout(500)
     E("window.__wav=3.0; __QA.REC.res=null; __QA.WIND.key=''; document.querySelector('#recGo').click()")
     for _ in range(300):
         if E("!__QA.REC.busy&&!!__QA.REC.res"): break
@@ -95,7 +115,26 @@ exec(src+'''
           pens and all(abs(p-0.15)<1e-6 for p in pens) and E("""() =>
               [...document.querySelectorAll('#recList li:first-child .rc-c .chip')].some(chip =>
                 chip.textContent.includes('파고 3.0m') && chip.querySelector('svg[data-symbol="warning"]'))"""), pens)
-    E("window.__wav=0.5; __QA.WIND.key=''")
+    # 2단계(r27): 풍속 감점 — 7m/s 이상 -0.03, 10m/s 이상 -0.08, 파고·바람·비 합쳐도 0.25 상한. 바람 자료가 없으면 0.
+    def rec_pens(extra):
+        E(extra+"; __QA.REC.res=null; __QA.WIND.key=''; document.querySelector('#recGo').click()")
+        for _ in range(300):
+            if E("!__QA.REC.busy&&!!__QA.REC.res"): break
+            pg.wait_for_timeout(300)
+        RR=E("__QA.REC.res"); return RR, [c['pen'] for c in RR['pick'] if not c.get('fav')]
+    _, p8 = rec_pens("window.__wav=0.5; window.__uuu='8'; window.__vvv='0'")
+    _, p11 = rec_pens("window.__wav=0.5; window.__uuu='11'; window.__vvv='0'")
+    R3, p3w = rec_pens("window.__wav=3.0; window.__uuu='11'; window.__vvv='0'")
+    check('W9b 풍속 8m/s는 -0.03, 11m/s는 -0.08, 파고 3m+11m/s는 0.23 (기상 감점 상한 0.25 아래)',
+          p8 and p11 and p3w and all(abs(x-0.03)<1e-6 for x in p8) and all(abs(x-0.08)<1e-6 for x in p11) and all(abs(x-0.23)<1e-6 for x in p3w), [p8[:2], p11[:2], p3w[:2]])
+    check('W9c 파고·바람·비가 모두 커도 감점은 0.25에서 멈춤, 바람 자료 없으면 바람 감점 0',
+          E("[__QA.wxPen(3,11,50),__QA.wxPen(3,null,50),__QA.wxPen(0.5,8,0),__QA.wxPen(null,null,null),__QA.windPen(7),__QA.windPen(6.9)].map(x=>Math.round(x*1000)/1000)")==[0.25,0.23,0.03,0,0.03,0],
+          E("[__QA.wxPen(3,11,50),__QA.wxPen(3,null,50),__QA.wxPen(0.5,8,0)].map(x=>Math.round(x*1000)/1000)"))
+    sp = E("(c=>{const p=__QA.scoreParts(c); return [p.pen&&p.pen.name, p.pen&&p.pen.why, p.pen&&Math.round(p.pen.v*100)/100, Math.round(c.pen*__QA.SCORE_SCALE*100)/100]})(__QA.REC.res.pick.find(c=>!c.fav))")
+    check('W9d 점수 근거에 파고·바람이 함께 표시되고, 감점 점수가 계산 점수와 같음', sp[0]=='파도·바람·비 감점' and '파고 3.0m' in sp[1] and '바람 11.0m/s' in sp[1] and abs(-sp[3]-sp[2])<0.02, sp)
+    ww = E("""(()=>{const th=(Date.now()-new Date().setHours(0,0,0,0))/3600e3, D=n=>({times:[Date.now()],wav:[0.5],pcp:[null],sky:[1],pty:[0],wsp:[n]}); return [__QA.wxWarn(th,34.9,128.1,true,D(11),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(9.9),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(null),0).filter(x=>x.includes('바람'))]})()""")
+    check('W9e 풍속 10m/s 이상이면 바람 경고(캐스팅 어려움), 9.9m/s·자료 없음은 경고 없음', len(ww[0])==1 and '11m/s' in ww[0][0] and not ww[1] and not ww[2], ww)
+    E("window.__wav=0.5; window.__uuu='2.0'; window.__vvv='-1.0'; __QA.WIND.key=''")
     E("window.__onBack()"); pg.wait_for_timeout(200)
     # 기록: 수온·파고·비 + 관측 기압(늦게 채움)
     for _ in range(100):

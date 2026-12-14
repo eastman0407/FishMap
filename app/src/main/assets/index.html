@@ -2344,15 +2344,30 @@ function ptVal(p,ti){const j=ti.i,j2=Math.min(j+1,p.u.length-1);let u=p.u[j],v=p
 function forecastPatch(lat,lon){
   return ROMS.mem.get('p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1));
 }
+// r27: 0.1° 구역 꾸러미는 여유(halo) 없이 받는다(plan의 halo=0). 그래서 구역 가장자리 근처 점은 이웃 구역 점을 못 써서
+// 삼각형 밖(반경 R 보간 또는 null)으로 떨어졌고, 경계 양쪽 값이 이어지지 않았다(지도 흐름선·simInterp는 이웃 칸까지 모아 이어짐).
+// 보강: 구역마다 '이미 받아 둔 이웃 8칸(같은 회차)'의 점 가운데 가장자리 RA_HALO(=보간 변 최대 길이 LMAX 0.05°) 안에 드는 것만 덧붙여 한 번 만들어 둔다.
+//   - 불릴 때는 옛날처럼 구역 하나의 보간 자료를 한 번 찾아 쓸 뿐이라 흐름선처럼 점마다 부르는 곳도 느려지지 않는다(이웃 점검은 구역·회차·받은 칸 수가 바뀔 때만).
+//   - 시간 칸(times)이 이웃과 다르면 그 이웃은 쓰지 않는다(인덱스가 어긋나 값이 틀어지는 것보다 옛 동작이 낫다).
+//   - 이웃 객체가 달라지면(새로 받음) 그 구역 것만 다시 만든다.
+const RA_HALO=0.05;
+const raJs=q=>q._jsI===q.items&&q._js?q._js:(q._jsI=q.items,q._js=ROMS.normalize(q.items,q.b));
+const raSameTimes=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 function realAt(lat,lon,th){
-  const patch=forecastPatch(lat,lon);
+  const x=Math.floor(lon/0.1), y=Math.floor(lat/0.1);
+  const patch=ROMS.mem.get('p66_'+x+'_'+y);
   if(!patch||!patch.items.length||patch.run!==ROMS.run)return null;
-  if(!patch.field){
-    const js=ROMS.normalize(patch.items,patch.b);
-    patch.field=buildInterp(js.points.sort((a,b)=>a.lat-b.lat||a.lon-b.lon),0.05,0.03);
-    patch.field.times=js.times;
-  }
-  return interpAt(patch.field,lat,lon,th);
+  let f=patch.field;
+  if(!f||patch._raRun!==ROMS.run||patch._raSz!==ROMS.mem.size){
+    const nb=[]; for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){if(!i&&!j)continue;
+      const q=ROMS.mem.get('p66_'+(x+i)+'_'+(y+j)); nb.push(q&&q.items.length&&q.run===ROMS.run?q:null);}
+    if(!f||!patch._raNb||nb.some((q,i)=>q!==patch._raNb[i])){
+      const js=raJs(patch), pts=js.points.slice(), b=patch.b;
+      for(const q of nb){if(!q||!q.b)continue; const jq=raJs(q); if(!raSameTimes(jq.times,js.times))continue;
+        for(const p of jq.points)if(p.lat>=b.s-RA_HALO&&p.lat<=b.n+RA_HALO&&p.lon>=b.w-RA_HALO&&p.lon<=b.e+RA_HALO)pts.push(p);}
+      f=patch.field=buildInterp(pts.sort((a,c)=>a.lat-c.lat||a.lon-c.lon),0.05,0.03); f.times=js.times; patch._raNb=nb;}
+    patch._raRun=ROMS.run; patch._raSz=ROMS.mem.size;}
+  return interpAt(f,lat,lon,th);
 }
 function interpAt(S,lat,lon,th){
   if(!S.pts.length)return null;
@@ -2590,7 +2605,8 @@ async function windLoad(lat,lon,tile,weather){
       const t=Date.parse(`${it.fcstDate.slice(0,4)}-${it.fcstDate.slice(4,6)}-${it.fcstDate.slice(6,8)}T${it.fcstTime.slice(0,2)}:${it.fcstTime.slice(2,4)}:00+09:00`);
       if(!rec.has(t))rec.set(t,{}); rec.get(t)[it.category]=it.category==='PCP'?pcpMm(it.fcstValue):+it.fcstValue; }
     if(!tile||weather){const wxT=[...rec.keys()].sort((a,b)=>a-b);
-      const wx={grid:g,times:wxT,wav:wxT.map(t=>{const v=rec.get(t).WAV;return v!=null&&v>=0&&v<30?v:null;}),pcp:wxT.map(t=>rec.get(t).PCP??null),sky:wxT.map(t=>rec.get(t).SKY??null),pty:wxT.map(t=>rec.get(t).PTY??null)};
+      const wx={grid:g,times:wxT,wav:wxT.map(t=>{const v=rec.get(t).WAV;return v!=null&&v>=0&&v<30?v:null;}),pcp:wxT.map(t=>rec.get(t).PCP??null),sky:wxT.map(t=>rec.get(t).SKY??null),pty:wxT.map(t=>rec.get(t).PTY??null),
+        wsp:wxT.map(t=>{const r=rec.get(t); return r.UUU!=null&&r.VVV!=null?Math.hypot(r.UUU,r.VVV):null;})}; // 풍속 m/s (UUU 동서·VVV 남북 바람 성분)
       if(weather)weather.wx=wx;
       if(!tile)WX.data=wx;}
     const times=[...rec.keys()].filter(t=>rec.get(t).UUU!=null&&rec.get(t).VVV!=null).sort((a,b)=>a-b);
@@ -2607,7 +2623,7 @@ function pcpMm(v){const s=String(v||''); if(!s||/없음/.test(s))return 0; if(/�
 function wxAt(th,D=WX.data){if(!D||!D.times.length)return null; const ms=t0.getTime()+th*3600000; let bi=0,bd=1e18;
   D.times.forEach((t,i)=>{const d=Math.abs(t-ms); if(d<bd){bd=d;bi=i;}}); if(bd>3*3600e3)return null;
   let wav=D.wav[bi]; if(wav==null){for(let k=1;k<4&&wav==null;k++)wav=D.wav[bi-k]??D.wav[bi+k]??null;}
-  return {wav,pcp:D.pcp[bi],sky:D.sky[bi],pty:D.pty[bi]};}
+  return {wav,pcp:D.pcp[bi],sky:D.sky[bi],pty:D.pty[bi],wsp:D.wsp?D.wsp[bi]??null:null};}
 const SKYW={1:'맑음',3:'구름많음',4:'흐림'};
 // 지난 비: 기상청 지상(ASOS) 시간자료 — 전날까지만, 전날 자료는 11시 이후 (활용가이드)
 const ASOS_ST=[[90,'속초',38.25,128.56],[102,'백령도',37.97,124.63],[105,'강릉',37.75,128.89],[106,'동해',37.51,129.12],[112,'인천',37.48,126.62],[115,'울릉도',37.48,130.90],[129,'서산',36.78,126.49],[130,'울진',36.99,129.41],[138,'포항',36.03,129.38],[140,'군산',36.00,126.76],[152,'울산',35.56,129.32],[155,'창원',35.17,128.57],[159,'부산',35.10,129.03],[162,'통영',34.85,128.44],[165,'목포',34.82,126.38],[168,'여수',34.74,127.74],[169,'흑산도',34.69,125.45],[170,'완도',34.40,126.70],[172,'고창',35.35,126.60],[174,'순천',34.95,127.49],[177,'홍성',36.66,126.69],[184,'제주',33.51,126.53],[185,'고산',33.29,126.16],[188,'성산',33.39,126.88],[189,'서귀포',33.25,126.57],[192,'진주',35.16,128.04],[201,'강화',37.71,126.45],[235,'보령',36.33,126.56],[243,'부안',35.73,126.72],[252,'영광군',35.28,126.48],[253,'김해시',35.23,128.89],[258,'보성군',34.76,127.21],[259,'강진군',34.63,126.77],[260,'장흥',34.69,126.92],[261,'해남',34.55,126.57],[262,'고흥',34.62,127.28],[266,'광양시',34.94,127.69],[268,'진도군',34.47,126.32],[277,'영덕',36.53,129.41],[283,'경주시',35.82,129.20],[294,'거제',34.89,128.60],[295,'남해',34.82,127.93]]; // 위치는 대략(가장 가까운 지점 찾기용)
@@ -2730,6 +2746,7 @@ function setSlackIn(ns){const b=$('#iSlackIn'),t=ns!=null?slackIn(ns):''; b.text
 // 지금 카드: 수온 + 경고 (파도·큰비)
 function wxWarn(th,lat,lon,short,weather=WX.data,rain=RAIN.obs){const o=[], w=wxAt(th,weather), r=rain48(weather,rain);
   if(w&&w.wav!=null&&w.wav>=1.5)o.push(`🌊 파고 ${w.wav.toFixed(1)}m${w.wav>=2.5?(short?' · 갯바위 위험':' — 갯바위 위험'):(short?' · 너울 주의':' — 너울 주의')}`);
+  if(w&&w.wsp!=null&&w.wsp>=10)o.push(`💨️ 바람 ${Math.round(w.wsp)}m/s${short?' · 캐스팅 어려움':' — 캐스팅이 어렵고 방파제·배 위는 흔들려요'}`);
   if(r!=null&&r>=10)o.push(short?`${E_R} 이틀 비 ${Math.round(r)}mm · ${r>=30?'흙탕물 주의':'물색 흐림'}`:`${E_R} 최근 이틀 비 ${Math.round(r)}mm — ${r>=30?'하구·얕은 만은 흙탕물·민물 주의':'물색이 흐려질 수 있어요'}`);
   return o;}
 // REQ-68: 그림 글자와 숫자를 다른 칸으로 나눠 숫자가 그림 글꼴로 흐리게 그려지지 않게
@@ -4791,21 +4808,25 @@ function biteRecord(lat,lng,name,conditions){
 // (지금 유속 알맞음·바위·물때 규칙·수온·파도/비 감점. 물골·센 곳 비교처럼 이웃이 필요한 부분은 보통값)
 function biteScore(lat,lng,th,v){try{
   const d0=tideDay();
-  for(const R of [REC.today,REC.res])if(R&&R.pick&&R.day0===d0)for(const c of R.pick)if(!c.fav&&distM(lat,lng,c.la,c.lo)<=600)return {sc:shownScore(c.score),scs:'추천'};
+  for(const R of [REC.today,REC.res])if(R&&R.pick&&R.day0===d0)for(const c of R.pick)if(!c.fav&&distM(lat,lng,c.la,c.lo)<=600)return {sc:shownScore(c.score),scs:'추천',scVer:SCORE_VER};
   if(!v)return {sc:null,scs:''};
   let rocks=0; if(ROCK.data)for(const r of ROCK.data){if(Math.abs(r[0]-lat)>0.003||Math.abs(r[1]-lng)>0.004)continue;if(distM(lat,lng,r[0],r[1])<=300)rocks++;}
   const dT=tempChange(lat,lng,th), w=wxAt(th), r48=rain48(); let tc=0.5; if(dT!=null&&Math.abs(dT)>=1)tc=0;
-  let pen=0; if(w&&w.wav!=null)pen+=w.wav>=2.5?0.15:w.wav>=1.5?0.06:0; if(r48!=null)pen+=r48>=30?0.08:r48>=10?0.03:0;
+  const pen=wxPen(w?w.wav:null,w?w.wsp:null,r48);
   const s=Math.max(0,0.35*fitScore(Math.hypot(v.vE,v.vN))+0.2*Math.min(rocks,4)/4+0.15*0.3+0.2*0.6+0.1*tc-pen);
-  return {sc:shownScore(s),scs:'계산'};}catch(e){return {sc:null,scs:''};}}
+  return {sc:shownScore(s),scs:'계산',scVer:SCORE_VER};}catch(e){return {sc:null,scs:''};}}
 // ⚙️ 점수 점검 (REQ-63): 입질 기록을 점수대별로 나눠 봄. 높은 점수 칸에 기록이 몰리면 점수가 잘 맞는 것
-function scoreCheck(log){const B=[[80,101,'80점 이상 (좋음)'],[65,80,'65~79 (괜찮음)'],[50,65,'50~64 (보통)'],[0,50,'50 미만 (약함)']];
-  const has=log.filter(r=>r.sc!=null), rows=B.map(([a,b,t])=>{const n=has.filter(r=>r.sc>=a&&r.sc<b).length;return {t,n,pct:has.length?Math.round(n*100/has.length):0};});
-  const avg=has.length?Math.round(has.reduce((x,r)=>x+r.sc,0)/has.length):null;
-  return {rows,n:has.length,old:log.length-has.length,avg,enough:has.length>=10};}
+function scoreCheck(log){
+  // 기록마다 '그때의 기준'으로 등급을 나눈다(예전 ×125 기록은 80/65/50, 새 기록은 75/60/45). 100점에서 잘린 예전 값을 억지로 환산하면 한쪽으로 쏠리기 때문이다.
+  const has=log.filter(r=>r.sc!=null), K=['좋음','괜찮음','보통','약함'], cnt=new Map(K.map(k=>[k,0]));
+  for(const r of has){const g=scoreGrade(r.sc,r.scVer===2?2:1).t; cnt.set(g,cnt.get(g)+1);}
+  const cut=(i)=>`새 ${GRADE_CUT[2][i]}점 이상 · 예전 ${GRADE_CUT[1][i]}점 이상`, label=[`좋음 (${cut(0)})`,`괜찮음 (${cut(1)})`,`보통 (${cut(2)})`,`약함 (그 아래)`];
+  const rows=K.map((k,i)=>({t:label[i],n:cnt.get(k),pct:has.length?Math.round(cnt.get(k)*100/has.length):0}));
+  const nw=has.filter(r=>r.scVer===2), od=has.filter(r=>r.scVer!==2), mean=a=>a.length?Math.round(a.reduce((x,r)=>x+r.sc,0)/a.length):null;
+  return {rows,n:has.length,old:log.length-has.length,nNew:nw.length,nOldScale:od.length,avg:mean(nw),avgOldScale:mean(od),enough:has.length>=10};}
 function renderScoreCheck(){const o=$('#scOut'), R=scoreCheck(loadLog()); o.style.display='block';
   o.innerHTML=`<table class="sctab"><tr><th>기록할 때 점수</th><th>입질</th><th>비율</th></tr>${R.rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}번</td><td><span class="scbar" style="width:${Math.max(2,r.pct*0.6)}px"></span> ${r.pct}%</td></tr>`).join('')}</table>`
-    +`<div class="empty" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))">${R.n?`점수 있는 기록 ${R.n}개 · 평균 ${R.avg}점`:'점수 있는 기록이 아직 없어요'}${R.old?` · 점수 없는 예전 기록 ${R.old}개(이번 업데이트 전)`:''}<br>${R.enough?'위쪽(높은 점수) 칸에 입질이 몰려 있으면 점수가 잘 맞는 거예요.':'아직 자료가 적어요 — 기록이 10개쯤 모이면 비교해 볼 만해요.'}</div>`;}
+    +`<div class="empty" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))">${R.n?`점수 있는 기록 ${R.n}개 · 평균 ${R.avg!=null?R.avg+'점':R.avgOldScale+'점(예전 기준)'}${R.avg!=null&&R.nOldScale?` (새 기준 기록 ${R.nNew}개만)`:''}${R.nOldScale&&R.nNew?` · 예전 점수 기준 기록 ${R.nOldScale}개는 예전 경계(80/65/50)로 나눴어요`:''}`:'점수 있는 기록이 아직 없어요'}${R.old?` · 점수 없는 예전 기록 ${R.old}개(이번 업데이트 전)`:''}<br>${R.enough?'위쪽(높은 점수) 칸에 입질이 몰려 있으면 점수가 잘 맞는 거예요.':'아직 자료가 적어요 — 기록이 10개쯤 모이면 비교해 볼 만해요.'}</div>`;}
 // 큰 입질 버튼 (REQ-57): 고른 자리 → 그 자리, 없으면 내 위치, 둘 다 없으면 안내
 // ── U-2 (build-49): 입질 위치 규칙 — FAB·시트 🎣 공통 ──
 // 찍은 자리 없음 → 현위치 / 현위치 꺼짐 → 찍은 자리 / 둘 사이 100m 안 → 찍은 자리 / 100m 밖 → 고르는 창 / GPS 찾는 중 → 찍은 자리 + 알림
@@ -5493,6 +5514,10 @@ function placeName(la,lo){const cp=coastPt(la,lo); if(!cp)return null; const bes
 const favsIn=sg=>loadFavs().filter(f=>{const g=sggOf(f.lat,f.lng);return g&&g.c===sg.c;});
 $('#recSido').onchange=()=>{recSggOpts(); recDongOpts();};
 $('#recSgg').onchange=()=>{setPref('recSgg',$('#recSgg').value); recDongOpts();};
+// 날씨 감점 (추천·기록 점수 공통): 파고 + 풍속 + 이틀 비. 셋이 겹쳐도 0.25를 넘지 않는다(파도·바람은 서로 닮아 이중으로 깎지 않게).
+// 풍속: 보퍼트 4급(5.5~7.9m/s)~5급(8.0~10.7m/s) 경계에 맞춰 7m/s 이상 -0.03 · 10m/s 이상 -0.08. 풍속 자료가 없으면(null) 0.
+const wavPen=w=>w==null?0:w>=2.5?0.15:w>=1.5?0.06:0, windPen=v=>v==null?0:v>=10?0.08:v>=7?0.03:0, rainPen=r=>r==null?0:r>=30?0.08:r>=10?0.03:0;
+const wxPen=(wav,wsp,r48)=>Math.min(0.25,wavPen(wav)+windPen(wsp)+rainPen(r48));
 const fitScore=sp=>sp<0.15?0:sp<0.3?(sp-0.15)/0.15:sp<=1.0?1:sp<RED.kn?1-(sp-1)/(RED.kn-1):0;
 function winAvgSpeed(lat,lon,ms){
   let sum=0,count=0;
@@ -5506,7 +5531,7 @@ function winAvgSpeed(lat,lon,ms){
 function tideStrength(ms){const m=((lunarDay(ms)-1)%15)+1;return (m<=4||m>=13)?'strong':(m>=7&&m<=10)?'weak':'mid';}
 function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
   const P=sg.p, n=P.length/2, str=tideStrength(day0+12*3600e3), cand=[], PAT=patOn()?myPattern():null; kinds=kinds||'lbf';
-  const pts=[]; for(let i=0;i<n;i++){const k=kindOf?kindOf(i):'l'; if(!kinds.includes(k))continue; pts.push({la:P[2*i],lo:P[2*i+1],dong:sg.d?sg.d[sg.di[i]]:'',kind:k,ring:sg.ri?sg.ri[i]:-1});}
+  const pts=[]; for(let i=0;i<n;i++){const k=kindOf?kindOf(i):'l'; if(!kinds.includes(k))continue; pts.push({la:P[2*i],lo:P[2*i+1],dong:sg.d?sg.d[sg.di[i]]:'',kind:k,ring:sg.ri?sg.ri[i]:-1,sgN:sg.sn?sg.sn[i]:undefined,sgC:sg.sc?sg.sc[i]:undefined});}
   for(const f of favs||[])pts.push({la:f.lat,lo:f.lng,fav:f.name});
   if(target)pts.push({la:target.lat,lo:target.lng,target:true});
   const useWeather=!target||target.weather;
@@ -5516,7 +5541,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(!ok&&!q.fav)continue; // 즐겨찾기는 유속 예보가 없어도 목록에 넣음
     let rocks=0,gan=0; if(ROCK.data)for(const r of ROCK.data){if(Math.abs(r[0]-la)>0.003||Math.abs(r[1]-lo)>0.004)continue;if(distM(la,lo,r[0],r[1])<=300){rocks++;if(r[2]===1)gan++;}}
     const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=useWeather&&bth!=null?(weather?wxAt(bth,weather.wx):wxAt(bth)):null;
-    cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,target:q.target});}
+    cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,target:q.target});}
   // 수온: 이 지역 해안 가운데값과 비교 (추운 철 15℃ 아래 → 따뜻한 곳, 더운 철 25℃ 위 → 시원한 곳), 하루 1℃ 넘게 바뀌면 감점
   const coast=cand.filter(c=>!c.fav&&!c.target);
   const Ts=coast.filter(c=>c.T!=null).map(c=>c.T).sort((a,b)=>a-b), Tmed=Ts.length?Ts[Ts.length>>1]:null, r48=useWeather?(weather?rain48(weather.wx,weather.rain.obs):rain48()):null;
@@ -5527,14 +5552,17 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     let su=0,k=0; for(const o of coast){if(o===c||Math.abs(o.la-c.la)>0.015||Math.abs(o.lo-c.lo)>0.018)continue; const d=distM(c.la,c.lo,o.la,o.lo); if(d>1500||(c.target&&d<1))continue; if(o.best){su+=o.best.sp;k++;}}
     c.ch=k&&c.best&&su>0?Math.max(0,Math.min(1,(c.best.sp/(su/k)-1)/0.5)):0;
     c.kind=c.noflow?'유속 예보 없음':c.mx>=q2&&q2>q1?'센 곳':c.mx<=q1&&q2>q1?'잔잔한 곳':'보통';
-    const rule=c.noflow?0:{strong:{'잔잔한 곳':1,'보통':0.6,'센 곳':0.1},weak:{'센 곳':1,'보통':0.6,'잔잔한 곳':0.2},mid:{'센 곳':0.6,'보통':0.6,'잔잔한 곳':0.6}}[str][c.kind];
+    // 물때 맞음 = 이 지역 안에서 센 곳/잔잔한 곳 비교(중간 물때는 셋 다 0.6) × 그 자리 실제 유속 보정.
+    // 보정: 지역 안에서 '센 곳'이라도 그 자리 유속 적합도 f가 0.3 미만(약 0.2노트)이면 완만하게 깎는다 — 유속 점수와 이중으로 후하지 않게. f≥0.3이면 그대로.
+    const ruleBase=c.noflow?0:{strong:{'잔잔한 곳':1,'보통':0.6,'센 곳':0.1},weak:{'센 곳':1,'보통':0.6,'잔잔한 곳':0.2},mid:{'센 곳':0.6,'보통':0.6,'잔잔한 곳':0.6}}[str][c.kind];
+    const rule=ruleBase*Math.min(1,0.4+(c.best?c.best.f:0)/0.5);
     c.rule=rule;
     let tc=0.5; c.tnote='';
     if(c.T!=null&&Tmed!=null){ if(Tmed<15){tc=0.5+0.5*cl(c.T-Tmed,-1,1);c.tnote=c.T-Tmed>=0.3?'따뜻한 편':c.T-Tmed<=-0.3?'차가운 편':'';}
       else if(Tmed>25){tc=0.5-0.5*cl(c.T-Tmed,-1,1);c.tnote=c.T-Tmed<=-0.3?'시원한 편':c.T-Tmed>=0.3?'더운 편':'';} }
     if(c.dT!=null&&Math.abs(c.dT)>=1){tc=Math.max(0,tc-0.5);c.tnote='급변 '+(c.dT>0?'+':'')+c.dT.toFixed(1)+'℃';}
-    let pen=0; if(c.wav!=null)pen+=c.wav>=2.5?0.15:c.wav>=1.5?0.06:0; if(r48!=null)pen+=r48>=30?0.08:r48>=10?0.03:0;
-    c.tc=tc; c.pen=pen;
+    const pen=wxPen(c.wav,c.wsp,r48);
+    c.tc=tc; c.pen=pen; c.r48=r48;
     c.pb=c.fav?0:patBias(c,PAT); c.score=Math.max(0,0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc-pen+c.pb);}
   // target.parts: 점수만이 아니라 그 후보를 통째로 돌려준다(점수 근거 펼치기용, 2026-12-10). 계산은 그대로다.
   if(target){const c=cand.find(c=>c.target); return target.parts?(c?{...c,str}:null):(c?.score??null);}
@@ -5611,6 +5639,15 @@ async function recStationWins(code,day0){
 }
 // ── U-11 (build-49): 추천 범위 — 반경(찍은 자리·내 위치) 또는 지역(시·군·구, 읍·면·동). 걸친 시·군·구마다 같은 점수로 계산한 뒤 합침 ──
 function sgSub(sg,idx){const p=[],di=[],ri=[]; for(const i of idx){p.push(sg.p[2*i],sg.p[2*i+1]); if(sg.di)di.push(sg.di[i]); if(sg.ri)ri.push(sg.ri[i]);} return Object.assign({},sg,{p,di:sg.di?di:undefined,ri:sg.ri?ri:undefined});}
+// r27: 반경 검색이 시·군·구 경계에 걸치면 구역마다 따로 점수를 매기지 않고, 걸친 구역의 해안 점을 하나로 묶어 한 번에 계산한다
+// (센 곳/잔잔한 곳 경계 q1·q2, 수온 중앙값, 1.5km 물골 이웃이 경계에서 끊기지 않게). 점마다 원래 시·군·구 이름(sn)·코드(sc)·동 이름·섬 고리 번호는 그대로 남긴다.
+// off[k] = k번째 구역 점이 합친 목록에서 시작하는 번호 (섬 종류는 구역별로 따로 알아내야 해서 필요)
+function sgMerge(parts){const p=[],di=[],ri=[],sn=[],sc=[],d=[],dix=new Map(),off=[]; let b=[90,180,-90,-180];
+  for(const [sg,idx] of parts){off.push(p.length/2);
+    for(const i of idx){const la=sg.p[2*i],lo=sg.p[2*i+1]; p.push(la,lo); const nm=sg.d&&sg.di?sg.d[sg.di[i]]||'':'';
+      if(!dix.has(nm)){dix.set(nm,d.length);d.push(nm);} di.push(dix.get(nm)); ri.push(sg.ri?sg.ri[i]:-1); sn.push(sg.n); sc.push(sg.c);
+      b=[Math.min(b[0],la),Math.min(b[1],lo),Math.max(b[2],la),Math.max(b[3],lo)];}}
+  return {sg:{p,d,di,ri,sn,sc,b,n:parts[0][0].n,c:parts[0][0].c},off};}
 function recParts(Q){const out=[];
   if(Q.type==='radius'){const R=Q.km*1000, dla=Q.km/111+0.01, dlo=Q.km/(111*Math.cos(Q.la*Math.PI/180))+0.01;
     for(const sg of REC.data||[]){if(Q.la<sg.b[0]-dla||Q.la>sg.b[2]+dla||Q.lo<sg.b[1]-dlo||Q.lo>sg.b[3]+dlo)continue; const idx=[];
@@ -5623,12 +5660,19 @@ async function recArea(Q,day0,say,keepMap=false){await recLoad(); const parts=re
   if(!parts.length)return {err:Q.type==='radius'?`반경 ${Q.km}km 안에 해안이 없어요. 반경을 넓혀 보세요`:'고른 곳에 해안 자료가 없어요',Q};
   const B=recBounds(Q,parts), allFav=loadFavs(), R0=[];
   const weather=keepMap?{wx:null,rain:{obs:null}}:null; let first=true;
-  for(const [sg,idx] of parts){const sub=sgSub(sg,idx);
+  const jobs=[];
+  if(Q.type==='radius'&&parts.length>1){ // 걸친 시·군·구를 한 덩어리로 (점마다 원래 구역 이름·코드는 그대로)
+    const M=sgMerge(parts), main=parts.reduce((a,c)=>c[1].length>a[1].length?c:a);
+    jobs.push({sub:M.sg,sgO:main[0],favs:allFav.filter(f=>distM(Q.la,Q.lo,f.lat,f.lng)<=Q.km*1000),kindParts:{subs:parts.map(([sg,idx])=>sgSub(sg,idx)),off:M.off}});
+  }else for(const [sg,idx] of parts){const sub=sgSub(sg,idx);
     const favs=allFav.filter(f=>{if(Q.type==='radius')return first&&distM(Q.la,Q.lo,f.lat,f.lng)<=Q.km*1000; const g=sggOf(f.lat,f.lng); if(!g||g.c!==sg.c)return false;
       if(Q.dong<0)return true; for(let k=0;k<sub.p.length;k+=2)if(distM(f.lat,f.lng,sub.p[k],sub.p[k+1])<=1500)return true; return false;});
-    const R=await recCompute(sub,day0,say,{bounds:B,prepare:first,keepMap,favs,weather}); first=false; R.sgO=sg; R0.push(R);}
+    jobs.push({sub,sgO:sg,favs}); first=false;}
+  first=true;
+  for(const j of jobs){
+    const R=await recCompute(j.sub,day0,say,{bounds:B,prepare:first,keepMap,favs:j.favs,weather,kindParts:j.kindParts}); first=false; R.sgO=j.sgO; R0.push(R);}
   const ok=R0.filter(R=>!R.err&&R.pick); if(!ok.length)return Object.assign(R0[0],{Q});
-  const all=[]; for(const R of ok)for(const c of R.pick){c.sgN=R.sgO.n; c.sgC=R.sgO.c; all.push(c);}
+  const all=[]; for(const R of ok)for(const c of R.pick){c.sgN=c.sgN||R.sgO.n; c.sgC=c.sgC||R.sgO.c; all.push(c);}
   const coast=all.filter(c=>!c.fav).sort((a,b)=>b.score-a.score), top=[]; for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const main=ok.slice().sort((a,b)=>b.pick.length-a.pick.length)[0], favC=all.filter(c=>c.fav);
   return {pick:top.concat(favC).sort((a,b)=>b.score-a.score),sg:Object.assign({},main.sgO,{n:Q.type==='radius'?Q.label:main.sgO.n}),str:main.str,kinds:main.kinds,kindSrc:main.kindSrc,day0,
@@ -5664,15 +5708,20 @@ async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg
   const winsOf=(la,lo)=>{const st=nearestStation(la,lo,0.2); let w=st?SW.get(st.c):null;
     if(!w||!w.length){w=[];for(let h=1;h<24;h+=3){const ms=day0+h*3600e3;if(ms+90*60000>Date.now())w.push({ms,hi:null,s:ms-90*60000,t:ms+90*60000});}}
     return {wins:w,st:st&&st.n};};
-  say('섬이 다리로 이어졌는지 확인 중…'); const kindOf=await recKindOf(sg), kinds=recKinds();
+  say('섬이 다리로 이어졌는지 확인 중…');
+  const kindOf=o.kindParts?await (async()=>{const fns=[]; for(const sb of o.kindParts.subs)fns.push(await recKindOf(sb)); const off=o.kindParts.off; return i=>{let k=off.length-1; while(k>0&&off[k]>i)k--; return fns[k](i-off[k]);};})():await recKindOf(sg), kinds=recKinds();
   const R=recScore(sg,winsOf,day0,favs,kindOf,kinds,null,o.weather); R.sg=sg; R.kindSrc=REC.kindSrc; R.day0=day0; R.favs=favs.length;
   if(!R.pick.length&&!R.n)R.err=`고른 종류(${[...kinds].map(k=>KIND_NAME[k]).join('·')})의 해안이 이 지역에 없어요. 위 체크를 바꿔 보세요`;
   else if(!R.pick.length)R.err=day0===tideDay()&&!winsOf(sg.p[0],sg.p[1]).wins.length?'오늘 남은 승부 시간이 없어요. 날짜를 내일로 바꿔 보세요':'이 지역은 유속 예보가 없어 추천할 수 없어요 (예보 지점이 없는 곳일 수 있어요)';
   return R;
 }
-// 보이는 점수 (REQ-58): 현실적으로 나오는 최고 조합(약 0.8)을 100점으로 → ×1.25, 100에서 멈춤
-const shownScore=s=>Math.min(100,Math.round(s*125));
-const scoreGrade=v=>v>=80?{k:3,t:'좋음'}:v>=65?{k:2,t:'괜찮음'}:v>=50?{k:1,t:'보통'}:{k:0,t:'약함'};
+// 보이는 점수 (REQ-58, r27 개편): 원점수 × 110, 100에서 멈춤. 전에는 ×125라 유속·바위·물때만 맞아도(원점수 0.8) 100점이 되어 물골(0.15)·내 패턴(+0.08)이 안 보였다.
+// 이제 0.8 = 88점, 물골·패턴까지 모두 맞아야(약 0.91 이상) 100점. 한 곳에서만 바꾼다(shownScore·scoreParts·biteScore 공통). 이 값을 바꾸면 SCORE_VER도 올린다.
+const SCORE_SCALE=110, SCORE_VER=2;
+const shownScore=s=>Math.min(100,Math.round(s*SCORE_SCALE));
+// 등급 경계: 새 기준(SCORE_VER 2)은 75/60/45, 예전 기준(×125 시절, scVer 없음)은 80/65/50. 기록 통계는 기록이 만들어질 때의 기준으로 등급을 나눈다.
+const GRADE_CUT={1:[80,65,50],2:[75,60,45]};
+const scoreGrade=(v,ver=SCORE_VER)=>{const [a,b,c]=GRADE_CUT[ver]||GRADE_CUT[2]; return v>=a?{k:3,t:'좋음'}:v>=b?{k:2,t:'괜찮음'}:v>=c?{k:1,t:'보통'}:{k:0,t:'약함'};};
 const recName=(c,sg,withIcon=true)=>c.fav?`${withIcon?'★ ':''}${c.fav}`:`${withIcon&&KIND_ICON[c.isl]?KIND_ICON[c.isl]+' ':''}${c.dong||c.sgN||sg.n}${c.isl&&c.isl!=='l'?' 섬':''} 해안${c.ri?' · '+c.ri:''}`;
 function recNameMarkup(c,sg){
   const name=escH(recName(c,sg,false)), icon={l:'car',b:'bridge',f:'ferry'}[c.isl];
@@ -8184,7 +8233,7 @@ function todayPlot(ser,d0,ex,win,rock){
 // 점수 근거 (2026-12-10, 사용자 승인 초안 3): recScore의 항목을 **그대로** 화면 점수(×125) 단위로 나눠 보인다.
 //   비중은 recScore 안의 0.35·0.2·0.15·0.2·0.1·감점·내 기록 보정과 같다. 여기서 새로 계산하는 것은 없다.
 function scoreParts(c){
-  const S=125, str={strong:'사리 쪽',weak:'조금 쪽',mid:'중간 물때'}[c.str]||'';
+  const S=SCORE_SCALE, str={strong:'사리 쪽',weak:'조금 쪽',mid:'중간 물때'}[c.str]||'';
   const rows=[
     ['유속이 알맞음',0.35*(c.best?c.best.f:0),0.35,c.best?spdText(c.best.sp):'유속 예보 없음'],
     ['갯바위 가까움',0.2*Math.min(c.rocks,4)/4,0.2,`300m 안 ${c.rocks}곳`],
@@ -8192,15 +8241,15 @@ function scoreParts(c){
     ['물골',0.15*c.ch,0.15,c.ch>=0.05?'주변보다 셈':'주변과 비슷'],
     ['수온',0.1*c.tc,0.1,c.tnote||'이 지역 평균과 비슷']
   ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why}));
-  const pen=c.pen?{name:'파도·비 감점',v:-c.pen*S,why:[c.wav!=null?`파고 ${c.wav.toFixed(1)}m`:'',].filter(Boolean).join(' · ')}:null;
+  const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파고 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:''].filter(Boolean).join(' · ')}:null;
   const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건'}:null;
   return {rows,pen,pb,raw:c.score*S,capped:c.score*S>100};
 }
 function todayRankedWindows(area,place,day,day0,weather){
   if(!area||!day?.wins.length)return [];
   const {lat,lng}=place;
-  const nearby=recParts({type:'radius',la:lat,lo:lng,km:5}).find(([sg])=>sg===area)?.[1]||[];
-  const coast=sgSub(area,nearby);
+  const near=recParts({type:'radius',la:lat,lo:lng,km:5});
+  const coast=near.length>1?sgMerge(near).sg:sgSub(area,near.find(([sg])=>sg===area)?.[1]||[]); // 경계에 걸치면 이웃 시·군·구 해안도 같은 비교 기준에 넣는다
   return day.wins.map(win=>{
     if(winAvgSpeed(lat,lng,win.x.ms)==null)return {win,score:null};
     const wins=[{s:win.s,t:win.t,ms:win.x.ms,hi:win.x.hi}];
