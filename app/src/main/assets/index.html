@@ -462,6 +462,20 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 #photoThumb{width:72px;height:72px;object-fit:cover;border-radius:var(--radius-md);flex:none;background:var(--panel2)}
 #photoFishChips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-1)}
 #photoFishChips .chipBtn{min-height:44px;height:auto}
+/* r15b: 카드 구분 · 썸네일 · 추정 유속 */
+#recordPage #logList>li{border:1px solid var(--line-control-contrast)!important;border-radius:var(--radius-lg)!important;padding:var(--space-3)!important;margin:var(--space-3) 0!important;background:var(--panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#recordPage #logList>li.open,#recordPage #logList>li.editing{border:2px solid var(--accent)!important;padding:calc(var(--space-3) - 1px)!important}
+#recordPage #logList .l1{align-items:flex-start;gap:var(--space-2)}
+#recordPage #logList .l1>span:first-child{flex:1 1 9em;min-width:0;font-weight:700;font-size:calc(16px*var(--fs))}
+#recordPage #logList .l1>span:nth-child(2){flex:none;color:var(--text-muted)}
+#logList .phBtn{flex:none;order:3;width:64px;height:64px;padding:0;border:0;border-radius:var(--radius-md);overflow:hidden;background:var(--panel2);cursor:pointer}
+#logList .phBtn img{display:block;width:100%;height:100%;object-fit:cover}
+#logList .cardBtns .btn{background:transparent;border:1px solid var(--line-control-contrast)}
+#logList li.open .cardBtns [data-more],#logList li.editing .cardBtns [data-edit]{border-color:var(--accent);color:var(--accent)}
+.dtl .satTag{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.92);color:#222;font-weight:800;font-size:13px}
+.phEdit{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin-top:var(--space-2)}
+.phEdit .btn{min-height:44px;height:auto}
+.phEdit .phHint{flex:1 1 100%;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 html[data-fs=l] #logList .l2.main{grid-template-columns:1fr}
 html[data-fs=l] #logList .l2.main .n{flex-direction:row;justify-content:space-between;gap:var(--space-1)}
 html[data-fs=l] #logList .l2.main .n i{text-align:right}
@@ -1743,7 +1757,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
 <div class="panel" id="photoPanel">
   <div class="pbox">
     <h3>사진으로 넣기 <button class="x" id="photoClose" aria-label="닫기">×</button></h3>
-    <p class="moveLead">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 사진 파일은 저장하지 않아요.</p>
+    <p class="moveLead">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 작게 줄인 사진만 이 폰에 저장하고, 원본은 저장하지 않아요.</p>
     <button type="button" class="btn" id="photoPick">사진 고르기</button>
     <input type="file" id="photoFile" accept="image/*" style="display:none" aria-hidden="true" tabindex="-1">
     <div class="phForm" id="photoBody" hidden>
@@ -1757,6 +1771,13 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <p class="phErr" id="photoErr" role="alert" hidden></p>
       <div class="btns"><button type="button" class="btn btn--primary" id="photoSave">기록 넣기</button></div>
     </div>
+  </div>
+</div>
+<div class="panel" id="phView">
+  <div class="pbox">
+    <h3>기록 사진 <button class="x" id="phViewClose" aria-label="닫기">×</button></h3>
+    <img id="phViewImg" alt="기록 사진" style="display:block;width:100%;max-width:360px;margin:0 auto;border-radius:12px">
+    <p class="moveLead" style="text-align:center">작게 줄여 저장한 사진이에요.</p>
   </div>
 </div>
 <div class="panel" id="favPanel">
@@ -4702,8 +4723,22 @@ function logGridOne(){document.querySelectorAll('#logList .l2.more').forEach(g=>
 // 지도 핀 설명은 글자만 들어가는 알림 띠로 가므로 한 줄 글은 그대로 둔다.
 function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir} ${r.wind}m/s`:'',
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파고 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
+// ── 기록 사진: 원본은 저장하지 않고 작은 썸네일(긴 변 160px, 약 10KB 이하)만 따로 둔다. 파일 저장·백업에는 '사진 있음' 표시만 나간다
+const PHK='fishmap.logph.v1', PH_MAX=200, PH_BYTES=2e6;
+const phLoad=()=>{const m=jparse(localStorage.getItem(PHK),{}); return m&&typeof m==='object'&&!Array.isArray(m)?m:{};};
+function phSet(t,d){const m=phLoad(); if(d)m[String(t)]=d; else delete m[String(t)];
+  if(Object.keys(m).length>PH_MAX||JSON.stringify(m).length>PH_BYTES)return false;
+  try{localStorage.setItem(PHK,JSON.stringify(m)); return true;}catch(e){return false;}}
+async function makeThumb(file){const url=URL.createObjectURL(file);
+  try{const img=await new Promise((ok,no)=>{const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=url;});
+    const sc=Math.min(1,160/Math.max(img.naturalWidth,img.naturalHeight,1)), w=Math.max(1,Math.round(img.naturalWidth*sc)), h=Math.max(1,Math.round(img.naturalHeight*sc));
+    const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+    let q=.75, d=c.toDataURL('image/jpeg',q); while(d.length>13000&&q>.3){q-=.1; d=c.toDataURL('image/jpeg',q);}
+    return d.length<=14000?d:null;}catch(e){return null;}finally{URL.revokeObjectURL(url);}}
+function phCleanup(){const m=phLoad(), keep=new Set(loadLog().map(r=>String(r.t))); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)){delete m[k]; ch=true;}
+  if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
 function renderLog(){
-  logMngSync(); renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList'), none=!a.length;
+  logMngSync(); const PHM=phLoad(); renderPat(); const a=loadLog(); renderCatchStats(a); const L=$('#logList'), none=!a.length;
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
@@ -4714,7 +4749,7 @@ function renderLog(){
   $('#logSum').style.display=$('#logSum').textContent?'':'none';
   $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
   // r15: 카드 = 물때·들날물·유속 + 채비·메모 줄 + [편집][자세히]. 편집·자세히 안 내용은 누를 때 채운다
-  L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span></div>`
+  L.innerHTML=a.map((r,i)=>`<li data-i="${i}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span>${PHM[r.t]?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${PHM[r.t]}" alt=""></button>`:''}</div>`
     +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}`
     +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-more aria-expanded="false" aria-controls="logMore${i}">자세히 ▾</button></div>`
     +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div><div class="edt" id="logEdt${i}"></div></li>`).join('');
@@ -4795,15 +4830,16 @@ function logNotes(r){const g=[r.gear,r.lure!=null?lureTxt(r.lure):'',r.bc].filte
   return (g?`<p class="gearLn">${escH(g)}</p>`:'')+(r.memo?`<p class="memoLn">${escH(r.memo)}</p>`:'');}
 function logToggleOpen(li){li.classList.toggle('open'); const on=li.classList.contains('open'), mb=li.querySelector('[data-more]');
   mb.setAttribute('aria-expanded',String(on)); mb.textContent=on?'접기 ▴':'자세히 ▾'; if(on){logGridOne(); logDetailFill(li);}}
-function logEditOpen(li){const i=+li.dataset.i, r=loadLog()[i]; if(!r)return; const e=li.querySelector('.edt');
+function logEditOpen(li){const i=+li.dataset.i, r=loadLog()[i]; if(!r)return; const e=li.querySelector('.edt'), PHM0=phLoad();
   e.innerHTML=`<label for="eF${i}">어종</label><input type="text" id="eF${i}" data-e="fish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어" value="${attrH(r.fish||'')}">`
     +comboHtml(`eG${i}`,'gear','낚시 방식',r.gear)+comboHtml(`eL${i}`,'lure','에기 호수(호)',r.lure)+comboHtml(`eC${i}`,'bc','에기·미끼 색',r.bc)
     +`<label for="eM${i}">메모 (선택)</label><input type="text" id="eM${i}" data-e="memo" maxlength="80" autocomplete="off" placeholder="예: 새벽 입질 좋음" value="${attrH(r.memo||'')}">`
+    +`<div class="phEdit"><button type="button" class="btn" data-phpick>${PHM0[r.t]?'사진 바꾸기':'사진 붙이기'}</button>${PHM0[r.t]?'<button type="button" class="btn" data-phdel>사진 지우기</button>':''}<input type="file" accept="image/*" data-phfile style="display:none" aria-hidden="true" tabindex="-1">${r.ph0&&!PHM0[r.t]?'<span class="phHint">저장해 둔 파일에는 사진이 있었어요. 다시 붙여 주세요.</span>':''}</div>`
     +`<p class="eErr" role="alert" hidden></p><div class="btns"><button type="button" class="btn" data-ecancel>취소</button><button type="button" class="btn btn--primary" data-esave>저장</button></div>`
     +`<button type="button" class="btn delBtn" data-del>${chartIcon('trash')} 이 기록 지우기</button>`;
   li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기';
   e.querySelector('input').focus();}
-function logEditClose(li){li.classList.remove('editing'); const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; b.focus();}}
+function logEditClose(li){li.classList.remove('editing'); if(li._phChanged){li._phChanged=false; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; b.focus();}}
 function logEditSave(li){const i=+li.dataset.i, a=loadLog(), r=a[i]; if(!r)return; const e=li.querySelector('.edt'), err=e.querySelector('.eErr');
   const v=k=>(e.querySelector(`[data-e="${k}"]`)||{}).value||'', c=k=>(e.querySelector(`[data-cb="${k}"]`)||{}).value||'';
   const lureRaw=c('lure').trim(), lure=normLure(lureRaw);
@@ -4815,16 +4851,29 @@ function logEditSave(li){const i=+li.dataset.i, a=loadLog(), r=a[i]; if(!r)retur
 const satTiles=(lat,lng,z)=>{const n=2**z, x=(lng+180)/360*n, s=Math.sin(lat*Math.PI/180), y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n, tx=Math.floor(x), ty=Math.floor(y), ox=80-(x-tx)*256-256, oy=80-(y-ty)*256-256; let h='';
   for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)h+=`<img alt="" decoding="async" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy-1}/${tx+dx-1}" style="position:absolute;left:${(ox+dx*256).toFixed(1)}px;top:${(oy+dy*256).toFixed(1)}px;width:256px;height:256px">`; return h;};
 // 그때 유속: 기록에 남은 값만 그린다(없는 값을 지어내지 않음). 위성 사진은 인터넷이 있을 때만 깔린다
-function flowFig(r){const k=DIRS.indexOf(r.dir);
-  if(r.sp==null||k<0)return `<div class="flowNo">그날의 유속 자료가 없어요</div>`;
-  const a=k*22.5*Math.PI/180, len=22+Math.min(r.sp,2)*28, x=80+Math.sin(a)*len, y=80-Math.cos(a)*len, hx=Math.sin(a), hy=-Math.cos(a);
+// 같은 자리(1.5km 안)에서 같은 들물/날물 때 적은 내 기록의 유속 방향을 평균내 짐작한다. 화면에서만 쓰고 저장·내보내기는 하지 않는다.
+function flowEst(r){if(r.sp!=null&&DIRS.indexOf(r.dir)>=0)return null; const g=phaseGroup(r.phase,r.sp); if(g!=='들물'&&g!=='날물')return null;
+  const xs=[]; for(const q of loadLog()){if(q.t===r.t||q.sp==null||DIRS.indexOf(q.dir)<0||q.ep)continue; if(phaseGroup(q.phase,q.sp)!==g)continue; if(distM(r.lat,r.lng,q.lat,q.lng)>1500)continue; xs.push(DIRS.indexOf(q.dir)*22.5*Math.PI/180);}
+  if(xs.length<2)return null; const sx=xs.reduce((u,a)=>u+Math.sin(a),0), sy=xs.reduce((u,a)=>u+Math.cos(a),0), R=Math.hypot(sx,sy)/xs.length; if(R<0.8)return null;
+  return {deg:(Math.atan2(sx,sy)*180/Math.PI+360)%360,n:xs.length};}
+function flowFig(r){const k=DIRS.indexOf(r.dir), real=r.sp!=null&&k>=0, est=real?null:flowEst(r);
+  if(!real&&!est)return `<div class="flowNo">그때 유속 자료가 없어요</div>`;
+  const deg=real?k*22.5:est.deg, a=deg*Math.PI/180, len=real?22+Math.min(r.sp,2)*28:48, x=80+Math.sin(a)*len, y=80-Math.cos(a)*len, hx=Math.sin(a), hy=-Math.cos(a);
   const tip=`${x.toFixed(1)},${y.toFixed(1)}`, bx=x-hx*14, by=y-hy*14, p1=`${(bx-hy*8).toFixed(1)},${(by+hx*8).toFixed(1)}`, p2=`${(bx+hy*8).toFixed(1)},${(by-hx*8).toFixed(1)}`;
-  const col=r.sp<0.4?'#8fd3ff':r.sp<1?'#ffe082':'#ff9e80', lbl=`유속 ${spdText(r.sp)}, ${r.dir} 방향으로 흐름`;
-  return `<div class="sat">${navigator.onLine===false?'':satTiles(r.lat,r.lng,15)}<svg viewBox="0 0 160 160" role="img" aria-label="${attrH(lbl)} (기록할 때 값)">`
-    +`<circle cx="80" cy="80" r="5" fill="#fff" stroke="#0b2a3a" stroke-width="2"/>`
-    +`<line x1="80" y1="80" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#0b2a3a" stroke-width="9" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="#0b2a3a" stroke="#0b2a3a" stroke-width="6" stroke-linejoin="round"/>`
-    +`<line x1="80" y1="80" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="5" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="${col}"/></svg></div>`
-    +`<p class="fTxt">${escH(lbl)} · 기록할 때 값</p><p class="satCr">위성영상 © Esri</p>`;}
+  const B=`x1="80" y1="80" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"`, name=dirName(deg);
+  const lbl=real?`유속 ${spdText(r.sp)}, ${r.dir} 방향으로 흐름 (기록할 때 값)`:`${name} 방향쯤으로 흐른 것으로 추정. 같은 자리 내 기록 ${est.n}건으로 짐작한 값이라 실제와 다를 수 있어요`;
+  let arrow, tag='', txt;
+  if(real){const col=r.sp<0.4?'#8fd3ff':r.sp<1?'#ffe082':'#ff9e80';
+    arrow=`<line ${B} stroke="#0b2a3a" stroke-width="9" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="#0b2a3a" stroke="#0b2a3a" stroke-width="6" stroke-linejoin="round"/>`
+      +`<line ${B} stroke="${col}" stroke-width="5" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="${col}"/>`;
+    txt=`<p class="fTxt">${escH(`유속 ${spdText(r.sp)} · ${r.dir} 방향`)}<br>기록할 때 앱이 가진 값이에요</p>`;}
+  else{const f=(d)=>{const q=(deg+d)*Math.PI/180; return `${(80+Math.sin(q)*70).toFixed(1)} ${(80-Math.cos(q)*70).toFixed(1)}`;};
+    arrow=`<path d="M80 80 L${f(-30)} A70 70 0 0 1 ${f(30)} Z" fill="#fff" opacity=".28"/>`
+      +`<line ${B} stroke="#0b2a3a" stroke-width="10" stroke-dasharray="9 7"/><polygon points="${tip} ${p1} ${p2}" fill="none" stroke="#0b2a3a" stroke-width="7" stroke-linejoin="round"/>`
+      +`<line ${B} stroke="#fff" stroke-width="5" stroke-dasharray="9 7"/><polygon points="${tip} ${p1} ${p2}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 3"/>`;
+    tag='<span class="satTag">추정</span>';
+    txt=`<p class="fTxt"><b>${escH(name)} 방향쯤 (추정)</b><br>같은 자리 내 기록 ${est.n}건으로 짐작했어요. 실제 흐름과 다를 수 있어요.</p>`;}
+  return `<div class="sat">${navigator.onLine===false?'':satTiles(r.lat,r.lng,15)}<svg viewBox="0 0 160 160" role="img" aria-label="${attrH(lbl)}">${arrow}<circle cx="80" cy="80" r="5" fill="#fff" stroke="#0b2a3a" stroke-width="2"/></svg>${tag}</div>${txt}<p class="satCr">위성영상 © Esri</p>`;}
 function logGraphSvg(x,r){const {ser,d0}=x, L0=10,R0=150,T0=18,B0=108, pts=[];
   for(let ms=d0;ms<=d0+864e5;ms+=20*60000){const h=tideAtMs(ser,ms); if(h!=null)pts.push([ms,h]);}
   if(pts.length<10)return null;
@@ -4859,9 +4908,9 @@ function exifTiff(v,b,end){const le=v.getUint16(b)===0x4949, u16=o=>v.getUint16(
 function exifRead(buf){const v=new DataView(buf); if(v.byteLength<12||v.getUint16(0)!==0xFFD8)return null; let p=2;
   while(p+4<v.byteLength){const m=v.getUint16(p); if((m&0xFF00)!==0xFF00||m===0xFFDA)break; const len=v.getUint16(p+2);
     if(m===0xFFE1&&v.getUint32(p+4)===0x45786966)return exifTiff(v,p+10,Math.min(v.byteLength,p+2+len)); p+=2+len;} return null;}
-const PHOTO_ST={url:null,gps:null,places:[]};
+const PHOTO_ST={url:null,gps:null,places:[],thumb:null};
 const fmtLocal=ms=>{const d=new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;};
-function photoReset(){if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[];
+function photoReset(){PHOTO_ST.thumb=null; if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[];
   $('#photoBody').hidden=true; $('#photoErr').hidden=true; $('#photoFile').value=''; $('#photoThumb').removeAttribute('src');}
 function photoOpen(){photoReset(); $('#photoPanel').classList.add('show');}
 function photoClose(){$('#photoPanel').classList.remove('show'); photoReset();}
@@ -4894,14 +4943,14 @@ function photoSave(){const err=$('#photoErr'), fail=m=>{err.textContent=m; err.h
     fish:($('#photoFish').value||'').trim(),memo:($('#photoMemo').value||'').trim()||'사진 기록',wt:null,wav:null,sky:'',rain:null,sc:null,scs:'',src:'photo'};
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
-  haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast('사진 기록을 넣었어요'); logBackfill();}
+  const phOk=!PHOTO_ST.thumb||phSet(rec.t,PHOTO_ST.thumb); haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast(phOk?'사진 기록을 넣었어요':'기록은 넣었지만 사진은 저장하지 못했어요 · 저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
 $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoClose').onclick=photoClose;
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>$('#photoFile').click();
 $('#photoFile').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f)return; let info=null;
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(x){}} PHOTO_ST.url=URL.createObjectURL(f); $('#photoThumb').src=PHOTO_ST.url;
-  PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';};
+  PHOTO_ST.thumb=await makeThumb(f); PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';};
 $('#photoPlace').onchange=()=>{const v=$('#photoPlace').value; if(/^p\d+$/.test(v)&&PHOTO_ST.places[+v.slice(1)])$('#photoName').value=PHOTO_ST.places[+v.slice(1)].name;};
 $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[data-fish]'); if(b){$('#photoFish').value=b.dataset.fish;}});
 $('#photoSave').onclick=photoSave;
@@ -4913,6 +4962,7 @@ $('#photoSave').onclick=photoSave;
   tabs.forEach((b,i)=>{b.onclick=()=>{haptic('tick'); mark(i); tr.scrollTo({left:i*tr.clientWidth,behavior:RM()?'auto':'smooth'});};
     b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const j=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length; tabs[j].focus(); tabs[j].click(); e.preventDefault();}};});}
 {const c=$('#patEstChk'); if(c){c.checked=patEstOn(); c.onchange=()=>{setPref('patEst',c.checked?'1':''); renderLog();};}}
+phCleanup();
 let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')return;
   loadLog().forEach(r=>L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="logpin" role="img" aria-label="입질 기록">${chartIcon('bite')}</div>`,iconSize:[18,18],iconAnchor:[9,9]})})
@@ -4920,8 +4970,8 @@ function drawLogPins(){logPinLayer.clearLayers(); if(pref('logPins','0')!=='1')r
 $('#logPins').onchange=()=>{setPref('logPins',$('#logPins').checked?'1':'0');drawLogPins();};
 $('#logCsv').onclick=()=>{const a=loadLog(); if(!a.length){toast('보낼 기록이 없어요');return;}
   const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`, d=ms=>{const x=new Date(ms);return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;};
-  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목']]
-    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';')]));
+  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목','사진 있음']]
+    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';'),phLoad()[r.t]||r.ph0?'있음':'']));
   const csv='﻿'+rows.map(x=>x.map(q).join(',')).join('\n');
   if(NATIVE&&NATIVE.shareText)NATIVE.shareText(csv); else {window.__shared=csv; if(!NATIVE)webShare(csv,`바다흐름지도_조과기록_${new Date().toISOString().slice(0,10)}.csv`,'text/csv'); else toast('표 파일을 만들었어요');}};
 // ================= 표에서 가져오기 (build-137) =================
@@ -4944,7 +4994,7 @@ const CSVMAP={'장소':'name','위도':'lat','경도':'lng','음력':'ld','물�
   '조차(m)':'rg','유향':'dir','바람(m/s)':'wind','풍향':'wdir','어종':'fish','메모':'memo',
   '조위관측소':'st','수온 예보(\u2103)':'wt','관측 수온(\u2103)':'obsWt','기압(hPa)':'pa',
   '3시간 기압 변화':'dpa','파고(m)':'wav','이틀 비(mm)':'rain','하늘':'sky','관측소':'obsSt',
-  '기록 점수':'sc','점수 출처':'scs','기록 열쇠':'t','낚시 방식':'gear','에기 호수(호)':'lure','에기·미끼 색':'bc'};
+  '기록 점수':'sc','점수 출처':'scs','기록 열쇠':'t','낚시 방식':'gear','에기 호수(호)':'lure','에기·미끼 색':'bc','사진 있음':'ph0'};
 const CSVNUM=new Set(['ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t']);
 // 내보낼 때 화면 단위로 환산했으니 읽을 때 노트로 되돌린다
 const CSVUF={'m/s':1.852/3.6,'km/h':1.852,'노트':1,'kn':1};
@@ -4971,6 +5021,7 @@ function logParse(text){const rows=csvParse(text);
     if(spi>=0){const v=String(r[spi]||'').trim(); const n=Number(v);
       if(v!==''&&Number.isFinite(n))o.sp=n/spf;}
     {const ei=head.indexOf('추정 항목'); if(ei>=0){const v=String(r[ei]||''); if(/들날물|들·날물/.test(v))o.ep=1; if(/조차/.test(v))o.er=1;}
+     if(o.ph0!==undefined)o.ph0=1;
      if(o.gear!==undefined){const g=normGear(o.gear); if(g)o.gear=g; else delete o.gear;}
      if(o.lure!==undefined){const n=normLure(o.lure); if(n!=null)o.lure=n; else delete o.lure;}
      if(o.bc!==undefined){const c=normColor(o.bc); if(c)o.bc=c; else delete o.bc;}}
@@ -5026,14 +5077,22 @@ $('#moveClose').onclick=()=>$('#movePanel').classList.remove('show');
 $('#movePanel').addEventListener('click',e=>{if(e.target.id==='movePanel')$('#movePanel').classList.remove('show');});
 $('#logToToday').onclick=()=>showMain('today',true);
 
+$('#logList').addEventListener('change',async e=>{const inp=e.target.closest('[data-phfile]'); if(!inp)return; const li=inp.closest('#logList>li'), f=inp.files&&inp.files[0]; inp.value=''; if(!f||!li)return;
+  const r=loadLog()[+li.dataset.i], err=li.querySelector('.eErr'); if(!r)return; const d=await makeThumb(f);
+  if(!d||!phSet(r.t,d)){err.textContent='사진을 저장하지 못했어요 · 사진이 너무 많거나 폰 저장 공간이 부족해요'; err.hidden=false; return;}
+  err.hidden=true; li._phChanged=true; li.querySelector('[data-phpick]').textContent='사진 바꾸기';});
+$('#phViewClose').onclick=()=>$('#phView').classList.remove('show'); $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')$('#phView').classList.remove('show');});
 $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>li'); if(!li)return; const i=+li.dataset.i;
+  if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&m[r.t]){$('#phViewImg').src=m[r.t]; $('#phView').classList.add('show');} return;}
+  if(e.target.closest('[data-phpick]')){li.querySelector('[data-phfile]').click(); return;}
+  if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){phSet(r.t,null); li._phChanged=true; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}
   if(e.target.closest('[data-esave]')){logEditSave(li);return;}
   if(e.target.closest('[data-ecancel]')){logEditClose(li);return;}
   if(e.target.closest('[data-edit]')){if(li.classList.contains('editing'))logEditClose(li); else logEditOpen(li); return;}
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); saveLog(a);renderLog();drawLogPins();
     toastUndo('입질 기록을 지웠어요',()=>{const b=loadLog(); b.splice(Math.min(i,b.length),0,r); saveLog(b); renderLog(); drawLogPins();}); return;}
   if(e.target.closest('[data-go]')){const r=loadLog()[i];$('#planPanel').classList.remove('show');showMain('map');map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
-  if(e.target.closest('.edt,.dtl,.cb'))return;
+  if(e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
   logToggleOpen(li);});
 // ================= 안전 알림 (REQ-45, 강의자료 2부 8장): 만조·바위 잠김 전에 휴대폰 알림 =================
 // 한 번에 한 곳만: 누른 지점의 '다음 만조' 1번 + 300m 안 간출암이 '다음에 잠기는 때' 1번 (24시간 안)
@@ -6981,7 +7040,7 @@ window.__onBack=()=>{
   if($('#fishingPanel').classList.contains('show')){fishingClose();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
-  for(const id of ['comparePanel','setPanel','favPanel','movePanel','photoPanel','tidePanel','weekPanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
+  for(const id of ['comparePanel','setPanel','favPanel','movePanel','photoPanel','phView','tidePanel','weekPanel','planPanel','layerPanel','todayPlacePanel'])if($('#'+id).classList.contains('show')){
     if(id==='todayPlacePanel')closeTodayPlaces();
     else $('#'+id).classList.remove('show');
     return true;
@@ -8095,7 +8154,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');

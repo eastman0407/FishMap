@@ -91,7 +91,7 @@ with sync_playwright() as playwright:
         check(f'S12[{w}] 자세히: 그날 물높이 + 그때 유속 두 칸, 유속 그림에 읽는 이름',
               g['cap'] == ['그날 물높이', '그때 유속'] and g['sat'] and '유속' in (g['aria'] or '') and (g['same'] == (not big)), g)
         li2 = page.locator('#logList>li').nth(1); li2.locator('[data-more]').click(); page.wait_for_timeout(300)
-        check(f'S13[{w}] 유속 자료가 없으면 지어내지 않고 안내', page.locator('#logList>li').nth(1).locator('.flowNo').inner_text() == '그날의 유속 자료가 없어요' and page.locator('#logList>li').nth(1).locator('.sat').count() == 0)
+        check(f'S13[{w}] 유속 자료가 없으면 지어내지 않고 안내', page.locator('#logList>li').nth(1).locator('.flowNo').inner_text() == '그때 유속 자료가 없어요' and page.locator('#logList>li').nth(1).locator('.sat').count() == 0)
         check(f'S14[{w}] 자세히 안에 지도에서 보기 단추', page.locator('#logList>li').nth(0).locator('.dtl [data-go]').is_visible())
         page.close()
     # ── 패턴·통계 스와이프 ──
@@ -125,7 +125,7 @@ with sync_playwright() as playwright:
     page = open_record(browser, 390, False, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
     page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(500)
     csv = page.evaluate("window.__shared||window.__csv||''"); head = csv.split('\n')[0]
-    check('S23 CSV: 기존 27칸 뒤에 낚시 방식·에기 호수·색·추정 항목이 끝에 붙음', head.rstrip().endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목"') and len(head.split('","')) == 31, head[-120:])
+    check('S23 CSV: 기존 27칸 뒤에 낚시 방식·에기 호수·색·추정 항목이 끝에 붙음', head.rstrip().endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음"') and len(head.split('","')) == 32, head[-120:])
     page.evaluate("localStorage.removeItem('fishmap.log.v1')"); page.reload(); page.wait_for_timeout(800)
     page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(400)
     page.locator('#dataMove').click(); page.locator('#logPasteSum').click(); page.locator('#logPasteBox').fill(csv); page.locator('#logPaste').click(); page.wait_for_timeout(700)
@@ -169,6 +169,70 @@ with sync_playwright() as playwright:
     # 0건에서도 사진으로 넣기
     page = open_record(browser, 390, False, []); 
     check('S35 0건 안내 카드에도 ‘사진으로 넣기’ 단추', page.locator('#photoAdd2').is_visible() and page.locator('#photoAdd2').bounding_box()['height'] >= 44)
+    page.close()
+    # ── r15b: 카드 구분 · 추정 유속 · 사진 썸네일 ──
+    from PIL import Image as _Im
+    big_jpg = os.path.join(tmp, 'big.jpg'); _Im.effect_noise((800, 600), 80).convert('RGB').save(big_jpg, quality=95)
+    page = open_record(browser, 390, False, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+    g = page.evaluate("""()=>{const c=[...document.querySelectorAll('#logList>li')].map(l=>l.getBoundingClientRect()),cs=getComputedStyle(document.querySelector('#logList>li'));return {bw:parseFloat(cs.borderTopWidth),gap:c[1].top-c[0].bottom,r:parseFloat(cs.borderTopLeftRadius)}}""")
+    check('S37 카드마다 테두리 상자 + 카드 사이 12px 이상', g['bw'] >= 1 and g['gap'] >= 11.5 and g['r'] >= 8, g)
+    page.locator('#logList>li').first.locator('[data-more]').click(); page.wait_for_timeout(300)
+    bw = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#logList>li.open')).borderTopWidth)")
+    check('S38 펼친 카드는 굵은(2px) 테두리', bw >= 2, bw)
+    page.close()
+    NEAR = [rec(i + 2, phase='중날물', dir='북동', sp=1.0, name='삼천포 대방', lat=34.92, lng=128.07) for i in range(3)]
+    T0 = rec(1, phase='중날물', sp=None, dir='', name='삼천포 대방', ep=1)
+    page = open_record(browser, 390, False, [T0] + NEAR); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#logList>li').first.locator('[data-more]').click(); page.wait_for_timeout(400)
+    fg = page.evaluate("""()=>{const d=document.querySelector('#logList>li .dtl');return {tag:(d.querySelector('.satTag')||{}).textContent,aria:(d.querySelector('.sat svg')||{getAttribute:()=>''}).getAttribute('aria-label'),txt:d.querySelectorAll('figure')[1].innerText}}""")
+    check('S39 근처 같은 물때 내 기록 3건 → 추정 화살표 + 추정 꼬리표 + 북동 + 실제와 다를 수 있다는 글', fg['tag'] == '추정' and '추정' in fg['aria'] and '북동' in fg['txt'] and '다를 수' in fg['txt'], fg)
+    sv = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0]")
+    check('S40 추정 유속은 저장하지 않음(기록은 그대로 유속 없음)', sv.get('sp') is None and not sv.get('dir'), sv)
+    page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(400)
+    csvx = page.evaluate("window.__shared||window.__csv||''"); lines = [l for l in csvx.split('\n') if l.strip()]
+    check('S41 내보낸 파일에는 추정 유속이 없음(그 기록의 유속·유향 칸이 비어 있음)', '"북동"' not in lines[1], lines[1][:160])
+    page.close()
+    LONE = [rec(1, phase='중날물', sp=None, dir='', name='늑도항', lat=34.9253, lng=128.0382, ep=1)]
+    page = open_record(browser, 390, False, LONE); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#logList>li').first.locator('[data-more]').click(); page.wait_for_timeout(400)
+    check('S42 근처 기록이 없으면 지어내지 않고 자료 없음', page.locator('#logList>li .flowNo').inner_text() == '그때 유속 자료가 없어요' and page.locator('#logList>li .satTag').count() == 0)
+    NEAR2 = [rec(2, phase='중날물', dir='북동', sp=1.0, name='가', lat=34.92, lng=128.07), rec(3, phase='중날물', dir='남서', sp=1.0, name='나', lat=34.92, lng=128.07), T0]
+    page.close()
+    page = open_record(browser, 390, False, NEAR2); page.on('pageerror', lambda e: errs.append(str(e)))
+    li = page.locator('#logList>li').nth(2); li.locator('[data-more]').click(); page.wait_for_timeout(400)
+    check('S43 방향이 서로 반대인 기록만 있으면 추정하지 않음', page.locator('#logList>li').nth(2).locator('.flowNo').count() == 1)
+    page.close()
+    # 썸네일
+    page = open_record(browser, 390, False, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#photoAdd').click(); page.set_input_files('#photoFile', jp); page.wait_for_timeout(900)
+    page.locator('#photoSave').click(); page.wait_for_timeout(600)
+    err1 = page.locator('#photoErr').inner_text() if page.locator('#photoErr').is_visible() else ''
+    page.locator('#photoPlace').select_option('p0') if err1 else None
+    if err1: page.locator('#photoSave').click(); page.wait_for_timeout(600)
+    page.close()
+    page = open_record(browser, 390, False, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#photoAdd').click(); page.set_input_files('#photoFile', big_jpg); page.wait_for_timeout(900)
+    page.locator('#photoTime').fill('2026-12-05T21:10'); page.locator('#photoPlace').select_option('p0'); page.locator('#photoSave').click(); page.wait_for_timeout(700)
+    ph = page.evaluate("JSON.parse(localStorage.getItem('fishmap.logph.v1')||'{}')")
+    vals = list(ph.values())
+    check('S44 사진으로 넣으면 작은 썸네일만 저장(JPEG, 14000자 이하, 원본 크기 아님)', len(vals) == 1 and vals[0].startswith('data:image/jpeg') and len(vals[0]) <= 14000, [len(v) for v in vals])
+    check('S45 카드 머리에 64px 썸네일 단추', page.locator('#logList>li .phBtn img').count() == 1 and abs(page.locator('#logList>li .phBtn').bounding_box()['width'] - 64) < 1)
+    page.locator('#logList>li .phBtn').click(); page.wait_for_timeout(250)
+    check('S46 썸네일을 누르면 사진 보기 시트, 뒤로가기로 닫힘', page.locator('#phView').is_visible() and page.locator('#phViewImg').get_attribute('src').startswith('data:image/jpeg') and back(page) and not page.locator('#phView').evaluate("e=>e.classList.contains('show')"))
+    page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(400)
+    cx = page.evaluate("window.__shared||window.__csv||''")
+    check('S47 파일에는 사진 대신 ‘사진 있음’ 표시만(이미지 글자 없음)', cx.split('\n')[0].rstrip().endswith('"사진 있음"') and sum(1 for l in cx.split('\n')[1:] if l.rstrip().endswith('"있음"')) == 1 and 'data:image' not in cx)
+    page.locator('#movePanel #moveClose').click()
+    # 편집에서 사진 붙이기 / 지우기
+    page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
+    check('S48 편집에 ‘사진 붙이기’ 단추(사진 없는 기록)', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 붙이기')
+    page.locator('#logList>li').nth(2).locator('[data-phfile]').set_input_files(big_jpg); page.wait_for_timeout(900)
+    check('S49 사진을 붙이면 ‘사진 바꾸기’ + 저장소에 2장', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 바꾸기' and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 2)
+    page.locator('#logList>li').nth(2).locator('[data-ecancel]').click(); page.wait_for_timeout(300)
+    check('S50 편집을 닫으면 카드에 썸네일이 나타남', page.locator('#logList>li .phBtn img').count() == 2)
+    page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
+    page.locator('#logList>li').nth(2).locator('[data-phdel]').click(); page.wait_for_timeout(200); page.locator('#logList>li').nth(2).locator('[data-ecancel]').click(); page.wait_for_timeout(300)
+    check('S51 사진 지우기', page.locator('#logList>li .phBtn img').count() == 1 and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 1)
     page.close()
     check('S36 페이지 오류 없음', not errs, errs)
     print(f'결과: {sum(results)}/{len(results)}')
