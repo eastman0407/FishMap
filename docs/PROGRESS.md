@@ -2,6 +2,11 @@
 
 > 세션이 끝날 때("대화를 마칠게") 이 파일을 갱신한다. 최신이 위.
 
+## 2026-12-14 시험판 r14 — 앱에서 파일로 기록 불러오기
+- 사용자 요청: "기록을 불러올 때 파일로 불러올 수 있게". 원인: 웹뷰가 파일 고르기 창을 안 열어 앱 가져오기는 붙여넣기만 가능했다(build-137에서 자바를 안 고치기로 했던 것).
+- 구현: `MainActivity.java` `onShowFileChooser`(ACTION_OPEN_DOCUMENT)·`onActivityResult`·`fileCb`. `index.html`은 `#logImp`가 항상 `#logFile`을 연다.
+- 실기기 확인 필요(자바 부분은 자동 시험 불가).
+
 ## 2026-12-14 시험판 r13 — 기록 탭: 안내 카드·입질 N번·카드 3칸·데이터 옮기기
 - 사용자 요청: 기록 탭이 허전하다 → 두 디자인팀 초안 → "저장 파일 불러오기는 '데이터 옮기기'로 우측 상단에 버튼으로 따로 빼서" → "지금까지 수정한 것 시험판".
 - 구현: `#recordContent`의 `.recTitleRow`(+`#dataMove`) · `#movePanel`(옛 `#logMng` 이동) · `#logGuide`/`#logHead`/`#logCount`/`#logListHead`/`#logStatsBox` · `logCells(r,part)`('main'·'more') · 카드의 `.logMore` 단추. 상세는 형상관리.md r13.

@@ -16,6 +16,7 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -45,6 +46,9 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assets;
     private GeolocationPermissions.Callback pendingGeoCb;
     private String pendingGeoOrigin;
+    /** 기록 불러오기: <input type=file>이 열어 달라는 파일 고르기 창의 답을 받을 통로 */
+    private ValueCallback<Uri[]> fileCb;
+    private static final int REQ_FILE = 71;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
     private static String pendingShare = null;
@@ -128,6 +132,24 @@ public class MainActivity extends Activity {
                     if (!askingSafetyNotifications) requestLocationPermission();
                 }
             }
+
+            // 기록 불러오기(CSV): 파일 고르기 창. 시스템 문서 선택기라 저장공간 권한이 필요 없다.
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    it.addCategory(Intent.CATEGORY_OPENABLE);
+                    it.setType("*/*");   // 폰마다 CSV의 종류 이름이 달라(text/csv·ms-excel…) 다 보여 준다
+                    startActivityForResult(it, REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    cb.onReceiveValue(null);
+                    return false;
+                }
+                return true;
+            }
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
@@ -174,6 +196,15 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.__onBack ? window.__onBack() : false", v -> {
             if (!"true".equals(v)) moveTaskToBack(true);
         });
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_FILE || fileCb == null) return;
+        Uri[] out = (result == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+        fileCb.onReceiveValue(out);
+        fileCb = null;
     }
 
     @Override
