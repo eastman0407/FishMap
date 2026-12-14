@@ -142,7 +142,10 @@ def swipe_areas(browser):
         scroll = view.evaluate('e=>e.scrollTop')
         check(f'C3 {name} 아래 1/3의 세로 밀기는 스크롤', active(page) == name and scroll > 0, scroll)
         view.evaluate('e=>e.scrollTop=0')
-        drag(session, (195, 360), (195 + dx, 360))
+        y4 = 360
+        bb = page.evaluate("(()=>{const t=document.querySelector('#insTrack');if(!t||!t.offsetParent)return null;const r=t.getBoundingClientRect();return [r.top,r.bottom,innerHeight]})()")
+        if name == 'record' and bb and bb[0] <= y4 <= bb[1]: y4 = min(int(bb[1]) + 20, int(bb[2]) - 30)  # r15: 패턴·통계 칸 위의 가로 밀기는 그 칸이 쓴다
+        drag(session, (195, y4), (195 + dx, y4))
         check(f'C4 {name} 아래 1/3에서 가로 밀면 지도', active(page) == 'map')
     tab(page, 'record')
     page.locator('#recordPage').evaluate("""view=>{

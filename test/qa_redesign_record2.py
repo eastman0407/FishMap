@@ -1,0 +1,176 @@
+"""기록 탭(r15): 패턴·통계 스와이프 · 카드 편집/자세히 · 채비 3칸 · 사진으로 넣기 시험 (2026-12-14)."""
+import sys, json, struct, tempfile, os
+from pathlib import Path
+src = (Path(__file__).parent / 'qa_redesign_today.py').read_text(encoding='utf-8').split('\nwith sync_playwright() as playwright:')[0]
+exec(src)
+
+BASE = int(datetime.fromisoformat('2026-12-08T10:00:00+09:00').timestamp() * 1000)
+def rec(i, **kw):
+    d = dict(t=BASE - i * 86400000, name='삼천포 대방', lat=34.92, lng=128.07, fish='갑오징어', memo='', mul='열두물', phase='중들물', rg=2.4,
+             sp=1.2, dir='북동', wind=3.6, wdir='북풍', wt=14.2, pa=1018, wav=0.5)
+    d.update(kw); return d
+LOG3 = [rec(1, gear='에깅', lure=3, bc='빨강'), rec(3, name='사천 선구동 방파제', fish='', sp=None, dir='', phase='초날물'), rec(6, fish='쭈꾸미')]
+LOG12 = [rec(i + 1, gear='에깅' if i < 6 else '', lure=3 if i < 5 else None, bc='빨강' if i < 4 else '', phase='중들물' if i % 2 else '중날물',
+             ep=1 if i < 4 else None) for i in range(12)]
+
+def make_jpeg(path, with_exif=True):
+    def asc(s): return s.encode() + b'\0'
+    if not with_exif:
+        open(path, 'wb').write(b'\xff\xd8\xff\xdb\x00\x04\x00\x00\xff\xd9'); return
+    dt = asc('2026:12:04 20:18:05')
+    # TIFF (little endian). IFD0 at 8: 2 entries -> 8+2+24+4 = 38 ; ExifIFD at 38 ; GPS IFD after
+    ifd0 = 8; exif_off = ifd0 + 2 + 2 * 12 + 4
+    exif_len = 2 + 12 + 4; dt_off = exif_off + exif_len
+    gps_off = dt_off + len(dt)
+    gps_len = 2 + 4 * 12 + 4; rat_off = gps_off + gps_len
+    def ent(tag, typ, cnt, val): return struct.pack('<HHII', tag, typ, cnt, val)
+    t = b'II' + struct.pack('<HI', 42, 8)
+    t += struct.pack('<H', 2) + ent(0x8769, 4, 1, exif_off) + ent(0x8825, 4, 1, gps_off) + struct.pack('<I', 0)
+    t += struct.pack('<H', 1) + ent(0x9003, 2, len(dt), dt_off) + struct.pack('<I', 0)
+    t += dt
+    def rats(d, m, sx): return struct.pack('<IIIIII', d, 1, m, 1, sx, 100)
+    lat = rats(34, 55, 3500); lng = rats(128, 4, 1100)
+    t += struct.pack('<H', 4) + ent(1, 2, 2, int.from_bytes(b'N\0\0\0', 'little')) + ent(2, 5, 3, rat_off) + ent(3, 2, 2, int.from_bytes(b'E\0\0\0', 'little')) + ent(4, 5, 3, rat_off + 24) + struct.pack('<I', 0)
+    t += lat + lng
+    app1 = b'Exif\0\0' + t
+    open(path, 'wb').write(b'\xff\xd8\xff\xe1' + struct.pack('>H', len(app1) + 2) + app1 + b'\xff\xd9')
+
+def open_record(browser, width=390, big=False, log=None):
+    page = page_for(browser, True)
+    page.set_viewport_size({'width': width, 'height': 844}); page.wait_for_timeout(600)
+    if log is not None: page.evaluate("(l)=>localStorage.setItem('fishmap.log.v1',JSON.stringify(l))", log)
+    page.reload(); page.wait_for_timeout(1200)
+    if big: page.locator('#fontSeg [data-fs=l]').evaluate('(b)=>b.click()')
+    page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(700)
+    return page
+
+with sync_playwright() as playwright:
+    browser = launch_chromium(playwright)
+    errs = []
+    # ── 값 정리 ──
+    page = open_record(browser, 390, False, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+    E = page.evaluate
+    check('S1 값 정리: 에깅낚시→에깅, 3.0호→3, 빨간색→빨강, abc→없음, 처음 보는 이름은 그대로',
+          E("[__QA.normGear('에깅낚시'),__QA.normGear('샤브샤브'),__QA.normLure('3.0호'),__QA.normLure('2,5'),__QA.normLure('abc'),__QA.normColor('빨간색'),__QA.normColor('핑크'),__QA.normGear(' 갯바위  견지 ')]")
+          == ['에깅', '다단(샤브샤브) 채비', 3, 2.5, None, '빨강', '분홍', '갯바위 견지'])
+    # 조석 계산: 만조 06:00(3.0m) 간조 12:00(0.5m) 만조 18:00
+    r = E("""()=>{const d0=new Date(2026,11,4).getTime(),t=[],h=[];for(let ms=d0;ms<=d0+30*3600e3;ms+=600000){t.push(ms);h.push(1.75+1.25*Math.cos(2*Math.PI*((ms-d0)/3600e3-6)/12));}
+      const ser={t,h,unit:1}; const a=__QA.tideDerive(ser,d0+7*3600e3), b=__QA.tideDerive(ser,d0+10*3600e3), c=__QA.tideDerive(ser,d0+15.5*3600e3); return [a,b,c];}""")
+    check('S2 조석 계산: 만조 후 한 시간 뒤는 날물, 낮은 물 쪽은 날물 끝, 간조 뒤는 들물, 조차 2.5m', r[0]['phase'].endswith('날물') and r[1]['phase'].endswith('날물') and r[2]['phase'].endswith('들물') and abs(r[0]['rg'] - 2.5) < 0.05, r)
+    # ── 카드 ──
+    for w, big in ((390, False), (360, True)):
+        page = open_record(browser, w, big, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+        li = page.locator('#logList>li').first
+        b1 = li.locator('[data-edit]').bounding_box(); b2 = li.locator('[data-more]').bounding_box()
+        check(f'S3[{w}] 카드에 [편집][자세히] 단추가 나란히, 높이 44px 이상', b1['height'] >= 44 and b2['height'] >= 44 and abs(b1['y'] - b2['y']) < 4 and b1['x'] < b2['x'], [b1, b2])
+        check(f'S4[{w}] 채비 줄(에깅 · 3호 · 빨강)이 카드에 보임', '에깅 · 3호 · 빨강' in li.inner_text())
+        li.locator('[data-edit]').click(); page.wait_for_timeout(250)
+        check(f'S5[{w}] 편집: 어종·낚시 방식·호수·색·메모 입력칸 + 취소/저장 + 지우기',
+              all(page.locator(s).first.is_visible() for s in ('#eF0', '#eG0', '#eL0', '#eC0', '#eM0', '#logEdt0 [data-ecancel]', '#logEdt0 [data-esave]', '#logEdt0 [data-del]')) and page.locator('#eG0').input_value() == '에깅' and page.locator('#eL0').input_value() == '3')
+        page.locator('#logEdt0 [aria-controls=eG0List]').click(); page.wait_for_timeout(150)
+        items = page.locator('#eG0List li').all_inner_texts()
+        check(f'S6[{w}] 목록 단추: 같은 칸 바로 아래에 7줄(안 적음·5개·직접 쓰기), 별도 창 없음',
+              items == ['안 적음', '에깅', '다단(샤브샤브) 채비', '문어 전용 채비', '찌낚시', '기타 루어', '직접 쓰기'] and page.locator('#eG0List').is_visible() and page.locator('[role=dialog]:visible').count() == 0 and page.locator('#logEdt0 [aria-controls=eG0List]').get_attribute('aria-expanded') == 'true', items)
+        hs = page.locator('#eG0List li').evaluate_all('(l)=>l.map(x=>x.getBoundingClientRect().height)')
+        check(f'S7[{w}] 목록 줄 높이 44px 이상', min(hs) >= 44, hs)
+        page.locator('#eG0List li', has_text='직접 쓰기').click(); page.wait_for_timeout(150)
+        check(f'S8[{w}] 직접 쓰기: 목록이 닫히고 같은 칸에 바로 글쓰기(포커스)', not page.locator('#eG0List').is_visible() and page.evaluate("document.activeElement.id") == 'eG0')
+        page.locator('#eG0').fill('갯바위 견지'); page.locator('#eL0').fill('3.0호'); page.locator('#eC0').fill('빨간색'); page.locator('#eM0').fill('새벽 입질')
+        page.locator('#logEdt0 [data-esave]').click(); page.wait_for_timeout(300)
+        saved = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0]")
+        check(f'S9[{w}] 저장: 낚시 방식·호수(숫자)·색이 메모와 따로 저장됨',
+              saved.get('gear') == '갯바위 견지' and saved.get('lure') == 3 and saved.get('bc') == '빨강' and saved.get('memo') == '새벽 입질', saved)
+        page.locator('#logList>li').first.locator('[data-edit]').click(); page.wait_for_timeout(200)
+        page.locator('#eL0').fill('abc'); page.locator('#logEdt0 [data-esave]').click(); page.wait_for_timeout(200)
+        check(f'S10[{w}] 호수에 숫자 아닌 글: 저장 막고 그 칸에 안내', page.locator('#logEdt0 .eErr').is_visible() and '숫자' in page.locator('#logEdt0 .eErr').inner_text() and page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0].lure") == 3)
+        page.locator('#logEdt0 [data-ecancel]').click(); page.wait_for_timeout(150)
+        check(f'S11[{w}] 취소하면 접힘', not page.locator('#logEdt0').is_visible())
+        # 자세히
+        li = page.locator('#logList>li').nth(0); li.locator('[data-more]').click(); page.wait_for_timeout(400)
+        g = page.evaluate("""()=>{const d=document.querySelector('#logList>li .dtl'),f=[...d.querySelectorAll('figure')].map(x=>x.getBoundingClientRect());return {cap:[...d.querySelectorAll('figcaption')].map(x=>x.textContent),n:f.length,same:f.length==2&&Math.abs(f[0].top-f[1].top)<4,sat:!!d.querySelector('.sat svg[role=img]'),aria:(d.querySelector('.sat svg')||{getAttribute:()=>''}).getAttribute('aria-label')}}""")
+        check(f'S12[{w}] 자세히: 그날 물높이 + 그때 유속 두 칸, 유속 그림에 읽는 이름',
+              g['cap'] == ['그날 물높이', '그때 유속'] and g['sat'] and '유속' in (g['aria'] or '') and (g['same'] == (not big)), g)
+        li2 = page.locator('#logList>li').nth(1); li2.locator('[data-more]').click(); page.wait_for_timeout(300)
+        check(f'S13[{w}] 유속 자료가 없으면 지어내지 않고 안내', page.locator('#logList>li').nth(1).locator('.flowNo').inner_text() == '그날의 유속 자료가 없어요' and page.locator('#logList>li').nth(1).locator('.sat').count() == 0)
+        check(f'S14[{w}] 자세히 안에 지도에서 보기 단추', page.locator('#logList>li').nth(0).locator('.dtl [data-go]').is_visible())
+        page.close()
+    # ── 패턴·통계 스와이프 ──
+    for w, big in ((390, False), (360, True)):
+        page = open_record(browser, w, big, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
+        tabs = page.locator('.insTabs [role=tab]')
+        check(f'S15[{w}] 위쪽에 [내 입질 패턴][기록 통계] 탭(44px), 처음은 패턴이 선택됨',
+              tabs.count() == 2 and tabs.nth(0).get_attribute('aria-selected') == 'true' and tabs.nth(1).bounding_box()['height'] >= 44 and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
+        tabs.nth(1).click(); page.wait_for_timeout(700)
+        st = page.evaluate("""()=>{const t=document.querySelector('#insTrack'),p=document.querySelector('#logStatsBox').getBoundingClientRect();return {sl:t.scrollLeft,cw:t.clientWidth,inL:p.left>=0&&p.right<=innerWidth+1,patInert:document.querySelector('#logPat').inert}}""")
+        check(f'S16[{w}] 통계 탭을 누르면 통계 칸이 화면에 꽉 차게 옆으로 넘어감', st['inL'] and abs(st['sl'] - st['cw']) <= 16 and st['patInert'] is True and tabs.nth(1).get_attribute('aria-selected') == 'true', st)
+        txt = page.locator('#catchStats').inner_text()
+        check(f'S17[{w}] 통계: 전체 중 채비 적은 기록 수 + 항목별 몇 건 중', '전체 12건 중 채비를 적은 기록 6건' in txt and '낚시 방식 · 6건 중' in txt and '에기 호수 · 5건 중' in txt and '3호' in txt and '에기·미끼 색 · 4건 중' in txt and '세지 않아요' in txt, txt)
+        page.evaluate("document.querySelector('#insTrack').scrollTo({left:0})"); page.wait_for_timeout(500)
+        check(f'S18[{w}] 손으로 밀어 되돌아오면 패턴 탭이 다시 선택됨', tabs.nth(0).get_attribute('aria-selected') == 'true' and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
+        pt = page.locator('#logPat').inner_text()
+        check(f'S19[{w}] 패턴: 자주 적은 낚시 방식·호수 한 줄(몇 건 중) + 추정 4건은 빼고 셌다는 안내',
+              '자주 적은 낚시 방식' in pt and '6번' in pt and '6건 중' in pt and '자주 적은 에기 호수' in pt and '추정' in pt and '4건' in pt, pt)
+        bars = page.evaluate("[...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent)")
+        check(f'S20[{w}] 추정 들·날물 4건은 막대에서 제외(8건만)', sum(int(b.split('번')[0]) for b in bars) == 8, bars)
+        page.evaluate("localStorage.setItem('fishmap.pref.patEst','1')"); page.close()
+    # 설정에서 켜면 포함
+    page = open_record(browser, 390, False, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#patEstChk').evaluate('(c)=>{c.checked=true;c.dispatchEvent(new Event("change",{bubbles:true}))}'); page.wait_for_timeout(300)
+    bars = page.evaluate("[...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent)")
+    check('S21 설정 ‘추정값도 쓰기’를 켜면 12건 모두 센다 + 안내가 사라짐', sum(int(b.split('번')[0]) for b in bars) == 12 and '추정' not in page.locator('#logPat').inner_text().replace('추천', ''), bars)
+    cards = page.locator('#logList>li').first.inner_text()
+    check('S22 추정 값은 카드에 (추정)으로 표시', '(추정)' in cards, cards)
+    page.close()
+    # ── CSV 오가기 ──
+    page = open_record(browser, 390, False, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
+    page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(500)
+    csv = page.evaluate("window.__shared||window.__csv||''"); head = csv.split('\n')[0]
+    check('S23 CSV: 기존 27칸 뒤에 낚시 방식·에기 호수·색·추정 항목이 끝에 붙음', head.rstrip().endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목"') and len(head.split('","')) == 31, head[-120:])
+    page.evaluate("localStorage.removeItem('fishmap.log.v1')"); page.reload(); page.wait_for_timeout(800)
+    page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(400)
+    page.locator('#dataMove').click(); page.locator('#logPasteSum').click(); page.locator('#logPasteBox').fill(csv); page.locator('#logPaste').click(); page.wait_for_timeout(700)
+    a = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
+    check('S24 내보낸 파일을 다시 불러오면 채비 3칸과 추정 표시가 그대로', len(a) == 12 and sum(1 for r in a if r.get('gear') == '에깅') == 6 and sum(1 for r in a if r.get('lure') == 3) == 5 and sum(1 for r in a if r.get('bc') == '빨강') == 4 and sum(1 for r in a if r.get('ep')) == 4, [len(a)])
+    old = '"날짜","시각","장소","위도","경도","음력","물때","들물/날물","조차(m)","유속(m/s)","유향","바람(m/s)","풍향","어종","메모"\n"2026-11-11","00:58","삼천포항","34.9263","128.0691","3","열물","","","","","","","문어","사진 기록"'
+    page.locator('#dataMove').click(); page.wait_for_timeout(200)
+    if not page.locator('#logPasteBox').is_visible(): page.locator('#logPasteSum').click()
+    page.locator('#logPasteBox').fill(old); page.locator('#logPaste').click(); page.wait_for_timeout(500)
+    a = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
+    check('S25 예전 파일(채비 칸 없음)도 그대로 읽힘', len(a) == 1 and a[0]['fish'] == '문어' and 'gear' not in a[0], a)
+    page.close()
+    # ── 사진으로 넣기 ──
+    tmp = tempfile.mkdtemp(); jp = os.path.join(tmp, 'a.jpg'); jn = os.path.join(tmp, 'b.jpg'); make_jpeg(jp); make_jpeg(jn, False)
+    info = None
+    page = open_record(browser, 390, False, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
+    check('S26 목록 머리에 ‘사진으로 넣기’ 단추(44px)', page.locator('#photoAdd').bounding_box()['height'] >= 44)
+    page.locator('#photoAdd').click(); page.wait_for_timeout(300)
+    check('S27 시트가 열리고 사진 고르기만 보임, 뒤로가기로 닫힘', page.locator('#photoPick').is_visible() and not page.locator('#photoBody').is_visible() and back(page) and not page.locator('#photoPanel').evaluate("e=>e.classList.contains('show')"))
+    page.locator('#photoAdd').click(); page.wait_for_timeout(200)
+    page.set_input_files('#photoFile', jp); page.wait_for_timeout(600)
+    check('S28 사진의 찍은 시각·위치를 읽어 넣음(12/4 20:18, 사진 위치 선택)', page.locator('#photoTime').input_value() == '2026-12-04T20:18' and page.locator('#photoPlace').input_value() == 'gps' and page.locator('#photoThumb').is_visible(), [page.locator('#photoTime').input_value(), page.locator('#photoPlace').input_value()])
+    page.locator('#photoFishChips [data-fish]').first.click(); page.locator('#photoCombos .cbBtn').first.click(); page.locator('#pGList li', has_text='에깅').click(); page.locator('#pL').fill('2.5호')
+    page.locator('#photoSave').click(); page.wait_for_timeout(600)
+    a = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
+    new = [r for r in a if r.get('src') == 'photo']
+    check('S29 기록 넣기: 1건 늘고 시각·위치·어종·채비·물때가 들어감, 사진 파일은 저장 안 함',
+          len(a) == 4 and len(new) == 1 and abs(new[0]['lat'] - 34.9264) < 0.001 and abs(new[0]['lng'] - 128.0697) < 0.001 and new[0]['gear'] == '에깅' and new[0]['lure'] == 2.5 and new[0]['fish'] and new[0]['mul'] and new[0]['memo'] == '사진 기록' and 'data:' not in json.dumps(a), new)
+    page.locator('#photoAdd').click(); page.set_input_files('#photoFile', jp); page.wait_for_timeout(500); page.locator('#photoSave').click(); page.wait_for_timeout(300)
+    check('S30 같은 시각·자리를 또 넣으면 막고 안내', page.locator('#photoErr').is_visible() and '이미' in page.locator('#photoErr').inner_text() and len(page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))")) == 4)
+    page.locator('#photoClose').click(); page.wait_for_timeout(200)
+    page.locator('#photoAdd').click(); page.set_input_files('#photoFile', jn); page.wait_for_timeout(500)
+    check('S31 찍은 시각·위치가 없는 사진: 직접 고르라고 안내 + 자리 고르기', page.locator('#photoTime').input_value() == '' and page.locator('#photoPlace').input_value() == '' and '직접' in page.locator('#photoTimeMsg').inner_text())
+    page.locator('#photoSave').click(); page.wait_for_timeout(200)
+    check('S32 시각을 안 넣으면 저장 막고 안내', page.locator('#photoErr').is_visible() and '시각' in page.locator('#photoErr').inner_text())
+    page.locator('#photoTime').fill('2026-12-01T21:10'); page.locator('#photoSave').click(); page.wait_for_timeout(200)
+    check('S33 자리를 안 고르면 저장 막고 안내', '자리' in page.locator('#photoErr').inner_text())
+    page.locator('#photoPlace').select_option('p0'); page.locator('#photoSave').click(); page.wait_for_timeout(500)
+    check('S34 지난 기록 자리를 고르면 그 이름·좌표로 저장', page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1')).length") == 5)
+    page.close()
+    # 0건에서도 사진으로 넣기
+    page = open_record(browser, 390, False, []); 
+    check('S35 0건 안내 카드에도 ‘사진으로 넣기’ 단추', page.locator('#photoAdd2').is_visible() and page.locator('#photoAdd2').bounding_box()['height'] >= 44)
+    page.close()
+    check('S36 페이지 오류 없음', not errs, errs)
+    print(f'결과: {sum(results)}/{len(results)}')
+    browser.close()
+raise SystemExit(0 if all(results) else 1)

@@ -74,9 +74,10 @@ exec(src+r'''
     opened=recorded and tap(pg.locator('#toast').get_by_role('button',name='기록 보기'))
     if opened:
         press('이름 없는','#logList') or press('내 위치','#logList')
-    fish=pg.locator('#logList [data-f=fish]').first
-    if opened and fish.count():
-        fish.evaluate("(i)=>{i.value='갑오징어'; i.dispatchEvent(new Event('change',{bubbles:true}));}")
+    if opened:  # r15: 어종은 카드의 '편집'에서 적고 '저장'을 눌러야 반영
+        pg.locator('#logList>li [data-edit]').first.evaluate('(b)=>b.click()'); pg.wait_for_timeout(200)
+        pg.locator('#logList>li .edt [data-e=fish]').first.evaluate("(i)=>{i.value='갑오징어';}")
+        pg.locator('#logList>li .edt [data-esave]').first.evaluate('(b)=>b.click()'); pg.wait_for_timeout(200)
     E("document.querySelector('#planClose').click()"); E("document.querySelector('#planBtn').click()"); press('기록','.ptabs')
     saved_fish=E("__QA.loadLog()[0]?.fish || ''")
     check('T4 🎣 한 번에 기록 → 📓 기록 탭에서 어종 적기 → 다시 열어도 남음', opened and n==1 and saved_fish=='갑오징어' and '갑오징어' in text('#logList'), [n, saved_fish])

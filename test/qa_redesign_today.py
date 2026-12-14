@@ -427,7 +427,7 @@ with sync_playwright() as playwright:
     check('A15b 데이터 옮기기 시트에서 저장하기·불러오기 사용',
           page.locator('#movePanel #logCsv').is_visible() and page.locator('#movePanel #logImp').is_visible())
     page.locator('#moveClose').click()
-    page.locator('#logList li').click()
+    page.locator('#logList>li [data-more]').click()
     page.locator('#logList [data-go]').click()
     card_title = page.locator('#fcName .fc-title')
     expect(card_title).to_be_visible()

@@ -57,7 +57,7 @@ exec(src+r'''
     csvText=E("window.__csv||window.__shared||''")
     check('I2 CSV가 만들어짐', bool(csvText), '%d자'%len(csvText))
     head=csvText.split('\n')[0].rstrip('\r')
-    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠"'), head[-40:])
+    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목"'), head[-40:])
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(csvText)
     got=stored()
@@ -97,7 +97,7 @@ exec(src+r'''
     # ── I7 예전 26칸 파일(기록 열쇠 없음)도 읽히고, 날짜·시각을 한국 시간으로 본다 ──
     rows=list(_csv.reader(_io.StringIO(csvText.lstrip('\ufeff'))))
     out=_io.StringIO(); w=_csv.writer(out,lineterminator='\n',quoting=_csv.QUOTE_ALL)
-    for r in rows: w.writerow(r[:-1])
+    for r in rows: w.writerow(r[:-5])  # r15: 끝의 기록 열쇠+채비 3칸+추정 항목을 뗀다
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(out.getvalue())
     old=stored()

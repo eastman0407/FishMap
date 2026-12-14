@@ -32,7 +32,7 @@ with sync_playwright() as playwright:
     page.on('pageerror', lambda e: errs.append(str(e)))
     vis = lambda sel: page.locator(sel).is_visible()
     check('R1 0건: 안내 카드가 보이고 건수·목록·통계·지도표시는 없음',
-          vis('#logGuide') and not any(vis(s) for s in ('#logHead', '#logListHead', '#logStatsBox', '#logPinRow')))
+          vis('#logGuide') and not any(vis(s) for s in ('#logHead', '#logListHead', '#logInsight', '#logPinRow')))
     b = page.locator('#logToToday').bounding_box()
     check('R2 0건: 오늘 탭으로 단추가 48px 이상, 카드 폭을 채움', b['height'] >= 48 and b['width'] >= 300, b)
     check('R3 제목줄 오른쪽에 데이터 옮기기 단추(44px 이상)', page.evaluate("""()=>{const t=document.querySelector('#recordTitle').getBoundingClientRect(),b=document.querySelector('#dataMove').getBoundingClientRect();
@@ -71,8 +71,8 @@ with sync_playwright() as playwright:
         check(f'R12[{w}] 자세히를 누르면 펼쳐지고 aria-expanded=true, 나머지 칸(바람 등) 보임', o[0] == 'true' and o[1] != 'none' and '접기' in o[2] and o[3], o)
         page.locator('#logList li').first.locator('[data-more]').click(); page.wait_for_timeout(200)
         check(f'R13[{w}] 한 번 더 누르면 접힘', page.locator('#logList li').first.locator('[data-more]').get_attribute('aria-expanded') == 'false')
-        order = page.evaluate("""()=>['#logHead','#logPat','#logListHead','#logList','#logStatsBox','#logPinRow'].map(s=>document.querySelector(s).getBoundingClientRect().top)""")
-        check(f'R14[{w}] 순서: 머리말 → 패턴 → 최근 기록 → 통계 → 지도 표시', order == sorted(order), order)
+        order = page.evaluate("""()=>['#logHead','#logInsight','#logListHead','#logList','#logPinRow'].map(s=>document.querySelector(s).getBoundingClientRect().top)""")
+        check(f'R14[{w}] 순서: 머리말 → 패턴·통계(스와이프) → 최근 기록 → 지도 표시', order == sorted(order), order)
         page.close()
     check('R15 페이지 오류 없음', not errs, errs)
     print(f'결과: {sum(results)}/{len(results)}')
