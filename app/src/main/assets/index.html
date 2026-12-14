@@ -1247,6 +1247,24 @@ html[data-theme=light] #recordPage #logMng{padding-inline:0;border:0;border-top:
 body:not([data-main=map]) #toast{position:fixed;bottom:calc(var(--main-nav-h) + 12px);z-index:2100}
 body:is([data-main=today],[data-main=record]) #toast:not(:has(button)){pointer-events:none}
 body:not([data-main=map]) :is(#riseBand,#risePill){top:calc(10px + env(safe-area-inset-top))}
+/* r17: 오늘 탭 — 카드로 띄우기(옅은 배경 위 흰 카드), 구역 제목 막대, 점수 칩, 추천 헤더 줄맞춤 */
+:is(#todayPage){background:var(--bg)!important}
+#todayPage .mainPageInner{padding-top:var(--space-2)}
+#todayPage :is(.todayHero,#todayMapDetails,#todayOptions){background:var(--panel)!important;border:1px solid var(--line-control-contrast)!important;border-radius:var(--radius-lg)!important;box-shadow:0 2px 6px rgba(0,0,0,.10);padding:var(--space-3)!important;margin:var(--space-3) 0!important}
+html[data-theme=light] #todayPage .todayHero{background:linear-gradient(180deg,#d6edf2 0,var(--panel) 150px)!important}
+#todayMapDetails .todayRecHead{margin-bottom:var(--space-2)}
+#todayPage{padding-inline:6px!important}
+#todayPage :is(.todayHero,#todayMapDetails,#todayOptions){padding-inline:10px!important}
+#todayPage .todayTitleRow .todayButton{padding-inline:10px}
+#todayRecTitle,#todayOptions>h2{display:flex;align-items:center;gap:var(--space-2)}
+#todayRecTitle::before,#todayOptions>h2::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
+#todayOptions li:last-child,#todayMapDetails #nowRec .rr:last-child{border-bottom:0}
+#todayPage .sc{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--panel2);color:var(--text-hi,var(--text));font-weight:800}
+html[data-theme=light] #todayPage .sc{background:#fdf0d2;color:#6b4a00}
+html[data-theme=light] #nowRec .rr .sc{background:#fdf0d2;color:#6b4a00}
+html[data-theme=light] #nowRec .rr:nth-child(-n+3) .sc,html[data-theme=light] #todayOptions .sc.hi{background:#dff3e6;color:#14532d}
+#nowRec .rr .rrRank{display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-size:calc(14px*var(--fs))}
+html[data-theme=light] #todayWinScoreText{background:#fdf0d2;color:#6b4a00;padding:2px 10px;border-radius:999px}
 html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --bg:#150504;--panel:#260a08;--panel2:#31100d;--line:#653028;--line-control-contrast:#a16257;
   --text:#ffd9cf;--text-muted:#e3a695;--panel-highlight:#54211a;--accent:#ffd9cf;--on-accent:#260a08;
@@ -1459,8 +1477,8 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd id="todayWave">확인 중</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd id="todayTemp">확인 중</dd></div>
       </dl>
-      <div id="todayOptions" class="todayOptions" hidden></div>
     </section>
+    <section id="todayOptions" class="todayOptions todayCard" hidden></section>
     <section id="todayMapDetails" aria-labelledby="todayRecTitle">
       <div class="todayRecHead"><h2 id="todayRecTitle">오늘 추천</h2><button type="button" class="todayButton" id="todayPlan">출조 도우미 ›</button></div>
       <div id="nowCard" class="nowcard">
@@ -8079,7 +8097,7 @@ function renderToday(){
   todayBandFit();
   const options=$('#todayOptions');
   options.hidden=!other.length;
-  const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<now?' · 지남':''}</span><span>${score!=null?score+'점':'점수 없음'}</span></li>`).join('')}</ul>`:'';
+  const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<now?' · 지남':''}</span><span class="${score!=null?'sc':'scNo'}">${score!=null?score+'점':'점수 없음'}</span></li>`).join('')}</ul>`:'';
   if(options._markup!==markup){options.innerHTML=markup;options._markup=markup;}
 }
 

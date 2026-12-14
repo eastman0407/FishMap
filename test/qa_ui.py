@@ -61,7 +61,7 @@ exec(src+'''
     pg.locator('[data-main-tab=today]').click()
     check('U6 오늘 추천은 바로 보이고 날씨·조석은 오늘 화면의 지정 위치에서 확인',
           pg.locator('#nowRec').is_visible()
-          and pg.locator('#todayCurve + .todayWeather + #todayOptions').count()==1
+          and pg.locator('#todayCurve + .todayWeather').count()==1 and pg.locator('.todayHero + #todayOptions').count()==1
           and pg.locator('#todayNext').inner_text()=='삼천포 기준'
           and pg.locator('#nowSeg,#forecastContext').count()==0)
     pg.locator('[data-main-tab=map]').click()

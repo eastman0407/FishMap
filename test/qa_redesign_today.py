@@ -256,7 +256,7 @@ with sync_playwright() as playwright:
           '5.0m/s' in page.locator('#todayWind').inner_text()
           and page.locator('#todayWave').inner_text() == '0.7 m'
           and page.locator('#todayTemp').inner_text() == '16.3 ℃'
-          and page.locator('#todayCurve + .todayWeather + #todayOptions').count()==1)
+          and page.locator('#todayCurve + .todayWeather').count()==1 and page.locator('.todayHero + #todayOptions').count()==1)
     page.locator('#todayTide').click()
     check('A6 기존 조석표가 같은 관측소와 다음 만조를 열고 뒤로 닫힘',
           page.locator('#todayNext').inner_text() == '삼천포 기준'
