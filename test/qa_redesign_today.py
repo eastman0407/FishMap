@@ -214,7 +214,7 @@ with sync_playwright() as playwright:
     names=[n for n,_ in parts['rows']]
     total=sum(v for _,v in parts['rows'])
     check('A4c2 점수 딱지를 누르면 항목별 근거, 합이 점수와 맞음(반올림 ±3)',
-          names[:5]==['유속이 알맞음','갯바위 가까움','오늘 물때와 맞음','물골','수온'] and '파도·바람·비 감점' in names
+          names[:5]==['유속이 알맞음','주변 암초','오늘 물때와 맞음','물골','수온'] and '파도·바람·비 감점' in names
           and abs(total-27)<=3 and parts['expanded']=='true' and parts['text'].endswith('▴')
           and parts['overflow']==0 and parts['hit'], parts)
     score_badge.click()
