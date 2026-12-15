@@ -74,7 +74,7 @@ exec(src+'''
     check('U6b 시간 조작부에 44px 자료 상태 단추', card[2] and card[3]>=44, card)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     pg.locator('#planPanel #favBtn').click()
-    check('U7 출조 도우미에서 즐겨찾기를 열면 출조 도우미는 닫힘',
+    check('U7 출조 도우미에서 나의 포인트를 열면 출조 도우미는 닫힘',
           E("!!document.querySelector('#favPanel.show') && !document.querySelector('#planPanel.show')"))
     E("window.__onBack()"); pg.wait_for_timeout(200)
     for _ in range(100):

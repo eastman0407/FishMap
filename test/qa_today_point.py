@@ -204,8 +204,10 @@ def main():
         tab(page, 'map')
         page.locator('#fcSetToday').click()
         point = stored(page)
-        check('P3 자리 카드에서 포인트 변경과 알림',
-              point != BASE and point['name'] in page.locator('#fcName').inner_text()
+        # r28: 자리 카드에서 정하면 저장 후 오늘 화면으로 넘어간다(지도에 남지 않는다).
+        check('P3 자리 카드에서 포인트 변경 → 오늘 화면으로 이동하고 알림',
+              point != BASE and page.locator('[aria-current=page]').get_attribute('data-main-tab') == 'today'
+              and page.locator('#todayPlaceName').inner_text() == point['name']
               and page.locator('#toast').is_visible()
               and page.locator('#toast').inner_text() == f"오늘 포인트를 {point['name']}{ro(point['name'])} 바꿨어요")
         tab(page, 'today')
@@ -218,7 +220,7 @@ def main():
               stored(page) != point and page.locator('[aria-current=page]').get_attribute('data-main-tab') == 'today'
               and page.locator('body > #toast').is_visible())
         page.locator('#todayPlace').click()
-        check('P5 현재 장소·동작·즐겨찾기·최근·검색·접힌 항구 순서',
+        check('P5 현재 장소·동작·나의 포인트·최근·검색·접힌 항구 순서',
               page.locator('#todayPlaces > *').evaluate_all("nodes=>nodes.map(e=>e.tagName)") ==
               ['DIV','DIV','H4','BUTTON','H4','BUTTON','BUTTON','DETAILS']  # 최근 2곳 중 지금 곳은 목록에서 뺀다(2026-12-10)
               and page.locator('#todayPlaces details').get_attribute('open') is None

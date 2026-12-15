@@ -71,6 +71,12 @@ exec(src+'''
     h1=E("window.__hapN.slice()")
     E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteBtn').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
     check('H6 입질 기록하면 확인 진동, 설정에서 끄면 안 울림', h1==['done'] and h2==0, [h1,h2])
+    # 나의 포인트 되돌리기는 지금 카드의 제스처 준비와 독립으로 확인한다.
+    E("__QA.select(34.92,128.07,'시험 자리')")
+    E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
+    E("document.querySelector('#fcStar').click()"); pg.locator('#pointRemove').click()
+    m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
+    check('H9 나의 포인트 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
     # U-48: M3는 접기 대신 쪽 넘기기 → 쪽이 넘어갈 때만 톡
     E("__QA.pointView('none')")
     main_tab('today')
@@ -90,9 +96,6 @@ exec(src+'''
     E("document.querySelector('#toast .undo').click()"); n2=E("__QA.loadLog().length")
     check('H8 입질 기록 지우면 바로 지워지고 [되돌리기]로 복원', n1==n0-1 and '되돌리기' in tt and n2==n0, [n0,n1,n2,tt])
     E("while(window.__onBack&&window.__onBack()){}"); E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(500)
-    E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
-    E("document.querySelector('#starBtn').click()"); m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
-    check('H9 즐겨찾기 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
     E("""()=>{
         __QA.saveFavs([{name:'A',lat:35.5,lng:127.6},{name:'시험 자리',lat:34.92,lng:128.07},
                       {name:'C',lat:36,lng:129}]);
@@ -112,7 +115,7 @@ exec(src+'''
         const e=document.createElement('span');e.style.color=color;document.body.append(e);
         const value=getComputedStyle(e).color;e.remove();return value;
     }""", colors[1][1])
-    check('H10a 즐겨찾기 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
+    check('H10a 나의 포인트 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
           lines[0].startswith('예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
           and ('들물' in lines[1] or '정조' in lines[1]) and '다음 정조' in lines[1]
           and 'km' in lines[1] and colors[0][0]==colors[2][0]!=colors[1][0]==expected, [lines,colors])
@@ -130,7 +133,7 @@ exec(src+'''
     separated=a and b and (a['y']+a['height']<=b['y'] or b['y']+b['height']<=a['y'])
     undo.click()
     k2=names()
-    check('H10 즐겨찾기 ⋮ 44px, 오프라인 띠와 겹침 없이 기존 토스트로 원래 순서 복원',
+    check('H10 나의 포인트 ⋮ 44px, 오프라인 띠와 겹침 없이 기존 토스트로 원래 순서 복원',
           len(fd)==3 and all(w>=44 and h>=44 for _,w,h,_ in fd) and hidden and exposed
           and separated and k1==['A','C'] and k2==['A','시험 자리','C'], [fd,k1,k2,separated])
     more.click()

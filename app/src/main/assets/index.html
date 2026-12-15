@@ -809,7 +809,7 @@ html[data-theme=night]{--nightF:grayscale(1) brightness(.55) sepia(1) saturate(1
    그래서 밤낚시만 build-117까지의 띠로 되돌린다. 그 띠는 밝기가 계속 커져(0.21→0.84)
    같은 바탕에서 2.39~8.29로 전부 살아남는다. 어두운 데서 눈이 색보다 밝기를 먼저 읽는 것과도 맞다.
    거짓말이 되지 않게 범례 글도 모드를 따라 '가장 밝은 칸=낚시 어려움'으로 바뀐다(drawLegend). */
-html[data-theme=night]{--flow-1:#447fca;--flow-2:#58a9e6;--flow-3:#55c9f0;--flow-4:#54e0d1;--flow-5:#a7ebd3;--flow-6:#e6efad;--flow-7:#f7f176}
+html[data-theme=night]{--flow-1:#4885d4;--flow-2:#4f99d0;--flow-3:#49aed0;--flow-4:#49c5b8;--flow-5:#94d1bc;--flow-6:#d5dda0;--flow-7:#f7f176} /* r28: 인접 단계 밝기 비 1.18~1.21로 고르게(옛 띠는 맨 위 두 칸이 1.03:1) · 바탕 대비 최소 2.02 */
 html[data-theme=night] #map,html[data-theme=night] .mapbox>:not(#map):not(.flow-clip):not(.legend),html[data-theme=night] .sheet,html[data-theme=night] .panel,html[data-theme=night] .legend>:not(.bar){filter:var(--nightF)}
 html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{background:var(--night-surface)}
 .torchBtn{position:absolute;right:14px;bottom:92px;z-index:1000;width:54px;height:54px;border-radius:var(--radius-circle);border:2px solid var(--danger);background:var(--night-control);color:var(--danger-outline);font-size:calc(var(--fs-hero)*var(--fs));display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
@@ -1100,9 +1100,12 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard .fc-a .btn{overflow-wrap:anywhere;min-height:44px}
 #fCard .fc-h{min-height:0}
-#fCard .fc-h button{position:absolute;top:12px}
+#fCard .fc-h button{position:absolute;top:8px}
 #fcClose{right:var(--space-2)}
-#fCard #fcStar{right:calc(44px + var(--space-3));min-width:46px}
+/* r28: 보이는 틀은 32px, 누르는 범위(요소)는 44px 그대로 — 틀은 ::before로 그린다. ☆·×의 보이는 틀 사이 16px(§2-1) */
+#fCard #fcStar{right:56px;width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:0;background:none;display:grid;place-items:center;font-size:calc(17px*var(--fs));isolation:isolate}
+#fCard #fcStar::before{content:'';position:absolute;inset:6px;border:1px solid var(--line);border-radius:50%;z-index:-1}
+#fCard #fcStar.on::before{border-color:var(--line-score)}
 #fCard .pointMetrics,#fCard .fc-a,#fCard .navs{margin-top:var(--space-1)}
 #fCard button:active{opacity:.75}
 @media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardIn .22s var(--ease)}#fCard.expanded :is(#fcTide,.fc-a){animation:pointCardIn .18s var(--ease)}@keyframes pointCardIn{from{opacity:0}to{opacity:1}}}
@@ -1274,8 +1277,10 @@ html[data-theme=night] #fishBite{background:var(--danger-surface);color:var(--wh
 #todayPlaces time{display:block}
 #todayPlaces details[open]{display:grid}
 #todayPlaces details .todayButton{margin-block-start:6px}
-#fCard #fcSetToday{position:absolute;top:12px;left:var(--space-3);z-index:3;margin:0;display:flex;align-items:center;width:max-content;max-width:calc(100% - 118px);height:44px;min-height:44px;padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--panel-control);color:var(--text);font-weight:700;white-space:nowrap}
-html[data-fs=l] #fCard #fcSetToday{font-size:calc(11.5px*var(--fs));padding-inline:var(--space-2)}
+#fCard #fcSetToday{position:absolute;top:8px;left:calc(var(--space-3) - 6px);z-index:3;margin:0;display:flex;align-items:center;width:max-content;max-width:calc(100% - 112px);height:44px;min-height:44px;padding:0 calc(var(--space-3) + 6px);border:0;background:none;color:var(--text);font-weight:700;font-size:calc(13px*var(--fs));white-space:nowrap;isolation:isolate}
+#fCard #fcSetToday::before{content:'';position:absolute;inset:6px;border-radius:var(--radius-pill);background:var(--panel-control);z-index:-1}
+#fCard #fcSetToday::after{content:'›';margin-left:var(--space-1);font-size:1.15em}
+html[data-fs=l] #fCard #fcSetToday{font-size:calc(11.5px*var(--fs));padding-inline:calc(var(--space-1) + 6px)}
 .recTitleRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding-block:var(--space-1) var(--space-2);border-bottom:1px solid var(--line)}
 #recordTitle{margin:0;padding:0;min-width:0}
 #dataMove{flex:none;min-height:var(--preview-touch);padding-inline:var(--space-3);white-space:nowrap}
@@ -1377,6 +1382,40 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
 #boot .bSkip{margin-top:20px;min-height:48px;width:100%;border-radius:10px;border:1px solid #587481;background:transparent;color:#F2F7FA;font:inherit;font-weight:700;display:none}
 #boot.slow .bSkip{display:block}
 @media (prefers-reduced-motion:reduce){#boot .bBar i.now::after{animation:none}#boot{transition:none}}
+
+/* 나의 포인트: 입력부만 스크롤하고 저장·취소는 키보드 위에 둔다. */
+#pointDlg{position:fixed;inset:var(--point-top,0px) auto auto var(--point-left,0px);margin:0;border:0;
+  width:var(--point-width,100%);height:var(--point-height,100vh);height:var(--point-height,100dvh);
+  max-width:none;max-height:none;box-sizing:border-box;overflow:hidden;background:transparent;color:var(--text);
+  padding:calc(var(--space-2) + env(safe-area-inset-top)) calc(var(--space-4) + env(safe-area-inset-right))
+    calc(var(--space-2) + env(safe-area-inset-bottom)) calc(var(--space-4) + env(safe-area-inset-left))}
+#pointDlg[open]{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
+#pointDlg::backdrop{background:rgba(0,0,0,.6)}
+html[data-theme=night] #pointDlg{
+  --panel:#260a08;--panel2:#31100d;--text:#ffd9cf;--text-muted:#e3a695;--accent:#ffd9cf;--on-accent:#260a08;
+  --panel-control:#31100d;--line:#653028;--line-control-contrast:#a16257;--line-focus:#ffbd96;--danger:#ff9e91;
+}
+#pointDlg form{display:flex;flex-direction:column;width:min(100%,400px);max-height:100%;min-height:0;overflow:hidden;
+  border-radius:var(--radius-lg);background:var(--panel);box-shadow:0 8px 30px #0006}
+#pointDlg .pointFields{min-height:0;overflow:auto;overscroll-behavior:contain;padding:var(--space-4);scroll-padding-block:var(--space-2)}
+#pointDlg h2{margin:0;font-size:calc(var(--fs-title)*var(--fs));line-height:1.35}
+#pointDlg #pointDlgStar{color:var(--status-warn);margin-inline-end:var(--space-1)}
+#pointDlg p{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#pointDlg label{display:block;margin:var(--space-3) 0 var(--space-1);font-size:calc(var(--fs-body)*var(--fs));font-weight:700}
+#pointDlg :is(input,textarea){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:48px;
+  padding:var(--space-2) var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);
+  background:var(--panel2);color:var(--text);font:inherit;font-size:max(16px,calc(var(--fs-title)*var(--fs)))}
+#pointDlg textarea{min-height:76px;resize:none}
+#pointDlg :is(input,textarea):focus{outline:2px solid var(--line-focus);outline-offset:-2px}
+#pointDlg #pointCount{text-align:right;font-variant-numeric:tabular-nums}
+#pointDlg .pointFooter{flex:none;padding:0 var(--space-4) var(--space-2)}
+#pointDlg .pointActions{display:flex;gap:var(--space-2)}
+#pointDlg .btn{min-width:48px;min-height:48px;height:auto;white-space:normal;font-weight:700;transition:none}
+#pointDlg .btn:active{transform:none}
+#pointDlg .pointActions .btn{flex:1}
+#pointDlg #pointRemove{width:100%;margin-top:var(--space-1);color:var(--danger);background:transparent;border-color:transparent}
+#pointDlg #pointError{color:var(--danger)}
+#favList .favMemo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body data-main="today">
@@ -1404,7 +1443,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div class="side under" role="group" aria-label="지도 도구">
       <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="bkOut" d="M3 8V3H8 M16 3H21V8 M21 16V21H16 M8 21H3V16"/><path class="bkIn" d="M5 10V5H10 M14 5H19V10 M19 14V19H14 M10 19H5V14"/><path class="seekL" d="M6 12H18"/><path class="arw" d="M8 9L12 5L16 9 M12 5V12"/><circle class="dot dOff" cx="9" cy="15" r="2"/><circle class="dot dMid" cx="12" cy="12" r="2"/><circle class="dot dLow" cx="12" cy="17" r="2"/></svg></button>
       <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg></button>
-      <button class="ibtn btn btn--icon" id="mapFavBtn" title="내 자리" aria-label="내 자리 (즐겨찾기)"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
+      <button class="ibtn btn btn--icon" id="mapFavBtn" title="나의 포인트" aria-label="나의 포인트"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
       <button class="ibtn btn btn--icon" id="planBtn" title="자리 추천" aria-label="자리 추천" data-name="자리 추천"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg></button>
     </div>
     <!-- 검토 8 (build-117): 한 손으로는 지도를 줄일 수 없었다(두 손가락으로 모으기뿐).
@@ -1454,7 +1493,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <button id="fcGrip" type="button" aria-label="자리 카드 펼치기" aria-expanded="false" aria-controls="fcMore fcActions"><span aria-hidden="true"></span></button>
       <div class="cardBody" tabindex="0">
       <button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button>
-      <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="즐겨찾기">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
+      <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="나의 포인트" aria-haspopup="dialog">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
       <div class="pointMetrics">
         <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
@@ -1475,14 +1514,10 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
       <div class="grip" id="infoGrip" title="끌어서 접기·펴기"><span></span></div>
       <div class="ihead">
         <div class="nm" id="iname">-</div>
-        <button class="star" id="starBtn">☆ 저장</button>
+        <button class="star" id="starBtn" aria-haspopup="dialog">☆ 저장</button>
         <button class="x" id="closeInfo" aria-label="닫기">×</button>
       </div>
       <div class="infoBody">
-        <div class="namebox" id="namebox" style="display:none">
-          <input id="favName" maxlength="30" placeholder="이름">
-          <button class="btn" id="favSave">저장</button>
-        </div>
         <div class="pointMetrics" id="iSum">
           <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="detailSpeed">—</b><div class="fc-near" id="detailNear" hidden></div></div>
           <div class="pointMetric"><span class="lb">다음 정조</span><b class="pointValue" id="detailSlack">—</b></div>
@@ -1746,7 +1781,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <div id="xferBox" style="display:none;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))">
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfKey" checked> 공공데이터 키</label>
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfVw" checked> 브이월드 키 (주소)</label>
-      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav"> ★ 즐겨찾기</label>
+      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav"> ★ 나의 포인트</label>
       <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 7일 동안 유효해요. 인증키를 담았다면 받을 사람에게만 보내세요. 설치한 웹앱에서는 ‘백업 가져오기’에 붙여넣으세요.</div>
       <button class="btn btn--primary" id="xferMake" style="width:100%">링크 만들어 보내기</button>
     </div>
@@ -1796,7 +1831,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     <h3>출조 도우미 <button class="x" id="planClose" aria-label="닫기">×</button></h3>
     <div class="ptabs" role="tablist" aria-label="출조 도우미 탭"><button data-tab="rec" class="btn btn--secondary on" role="tab" aria-selected="true">추천</button><button class="btn btn--secondary" data-tab="plan" role="tab" aria-selected="false"><span data-chart-icon="date"></span> 날짜별</button><button class="btn btn--secondary" data-tab="log" role="tab" aria-selected="false"><span data-chart-icon="log"></span> 기록</button></div>
     </div>
-    <div class="namebox"><button class="btn" id="favBtn" title="즐겨찾기" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 즐겨찾기 ›</button></div>
+    <div class="namebox"><button class="btn" id="favBtn" title="나의 포인트" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 나의 포인트 ›</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
@@ -1910,7 +1945,7 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
 </div>
 <div class="panel" id="favPanel">
   <div class="pbox">
-    <h3>즐겨찾기 <button class="x" id="favClose" aria-label="닫기">×</button></h3>
+    <h3>나의 포인트 <button class="x" id="favClose" aria-label="닫기">×</button></h3>
     <div id="favList"></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn" id="favExport" style="flex:1"><span data-chart-icon="export"></span> 백업 보내기</button>
@@ -1922,6 +1957,28 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
     </div>
   </div>
 </div>
+
+<dialog id="pointDlg" role="dialog" aria-modal="true" aria-labelledby="pointDlgTitle">
+  <form>
+    <div class="pointFields">
+      <h2 id="pointDlgTitle"><span id="pointDlgStar" aria-hidden="true">☆</span>나의 포인트</h2>
+      <p id="pointCoords"></p>
+      <label for="favName">포인트 이름</label>
+      <input id="favName" maxlength="30" autofocus>
+      <label for="favMemo">메모 (선택)</label>
+      <textarea id="favMemo" maxlength="100" rows="2" aria-describedby="pointCount"></textarea>
+      <p id="pointCount">0 / 100</p>
+      <p id="pointError" role="status" hidden></p>
+    </div>
+    <div class="pointFooter">
+      <div class="pointActions">
+        <button type="button" class="btn" id="pointCancel">취소</button>
+        <button type="submit" class="btn btn--primary" id="favSave">저장</button>
+      </div>
+      <button type="button" class="btn" id="pointRemove" hidden>나의 포인트에서 빼기</button>
+    </div>
+  </form>
+</dialog>
 
 <script>
 (function(){
@@ -5538,7 +5595,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
   for(const q of pts){const la=q.la,lo=q.lo; let best=null,mx=0,ok=false; const W=winsOf(la,lo);
     for(const w of W.wins){const sp=winAvgSpeed(la,lo,w.ms);
       if(sp==null)continue; ok=true; mx=Math.max(mx,sp); const f=fitScore(sp), hr=new Date(w.ms).getHours(), key=f+(hr>=6&&hr<=19?0.05:0)-Math.abs(sp-0.6)*0.05; if(!best||key>best.key)best={f,sp,w,key,st:W.st};} // 그 장소에서 가장 알맞은 시간 (낮·0.6노트 가까운 쪽 먼저)
-    if(!ok&&!q.fav)continue; // 즐겨찾기는 유속 예보가 없어도 목록에 넣음
+    if(!ok&&!q.fav)continue; // 나의 포인트는 유속 예보가 없어도 목록에 넣음
     let rocks=0,gan=0; if(ROCK.data)for(const r of ROCK.data){if(Math.abs(r[0]-la)>0.003||Math.abs(r[1]-lo)>0.004)continue;if(distM(la,lo,r[0],r[1])<=300){rocks++;if(r[2]===1)gan++;}}
     const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=useWeather&&bth!=null?(weather?wxAt(bth,weather.wx):wxAt(bth)):null;
     cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,target:q.target});}
@@ -5792,7 +5849,7 @@ function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUnd
   const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
   const thW=w?(w.ms-t0.getTime())/3600000:tH(), spT=c.best?spTag(c.best.sp,c.best.f):'', spC=c.best?spCls(c.best.sp,c.best.f):'s';
   const sub=[c.isl&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`🧭 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
-  box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><span class="co pp-score"><b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b></span></span><button class="star" data-a="fav" aria-label="즐겨찾기"></button><button class="x" data-a="x" aria-label="닫기">×</button></div>`
+  box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><span class="co pp-score"><b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b></span></span><button class="star" data-a="fav" aria-label="나의 포인트"></button><button class="x" data-a="x" aria-label="닫기">×</button></div>`
     +`<div class="cardSafety pp-ban" role="status"></div>`
     +`<div class="pointMetrics">`
     +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
@@ -5850,7 +5907,7 @@ async function recRun(Qin){
 function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·지역·추천 n곳) + 'n곳 중·승부 기준' 한 줄 + 💡 순서 이유 칩
   const his=R.pick.map(c=>c.best&&c.best.w&&c.best.w.hi).filter(x=>x!=null), hs=his.length&&his.every(x=>x===his[0])?(his[0]?'만조':'간조'):null;
   const el=$('#recSub'), hd=`${dstr(R.day0)} ${R.Q.label}${R.parts&&R.parts.length>1?' ('+R.parts.join('·')+')':''} · 추천 ${R.pick.length}곳`;
-  const l2=`${[...R.kinds].map(k=>KIND_ICON[k]).join('')} 해안 ${R.cov}/${R.n}곳 종합${R.nfav?` + ★ 즐겨찾기 ${R.nfav}곳`:''}${hs?` · ⏰ 승부는 모두 ${hs} 앞뒤`:''}${/^(osm|pre)$/.test(R.kindSrc)?'':' · 섬 다리 여부는 추정'}`;
+  const l2=`${[...R.kinds].map(k=>KIND_ICON[k]).join('')} 해안 ${R.cov}/${R.n}곳 종합${R.nfav?` + ★ 나의 포인트 ${R.nfav}곳`:''}${hs?` · ⏰ 승부는 모두 ${hs} 앞뒤`:''}${/^(osm|pre)$/.test(R.kindSrc)?'':' · 섬 다리 여부는 추정'}`;
   el.innerHTML=`<div class="rs-h">${numHtml(hd)}</div><div class="rs-l">${numHtml(l2)}</div><div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘 ':'그날 ')+strText[R.str])}</div>`;}
 // REQ-75: 계산 중에는 '추천 받기'를 흐리게 + '계산 중…'
 function recBtn(){const b=$('#recGo'); if(!b)return; b.disabled=!!REC.busy; b.textContent=REC.busy?'계산 중…':'추천 받기';}
@@ -6161,8 +6218,8 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
   fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
-  if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; $('#namebox').style.display='none'; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
-  if(m==='sheet'&&sel){$('#namebox').style.display='none'; updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
+  if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
+  if(m==='sheet'&&sel){updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
     if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:!RM()});}catch(e){}});}
   placeBottom(); fcPlace(true);}
 // P6: 핀 위·아래에서 지금 카드와 지도 도구가 비어 있는 공간을 찾는다.
@@ -6420,7 +6477,7 @@ function computeEvents(){
 $('#closeInfo').onclick=()=>pointView('none');
 $('#fcClose').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('none');};
 $('#fcGraph').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('sheet');};
-$('#fcSetToday').onclick=e=>{e.stopPropagation(); if(sel)saveTodayPlace(sel);};
+$('#fcSetToday').onclick=e=>{e.stopPropagation(); if(!sel)return; saveTodayPlace(sel); if(coastPlace(sel)||todayCoastLoading)showMain('today',true);}; // r28: 정하면 오늘 화면으로 간다(해안이 아니면 안내만)
 // U-43: 길 안내 = 누르면 TMAP·카카오맵·네이버지도 고르기. 목적지 = 가장 가까운 해안 점(U-16 이름과 같은 점), 15km 안에 없으면 찍은 자리
 function fcDest(){const cp=sel?coastPt(sel.lat,sel.lng):null, ok=cp&&cp.km<15; return {la:ok?cp.la:sel.lat,lo:ok?cp.lo:sel.lng,nm:sel.name||'낚시 자리'};}
 function setCardNav(button,show){
@@ -6442,7 +6499,7 @@ async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키
   toastAct(`주변 추천 ${R.pick.length}곳 · 지도 번호를 누르면 상세 보기`,'목록 ›',()=>{openPlan();});}
 $('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
 $('#infoDown').onclick=e=>{e.stopPropagation(); INFO_DRAG.animate(true);};
-$('#fcStar').onclick=e=>{e.stopPropagation(); if(!sel)return; if(findFav(sel.lat,sel.lng)){$('#starBtn').click();return;} pointView('sheet'); $('#starBtn').click();};
+$('#fcStar').onclick=e=>{e.stopPropagation(); openPointDialog(e.currentTarget);};
 ['fCard','pinPop'].forEach(id=>{const b=$('#'+id); ['click','pointerdown','dblclick','wheel'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));});
 // U-27 (build-52): 떠 있는 창(P6 추천 상태창·F28 자리 카드·M8 시트)이 있으면 지도 누르기 = 창만 닫기(선택 핀도 지움). 창이 없을 때만 그 자리 상태창
 function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){pinPopClose();c=true;} if(PV.mode!=='none'){pointView('none');c=true;} return c;}
@@ -6816,7 +6873,7 @@ res.addEventListener('click',e=>{const d=e.target.closest('div[data-lat]');if(!d
 $('#q').addEventListener('focus',applyQHint);
 $('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
 $('#q').addEventListener('focus',()=>{if(!$('#q').value.trim()){const favs=loadFavs();
-  showResults((favs.length?'<div class="hd">즐겨찾기</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 자리</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));}});
+  showResults((favs.length?'<div class="hd">나의 포인트</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 자리</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search')){++searchSeq;showResults('');}});
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{
@@ -6914,7 +6971,7 @@ $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.tri
 // ================= 즐겨찾기 =================
 const FK='fishmap.favs.v1'; let favLayer=L.layerGroup().addTo(map);
 function loadFavs(){try{return JSON.parse(localStorage.getItem(FK)||'[]');}catch(e){return [];}}
-function saveFavs(a){try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){toast('이 환경에선 저장이 안 돼요');}drawFavPins();}
+function saveFavs(a){try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
   .on('click',ev=>{L.DomEvent.stopPropagation(ev);const r=REC.pinSource==='rec'&&REC.pinsVisible!==false&&REC.favRec&&REC.favRec[favKey(f.lat,f.lng)];
@@ -6930,22 +6987,109 @@ function togglePinFav(popup){
   const next=saved?old.filter(f=>f.lat!==saved.lat||f.lng!==saved.lng)
     :[{name:popup.nm,lat:+la.toFixed(5),lng:+lo.toFixed(5),at:Date.now()},...old];
   saveFavs(next); updatePinStar();
-  toastUndo(saved?'즐겨찾기에서 뺐어요':'즐겨찾기에 저장했어요',()=>{saveFavs(old); updatePinStar();});
+  toastUndo(saved?'나의 포인트에서 뺐어요':'나의 포인트에 저장했어요',()=>{saveFavs(old); updatePinStar();});
   haptic(saved?'tick':'done');
 }
-$('#starBtn').onclick=()=>{
-  if(!sel)return; const f=findFav(sel.lat,sel.lng);
-  if(f){const old=loadFavs(); saveFavs(old.filter(x=>x!==f&&!(x.lat===f.lat&&x.lng===f.lng)));updateUI();
-    toastUndo('즐겨찾기에서 뺐어요',()=>{saveFavs(old); updateUI(); if(document.querySelector('#favPanel.show'))renderFavList();}); return;}
-  $('#namebox').style.display='flex'; $('#favName').value=sel.name==='내 위치'?`내 자리 ${new Date().getMonth()+1}/${new Date().getDate()}`:sel.name; $('#favName').focus();
+const pointDlg=$('#pointDlg'), pointFields=pointDlg.querySelector('.pointFields');
+const pointName=$('#favName'), pointMemo=$('#favMemo'), pointCount=$('#pointCount'), pointViewport=window.visualViewport;
+let pointDraft=null, pointBackdropDown=false;
+function withFavMemo(item,memo){
+  const text=typeof memo==='string'?memo.slice(0,pointMemo.maxLength):'';
+  if(text.trim())item.memo=text;
+  return item;
+}
+function sizePointDialog(event){
+  if(!pointViewport)return;
+  pointDlg.style.setProperty('--point-top',pointViewport.offsetTop+'px');
+  pointDlg.style.setProperty('--point-left',pointViewport.offsetLeft+'px');
+  pointDlg.style.setProperty('--point-width',pointViewport.width+'px');
+  pointDlg.style.setProperty('--point-height',pointViewport.height+'px');
+  const field=document.activeElement;
+  if(event?.type!=='resize'||(field!==pointName&&field!==pointMemo))return;
+  const visible=pointFields.getBoundingClientRect(), input=field.getBoundingClientRect();
+  const bottom=field===pointMemo?pointCount.getBoundingClientRect().bottom:input.bottom;
+  // 화면 높이가 바뀌었을 때 현재 입력칸을 모달 안에서만 옮긴다.
+  if(bottom>visible.bottom)pointFields.scrollTop+=bottom-visible.bottom+8;
+  else if(input.top<visible.top)pointFields.scrollTop+=input.top-visible.top-8;
+}
+function countPointMemo(){pointCount.textContent=`${pointMemo.value.length} / ${pointMemo.maxLength}`;}
+function openPointDialog(opener){
+  if(!sel||pointDlg.open||!$('#riseWarn').hidden)return;
+  const saved=findFav(sel.lat,sel.lng), {lat,lng}=saved||sel, now=new Date();
+  const name=saved?.name??(sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name);
+  pointDraft={opener,selection:sel,saved,lat,lng,name:String(name).slice(0,pointName.maxLength)};
+  pointBackdropDown=false;
+  $('#pointDlgStar').textContent=saved?'★':'☆';
+  $('#pointCoords').textContent=`${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  pointName.value=pointDraft.name;
+  pointMemo.value=typeof saved?.memo==='string'?saved.memo.slice(0,pointMemo.maxLength):'';
+  countPointMemo();
+  $('#pointRemove').hidden=!saved;
+  $('#pointError').hidden=true;
+  sizePointDialog();
+  pointDlg.showModal();
+  pointViewport?.addEventListener('resize',sizePointDialog);
+  pointViewport?.addEventListener('scroll',sizePointDialog);
+  pointFields.scrollTop=0;
+  pointName.focus({preventScroll:true});
+  pointName.select();
+}
+function closePointDialog(){
+  if(!pointDlg.open)return;
+  const {opener}=pointDraft;
+  pointDraft=null;
+  pointViewport?.removeEventListener('resize',sizePointDialog);
+  pointViewport?.removeEventListener('scroll',sizePointDialog);
+  pointDlg.close();
+  opener.focus({preventScroll:true});
+}
+function refreshPointFavorites(){
+  updateUI(); updatePinStar();
+  if($('#favPanel').classList.contains('show'))renderFavList();
+}
+function savePointFavorites(items){
+  if(saveFavs(items))return true;
+  const error=$('#pointError');
+  error.hidden=false; error.textContent='이 환경에선 저장이 안 돼요';
+  error.scrollIntoView({block:'nearest'});
+  return false;
+}
+$('#starBtn').onclick=e=>openPointDialog(e.currentTarget);
+$('#pointCancel').onclick=closePointDialog;
+pointMemo.addEventListener('input',countPointMemo);
+pointDlg.addEventListener('cancel',e=>{e.preventDefault();closePointDialog();});
+pointDlg.addEventListener('pointerdown',e=>{pointBackdropDown=e.target===pointDlg;});
+pointDlg.addEventListener('click',e=>{if(pointBackdropDown&&e.target===pointDlg)closePointDialog();});
+pointDlg.querySelector('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!pointDraft)return;
+  const {selection,saved,lat,lng,name}=pointDraft;
+  const items=loadFavs(), index=items.findIndex(f=>f.lat===lat&&f.lng===lng);
+  const entry=withFavMemo({name:pointName.value.trim().slice(0,pointName.maxLength)||name,
+    lat:saved?lat:+lat.toFixed(5),lng:saved?lng:+lng.toFixed(5),at:saved?.at??Date.now()},pointMemo.value);
+  if(index>=0)items[index]=entry;
+  else items.unshift(entry);
+  if(!savePointFavorites(items))return;
+  if(sel===selection){sel.lat=entry.lat;sel.lng=entry.lng;sel.name=entry.name;}
+  closePointDialog(); refreshPointFavorites();
+  toast(saved?'고쳤어요':'★ 나의 포인트에 저장했어요'); haptic('done');
+});
+$('#pointRemove').onclick=()=>{
+  if(!pointDraft?.saved)return;
+  const {lat,lng}=pointDraft, items=loadFavs();
+  const index=items.findIndex(f=>f.lat===lat&&f.lng===lng);
+  if(index<0){closePointDialog();refreshPointFavorites();return;}
+  const [removed]=items.splice(index,1);
+  const next=items[index];
+  if(!savePointFavorites(items))return;
+  closePointDialog(); refreshPointFavorites();
+  toastUndo('나의 포인트에서 뺐어요',()=>{
+    if(findFav(lat,lng))return;
+    const list=loadFavs(), nextIndex=next?list.findIndex(f=>f.lat===next.lat&&f.lng===next.lng):-1;
+    list.splice(nextIndex<0?Math.min(index,list.length):nextIndex,0,removed);
+    if(saveFavs(list))refreshPointFavorites();
+  });
 };
-$('#favSave').onclick=()=>{
-  const name=$('#favName').value.trim()||sel.name; const a=loadFavs();
-  a.unshift({name,lat:+sel.lat.toFixed(5),lng:+sel.lng.toFixed(5),at:Date.now()});
-  sel.lat=a[0].lat; sel.lng=a[0].lng; sel.name=name;
-  saveFavs(a); $('#namebox').style.display='none'; toast('★ 즐겨찾기에 저장했어요'); updateUI(); haptic('done');
-};
-$('#favName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#favSave').click();});
 function renderFavList(){
   const a=loadFavs(), th=nowMin()/60, now=t0.getTime()+th*3600e3, me=recMe();
   const tides=new Map();
@@ -6970,8 +7114,9 @@ function renderFavList(){
       info.push(`${km<10?km.toFixed(1):Math.round(km)}km`);
     }
     const name=escH(f.name), dot=sp==null?'':` style="background:${COLORS[bucket(sp)]}"`;
-    return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b><small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name} 더보기" aria-expanded="false" aria-controls="favActions${i}">⋮</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
-    :'<div class="empty">아직 즐겨찾기가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
+    const memo=typeof f.memo==='string'&&f.memo.trim()?`<small class="favMemo">${escH(f.memo)}</small>`:'';
+    return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b>${memo}<small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">⋮</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
+    :'<div class="empty">아직 나의 포인트가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
 }
 $('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
@@ -7110,7 +7255,7 @@ $('#bakApply').onclick=()=>{
     if(x){xferAsk(x);return;}
     pendingBackup=bakRead(txt);
     const n=k=>pendingBackup.records.get(k)?.length||0;
-    $('#bakPreview').textContent=`즐겨찾기 ${n('fishmap.favs.v1')}곳 · 입질 ${n('fishmap.log.v1')}건 · 출조 요약 ${n(TRIP_KEY)}건. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
+    $('#bakPreview').textContent=`나의 포인트 ${n('fishmap.favs.v1')}곳 · 입질 ${n('fishmap.log.v1')}건 · 출조 요약 ${n(TRIP_KEY)}건. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
     $('#bakChoices').hidden=false;
   }catch(e){toast(errText(e),4500);}
 };
@@ -7123,22 +7268,23 @@ for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id
 const WEB_URL=window.__WEBPREVIEW?'https://eastman0407.github.io/fishmap-web/preview/':'https://eastman0407.github.io/fishmap-web/', XFER_DAYS=7, XFER_KEYS={dataKey:'공공데이터 키',vworldKey:'브이월드 키'};
 const b64u={enc:t=>{const b=new TextEncoder().encode(t);let s='';for(const c of b)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},
   dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}};
+const encodeFav=f=>withFavMemo({n:f.name,a:f.lat,o:f.lng},f.memo);
 function xferMake(o){const d={v:1,exp:Date.now()+XFER_DAYS*864e5,p:{}};
   if(o.key&&pref('dataKey',''))d.p.dataKey=pref('dataKey',''); if(o.vw&&pref('vworldKey',''))d.p.vworldKey=pref('vworldKey','');
-  if(o.fav){const f=loadFavs(); if(f.length)d.f=f.map(x=>({n:x.name,a:x.lat,o:x.lng}));}
+  if(o.fav){const f=loadFavs(); if(f.length)d.f=f.map(encodeFav);}
   return WEB_URL+'#cfg-'+b64u.enc(JSON.stringify(d));}
 function xferParse(txt){const m=String(txt||'').match(/#cfg-([A-Za-z0-9_-]+)/); if(!m)return null; let d;
   try{d=JSON.parse(b64u.dec(m[1]));}catch(e){throw new Error('링크가 깨졌어요. 링크 전체를 다시 복사해 주세요');}
   if(!d||d.v!==1)throw new Error('설정 옮기기 링크가 아니에요'); if(!(Date.now()<d.exp))throw new Error(`만료된 링크예요(${XFER_DAYS}일). 보낸 사람에게 새 링크를 받아 주세요`); return d;}
 function xferApply(d){let k=0,f=0; for(const n of Object.keys(XFER_KEYS))if(d.p&&d.p[n]){setPref(n,String(d.p[n]));k++;}
-  if(d.f&&d.f.length){const a=loadFavs(); for(const x of d.f)if(!a.some(y=>Math.abs(y.lat-x.a)<1e-5&&Math.abs(y.lng-x.o)<1e-5)){a.push({name:x.n,lat:x.a,lng:x.o});f++;} saveFavs(a);}
+  if(d.f&&d.f.length){const a=loadFavs(); for(const x of d.f)if(!a.some(y=>Math.abs(y.lat-x.a)<1e-5&&Math.abs(y.lng-x.o)<1e-5)){a.push(withFavMemo({name:x.n,lat:x.a,lng:x.o},x.memo));f++;} saveFavs(a);}
   return {keys:k,favs:f};}
 function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n=>XFER_KEYS[n]), nf=d.f?d.f.length:0, left=Math.max(1,Math.ceil((d.exp-Date.now())/864e5));
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
-  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 즐겨찾기 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 즐겨찾기는 더해져요 · 링크 남은 기간 ${left}일</span>`;
+  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 나의 포인트 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 나의 포인트는 더해져요 · 링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); box.style.display='flex'; window.__xferD=d;
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요');};
-  $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요: 키 ${r.keys}개 · 즐겨찾기 ${r.favs}곳 → 다시 불러와요`,3000); setTimeout(()=>location.reload(),1500);};}
+  $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요: 키 ${r.keys}개 · 나의 포인트 ${r.favs}곳 → 다시 불러와요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferOut').onclick=()=>{const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').checked,fav:$('#xfFav').checked};
   if(o.key&&!pref('dataKey',''))o.key=false; if(o.vw&&!pref('vworldKey',''))o.vw=false;
@@ -7152,8 +7298,8 @@ function xferFromHash(){const h=location.hash; if(!/^#cfg-/.test(h))return; try{
 xferFromHash(); window.addEventListener('hashchange',xferFromHash); // 이미 열린 웹판에서 링크를 누르면 다시 불러오지 않고 # 뒤만 바뀜
 const FAV_PREFIX='바다흐름지도-즐겨찾기:', FAV_PREFIX_OLD='물흐름지도-즐겨찾기:'; // 11-19 이름 바꿈 (예전 백업도 받음)
 $('#favExport').onclick=async()=>{
-  const a=loadFavs(); if(!a.length){toast('저장된 즐겨찾기가 없어요');return;}
-  const txt=FAV_PREFIX+JSON.stringify(a.map(f=>({n:f.name,a:f.lat,o:f.lng})));
+  const a=loadFavs(); if(!a.length){toast('저장된 나의 포인트가 없어요');return;}
+  const txt=FAV_PREFIX+JSON.stringify(a.map(encodeFav));
   if(NATIVE&&NATIVE.shareText){NATIVE.shareText(txt);return;}
   try{await navigator.clipboard.writeText(txt);toast('복사했어요. 메모나 카톡에 붙여넣어 보관하세요');}
   catch(e){$('#favImportBox').style.display='block';$('#favImportText').value=txt;toast('아래 글을 길게 눌러 복사해 보관하세요',3500);}
@@ -7164,7 +7310,8 @@ $('#favImport').onclick=()=>{
   let arr; try{arr=JSON.parse(t);}catch(e){toast('백업 글이 아니에요. 통째로 붙여넣어 주세요');return;}
   if(!Array.isArray(arr)){toast('백업 글이 아니에요');return;}
   const cur=loadFavs(); let add=0;
-  for(const x of arr){const f={name:String(x.n??x.name??'자리').slice(0,30),lat:+(x.a??x.lat),lng:+(x.o??x.lng),at:Date.now()};
+  for(const x of arr){if(!x||typeof x!=='object')continue;
+    const f=withFavMemo({name:String(x.n??x.name??'자리').slice(0,30),lat:+(x.a??x.lat),lng:+(x.o??x.lng),at:Date.now()},x.memo);
     if(!isFinite(f.lat)||!isFinite(f.lng))continue;
     if(cur.some(c=>Math.abs(c.lat-f.lat)<1e-4&&Math.abs(c.lng-f.lng)<1e-4))continue;
     cur.push(f);add++;}
@@ -7310,6 +7457,7 @@ map.on('moveend',fishingDraw);
 if(FISHING.on)fishingSet(true);
 window.__onBack=()=>{
   if(!$('#riseWarn').hidden)return true;
+  if(pointDlg.open){closePointDialog();return true;}
   if($('#fishingPanel').classList.contains('show')){fishingClose();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
@@ -7342,7 +7490,7 @@ $('#favPanel').addEventListener('click',e=>{
   const a=loadFavs(), i=+row.dataset.i, f=a[i]; if(!f)return;
   if(e.target.closest('[data-del]')){
     a.splice(i,1);const next=a[i];saveFavs(a);renderFavList();updateUI();updatePinStar();
-    toastUndo('즐겨찾기를 지웠어요',()=>{
+    toastUndo('나의 포인트를 지웠어요',()=>{
       const list=loadFavs();
       if(!findFav(f.lat,f.lng)){
         const nextIndex=next?list.findIndex(p=>p.lat===next.lat&&p.lng===next.lng):-1;
@@ -7414,7 +7562,9 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   $('#riseBandT').textContent=`잠기기 ${min}분 전`; $('#riseBandS').textContent=[sh,hiT].filter(Boolean).join(' · ');
   $('#risePillT').textContent=min+'분';
   const warn=RISE.ack!==e.key&&now>=RISE.snooze;
-  $('#riseWarn').hidden=!warn; $('#riseBand').hidden=warn||RISE.mini; $('#risePill').hidden=warn||!RISE.mini;}
+  $('#riseWarn').hidden=!warn; $('#riseBand').hidden=warn||RISE.mini; $('#risePill').hidden=warn||!RISE.mini;
+  // 위층에 열린 모달이 화면 전체 안전 경고를 가리지 않게 한다.
+  if(warn&&pointDlg.open){closePointDialog();$('#riseOk').focus({preventScroll:true});}}
 function riseCheck(la,lo,force){const now=Date.now(); if(!force&&now-RISE.lastChk<15000&&RISE.pos&&distM(la,lo,RISE.pos[0],RISE.pos[1])<10)return; RISE.lastChk=now; RISE.pos=[la,lo];
   if(!FOLLOW.on){RISE.ev=null;riseHide();return;}
   const e=riseFind(la,lo,now); const was=RISE.ev; if(!e){RISE.ev=null; riseHide(); return;}
@@ -8402,7 +8552,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   };
   const favs=loadFavs();
   if(favs.length){
-    heading('★ 즐겨찾기');
+    heading('★ 나의 포인트');
     favs.forEach(f=>button(list,f.name,()=>choose(f.name,f.lat,f.lng)));
   }
   heading('최근 본 곳');

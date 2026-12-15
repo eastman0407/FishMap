@@ -34,7 +34,7 @@ STATIONS = ('[{"c":"DT_0016","la":34.7472,"lo":127.7653,"n":"여수"},'
             '{"c":"DT_0005","la":35.0964,"lo":129.0353,"n":"부산"}]')
 
 # 즐겨찾기 표본 (P5용). 앱은 즐겨찾기를 localStorage에 둔다.
-FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":1764800000000},'
+FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":1764800000000,"memo":"썰물 때 돌 사이 문어"},'
         '{"name":"금오도 직포 갯바위","lat":34.5312,"lng":127.7804,"at":1764700000000},'
         '{"name":"백야도 선착장","lat":34.6417,"lng":127.5231,"at":1764600000000}]')
 
@@ -458,7 +458,7 @@ PIN = {1:'.pp-h .nm',2:'#pinPop [data-a=fav]',3:'#pinPop [data-a=x]',4:'.pp-ban'
        12:'#pinPop .navs'}
 DETAIL = {1:'.ihead .nm',2:'#starBtn',3:'#closeInfo',4:'#iSum',5:'#detailBan',
           6:'#pointDataStatus',7:'#pointTime',8:'#iWind',9:'#iMore',10:'#biteBtn',
-          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',14:'#tripSave',15:'#namebox',16:'#infoGrip'}
+          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',14:'#tripSave',16:'#infoGrip'}
 FISH = {1:'#fishingKind',2:'#fishingGuide',3:'#fishingPrev',4:'#fishingNext',5:'#fishingSpecies, #fishingEmpty',
         6:'#fishingYears',7:'#fishingChoices',8:'#fishingClose'}
 
@@ -998,6 +998,17 @@ def favorite_screens(page):
     quiet(page)
 
 
+def point_dialog_screens(page):
+    click(page, '#starBtn')
+    target = '#pointDlg form'
+    capture(page, 'M8_즐겨찾기이름', target)
+    page.locator('#favMemo').fill('썰물 때 돌 사이 문어. 주차는 선착장 앞.')
+    click(page, '#favSave')
+    click(page, '#starBtn')
+    capture(page, 'P5_나의포인트수정', target)
+    close(page)
+
+
 def detail_screens(page):
     choose_point(page, lat=34.725)
     capture(page, '7_자리카드', '#fCard', CARD)
@@ -1008,10 +1019,7 @@ def detail_screens(page):
     click(page, '#fcGraph')
     page.locator('#info').wait_for()
     capture(page, 'M8_상세보기', '#info', DETAIL)
-    click(page, '#starBtn')
-    page.locator('#namebox').wait_for()
-    capture(page, 'M8_즐겨찾기이름', '#info', DETAIL)
-    click(page, '#favSave')
+    point_dialog_screens(page)
     quiet(page)
     click(page, '#alertBtn')
     page.wait_for_function("document.querySelector('#alertBtn').getAttribute('aria-pressed')==='true'")

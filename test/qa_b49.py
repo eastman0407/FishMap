@@ -102,12 +102,11 @@ exec(src+r'''
     tapn(200,470); E("document.querySelector('#fcClose').click()"); pg.wait_for_timeout(200)
     check('C16 ✕ → 둘 다 닫힘', not shown('#fCard') and not shown('#info') and not E("!!__QA.sel()"))
     tapn(200,470); pg.screenshot(path=shot('b49_card.png'))
-    # 상태창 ☆ (저장 안 된 곳 → 시트에서 이름 칸)
+    # 상태창 ☆ → 모달. 뒤로가기는 상태창 위의 모달만 먼저 닫는다.
     E("document.querySelector('#fcStar').click()"); pg.wait_for_timeout(300)
-    check('C17 상태창 ☆ → 시트 열고 이름 칸', shown('#info') and E("getComputedStyle(document.querySelector('#namebox')).display")=='flex')
-    # C18은 보이는 카드의 히트 영역을 잰다. C17에서 시작된 시트 닫기 애니메이션을 마친 뒤 새 자리를 찍는다.
-    E("window.__onBack()")
-    pg.wait_for_function("__QA.PV.mode==='card'", timeout=5000)
+    opened=shown('#pointDlg') and not shown('#info') and E("document.activeElement.id==='favName'")
+    returned=E("window.__onBack() && __QA.PV.mode==='card' && document.activeElement.id==='fcStar'")
+    check('C17 상태창 ☆ → 모달만, 뒤로가기 → 모달 닫고 ☆에 초점', opened and returned and not shown('#pointDlg'))
     E("window.__onBack()")
     # 누르는 범위
     tapn(200,470)

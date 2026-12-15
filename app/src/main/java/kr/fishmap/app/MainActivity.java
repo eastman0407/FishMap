@@ -435,7 +435,7 @@ public class MainActivity extends Activity {
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
                 i.putExtra(Intent.EXTRA_SUBJECT, "바다흐름지도 백업");
-                try { startActivity(Intent.createChooser(i, "즐겨찾기 백업 보내기")); } catch (Exception ignored) {}
+                try { startActivity(Intent.createChooser(i, "나의 포인트 백업 보내기")); } catch (Exception ignored) {}
             });
         }
 
