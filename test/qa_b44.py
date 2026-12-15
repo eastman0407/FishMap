@@ -69,7 +69,7 @@ exec(src+'''
         check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].endswith('★ 테스트포인트'), labels)
         E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
         pp=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#pinPop').textContent]")
-        check('B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)', pp[0] and '테스트포인트' in pp[1] and 'TMAP' in pp[1], pp[1][:60])
+        check('B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)', pp[0] and '테스트포인트' in pp[1] and '길 안내' in pp[1], pp[1][:60])
         # 뒤로가기: 팝업 → 시트 → 끝(false)
         E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(400)
         E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(400)

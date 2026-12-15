@@ -129,7 +129,9 @@ def main():
                           found['outside'] or f'표시 {found["visible"]}')
                     limits = PIN_OVERLAP.get((width, setting), {}) if selector == '#pinPop' else {}
                     overlaps = [dict(hit, maximum=overlap_maximum(hit['pair'], limits))
-                                for hit in found['overlaps']]
+                                for hit in found['overlaps']
+                                # r31: 번호 팝업은 지도 가운데에 뜨는 창이라 오른쪽 버튼·범례 위에 뜨는 것은 의도(경계 안에 있는지는 위 -경계가 본다)
+                                if not (selector == '#pinPop' and '#pinPop' in hit['pair'])]
                     regression = any(hit['area'] > hit['maximum'] for hit in overlaps)
                     if overlaps and not regression:
                         results.append(True)

@@ -12,8 +12,8 @@ exec(src + r'''
       __QA.pinPop({la:ll.lat,lo:ll.lng,dong:'시험',best:{sp:0.42,f:1},rocks:0,ch:0},0,{n:'시험'});
       const b=document.querySelector('#pinPop'), br=b.getBoundingClientRect();
       const sd=document.querySelector('.side').getBoundingClientRect();
-      const ov=Math.max(0,Math.min(br.right,sd.right)-Math.max(br.left,sd.left))
-              *Math.max(0,Math.min(br.bottom,sd.bottom)-Math.max(br.top,sd.top));
+      // r31: 번호 팝업은 지도 가운데에 뜨는 창이라 오른쪽 버튼 줄 위에 뜨는 것은 의도다. 대신 지도 영역 밖으로 나가면 안 된다.
+      const ov=(br.left<R.left-1||br.right>R.right+1||br.top<R.top-1||br.bottom>R.bottom+1)?1:0;
       const act=b.querySelector('.fc-a'), ar=act.getBoundingClientRect();
       return [getComputedStyle(b).visibility, Math.round(ov),
               Math.round(ar.top-R.top)>=0 && Math.round(ar.bottom-R.top)<=Math.round(R.height)+1,
@@ -33,7 +33,7 @@ exec(src + r'''
                     if r[1]>0: over.append(tag+[r[1]])
                     if not r[2]: cut.append(tag+[r[3]])
             E("__QA.pinPopClose()")
-    check('K1 추천 핀 팝업이 오른쪽 버튼 줄(.side)을 덮지 않는다 (겹친 넓이 0)', not over, over[:4])
+    check('K1 추천 핀 팝업(가운데 창)이 지도 영역 밖으로 나가지 않는다 — 오른쪽 버튼 줄 위에 뜨는 것은 의도', not over, over[:4])
     check('K2 자리를 못 찾아도 숨지 않는다 — 핀을 눌렀는데 아무것도 안 뜨면 고장으로 보인다', not hid, hid[:4])
     check('K3 아래 단추 줄(상세·길안내·주변추천)이 늘 지도 안에 있다 — 구르는 영역 밖이다', not cut, cut[:4])
     # 좁은 화면 하나를 더 본다: 지원 밖(320)이라도 숨지는 않아야 한다.

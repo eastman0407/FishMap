@@ -324,6 +324,7 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 @keyframes rhOut{from{-webkit-mask-position:22% 0;mask-position:22% 0}to{-webkit-mask-position:78% 0;mask-position:78% 0}}
 @keyframes rhFade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.toast.rockHint{animation:rhFade .15s ease-out both!important;-webkit-mask-image:none!important;mask-image:none!important}}
+.toast:has(.undo){width:max-content} /* r31: 단추가 있는 알림은 left:50% 때문에 남은 폭(절반)에서 줄이 접히던 것을 내용 폭으로 — 글자 130%·폭 360에서도 문구와 단추가 한 줄 */
 .toast .undo{margin-left:var(--space-3);background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-sm);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;cursor:pointer;position:relative}
 .toast .undo::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1100;background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;max-width:86%;text-align:center}
@@ -1044,8 +1045,21 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 html[data-fs=l] #fcGrip{width:calc(100% - 302px)} /* 끌기 영역은 알약과 ☆ 사이 빈칸(알약이 가리지 않게) */
 html[data-fs=l] #fcGrip span{display:none} /* 큰 글씨에서는 자리가 좁아 끌기 막대를 지운다(끌기·톡 누르기는 그대로) */
 #fcGrip span{width:40px;height:5px;border-radius:5px;background:var(--text-muted);pointer-events:none}
-#fCard:not(.expanded) :is(#fcMore,.fc-a,.navs){display:none}
+#fCard #fcMore{display:none} /* r31: 물높이·근처 흐름 줄은 상세로 옮겼다 */
 #pinPop{max-height:calc(100% - 16px)}
+/* r31: 번호 팝업 = 화면 가운데에 뜨는 창(스크롤 없이 한 번에). 누른 번호 핀은 굵은 테두리, 나머지 번호는 흐리게. */
+#pinPop.show{left:var(--space-4);right:var(--space-4);margin:auto;height:fit-content;bottom:var(--space-3);top:var(--space-3);width:min(calc(100% - 2 * var(--space-4)),400px);max-height:calc(100% - 2 * var(--space-6))}   /* 세로 위치는 floatPlace가 지도 영역 가운데로 계산(transform은 등장 애니메이션이 덮어써서 안 씀) */
+#pinPop .tail{display:none}
+.pinFocus .recpin:not(.sel){opacity:.45}
+.pinFocus .recpin.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--text);position:relative;z-index:2}
+/* r31: 길 안내 앱 선택창 */
+#navDlg{border:0;padding:0;background:transparent;color:var(--text);max-width:min(92vw,340px);width:100%}
+#navDlg::backdrop{background:rgba(0,0,0,.6)}
+#navDlg .navBox{display:grid;gap:var(--space-2);padding:var(--space-4);border-radius:var(--radius-lg);background:var(--panel);box-shadow:0 8px 30px #0006}
+#navDlg h2{margin:0 0 var(--space-1);font-size:calc(var(--fs-title)*var(--fs));line-height:1.35}
+#navDlg .btn{min-height:48px;font-weight:700;border-width:2px;border-style:solid}
+#navDlg .navCancel{border-color:transparent;background:none;color:var(--text-muted)}
+#navDlg .nav-tmap{border-color:var(--brand-tmap)}#navDlg .nav-kakao{border-color:var(--brand-kakao)}#navDlg .nav-naver{border-color:var(--brand-naver)}
 :is(#fCard,#pinPop).show{display:flex;flex-direction:column}
 .cardBody{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 :is(#fCard,#pinPop) .fc-a,:is(#fCard,#pinPop) .navs{flex-shrink:0}
@@ -1492,7 +1506,7 @@ html[data-theme=night] #pointDlg{
     <div class="pinpop" id="pinPop"></div>
     <!-- F28 자리 카드: 시간 판 위의 두 단계 시트 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
-      <button id="fcGrip" type="button" aria-label="자리 카드 펼치기" aria-expanded="false" aria-controls="fcMore fcActions"><span aria-hidden="true"></span></button>
+      <button id="fcGrip" type="button" aria-label="상세 보기 (위로 끌어도 열려요)"><span aria-hidden="true"></span></button>
       <div class="cardBody" tabindex="0">
       <button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button>
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="나의 포인트" aria-haspopup="dialog">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
@@ -1506,8 +1520,7 @@ html[data-theme=night] #pointDlg{
         <div class="fc-l" id="fcTide"></div>
       </div>
       </div>
-      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-controls="fcNavs" aria-expanded="false">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
-      <div class="navs" id="fcNavs" hidden><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버<wbr>지도</button></div>
+      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-haspopup="dialog">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
     </div>
   </div>
 
@@ -1526,11 +1539,11 @@ html[data-theme=night] #pointDlg{
         </div>
         <div id="detailBan" class="fishmapStatus" style="display:none"></div>
         <div class="fishmapStatus" id="pointDataStatus"></div>
-        <div class="fishmapStatus officialSpot" id="officialSpot" hidden></div>
         <div id="pointTime">
           <canvas id="tide"></canvas>
           <div class="winfo" id="iTide"></div>
         </div>
+        <div class="fishmapStatus officialSpot" id="officialSpot" hidden></div>
         <div class="winfo" id="iWind" style="display:none"></div>
         <div class="igrid" id="iMore" style="display:none"></div>
         <div class="fc-a">
@@ -1982,6 +1995,9 @@ html[data-theme=night] #pointDlg{
     </div>
   </form>
 </dialog>
+<dialog id="navDlg" aria-labelledby="navDlgTitle"><div class="navBox"><h2 id="navDlgTitle">길 안내 앱 선택</h2>
+  <button type="button" class="btn nav-tmap" data-nav="tmap">TMAP</button><button type="button" class="btn nav-kakao" data-nav="kakao">카카오맵</button><button type="button" class="btn nav-naver" data-nav="naver">네이버지도</button>
+  <button type="button" class="btn navCancel" id="navCancel">취소</button></div></dialog>
 
 <script>
 (function(){
@@ -5873,8 +5889,8 @@ function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUnd
     +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · '+b.end:''}</div>`;})():'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">${chartIcon('mail')} 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div></div>`
-    +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-controls="ppNavs" aria-expanded="false">길 안내</button><button class="btn" data-a="near">주변 추천</button></div>`
-    +`<div class="navs" id="ppNavs" hidden><button class="btn nav-tmap" data-nav="tmap">TMAP</button><button class="btn nav-kakao" data-nav="kakao">카카오맵</button><button class="btn nav-naver" data-nav="naver">네이버<wbr>지도</button></div><i class="tail"></i>`;
+    +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-haspopup="dialog">길 안내</button><button class="btn" data-a="near">주변 추천</button></div>`
+    +`<i class="tail"></i>`;
   wtEnsure(c.la,c.lo,()=>{if(box._c&&box._c.c===c){const e=$('#ppTemp'); if(e)e.innerHTML=wtText(c.la,c.lo,thW); fcFit(); fcPlace();}}); // U-49
   if(PV.mode!=='none')pointView('none');
   const popup=box._c={c,i,sg,source,nm,dest,addr:''};
@@ -5885,9 +5901,8 @@ function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUnd
   addrOf(c.la,c.lo).then(a=>{if(box._c!==popup)return; const t=a?(a.road||a.parcel):''; popup.addr=t||fb; const el=$('#ppAddr');
     el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); el.classList.toggle('q',!t); fcPlace();});}
 $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c; if(!P)return; const b=e.target.closest('button'); if(!b)return; e.stopPropagation();
-  if(b.dataset.nav){fcNavGo(b.dataset.nav,P.c.la,P.c.lo,P.dest);return;}
   const a=b.dataset.a; if(a==='x'){haptic('tick'); pinPopClose();return;}
-  if(a==='navs'){setCardNav(b,$('#ppNavs').hidden); haptic('tick'); fcPlace(); return;}
+  if(a==='navs'){navPickOpen(P.c.la,P.c.lo,P.dest); return;}
   if(a==='near'){haptic('tick'); pinPopClose(); nearRecFrom(P.c.la,P.c.lo); return;}
   if(a==='copy'){
     const t=P.addr||`${P.c.la.toFixed(5)}, ${P.c.lo.toFixed(5)}`;
@@ -5898,7 +5913,11 @@ $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c
   }
   if(a==='fav'){togglePinFav(P); return;}
   if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,source:P.source,one:REC.onePin}; haptic('tick'); REC.onePin=null; pinPopClose(); select(P.c.la,P.c.lo,P.c.fav||`추천 ${P.i+1} ${P.c.dong||P.sg.n}`,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
-function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
+function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.remove('pinFocus');return;}
+  mc.classList.add('pinFocus');
+  mc.querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));
+  for(const e of mc.querySelectorAll('.recpin'))if(e.textContent.trim()===String(P.i+1)){e.classList.add('sel');}}
+function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'사리 쪽 (물살 셈) → 잔잔한 곳 유리',weak:'조금 쪽 (물살 약함) → 물살 센 곳 유리',mid:'중간 물때 → 물때 영향 적음'};
@@ -6224,7 +6243,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
     // 지도 영역의 높이를 유지하면서 같은 시간 조작부를 그래프 위로 옮긴다.
     mapTime.style.height=getComputedStyle(mapTime).height; $('#pointTime').prepend(time);
   }else if(m!=='sheet'&&time.parentElement!==mapTime){mapTime.append(time); mapTime.style.height=''; slDeco();}
-  setPointCardExpanded(false);
+  setPointCardExpanded(m==='card');
   // 🔴 자리 카드가 뜨면 처음 안내(#onb)는 **할 일을 다 한 것이다** — '지도를 눌러 자리 고르기'를
   //   이미 했으니까. 그런데 z-index 1200으로 카드 위에 남아 **☆를 덮는다**(카드가 좁아지면
   //   ☆가 x=238로 밀려 안내 카드 112~299 안에 들어가고, ☆ 대신 '알겠어요'가 눌려
@@ -6239,7 +6258,11 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
     if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:!RM()});}catch(e){}});}
   placeBottom(); fcPlace(true);}
 // P6: 핀 위·아래에서 지금 카드와 지도 도구가 비어 있는 공간을 찾는다.
-function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return; let p; try{p=map.latLngToContainerPoint([la,lo]);}catch(e){return;}
+function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return;
+  if(box.id==='pinPop'){   // r31: 번호 팝업은 핀 옆이 아니라 '지도 영역'의 가운데. 지도보다 커질 때만(아주 작은 화면) 안에서 구른다.
+    pinFocusMark(box); box.style.visibility=''; box.style.top=''; box.style.maxHeight='';   // 세로 가운데는 CSS(margin:auto)가 맡는다 — 내용 높이가 바뀌어도 어긋나지 않음
+    return;}
+  let p; try{p=map.latLngToContainerPoint([la,lo]);}catch(e){return;}
   const M=$('#map'), W=M.clientWidth, H=M.clientHeight;
   if(p.x<0||p.y<0||p.x>W||p.y>H){box.style.visibility='hidden'; return;}
   box.style.maxWidth='';   // E-Y: 지난번 되돌림에서 좁혀 둔 것을 먼저 풀고 잰다
@@ -6378,22 +6401,22 @@ function placeBottom(){
   if(info.classList.contains('show'))lift=info.offsetHeight;
   const safe=offset=>`calc(${lift+offset}px + env(safe-area-inset-bottom))`;
   legend.style.bottom=safe(toolOffset); bite.style.bottom=safe(toolOffset);
+  // r31: 카드가 요약 하나로 늘 버튼 줄까지 보이게 되어 낮은 화면에서 입질 버튼이 오른쪽 도구줄(.side)과 겹쳤다 → 겹치면 도구줄 왼쪽으로 비킨다(길 안내 확대 단추가 이미 쓰는 방식).
+  bite.style.right='';
+  if(open){const sd=$('.side').getBoundingClientRect(), bb=bite.getBoundingClientRect();
+    if(sd.width&&bb.top<sd.bottom+8&&bb.bottom>sd.top-8&&bb.right>sd.left-8)bite.style.right=Math.ceil(mapBox.right-sd.left+8)+'px';}
   if(document.body.dataset.main==='map')$('#toast').style.bottom=safe(Math.max(106,44+legend.offsetHeight));
 }
+// r31: '중간' 단계를 없앴다 — 카드는 늘 '요약'(버튼 3개 보임). 위로 끌거나 손잡이를 톡 누르면 상세(큰 시트)가 열린다.
+//   .expanded는 예전 CSS(버튼 줄·애니메이션)가 쓰던 표시라 카드가 떠 있는 동안 계속 켜 둔다.
 function setPointCardExpanded(expanded){
-  const card=$('#fCard'), grip=$('#fcGrip');
+  const card=$('#fCard');
   card.classList.toggle('expanded',expanded);
-  grip.setAttribute('aria-expanded',String(expanded));
-  grip.setAttribute('aria-label',expanded?'자리 카드 접기':'자리 카드 펼치기');
-  if(!expanded){
-    card.querySelector('.cardBody').scrollTop=0;
-    setCardNav($('#fcNav'),false);
-  }
+  if(!expanded)card.querySelector('.cardBody').scrollTop=0;
 }
 {
   const grip=$('#fcGrip');
   let drag=null, dragged=false;
-  const expand=on=>{setPointCardExpanded(on); placeBottom(); fcPlace(true);};
   grip.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     drag={id:e.pointerId,y:e.clientY}; dragged=false;
@@ -6405,14 +6428,13 @@ function setPointCardExpanded(expanded){
     drag=null;
     if(Math.abs(dy)<32)return;
     dragged=true;
-    if(dy<0)expand(true);
-    else if($('#fCard').classList.contains('expanded'))expand(false);
-    else pointView('none');
+    if(dy<0)pointView('sheet');   // 위로 끌면 상세
+    else pointView('none');       // 아래로 끌면 닫기
   });
   grip.addEventListener('lostpointercapture',()=>{drag=null;});
   grip.addEventListener('click',e=>{
     if(dragged&&e.detail){dragged=false;return;}
-    expand(!$('#fCard').classList.contains('expanded'));
+    pointView('sheet');
   });
 }
 try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace(true);});
@@ -6513,12 +6535,16 @@ async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.l
 async function fcNavGo(k,la,lo,nm){const r=await destOnLand(la,lo);
   if(r){toast(`바다 위라서 가장 가까운 육지(약 ${Math.max(10,Math.round(r.m/10)*10)}m) 쪽으로 안내해요`,3500); return navOpen(k,r.la,r.lo,nm);}
   return navOpen(k,la,lo,nm);}
-function setCardNav(button,show){
-  $('#'+button.getAttribute('aria-controls')).hidden=!show;
-  button.setAttribute('aria-expanded',String(show));
-}
-$('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden); haptic('tick');};
-$('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); fcNavGo(b.dataset.nav,d.la,d.lo,d.nm);});
+// r31: 길 안내는 카드 안에서 펼치던 줄 대신 작은 선택창(<dialog>)으로. 카드(#fcNav)와 추천 핀 창(#pinPop)이 함께 쓴다.
+const navDlg=$('#navDlg'); let navTarget=null;
+function navPickOpen(la,lo,nm){navTarget={la,lo,nm}; if(!navDlg.open)navDlg.showModal(); haptic('tick');}
+navDlg.addEventListener('click',e=>{
+  if(e.target===navDlg){navDlg.close();return;}
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.id==='navCancel'){navDlg.close();return;}
+  if(b.dataset.nav&&navTarget){const t=navTarget; navDlg.close(); fcNavGo(b.dataset.nav,t.la,t.lo,t.nm);}});
+navDlg.addEventListener('close',()=>{navTarget=null;});
+$('#fcNav').onclick=e=>{e.stopPropagation(); if(!sel)return; const d=fcDest(); navPickOpen(d.la,d.lo,d.nm);};
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키를 ⚙️ 설정에 넣어야 추천할 수 있어요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
@@ -6529,7 +6555,7 @@ async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키
   if(!map.getBounds().pad(-.12).contains(bounds)){
     map.fitBounds(bounds,{paddingTopLeft:[24, $('.top').offsetTop+$('.top').offsetHeight+16],paddingBottomRight:[72,105],maxZoom:map.getZoom(),animate:RM()?false:undefined});
   }
-  toastAct(`주변 추천 ${R.pick.length}곳 · 지도 번호를 누르면 상세 보기`,'목록 ›',()=>{openPlan();});}
+  toastAct(`추천 포인트 ${R.pick.length}곳`,'목록 ›',()=>{openPlan();});}   // r31: 한 줄(글자 130%에서도). 지도의 번호를 누르면 상세가 뜨는 건 핀 모양으로 알 수 있다
 $('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
 $('#infoDown').onclick=e=>{e.stopPropagation(); INFO_DRAG.animate(true);};
 $('#fcStar').onclick=e=>{e.stopPropagation(); openPointDialog(e.currentTarget);};
@@ -7500,6 +7526,7 @@ for(const [id,step] of [['fishingPrev',-1],['fishingNext',1]])$('#'+id).onclick=
 map.on('moveend',fishingDraw);
 if(FISHING.on)fishingSet(true);
 window.__onBack=()=>{
+  if(navDlg.open){navDlg.close();return true;}
   if(!$('#riseWarn').hidden)return true;
   if(pointDlg.open){closePointDialog();return true;}
   if($('#fishingPanel').classList.contains('show')){fishingClose();return true;}

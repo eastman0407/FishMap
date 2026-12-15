@@ -168,7 +168,9 @@ def swipe_areas(browser):
         x = max(25, box['x']+12)
         y_control = box['y'] + box['height'] / 2
         drag(session, (x,y_control),(x+110,y_control))
-        check(f'C6 지도 {selector} 시작 가로 동작은 지도 유지', active(page) == 'map')
+        card_stays_open = selector != '#fcGrip' or page.evaluate("__QA.PV.mode === 'card'")
+        check(f'C6 지도 {selector} 시작 가로 동작은 지도·열린 카드 유지',
+              active(page) == 'map' and card_stays_open)
     page.evaluate("__QA.pointView('none')")
     box = page.locator('.mapTimeHead').bounding_box()
     y_head = box['y'] + box['height'] / 2

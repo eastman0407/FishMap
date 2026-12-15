@@ -7,11 +7,11 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from qa_browser import launch_chromium
-from qa_paths import APP_URL, ROOT
+from qa_paths import APP_URL, QA_DIR
 
 
-LEAFLET = Path(os.environ.get('NAMETAG_LEAFLET_DIR', '.qa/t-w10-lib'))
-SHOTS = ROOT / '.qa/shots/T-R08'
+LEAFLET = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet')
+SHOTS = QA_DIR / 'shots/T-R08'
 BASE = {'lat': 34.92, 'lng': 128.07, 'name': '삼천포항'}
 FAV = {'lat': 34.925, 'lng': 128.047, 'name': '늑도항'}
 FIXED_TIME = datetime.fromisoformat('2026-12-10T10:00:00+09:00')
@@ -140,7 +140,6 @@ def accessibility(page):
                 page.keyboard.press('Escape')
                 tab(page, 'map')
                 page.evaluate("__QA.select(34.92,128.07,'삼천포항')")
-                page.locator('#fcGrip').click()
                 page.locator('#fcSetToday').evaluate("e=>e.scrollIntoView({block:'nearest'})")
                 card = page.evaluate(MEASURE, '#fcSetToday')
                 page.locator('#fcClose').evaluate('b=>b.click()')
@@ -195,7 +194,6 @@ def main():
         page.mouse.up()
         page.wait_for_function('c=>Math.abs(__QA.map.getCenter().lat-c.lat)>.005', arg=center)
         page.mouse.click(210, 370)
-        page.locator('#fcGrip').click()
         expect(page.locator('#fcSetToday')).to_be_visible()
         tab(page, 'today')
         check('P2 지도 끌기와 일반 자리 누르기 뒤에도 포인트·추천 기준 보존',

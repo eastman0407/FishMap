@@ -14,6 +14,7 @@ from pathlib import Path
 import os
 
 from qa_card import SCALES, set_font
+from qa_paths import QA_DIR
 
 source = Path('test/qa_realshape.py').read_text(encoding='utf-8').split('    c0=calls()')[0]
 source = source.replace("br.new_page(viewport={'width':411,'height':700})",
@@ -97,7 +98,7 @@ exec(source + r'''
     #   통째로 중단된다** — push·full에서 판정 열아홉을 잃는다. 실제로 그렇게 죽었다.
     #   그래서 ① 기본값을 이 저장소에 **실제로 있는** 자리로 바꾸고(이름표 그림이 쓰는 것과 같다),
     #   ② 그래도 없으면 **실패를 남기고 넘어간다.** 없는 것을 기다리다 멈추지 않는다.
-    leaflet = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or '.qa/t-w10-lib')
+    leaflet = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet')
     have_leaflet = (leaflet / 'leaflet.min.js').exists() and (leaflet / 'leaflet.min.css').exists()
     if not have_leaflet:
         check('긴 출처를 재려면 실제 Leaflet이 있어야 한다', False,
@@ -191,11 +192,16 @@ exec(source + r'''
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
         E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#fcGrip').click(); document.querySelector('#fcNav').click()")
         seen.extend([dict(x, at=f'자리 카드/{fs}') for x in cuts('place')])
+        pg.locator('#fcNav').click()
+        seen.extend([dict(x, at=f'자리 길 안내/{fs}') for x in cuts('place-nav')])
+        pg.locator('#navCancel').click()
+        E("__QA.pointView('none')")
         E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#pinPop [data-a=navs]').click()")
         seen.extend([dict(x, at=f'추천 팝업/{fs}') for x in cuts('pin')])
+        pg.locator('#pinPop [data-a=navs]').click()
+        seen.extend([dict(x, at=f'추천 길 안내/{fs}') for x in cuts('pin-nav')])
+        pg.locator('#navCancel').click()
         E("__QA.pinPopClose(); __QA.pointView('none')")
 
         E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)

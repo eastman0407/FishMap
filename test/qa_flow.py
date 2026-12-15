@@ -45,7 +45,7 @@ exec(src+r'''
     # 2026-12-11: F28 남은 시간 딱지가 "4시간 뒤"(두 낱말)라 정조 시각 앞에 낱말 둘까지 허용. 기준선부터 빨갛던 T1의 원인(앱 결함 아님).
     check('T1 바다를 한 번 누르면 유속·방향·다음 정조 시각이 바로 보임 (누름 1번)', TAPS[0]==1 and ready is not None and re.search(r'다음 정조\s*\n?\s*(?:\S+\s+){0,2}\d\d:\d\d',c) and 'm/s' in c, [TAPS[0], c.replace('\n',' | ')[:120]])
     # ── T2 그래프로 하루 흐름 보고, 시각을 옮기면 값이 따라옴, 내리면 같은 자리 상태창 ──
-    TAPS[0]=0; ok=tap(pg.locator('#fcGrip')) and tap(pg.locator('#fcGraph'))
+    TAPS[0]=0; ok=tap(pg.locator('#fcGraph'))
     g1=E("[document.querySelector('#tide')._g&&document.querySelector('#tide')._g.hs.filter(v=>v!=null).length, document.querySelector('#iSum').innerText]")
     E("const s=document.querySelector('#slider');s.value=+s.value+240;s.dispatchEvent(new Event('input'))"); pg.wait_for_timeout(400)
     g2=E("document.querySelector('#iSum').innerText")
@@ -90,16 +90,16 @@ exec(src+r'''
     # ── T5 주변 추천 → 핀 → 길 안내 앱이 그 자리로 ──
     go(13,34.93,128.07,0); pg.wait_for_timeout(800)
     E("window.__nav=[]; window.AndroidBridge.openExt=(u,p)=>{window.__nav.push([u,p]); return 'ok';}")
-    TAPS[0]=0; tapmap(200,470); tap(pg.locator('#fcGrip')); tap(pg.locator('#fcNearRec')); t=wait("!__QA.REC.busy&&__QA.REC.res&&__QA.REC.res.pick&&__QA.REC.res.pick.length>0",240)
+    TAPS[0]=0; tapmap(200,470); tap(pg.locator('#fcNearRec')); t=wait("!__QA.REC.busy&&__QA.REC.res&&__QA.REC.res.pick&&__QA.REC.res.pick.length>0",240)
     pin=E("__QA.REC.layer.getLayers().filter(l=>l.options&&l.options.icon).length")
     E("__QA.REC.layer.getLayers().find(l=>l.options&&l.options.icon).fire('click')"); TAPS[0]+=1; pg.wait_for_timeout(500)
     c=E("[document.querySelector('#pinPop')._c.c.la, document.querySelector('#pinPop')._c.c.lo]")
-    press('길 안내','#pinPop'); press('TMAP','#pinPop'); nav=E("window.__navLast?[window.__navLast.url,window.__navLast.pkg]:null")
+    press('길 안내','#pinPop'); press('TMAP','#navDlg'); nav=E("window.__navLast?[window.__navLast.url,window.__navLast.pkg]:null")
     okc=nav and f"rGoX={c[1]:.6f}" in nav[0] and f"rGoY={c[0]:.6f}" in nav[0]
-    check('T5 자리 → ⭐ 주변 추천 → 핀 → TMAP: 그 핀 좌표로 길 안내 (누름 6번: 시트 펼치기 포함)', t is not None and pin>0 and okc and TAPS[0]==6, [t, pin, TAPS[0], nav and nav[0][:90]])
+    check('T5 자리 → ⭐ 주변 추천 → 핀 → TMAP: 그 핀 좌표로 길 안내 (누름 5번)', t is not None and pin>0 and okc and TAPS[0]==5, [t, pin, TAPS[0], nav and nav[0][:90]])
     E("__QA.pinPopClose()")
     # ── T6 뒤로가기(제스처)는 늘 맨 위 창부터 닫음 ──
-    tapmap(200,470); tap(pg.locator('#fcGrip')); tap(pg.locator('#fcGraph')); E("document.querySelector('#planBtn').click()")
+    tapmap(200,470); tap(pg.locator('#fcGraph')); E("document.querySelector('#planBtn').click()")
     seq=[]
     for step in range(4):
         # 지도 내부의 닫기 순서를 잰 뒤 앱 뒤로가기는 새 첫 화면에서 잰다.
@@ -114,9 +114,9 @@ exec(src+r'''
     wait("!__QA.RD.loading && __QA.RD.pts.length>0 && !!__QA.TIDE.cur",20)
     tapmap(200,470)
     tap(pg.locator('#fcGrip'))
-    pg.locator('#fcTide').wait_for()
+    pg.locator('#iTide').wait_for()
     before,after=E("""(() => {
-      const read=()=>['#iSpeed','#fcTide'].map(q=>document.querySelector(q).innerText);
+      const read=()=>['#detailSpeed','#iTide'].map(q=>document.querySelector(q).innerText);
       const before=read();
       window.dispatchEvent(new Event('offline'));
       return [before,read()];

@@ -54,7 +54,7 @@ body=r'''
     E("document.querySelector('#infoDown')&&document.querySelector('#infoDown').click()"); pg.wait_for_timeout(700)
     b3=E(f"[{PP},{FC},{SH},(document.querySelector('#pinPop')._c||{{}}).nm||null,document.querySelector('#pinPop').textContent]")
     check('B3 시트를 내리면(▾) 왔던 추천 상태창으로 돌아옴 (지점 상태창 아님)', b3[0] and not b3[1] and not b3[2] and b3[3]==nm0, b3[:4])
-    check('B4 돌아온 창에 길 안내·점수·승부 시간 그대로', all(k in b3[4] for k in ['TMAP','점'])and('승부' in b3[4] or '⏰' not in b3[4]), b3[4][:120])
+    check('B4 돌아온 창에 길 안내·점수·승부 시간 그대로', all(k in b3[4] for k in ['길 안내','점'])and('승부' in b3[4] or '⏰' not in b3[4]), b3[4][:120])
     E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(500)
     E("window.__onBack()"); pg.wait_for_timeout(700)
     b5=E(f"[{PP},{FC},{SH}]")

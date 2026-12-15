@@ -13,7 +13,7 @@ body=r'''
     check('N2 자료 없는 먼 바다는 옮기지 않고(None) 찍은 좌표 그대로', r and r[2] is None, r)
     E("__QA.select(34.823,128.081,null)"); pg.wait_for_timeout(800)
     E("__QA.pointView('card'); document.querySelector('#fcNav').click()"); pg.wait_for_timeout(300)
-    E("window.__navLast=null; document.querySelector('#fcNavs [data-nav=kakao]').click()"); pg.wait_for_timeout(1500)
+    E("window.__navLast=null; document.querySelector('#navDlg [data-nav=kakao]').click()"); pg.wait_for_timeout(1500)
     nl=E("window.__navLast&&window.__navLast.url||''")
     toast=E("document.querySelector('#toast').textContent")
     check('N3 바다 위에서 길 안내 → 옮겼다는 알림 + 주소 좌표가 찍은 곳과 다름', '바다 위라서' in toast and nl.startswith('kakaomap://') and '34.823000,128.081000' not in nl, [toast, nl[:90]])

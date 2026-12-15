@@ -54,7 +54,7 @@
     # 🔴 2026-12-06: R5가 빈 결과를 받으면 R6이 R['lay']를 읽다 **예외로 묶음을 멈췄다** —
     #   판정 하나가 아니라 **뒤의 판정 스물여섯을 잃었다.** 없는 것을 읽지 않고 실패만 남긴다.
     lay = R.get('lay') if isinstance(R, dict) else None
-    check('R6 지도에 반경 점선 원과 핀, 추천 개수와 목록 알림', lay is not None and E("__QA.REC.pinsVisible") and lay.count('6 6')==1 and len(lay)>=R['n']+1 and f"주변 추천 {R.get('n')}곳" in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [lay, tst])
+    check('R6 지도에 반경 점선 원과 핀, 추천 개수와 목록 알림', lay is not None and E("__QA.REC.pinsVisible") and lay.count('6 6')==1 and len(lay)>=R['n']+1 and f"추천 포인트 {R.get('n')}곳" in tst[0] and '목록 ›' in tst[0] and tst[1]=='block', [lay, tst])
     E("document.querySelector('#toast button')?.click()"); pg.wait_for_timeout(600)
     li=E("[document.querySelector('#planPanel').classList.contains('show'),document.querySelectorAll('#recList>li').length,document.querySelector('#recSub').textContent]")
     # R7은 같은 개수와 반경의 추천 목록으로 가는지 확인한다. 추천 탭 선택도 직접 확인한다.
