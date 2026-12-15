@@ -1204,6 +1204,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .scoreRow .why{grid-column:1/-1;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs));overflow-wrap:anywhere}
 .scoreBar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .scoreBar i{display:block;height:100%;background:var(--status-score)}
+.wxLine{display:flex;justify-content:space-between;gap:var(--space-2);align-items:baseline;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}.wxLine b{font-weight:650}.wxLine span{white-space:nowrap}
 .scoreNote{margin:0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 .todayHours{font-weight:800;font-size:calc(28px * var(--fs));font-variant-numeric:tabular-nums;line-height:1.16}
 .todayPlot{margin:var(--space-3) 0 0;padding-top:var(--space-2);border-top:1px solid var(--line)}
@@ -5869,7 +5870,7 @@ function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUnd
   addrOf(c.la,c.lo).then(a=>{if(box._c!==popup)return; const t=a?(a.road||a.parcel):''; popup.addr=t||fb; const el=$('#ppAddr');
     el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); el.classList.toggle('q',!t); fcPlace();});}
 $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c; if(!P)return; const b=e.target.closest('button'); if(!b)return; e.stopPropagation();
-  if(b.dataset.nav){navOpen(b.dataset.nav,P.c.la,P.c.lo,P.dest);return;}
+  if(b.dataset.nav){fcNavGo(b.dataset.nav,P.c.la,P.c.lo,P.dest);return;}
   const a=b.dataset.a; if(a==='x'){haptic('tick'); pinPopClose();return;}
   if(a==='navs'){setCardNav(b,$('#ppNavs').hidden); haptic('tick'); fcPlace(); return;}
   if(a==='near'){haptic('tick'); pinPopClose(); nearRecFrom(P.c.la,P.c.lo); return;}
@@ -6479,13 +6480,30 @@ $('#fcClose').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('none')
 $('#fcGraph').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('sheet');};
 $('#fcSetToday').onclick=e=>{e.stopPropagation(); if(!sel)return; saveTodayPlace(sel); if(coastPlace(sel)||todayCoastLoading)showMain('today',true);}; // r28: 정하면 오늘 화면으로 간다(해안이 아니면 안내만)
 // U-43: 길 안내 = 누르면 TMAP·카카오맵·네이버지도 고르기. 목적지 = 가장 가까운 해안 점(U-16 이름과 같은 점), 15km 안에 없으면 찍은 자리
-function fcDest(){const cp=sel?coastPt(sel.lat,sel.lng):null, ok=cp&&cp.km<15; return {la:ok?cp.la:sel.lat,lo:ok?cp.lo:sel.lng,nm:sel.name||'낚시 자리'};}
+// r29: 길 안내 목적지는 사용자가 찍은 좌표 그대로. 바다 위일 때만(수심 격자에서 땅이 아닌 칸) 가까운 육지 칸으로 옮기고 알린다.
+function fcDest(){return {la:sel.lat,lo:sel.lng,nm:sel.name||'낚시 자리'};}
+const DEST_LAND_M=2000;
+async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.land)return null;
+  const I0=Math.round((la-G.glat0)/G.dlat-0.5), J0=Math.round((lo-G.glon0)/G.dlon-0.5);
+  const get=async(i,j)=>{await blkEnsure(G,blkKeyOf(G,i,j)); return cellAt(G,i,j);};
+  const c0=await get(I0,J0); if(c0===undefined||c0===G.land)return null;   // 자료 없음·이미 땅 → 찍은 좌표 그대로
+  const R=Math.ceil(DEST_LAND_M/(G.dlat*111000)); let best=null;
+  for(let r=1;r<=R+1;r++){
+    for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){ if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;
+      if(await get(I0+di,J0+dj)!==G.land)continue;
+      const ca=G.glat0+(I0+di+0.5)*G.dlat, co=G.glon0+(J0+dj+0.5)*G.dlon, m=distM(la,lo,ca,co);
+      if(m<=DEST_LAND_M&&(!best||m<best.m))best={la:ca,lo:co,m};}
+    if(best&&r>=2)break;}   // 한 겹 더 보고 가장 가까운 칸을 고른다
+  return best;}catch(e){return null;}}
+async function fcNavGo(k,la,lo,nm){const r=await destOnLand(la,lo);
+  if(r){toast(`바다 위라서 가장 가까운 육지(약 ${Math.max(10,Math.round(r.m/10)*10)}m) 쪽으로 안내해요`,3500); return navOpen(k,r.la,r.lo,nm);}
+  return navOpen(k,la,lo,nm);}
 function setCardNav(button,show){
   $('#'+button.getAttribute('aria-controls')).hidden=!show;
   button.setAttribute('aria-expanded',String(show));
 }
 $('#fcNav').onclick=e=>{e.stopPropagation(); setCardNav(e.currentTarget,$('#fcNavs').hidden); haptic('tick');};
-$('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); navOpen(b.dataset.nav,d.la,d.lo,d.nm);});
+$('#fcNavs').addEventListener('click',e=>{const b=e.target.closest('[data-nav]'); if(!b||!sel)return; e.stopPropagation(); const d=fcDest(); fcNavGo(b.dataset.nav,d.la,d.lo,d.nm);});
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('공공데이터 키를 ⚙️ 설정에 넣어야 추천할 수 있어요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
@@ -8393,7 +8411,9 @@ function scoreParts(c){
   ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why}));
   const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파고 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:''].filter(Boolean).join(' · ')}:null;
   const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건'}:null;
-  return {rows,pen,pb,raw:c.score*S,capped:c.score*S>100};
+  // r28: 감점이 없을 때도 날씨를 봤는지 알 수 있게 — 자료가 있으면 '양호', 없으면 '자료 없음'(자료 없는데 양호라고 하면 거짓)
+  const wxState=c.pen?'pen':(c.wav!=null||c.wsp!=null)?'ok':'none';
+  return {rows,pen,pb,wxState,raw:c.score*S,capped:c.score*S>100};
 }
 function todayRankedWindows(area,place,day,day0,weather){
   if(!area||!day?.wins.length)return [];
@@ -8413,7 +8433,8 @@ function scoreBoxHTML(p){
   const row=(x,max)=>`<div class="scoreRow"><b>${escH(x.name)}</b><span class="pt">${x.v<0?'−':'+'}${Math.abs(r(x.v))}${max?` / ${r(max)}`:''}</span>`
     +(max?`<span class="scoreBar" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,x.v/max*100)).toFixed(0)}%"></i></span>`:'')
     +(x.why?`<span class="why">${escH(x.why)}</span>`:'')+'</div>';
-  return p.rows.map(x=>row(x,x.max)).join('')+(p.pen?row(p.pen):'')+(p.pb?row(p.pb):'')
+  const wxLine=p.wxState==='ok'?`<div class="wxLine"><b>파도·바람·비</b><span>양호</span></div>`:p.wxState==='none'?`<div class="wxLine"><b>날씨 자료 없음</b><span>감점 안 함</span></div>`:'';
+  return p.rows.map(x=>row(x,x.max)).join('')+(p.pen?row(p.pen):wxLine)+(p.pb?row(p.pb):'')
     +`<p class="scoreNote">${p.capped?`합계 ${r(p.raw)}점이라 100점으로 맞췄어요. `:''}점수는 참고용이에요.</p>`;
 }
 $('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};

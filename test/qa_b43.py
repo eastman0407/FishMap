@@ -80,7 +80,7 @@ exec(src+'''
         and nv[1][0]==f'kakaomap://route?ep={la},{lo}&by=CAR' and nv[1][1]=='net.daum.android.map'
         and nv[2][0].startswith(f'nmap://route/car?dlat={la}&dlng={lo}&dname=') and nv[2][0].endswith('&appname=kr.fishmap.app') and nv[2][1]=='com.nhn.android.nmap')
     check('P7 길 안내 3개: TMAP·카카오맵·네이버지도 주소(좌표·장소 이름·앱 이름)', ok, nv)
-    E("window.__noApp=1; document.querySelector('#pinPop [data-nav=tmap]').click(); window.__noApp=0")
+    E("window.__noApp=1; document.querySelector('#pinPop [data-nav=tmap]').click()"); pg.wait_for_timeout(800); E("window.__noApp=0")
     check('P8 앱이 없으면 Play 스토어로 보냈다고 알림', '스토어' in E("document.querySelector('#toast').textContent"), E("document.querySelector('#toast').textContent"))
     E("__QA.ADDR.cache.clear(); window.__addrNone=1"); E("__QA.REC.layer._items[1].fire('click')"); pg.wait_for_timeout(500)
     ad2=E("document.querySelector('#ppAddr').textContent"); E("window.__addrNone=0")

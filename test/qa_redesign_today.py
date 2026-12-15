@@ -224,6 +224,13 @@ with sync_playwright() as playwright:
     expect(score_badge).to_have_text('추천 점수 43점 ▾')
     check('A4c1 일부 점수만 있어도 진행 중인 승부를 표시',
           page.locator('#todayBestLabel').inner_text() == '지금 승부')
+    # r28: 감점이 없고 날씨 자료가 있으면 점수 근거에 '파도·바람·비 양호' 한 줄(점수 합에는 안 들어감)
+    score_badge.click()
+    expect(box).to_be_visible()
+    wx_line = page.locator('#todayScoreBox .wxLine')
+    check('A4c4 감점 없고 날씨 자료가 있으면 점수 근거에 "파도·바람·비 양호" 한 줄',
+          wx_line.count() == 1 and '파도·바람·비' in wx_line.inner_text() and '양호' in wx_line.inner_text(), wx_line.all_inner_texts())
+    score_badge.click()
     page.evaluate("""() => {
       const {map, ROMS, setT}=__QA, {lat,lng:lon}=map.getCenter();
       const key='p66_'+Math.floor(lon/0.1)+'_'+Math.floor(lat/0.1);

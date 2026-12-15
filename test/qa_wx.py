@@ -132,6 +132,10 @@ exec(src+'''
           E("[__QA.wxPen(3,11,50),__QA.wxPen(3,null,50),__QA.wxPen(0.5,8,0)].map(x=>Math.round(x*1000)/1000)"))
     sp = E("(c=>{const p=__QA.scoreParts(c); return [p.pen&&p.pen.name, p.pen&&p.pen.why, p.pen&&Math.round(p.pen.v*100)/100, Math.round(c.pen*__QA.SCORE_SCALE*100)/100]})(__QA.REC.res.pick.find(c=>!c.fav))")
     check('W9d 점수 근거에 파고·바람이 함께 표시되고, 감점 점수가 계산 점수와 같음', sp[0]=='파도·바람·비 감점' and '파고 3.0m' in sp[1] and '바람 11.0m/s' in sp[1] and abs(-sp[3]-sp[2])<0.02, sp)
+    wxs = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.5,pb:0,pen:0};
+      const st=o=>__QA.scoreParts({...base,...o}).wxState;
+      return [st({wav:0.5,wsp:3}), st({wav:null,wsp:null}), st({pen:0.15,wav:3}), st({wav:null,wsp:4})];})()""")
+    check('W9f 날씨 줄: 자료 있고 감점 없으면 ok(양호), 자료 없으면 none(자료 없음), 감점 있으면 pen', wxs == ['ok','none','pen','ok'], wxs)
     ww = E("""(()=>{const th=(Date.now()-new Date().setHours(0,0,0,0))/3600e3, D=n=>({times:[Date.now()],wav:[0.5],pcp:[null],sky:[1],pty:[0],wsp:[n]}); return [__QA.wxWarn(th,34.9,128.1,true,D(11),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(9.9),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(null),0).filter(x=>x.includes('바람'))]})()""")
     check('W9e 풍속 10m/s 이상이면 바람 경고(캐스팅 어려움), 9.9m/s·자료 없음은 경고 없음', len(ww[0])==1 and '11m/s' in ww[0][0] and not ww[1] and not ww[2], ww)
     E("window.__wav=0.5; window.__uuu='2.0'; window.__vvv='-1.0'; __QA.WIND.key=''")
