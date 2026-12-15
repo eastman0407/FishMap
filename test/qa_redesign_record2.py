@@ -308,6 +308,13 @@ with sync_playwright() as playwright:
     shown=page.evaluate("getComputedStyle(document.querySelector('#results')).display")
     page.mouse.click(200, 430); page.wait_for_timeout(400)
     check('S80 검색 칸 밖(지도)을 누르면 결과 목록이 닫히고 필터 버튼이 돌아옴', mf.is_visible() and page.evaluate("getComputedStyle(document.querySelector('#results')).display")=='none', shown)
+    FLT_C = """(th)=>{document.documentElement.dataset.theme=th;
+      const b=document.querySelector('#mapFishFlt [data-fishflt]'); b.classList.add('on'); const cs=getComputedStyle(b);
+      const px=c=>c.match(/[\d.]+/g).map(Number).slice(0,3);
+      const L=c=>{const [r,g,bl]=px(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*bl};
+      const a=L(cs.color), z=L(cs.backgroundColor), hi=Math.max(a,z), lo=Math.min(a,z); return [+((hi+.05)/(lo+.05)).toFixed(2), cs.color, cs.backgroundColor]}"""
+    c_l = page.evaluate(FLT_C, 'light'); c_n = page.evaluate(FLT_C, 'night'); page.evaluate("document.documentElement.dataset.theme='light'")
+    check('S81 지도 위 필터 버튼이 적용 중(어종 고름)일 때 글자·바탕 대비 4.5 이상 — 밝은/밤낚시 모두', c_l[0] >= 4.5 and c_n[0] >= 4.5, [c_l, c_n])
     page.close()
     for w, big in ((360, True), (411, False)):
         page = open_record(browser, w, big, FL); page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(300)

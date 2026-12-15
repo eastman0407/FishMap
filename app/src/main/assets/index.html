@@ -515,7 +515,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 /* 검색 중(입력 칸에 커서가 있거나 결과 목록이 열려 있을 때)에는 지도 위 '필터' 버튼이 결과 목록을 가리지 않도록 숨긴다 (r25) */
 body.srchOpen .mapFlt{display:none}
 .mapFlt .fltBtn,.mapFlt .fltChip{flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.mapFlt .fltBtn{background:rgba(var(--surf),.95)}
+.mapFlt .fltBtn:not(.on){background:rgba(var(--surf),.95)}   /* r31: 적용 중(.on)일 때 바탕을 덮어써 글자(--on-accent)와 같은 색이 되던 것(필터 글자 안 보임) */
 .fpCard{position:relative}.fpCard.sel{border:2px solid var(--accent);background:var(--panel-selected-light,var(--panel2))}
 .fpChk{position:absolute;right:10px;top:10px;width:26px;height:26px;border-radius:7px;border:2px solid var(--line-control-contrast);background:var(--panel);color:var(--on-accent,#fff);display:flex;align-items:center;justify-content:center;font-weight:800}
 .fpCard.sel .fpChk{background:var(--accent);border-color:var(--accent)}
@@ -6254,8 +6254,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
   if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
   if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
-  if(m==='sheet'&&sel){updateUI(); requestAnimationFrame(()=>{try{const pt=map.latLngToContainerPoint([sel.lat,sel.lng]), H=$('#map').clientHeight, ih=inf.getBoundingClientRect().height;
-    if(pt.y>H-ih-30)map.panBy([0,Math.round(pt.y-(H-ih)/2)],{animate:!RM()});}catch(e){}});}
+  if(m==='sheet'&&sel){updateUI();}   // r31: 상세 시트를 열어도 지도는 움직이지 않는다(핀이 시트 뒤에 가려질 수 있음 — 사용자 결정 2026-12-15)
   placeBottom(); fcPlace(true);}
 // P6: 핀 위·아래에서 지금 카드와 지도 도구가 비어 있는 공간을 찾는다.
 function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return;
@@ -6350,20 +6349,7 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return;
   box.style.left=x+'px'; box.style.top=y+'px'; box.classList.toggle('below',below);
   const t=box.querySelector('.tail'); if(t)t.style.left=Math.round(Math.max(12,Math.min(w-24,p.x-x-6)))+'px';}
 function fcPlace(keepPinVisible=false){
-  if(keepPinVisible===true&&PV.mode==='card'&&sel&&document.body.dataset.main==='map'){
-    const mapRect=$('#map').getBoundingClientRect(), card=$('#fCard').getBoundingClientRect();
-    const p=map.latLngToContainerPoint([sel.lat,sel.lng]), x=p.x+mapRect.left, y=p.y+mapRect.top;
-    // 줄어든 지도에서 핀의 반지름(10px)까지 시트 위에 남긴다.
-    if(!PV.revealing&&card.width&&x+10>card.left&&x-10<card.right&&y+10>card.top&&y-10<card.bottom){
-      PV.revealing=true;
-      try{
-        map.stop?.();
-        const y=map.latLngToContainerPoint([sel.lat,sel.lng]).y+mapRect.top;
-        const shift=Math.ceil(y-card.top+16);
-        if(shift>0)map.panBy([0,shift],{animate:false});
-      }finally{PV.revealing=false;}
-    }
-  }
+  // r31: 카드가 핀을 가려도 지도를 밀지 않는다(keepPinVisible 인자는 호출부 호환용으로만 남김).
   const pp=$('#pinPop');
   if(pp._c)floatPlace(pp,pp._c.c.la,pp._c.c.lo);
 }
