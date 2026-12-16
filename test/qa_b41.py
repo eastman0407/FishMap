@@ -65,7 +65,8 @@ exec(src+'''
     drag(mid('#infoGrip'),int(trav*0.3)+5)
     check('D3 손잡이를 1/4 넘게 끌고 놓으면 같은 자리의 F28이 다시 뜸', E(MODE)=='card' and E("document.querySelector('#fCard').classList.contains('show')") and not E("document.querySelector('#info').classList.contains('show')") and E("[__QA.sel().lat,__QA.sel().lng]")==selected, E(MODE))
     m1=rect('#map'); c1=E(C)
-    check('D4 시트를 내려도 지도(M4) 크기·위치 그대로', m1==m0 and c1==c0, [m0,m1,c0,c1])
+    # r39: 상태창에서는 재생 줄이 숨어 지도가 그 칸만큼 이어진다(r38 설계). 시트에서 돌아와도 같게 — 높이만 늘고 폭·위치·중심은 그대로.
+    check('D4 시트를 내려도 지도(M4) 위치·폭·중심 그대로 (높이는 재생 줄 칸만큼만 늘 수 있음)', m1[:3]==m0[:3] and m1[3]>=m0[3] and m1[3]-m0[3]<=140 and c1==c0, [m0,m1,c0,c1])
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
     pg.mouse.click(*mid('#iMore')); pg.wait_for_timeout(350); a2=E(MODE)
     pg.mouse.click(*mid('#infoGrip')); pg.wait_for_timeout(450); a3=E(MODE)

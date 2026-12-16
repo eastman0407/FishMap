@@ -135,7 +135,7 @@ exec(src+r'''
           len(set(seen))==4 and all(len(x)>=2 for x in seen),
           {'기본':base,'찾는 중':lcg,'현위치 이동':on,'따라가기':fol})
     check('I5b 찾는 중에는 내 자리 점을 안 찍는다 (아직 모르는 값을 찍으면 거짓말이다)',
-          not any('dOff' in c or 'dMid' in c or 'dLow' in c for c in lcg), lcg)
+          not any('pDot' in c or 'pRing' in c for c in lcg), lcg)
 
     # ---- I6 채운 점만 채운다 (어휘 규칙 4) ----
     v=E("(()=>{const bad=[];document.querySelectorAll('.navIcon,.fishmapIcon').forEach(s=>{"

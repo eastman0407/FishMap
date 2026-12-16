@@ -193,11 +193,11 @@ with sync_playwright() as playwright:
     # r27: 점수 배율 125→110, 중간 물때·약한 유속 보정으로 값이 바뀜(27→16, 49→43, 31→27)
     for speeds, score in [([0, 0, 0], 16), ([0.15, 0.225, 0.3], 43)]:
         page.evaluate(set_win_forecast, speeds)
-        expect(score_badge).to_have_text(f'추천 점수 {score}점 ▾')
+        expect(score_badge).to_have_text(f'추천 점수 {score}점')
         check(f'A4b 승부시간의 추천 점수 {score}점과 조석 구간 표시',
               score_badge.is_visible() and page.locator('#todayHours').inner_text() == '07:30–10:30')
     page.evaluate("() => {__QA.WX.data.wav.fill(2.6); __QA.setT(600);}")
-    expect(score_badge).to_have_text('추천 점수 27점 ▾')
+    expect(score_badge).to_have_text('추천 점수 27점')
     check('A4c 추천 점수는 같은 유속에서 파고 감점 반영', score_badge.is_visible())
     # 2026-12-10 점수 근거(초안 3): 딱지를 누르면 다섯 항목·감점이 펼쳐지고, 합이 보이는 점수와 같다.
     score_badge.click()
@@ -215,13 +215,13 @@ with sync_playwright() as playwright:
     total=sum(v for _,v in parts['rows'])
     check('A4c2 점수 딱지를 누르면 항목별 근거, 합이 점수와 맞음(반올림 ±3)',
           names[:5]==['유속이 알맞음','주변 암초','오늘 물때와 맞음','물골','수온'] and '파도·바람·비 감점' in names
-          and abs(total-27)<=3 and parts['expanded']=='true' and parts['text'].endswith('▴')
+          and abs(total-27)<=3 and parts['expanded']=='true' and '추천 점수 27점' in parts['text']
           and parts['overflow']==0 and parts['hit'], parts)
     score_badge.click()
     expect(box).to_be_hidden()
     check('A4c3 다시 누르면 접힘', score_badge.get_attribute('aria-expanded')=='false')
     page.evaluate("() => {__QA.WX.data.wav.fill(0.7); __QA.setT(600);}")
-    expect(score_badge).to_have_text('추천 점수 43점 ▾')
+    expect(score_badge).to_have_text('추천 점수 43점')
     check('A4c1 일부 점수만 있어도 진행 중인 승부를 표시',
           page.locator('#todayBestLabel').inner_text() == '지금 승부')
     # r28: 감점이 없고 날씨 자료가 있으면 점수 근거에 '파도·바람·비 양호' 한 줄(점수 합에는 안 들어감)

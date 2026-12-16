@@ -16,7 +16,7 @@ body=r'''
     E("window.__navLast=null; document.querySelector('#navDlg [data-nav=kakao]').click()"); pg.wait_for_timeout(1500)
     nl=E("window.__navLast&&window.__navLast.url||''")
     toast=E("document.querySelector('#toast').textContent")
-    check('N3 바다 위에서 길 안내 → 옮겼다는 알림 + 주소 좌표가 찍은 곳과 다름', '바다 위라서' in toast and nl.startswith('kakaomap://') and '34.823000,128.081000' not in nl, [toast, nl[:90]])
+    check('N3 바다 위에서 길 안내 → 옮겼다는 알림 + 주소 좌표가 찍은 곳과 다름', '바다 위예요' in toast and nl.startswith('kakaomap://') and '34.823000,128.081000' not in nl, [toast, nl[:90]])
     check('Z 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'\n결과 {sum(res)}/{len(res)}')

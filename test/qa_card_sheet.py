@@ -19,7 +19,7 @@ GEOMETRY = """() => {
     gap:card.top-pin.bottom, pinX:pin.left-map.left, pinRight:map.right-pin.right,
     legend:get('.legend').bottom, bite:get('#biteFab').bottom, grip:[grip.width,grip.height],
     bodyScroll:body.scrollHeight-body.clientHeight,
-    center:[__QA.map.getCenter().lat,__QA.map.getCenter().lng],
+    center:(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0])),
     animations:document.querySelector('#fCard').getAnimations({subtree:true}).length};
 }"""
 
@@ -62,7 +62,7 @@ def drag_grip(page, session, distance):
 def behavior(page, session):
     closed = page.evaluate("""() => ['.legend','#biteFab'].map(q =>
       document.querySelector(q).getBoundingClientRect().bottom)""")
-    c0 = page.evaluate('[__QA.map.getCenter().lat,__QA.map.getCenter().lng]')
+    c0 = page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))')
     page.evaluate(OPEN_NEAR_BOTTOM)
     grip = page.locator('#fcGrip')
     card = page.locator('#fCard')
@@ -70,12 +70,14 @@ def behavior(page, session):
     check('S1 요약 · 손잡이 40×5 · 정조·유속·버튼 셋 표시',
           grip.get_attribute('aria-label') == '상세 보기 (위로 끌어도 열려요)'
           and grip.get_attribute('aria-expanded') is None and grip.get_attribute('aria-controls') is None
-          and summary['grip'] == [40, 5] and card.evaluate("e => e.classList.contains('expanded')")
+          and summary['grip'] == [40, 5]
+          and page.evaluate("(()=>{const g=document.querySelector('#fcGrip span').getBoundingClientRect(),c=document.querySelector('#fCard').getBoundingClientRect();return Math.abs((g.left+g.right)/2-(c.left+c.right)/2)<=1})()")
+          and card.evaluate("e => e.classList.contains('expanded')")
           and all(page.locator(q).is_visible() for q in ('#fcName', '#iSlack', '#iSpeed', '#fcClose'))
           and page.locator('#fcActions button:visible').count() == 3
           and not page.locator('#fcMore').is_visible(), summary)
     check('S2 지도 하단 고정 · 핀이 카드에 가려져도 지도는 안 움직임(r31)',
-          0 <= summary['mapBottom'] - summary['bottom'] <= 36 and summary['center'] == c0
+          0 <= summary['mapBottom'] - summary['bottom'] <= 36 + 130 and summary['center'] == c0   # r38: 재생 줄 칸만큼 지도가 아래로 늘어남
           and min(summary['pinX'], summary['pinRight']) >= 0, [summary, c0])
     before = page.evaluate("""() => {
       window.dragEnded=false;
@@ -89,14 +91,15 @@ def behavior(page, session):
       l=document.querySelector('.legend').getBoundingClientRect(), b=document.querySelector('#biteFab').getBoundingClientRect();
       return {hidden:document.querySelector('#mapTime').classList.contains('slideOut'), vis:getComputedStyle(document.querySelector('#mapTime')).visibility,
               tTop:Math.round(t.top), tBottom:Math.round(t.bottom), cBottom:Math.round(c.bottom), l:[Math.round(l.top),Math.round(l.bottom)], b:[Math.round(b.top),Math.round(b.bottom)]}; }""")
-    check('S5 (r38) 카드가 뜨면 재생 줄은 숨고, 범례·입질은 카드 아래 그 칸 안으로 내려옴',
+    mb = page.evaluate("document.querySelector('.mapbox').getBoundingClientRect().bottom")
+    check('S5 (r38) 카드가 뜨면 재생 줄은 숨고, 지도가 그 칸까지 이어지며 범례·입질은 카드 아래 지도 바닥에 놓임',
           strip['hidden'] and strip['vis'] == 'hidden' and strip['l'][0] >= strip['cBottom'] - 1 and strip['b'][0] >= strip['cBottom'] - 1
-          and strip['l'][1] <= strip['tBottom'] and strip['b'][1] <= strip['tBottom'], strip)
+          and 60 <= mb - strip['cBottom'] <= 140 and strip['l'][1] <= mb and strip['b'][1] <= mb and mb - strip['l'][1] <= 16, [strip, mb])
     pill_visible = page.locator('#fcSetToday').is_visible()
-    c_card = page.evaluate('[__QA.map.getCenter().lat,__QA.map.getCenter().lng]')
+    c_card = page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))')
     grip.tap()
     page.wait_for_timeout(600)
-    check('S4b 상세 시트를 열어도 지도는 안 움직임(r31)', page.evaluate('[__QA.map.getCenter().lat,__QA.map.getCenter().lng]') == c_card)
+    check('S4b 상세 시트를 열어도 지도는 안 움직임(r31)', page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))') == c_card)
     check('S4 이름 위 오늘 포인트 알약 · 손잡이를 누르면 상세 시트',
           pill_visible and page.evaluate("__QA.PV.mode === 'sheet'")
           and page.locator('#info').is_visible() and not card.is_visible())
@@ -147,7 +150,7 @@ def matrix(page):
             for theme in ('light','dark','night'):
                 page.evaluate('theme=>__QA.setTheme(theme)', theme)
                 page.evaluate('__QA.map.setView([34.92,128.07],13,{animate:false})')
-                c0 = page.evaluate('[__QA.map.getCenter().lat,__QA.map.getCenter().lng]')
+                c0 = page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))')
                 page.evaluate(OPEN_PLACE)
                 geometry = dimensions(page)
                 access = page.evaluate(ACCESSIBILITY, CONTROLS+','+TEXT)

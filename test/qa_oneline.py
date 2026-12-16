@@ -123,6 +123,31 @@ exec(source + r'''
         for fs in ('m', 'l'):
             look(w, h, fs, f'O{w}@{fs}')
 
+    # r39: 안내문(토스트) — 문장마다 한 줄, 줄 중간에서 꺾이지 않는다.
+    import re as _re
+    _src = Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
+    _msgs = []
+    for _m in _re.finditer(r"toast(?:Undo|Act)?\(\s*([`'])((?:\\.|(?!\1).)*?)\1", _src):
+        _s = _re.sub(r"\$\{[^}]*\}", "3", _m.group(2)).replace("\\n", "\n").replace("\\'", "'")
+        if _s not in _msgs and len(_s) > 3:
+            _msgs.append(_s)
+    TOASTJS = """msg => { __QA.toast(msg, 60000); const t=document.querySelector('#toast'); const bad=[];
+      const vw=innerWidth;
+      for (const s of t.querySelectorAll('.ts')) { const r=s.getBoundingClientRect(), lh=parseFloat(getComputedStyle(s).lineHeight)||s.getBoundingClientRect().height;
+        const rng=document.createRange(); rng.selectNodeContents(s); const tops=new Set([...rng.getClientRects()].map(q=>Math.round(q.top/4)));
+        if (tops.size>1 || r.right>vw+1 || r.left<-1) bad.push(s.textContent); }
+      if (!t.querySelector('.ts')) { const r=t.getBoundingClientRect(); const rng=document.createRange(); rng.selectNodeContents(t); const tops=new Set([...rng.getClientRects()].map(q=>Math.round(q.top/4))); if (tops.size>1||r.right>vw+1||r.left<-1) bad.push(t.textContent); }
+      t.style.display='none'; return bad; }"""
+    toast_bad = []
+    for w, h in ((360, 780), (411, 914)):
+        for fs in ('m', 'l'):
+            pg.set_viewport_size({'width': w, 'height': h}); set_font(pg, fs, SCALES[fs]); pg.wait_for_timeout(300)
+            for msg in _msgs:
+                got = pg.evaluate(TOASTJS, msg)
+                if got: toast_bad.append((w, fs, got))
+    check(f'T1 안내문 {len(_msgs)}개가 폭 360·411 × 글씨 100·130%에서 문장 중간에 꺾이지 않는다',
+          not toast_bad and len(_msgs) > 40, toast_bad[:6])
+
     # 한 글자짜리 두 마디를 같은 줄과 서로 다른 줄에 차례로 놓아 판정기를 확인한다.
     fixture = pg.evaluate("""scan => {
       const el = document.createElement('div');

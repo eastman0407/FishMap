@@ -34,7 +34,7 @@ exec(src+r'''
     check('A4 해안에서 15km 넘게 먼 곳(내륙 서울)은 이름 없음 → 좌표 그대로', pn[1] is None and pn[0], pn)
     E("__QA.select(34.92,128.07,'내 포인트')"); pg.wait_for_timeout(500)
     a5=E("document.querySelector('#fcName').innerText")
-    check('A5 나의 포인트·검색 이름은 그대로 + 같은 모양으로 좌표 작게', a5.split('\n')==['내 포인트','34.920, 128.070'], a5)
+    check('A5 나의 포인트·검색 이름은 그대로 + 같은 모양으로 좌표 작게', a5.split('\n')[:2]==['내 포인트','34.920, 128.070'], a5)
     # ── U-26 글 읽기 ──
     P=E("""[__QA.shareParse("[네이버 지도]\\n삼천포항\\n경남 사천시 동서동 123-4\\nhttps://naver.me/xAbC12"),
       __QA.shareParse("[TMAP] 남일대해수욕장 경상남도 사천시 향촌동 산 25 https://tmap.life/abc"),
@@ -52,7 +52,7 @@ exec(src+r'''
     E("window.__pend='[네이버 지도]\\n삼천포항\\n경남 사천시 동서동 123-4\\nhttps://naver.me/xAbC12'; window.__shareIn()"); pg.wait_for_timeout(1500)
     s=E("[__QA.sel().lat,__QA.sel().lng,__QA.sel().name]"); t=text('#toast')
     check('C1 안드 공유로 받기: 짧은 링크를 따라가 좌표로 핀 + 상태창, 이름=장소 이름', abs(s[0]-34.92541)<1e-6 and s[2]=='삼천포항' and E("document.querySelector('#fCard').classList.contains('show')||getComputedStyle(document.querySelector('#fCard')).display!='none'"), s)
-    check('C2 안내: "네이버지도에서 받음 · 링크 좌표 기준 · 여기 맞아요?" + [옮겨 찍기]', '네이버지도에서 받음' in t and '링크 좌표 기준' in t and '옮겨 찍기' in t, t)
+    check('C2 안내: "네이버지도에서 받음 · 링크 좌표 기준 · 여기 맞아요?" + [옮겨 찍기]', '네이버지도에서 받았어요' in t and '링크 좌표 기준' in t and '옮겨 찍기' in t, t)
     # 옮겨 찍기
     E("[...document.querySelectorAll('#toast button')].find(b=>b.textContent==='옮겨 찍기').click()"); pg.wait_for_timeout(300)
     tapmap(150,520); s2=E("[__QA.sel().lat,__QA.sel().name]")

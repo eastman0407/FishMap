@@ -157,7 +157,7 @@ exec(src+r'''
                         }
                         const track=getComputedStyle(e), thumb=getComputedStyle(e,'::before');
                         pairs.push([e.id+' 손잡이',thumb.backgroundColor,background(e),3]);
-                        pairs.push([e.id+' 크기·위치',track.width,null,track.width==='40px'&&track.height==='24px'
+                        pairs.push([e.id+' 크기·위치',track.width,null,track.width==='44px'&&track.height==='26px'
                            && thumb[on?'right':'left']==='3px'&&thumb[on?'left':'right']==='auto']);
                         e.checked=initial;
                     }

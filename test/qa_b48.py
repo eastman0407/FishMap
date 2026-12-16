@@ -86,8 +86,8 @@ exec(src+'''
     check('T8b 아래 줄을 눌러 켜고, 다시 눌러 끈다 (보기 시트를 또 찾지 않는다)',
           r1[0] is True and '끄기' in r1[1] and r1[2] is True and r2[0] is False and '보기' in r2[1] and '끄기' not in r2[1], [r1,r2])
     E("window.__sstFail=true; window.__sst=[]; document.querySelector('#sstBtn').click()"); pg.wait_for_timeout(1500)
-    fl=E("[window.__sst.length, window.__sst.map(x=>x.split('/erddap')[0]), document.querySelector('#toast').textContent, document.querySelector('#sstLeg').textContent]")
-    check('T9 받지 못하면 예비 서버까지 시도하고 "못 받았어요" 안내·범례 "못 받음"', fl[0]==2 and 'upwell' in fl[1][1] and '못 받았어요' in fl[2] and '못 받음' in fl[3], fl)
+    fl=E("[window.__sst.length, window.__sst.map(x=>x.split('/erddap')[0]), document.querySelector('#toast').textContent, getComputedStyle(document.querySelector('#sstLeg')).display]")
+    check('T9 받지 못하면 예비 서버까지 시도하고 "못 받았어요" 안내(토스트)는 뜨고 범례에는 안 띄움(r39)', fl[0]==2 and 'upwell' in fl[1][1] and '못 받았어요' in fl[2] and fl[3]=='none', fl)
     E("window.__sstFail=false; document.querySelector('#sstBtn').click()")
     E("document.querySelector('#setPanel').classList.add('show'); document.querySelector('#sstTest').click()"); pg.wait_for_timeout(1200)
     dg=E("document.querySelector('#tbOut').textContent")

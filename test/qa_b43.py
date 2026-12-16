@@ -60,7 +60,7 @@ exec(src+'''
     check('P1 추천 계산 중 지도로 나오면 가운데 반투명 로딩 (단계 n/4 표시, 지도 조작 통과)', seen and any('/4 ' in x for x in subs) and E("getComputedStyle(document.querySelector('#loadOv')).pointerEvents")=='none', [seen,list(subs)[:4]])
     pg.wait_for_timeout(900)  # build-49 U-12: 끝나면 ✓ "다 찾았어요"를 0.7초 보여 준 뒤 사라짐
     after=E("[document.querySelector('#loadOv').classList.contains('show'), document.querySelector('#toast').textContent]")
-    check('P2 끝나면 로딩 사라지고 "추천 N곳을 지도에 표시" 알림', (not after[0]) and '지도에 표시' in after[1], after)
+    check('P2 끝나면 로딩 사라지고 "추천 N곳을 지도에 표시" 알림', (not after[0]) and '곳을 표시했어요' in after[1], after)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300); E("AndroidBridge._p.recBasis='area'; document.querySelector('.ptabs [data-tab=rec]').click()"); pg.wait_for_timeout(300)
     E("__QA.REC.ovOn=true; __QA.loadOv()"); inP=E("document.querySelector('#loadOv').classList.contains('show')"); E("__QA.REC.ovOn=false; __QA.loadOv()")
     E("while(window.__onBack&&window.__onBack()){}")
