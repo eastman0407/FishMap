@@ -21,13 +21,13 @@ with sync_playwright() as p:
           const c=document.querySelector('#boot .bCredit'), r=c.getBoundingClientRect(), b=document.querySelector('#boot').getBoundingClientRect();
           const cs=getComputedStyle(c), lh=parseFloat(cs.lineHeight), pad=parseFloat(cs.paddingTop)+parseFloat(cs.borderTopWidth);
           const i=document.querySelector('#boot .bBar i.now'), a=getComputedStyle(i,'::after');
-          return {text:c.textContent, lines:Math.round((r.height-pad)/lh), fits:c.scrollWidth<=c.clientWidth, inView:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+          return {text:[...c.children].map(e=>e.textContent).join('|'), lines:Math.round((r.height-pad)/lh), spanFit:[...c.children].every(e=>e.scrollWidth<=e.clientWidth), fits:c.scrollWidth<=c.clientWidth, inView:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
                   font:getComputedStyle(c).fontSize, skip:!!document.querySelector('#bSkip,.bSkip'),
                   iter:a.animationIterationCount, dir:a.animationDirection,
                   gap:Math.round(r.top-document.querySelector('#boot .bWait').getBoundingClientRect().bottom)};
         }""")
-        check(f'B1 {w}@{int(fs*100)}% 출처는 한 줄·잘리지 않음·화면 안', info['lines']==1 and info['fits'] and info['inView'], info)
-        check(f'B2 {w}@{int(fs*100)}% 출처 글자 = 브이월드 · 국립해양조사원 · 기상청 · 국립수산과학원 (11px)', info['text']=='브이월드 · 국립해양조사원 · 기상청 · 국립수산과학원' and info['font']=='11px', info)
+        check(f'B1 {w}@{int(fs*100)}% 출처는 세 줄(줄마다 한 줄)·잘리지 않음·화면 안', info['lines']==3 and info['fits'] and info['spanFit'] and info['inView'], info)
+        check(f'B2 {w}@{int(fs*100)}% 출처 글자(1줄 지도·날씨 / 2~3줄 낚시 자리) 11px', info['text']=='브이월드 · 국립해양조사원 · 기상청 · 국립수산과학원|해양수산부 · 해양경찰청 · 통영시|© OpenStreetMap contributors' and info['font']=='11px', info)
         check(f'B3 {w}@{int(fs*100)}% 지금 열기 단추 없음', not info['skip'])
         check(f'B4 {w}@{int(fs*100)}% 막대는 한 번 차오르고 멈춤(반복·왕복 없음)', info['iter']=='1' and info['dir']=='normal', info)
         check(f'B5 {w}@{int(fs*100)}% 진행 영역과 출처가 겹치지 않음', info['gap']>=8, info['gap'])

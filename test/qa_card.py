@@ -144,7 +144,7 @@ def verify_flows(page):
     popup.locator('[data-a="fav"]').click()
     page.screenshot(path=shot('favorite-after.png'))
     frames = page.evaluate('cardFrames')
-    saved = page.evaluate("__QA.loadFavs().length===1 && document.querySelector('#pinPop [data-a=fav]')?.textContent==='★'")
+    saved = page.evaluate("__QA.loadFavs().length===1 && document.querySelector('#pinPop [data-a=fav]')?.classList.contains('on')")
     direct = saved and popup.is_visible() and not page.locator('#info').is_visible() and not frames
     print('☆ 첫 클릭:', json.dumps({'saved': saved, 'direct': direct, 'surfaceChanges': frames}, ensure_ascii=False))
     if direct:

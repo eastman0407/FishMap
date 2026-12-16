@@ -15,7 +15,7 @@ exec(source + r'''
     check('지도 보기에 등록 포인트를 표시',marker=='보령 대천항 일대',marker)
     E("__QA.FISHING.layer.getLayers()[0].fire('click')")
     check('포인트 상세와 유형 표시',pg.locator('#fishingPanel').is_visible() and
-          pg.locator('#fishingName').inner_text()==marker and pg.locator('#fishingKind').inner_text()=='항구 주변')
+          pg.locator('#fishingName').inner_text()==marker and pg.locator('#fishingKind').inner_text()=='항구 주변 · 낚시 후기')
     first=int(pg.locator('#fishingMonth').inner_text()[:-1])
     for _ in range((5-first)%12): pg.locator('#fishingNext').click()
     check('5월에는 확인한 어종만 표시',pg.locator('#fishingSpecies li').all_inner_texts()==['숭어'] and pg.locator('#fishingEmpty').is_hidden())
@@ -75,7 +75,7 @@ exec(source + r'''
     pg.wait_for_function("document.querySelectorAll('#results [data-spot^=sacheon-]').length===4")
     check('삼천포 검색에 사천 포인트 네 곳',pg.locator('#results [data-spot^=sacheon-]').count()==4)
     pg.locator('#results [data-spot=sacheon-siran]').click()
-    check('실안방파제는 주변 위치를 넓게 표시','주변 위치' in pg.locator('#fishingKind').inner_text() and E('_map.getZoom()===14'))
+    check('실안방파제는 주변 위치를 넓게 표시(종류 딱지 + 위치 칸)','방파제 주변' in pg.locator('#fishingKind').inner_text() and '방파제 주변이에요' in pg.locator('#fishingFacts').inner_text() and E('_map.getZoom()===14'))
     pg.locator('#fishingClose').click()
     pg.locator('#q').fill('갑오징어')
     pg.locator('#q').press('Enter')

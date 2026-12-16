@@ -47,12 +47,13 @@ MEASURE = """selectors => {
     const h = Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top);
     return {pair:[a,b], area:w>0 && h>0 ? +(w*h).toFixed(2) : 0};
   };
+  const outsideV = tools.map(([q,r])=>[q,+spill(r,viewport).toFixed(2)]).filter(([,px])=>px>0);   // r38: 자리 카드가 뜨면 범례·입질이 지도 아래 재생 줄 칸으로 내려오므로 지도 상자 밖이 정상(화면 안인지만 본다)
   const pairs = tools.flatMap((a,i)=>tools.slice(i+1).map(b=>overlap(a,b)));
   const attribution = document.querySelector('.leaflet-control-attribution');
   // Leaflet의 아래쪽 컨테이너에서 여백만큼 떨어져 있어야 한다. 지도 안에서 떠도 잡는다.
   const anchor = visible(attribution) ? +(rect(attribution.parentElement).bottom
     - rect(attribution).bottom - parseFloat(getComputedStyle(attribution).marginBottom)).toFixed(2) : null;
-  return {visible:tools.map(([q])=>q), outside, overlaps:pairs.filter(p=>p.area>0), anchor};
+  return {visible:tools.map(([q])=>q), outside, outsideV, overlaps:pairs.filter(p=>p.area>0), anchor};
 }"""
 LEGEND_CONTENT = """() => {
   const box=document.querySelector('.legend').getBoundingClientRect();
@@ -126,8 +127,8 @@ def main():
                     settle(page)
                     found = page.evaluate(MEASURE, TOOLS)
                     case = f'P{width}-{setting}-{label}'
-                    check(f'{case}-경계', selector in found['visible'] and not found['outside'],
-                          found['outside'] or f'표시 {found["visible"]}')
+                    check(f'{case}-경계', selector in found['visible'] and not (found['outsideV'] if selector == '#fCard' else found['outside']),
+                          (found['outsideV'] if selector == '#fCard' else found['outside']) or f'표시 {found["visible"]}')
                     limits = PIN_OVERLAP.get((width, setting), {}) if selector == '#pinPop' else {}
                     overlaps = [dict(hit, maximum=overlap_maximum(hit['pair'], limits))
                                 for hit in found['overlaps']

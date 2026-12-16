@@ -50,4 +50,21 @@ assert.equal(center.vE, 0.5);
 assert.equal(center.vN, 0.5);
 c.cur.done = false;
 assert.equal(at(seam, seam).pend, true);
+// r39 ④ 흐름선용 blend: 담당 구역이 끝났고 이웃만 계산 중이면 흰 선(pending) 대신 예보를 섞어 돌려준다. 카드용(blend 없음)은 그대로 pending.
+{
+  const d = tile(0, 2, 1, 0), e = tile(1, 2, 0, 1);
+  const seamY = 2 * STRIDE + (DOM - STRIDE) / 2;
+  const sb = (xx, yy, blend) => sample(xx, yy, 0, 0, 620, blend);
+  e.cur.done = false;                                   // 이웃(오른쪽)만 계산 중
+  assert.equal(sb(seam - 1, 2 * STRIDE + 900, false).pend, true);           // 카드·계산: 예전 그대로
+  const mixed = sb(seam - 1, 2 * STRIDE + 900, true);
+  assert.ok(mixed && !mixed.pend, '이웃만 미완료면 흐름선은 섞어서 돌려준다');
+  assert.ok(mixed.est === true);
+  d.cur.done = false;                                   // 담당 구역이 계산 중이면 이번에도 pending
+  assert.equal(sb(seam - 1, 2 * STRIDE + 900, true).pend, true);
+  d.cur.done = true; e.cur.done = true; e.cur.at = performance.now();         // 막 끝난 구역은 예보에서 결과로 서서히 바뀐다
+  const fresh = sb(seam + 1, 2 * STRIDE + 900, true), later = (e.cur.at = -1e6, sb(seam + 1, 2 * STRIDE + 900, true));
+  assert.ok(fresh && later);
+  assert.ok(Math.abs(later.vN - fresh.vN) > 0.01 || Math.abs(later.vE - fresh.vE) > 0.01, '완료 직후와 600ms 뒤 값이 다르다(전환)');
+}
 console.log('유속 경계 시험 통과: 셀 보간, 두 구역과 네 구역 연결, 계산 대기, 예보 회차, 육지');

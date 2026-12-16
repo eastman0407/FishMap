@@ -50,8 +50,8 @@ body = r'''
     pg.wait_for_timeout(300)
     panel = E("""(() => { const p=document.querySelector('#fishingPanel'); return {show:p.classList.contains('show'), plain:p.classList.contains('plainSpot'), kind:document.querySelector('#fishingKind').textContent,
       desc:document.querySelector('#fishingFacts').textContent+' '+document.querySelector('#fishingNote2').textContent, hist:getComputedStyle(document.querySelector('.fishingHistory')).display, name:document.querySelector('#fishingName').textContent}; })()""")
-    check('S3 갯바위를 누르면 종류 딱지·직선 거리·점수 영향 없음, 과거 조과 칸 숨김',
-          panel['show'] and panel['plain'] and '갯바위' in panel['kind'] and '직선' in panel['desc'] and '점수에는 쓰이지 않아요' in panel['desc'] and panel['hist'] == 'none' and bool(panel['name']), panel)
+    check('S3 갯바위를 누르면 종류 딱지·직선 거리·자료 줄(점수 문구 없음), 과거 조과 칸 숨김',
+          panel['show'] and panel['plain'] and '갯바위' in panel['kind'] and '직선' in panel['desc'] and '자료: 해양수산부' in panel['desc'] and '점수' not in panel['desc'] and panel['hist'] == 'none' and bool(panel['name']), panel)
     E("document.querySelector('#fishingClose').click()")
     bw = E("(async()=>{const f=await fetch('fishing-spots.json').then(r=>r.json()); const p=f.spots.find(p=>/^방파제/.test(p.kind)); return [p.lat,p.lng,p.name]})()")
     E(f"__QA.map.setView([{bw[0]},{bw[1]}],17,{{animate:false}})"); pg.wait_for_timeout(700)

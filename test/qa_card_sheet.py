@@ -85,9 +85,13 @@ def behavior(page, session):
     touch_drag(session, (75, summary['top']-110), (140, summary['top']-110))
     page.wait_for_function('before=>window.dragEnded&&Math.abs(__QA.map.getCenter().lng-before)>0.001', arg=before)
     check('S3 요약 카드가 열린 채로 지도 끌기', card.is_visible() and page.evaluate("__QA.PV.mode === 'card'"))
-    check('S5 범례와 입질이 요약 카드 높이만큼 비킴',
-          all(abs(closed[i] - summary[q] - summary['h']) <= 1 and summary[q] <= summary['top']
-              for i,q in enumerate(('legend','bite'))))
+    strip = page.evaluate("""() => { const t=document.querySelector('#mapTime').getBoundingClientRect(), c=document.querySelector('#fCard').getBoundingClientRect(),
+      l=document.querySelector('.legend').getBoundingClientRect(), b=document.querySelector('#biteFab').getBoundingClientRect();
+      return {hidden:document.querySelector('#mapTime').classList.contains('slideOut'), vis:getComputedStyle(document.querySelector('#mapTime')).visibility,
+              tTop:Math.round(t.top), tBottom:Math.round(t.bottom), cBottom:Math.round(c.bottom), l:[Math.round(l.top),Math.round(l.bottom)], b:[Math.round(b.top),Math.round(b.bottom)]}; }""")
+    check('S5 (r38) 카드가 뜨면 재생 줄은 숨고, 범례·입질은 카드 아래 그 칸 안으로 내려옴',
+          strip['hidden'] and strip['vis'] == 'hidden' and strip['l'][0] >= strip['cBottom'] - 1 and strip['b'][0] >= strip['cBottom'] - 1
+          and strip['l'][1] <= strip['tBottom'] and strip['b'][1] <= strip['tBottom'], strip)
     pill_visible = page.locator('#fcSetToday').is_visible()
     c_card = page.evaluate('[__QA.map.getCenter().lat,__QA.map.getCenter().lng]')
     grip.tap()
@@ -115,6 +119,10 @@ def behavior(page, session):
     page.evaluate(OPEN_NEAR_BOTTOM)
     page.locator('#fcClose').click()
     check('S10 ×로 닫힘', not card.is_visible() and page.locator('.leaflet-marker-pane .pin').count() == 0)
+    page.wait_for_timeout(500)
+    back = page.evaluate("""() => { const t=document.querySelector('#mapTime'), l=document.querySelector('.legend').getBoundingClientRect(), tb=t.getBoundingClientRect();
+      return {slide:t.classList.contains('slideOut'), vis:getComputedStyle(t).visibility, legendAboveTime:l.bottom<=tb.top+1}; }""")
+    check('S10b (r38) 카드를 닫으면 재생 줄이 다시 나오고 범례·입질은 원래 자리(재생 줄 위)로', not back['slide'] and back['vis'] == 'visible' and back['legendAboveTime'], back)
     reduced = page.evaluate("""async () => {
       const card=document.querySelector('#fCard'), sheet=document.querySelector('#info');
       const point=__QA.map.containerPointToLatLng([160,__QA.map.getSize().y-45]);

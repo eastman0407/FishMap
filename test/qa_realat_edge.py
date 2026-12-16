@@ -70,6 +70,18 @@ MEASURE = r"""() => {
   load([west,east]);
   const matchDelta = distance(singleEdge.value,lonSamples(0.005)[0].value);
 
+  // r39 A7: 이웃 칸이 같은 키·같은 회차·같은 크기로 교체돼도 보간장이 새로 만들어져야 한다.
+  load([west,east]);
+  const probe = sample(latEdge-0.05,lonEdge-0.005);
+  const old = ROMS.mem.get('p66_'+east[0]+'_'+east[1]);
+  const sizeBefore = ROMS.mem.size;
+  ROMS.mem.set('p66_'+east[0]+'_'+east[1], {...old, at:++stamp,
+    items: old.items.map(it => { const u=Math.hypot(0,it.speed)+0, ang=it.dir*Math.PI/180;
+      const uu=it.speed*Math.sin(ang)+0.7, vv=it.speed*Math.cos(ang);
+      return {...it, dir:Math.atan2(uu,vv)*180/Math.PI, speed:Math.hypot(uu,vv)}; })});
+  ROMS.memRev++;   // loadCell이 저장할 때 하는 일
+  const swapped = sample(latEdge-0.05,lonEdge-0.005);
+  const swap = {sizeSame: ROMS.mem.size===sizeBefore, moved: distance(probe.value,swapped.value)};
   let first = 0, second = 0;
   for (let i=0; i<100; i++) {
     load([west,east]); // 새 수신 시각으로 캐시를 비운 호출과 바로 뒤의 호출을 짝지어 잰다.
@@ -80,7 +92,7 @@ MEASURE = r"""() => {
     first += t2-t1;
     second += performance.now()-t2;
   }
-  return {edges,single,singleEdge,stale,staleDelta,matchDelta,first:first/100,second:second/100};
+  return {edges,single,singleEdge,stale,staleDelta,matchDelta,swap,first:first/100,second:second/100};
 }"""
 
 
@@ -110,6 +122,8 @@ with sync_playwright() as playwright:
     check('A5 다른 회차의 이웃은 단일 구역과 같은 값이며 해당 구역 조회는 빈 값',
           data['staleDelta'] == 0 and data['stale'][1]['value'] is None,
           {'stale_delta': data['staleDelta'], 'matching_delta': data['matchDelta']})
+    check('A7 이웃 칸이 같은 키로 교체되면(크기·회차 그대로) 보간값이 갱신됨',
+          data['swap']['sizeSame'] and data['swap']['moved'] is not None and data['swap']['moved'] > 0.1, data['swap'])
     check('A6 캐시 재사용으로 두 번째 호출이 더 빠름', data['second'] < data['first'])
     print('측정값', json.dumps(data, ensure_ascii=False))
     browser.close()

@@ -218,7 +218,7 @@ with sync_playwright() as playwright:
         page.evaluate('__QA.vdaySet(10)')
         check('B7 날짜를 옮기면 그날 표시와 복귀 단추', page.locator('#vdayTag').is_visible()
               and '그날' in page.locator('#vdayTag').inner_text()
-              and page.locator('#nowBtn').inner_text()=='↩ 오늘로')
+              and page.locator('#nowBtn').inner_text().strip()=='오늘로')
         page.locator('#nowBtn').click()
         check('B8 오늘로 복귀', not page.locator('#vdayTag').is_visible()
               and page.evaluate('__QA.VDAY.k===0&&__QA.NOWF.on&&__QA.tMin()===__QA.nowMin()'))
