@@ -22,6 +22,6 @@
 - `coastal_points/datago_15062764_tongyeong_breakwaters.csv` — 통영시 방파제 516곳(전부 좌표 보유).
 - `coastal_points/datago_15083948_coastline_breakwaters.geojson` — 국립해양조사원 해안선(2025-12-31)에서 뽑은 **전국 방파제 4,950개 선형(1,150.6 km)**, WGS84로 변환. `datago_15083948_coastline_summary.csv`는 종류×시군구 집계.
 - `coastal_points/osm_kr_breakwaters_piers.geojson` · `osm_kr_breakwaters_piers_points.csv` — OpenStreetMap의 전국 방파제·부두·돌제 2,765개 선형(약 850.7 km)과 그 대표점.
-- `coastal_points/clean_breakwaters_kr.csv` — 마을 중심점(`ri_centroid`)·좌표 없음을 뺀 **실좌표 방파제·어항 1,914곳**(방파제 1,405 · 어항 509) 통합본. `id`·`name`·`category`·`lat`·`lon`·`source_dataset`·`coord_accuracy`·`license`·`region`·`note`.
+- `coastal_points/clean_breakwaters_kr.csv` — 마을 중심점(`ri_centroid`)·좌표 없음을 뺀 **실좌표 방파제·어항 1,913곳**(방파제 1,405 · 어항 508) 통합본. `id`·`name`·`category`·`lat`·`lon`·`source_dataset`·`coord_accuracy`·`license`·`region`·`note`.
 
 공공데이터포털 5종은 이용허락범위 제한 없음입니다. OSM에서 만든 두 파일은 ODbL 1.0이며, © OpenStreetMap contributors 표기가 필요합니다.

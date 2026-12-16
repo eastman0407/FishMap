@@ -15,7 +15,7 @@ OpenStreetMap이며, 아래 표에 행수와 좌표 보유 수를 적었습니�
 | `osm_kr_breakwaters_piers_points.csv` | 2,765 | 2,765 (100%) | `osm_extract_20261215` | 위 GeoJSON의 중심점 |
 | `datago_15083948_coastline_breakwaters.geojson` | 4,950 | 4,950 (100%) | `datago_15083948_shp_epsg5186` → WGS84 | [해양수산부 국립해양조사원_해안선](https://www.data.go.kr/data/15083948/fileData.do) (2025-12-31) |
 | `datago_15083948_coastline_summary.csv` | 694 | — | — | 위 SHP의 종류×시군구 집계 |
-| **`clean_breakwaters_kr.csv`** | **1,914** | **1,914 (100%)** | 아래 5절 | 위 파일 중 실좌표만 통합 |
+| **`clean_breakwaters_kr.csv`** | **1,913** | **1,913 (100%)** | 아래 5절 | 위 파일 중 실좌표만 통합 |
 
 원본 파일의 SHA-256(내려받은 CP949 원본 기준, UTF-8 사본은 내용 동일):
 
@@ -98,7 +98,7 @@ a0011a20eccf300b68c2e8827863a93ff32d3caf650cd1ba7e89b5e2f343b24f  국립해양�
   `osm_harbour_match` 행은 손대지 않았습니다.
 - **남은 420행**: 주소의 리·동이 OSM에 없거나, 후보가 여럿인데 25 km 안으로 좁히지 못한
   경우입니다. 좌표를 비우고 `missing`으로 두었고 `match_note`에 이유를 적었습니다.
-  15147455에 아예 없는 국가·지방어항(10곳)은 5절 통합 파일에 따로 넣었습니다.
+  15147455에 아예 없는 국가·지방어항(9곳)은 5절 통합 파일에 따로 넣었습니다.
 
 컬럼: `어항명`, `주소`, `비고`, `lat_orig`, `lon_orig`(원본 좌표, 없으면 빈 값),
 `보고서위도`, `보고서경도`(원본 값 그대로), `lat`, `lon`, `coord_source`, `coord_accuracy`,
@@ -147,16 +147,16 @@ a0011a20eccf300b68c2e8827863a93ff32d3caf650cd1ba7e89b5e2f343b24f  국립해양�
 ## 5. 클린 방파제·어항 통합 — `clean_breakwaters_kr.csv`
 
 **마을 중심점(`ri_centroid`)과 좌표 없음(`missing`)을 완전히 뺀 실좌표만** 모은 파일입니다.
-행수 **1,914**, 전 행 좌표 보유.
+행수 **1,913**, 전 행 좌표 보유.
 
 | `source_dataset` | 행수 | `category` | `coord_accuracy` | 성격 |
 |------------------|------|-----------|------------------|------|
 | `osm_kr_breakwaters_piers` | 889 | `breakwater` | `osm_line_midpoint` | OSM `man_made=breakwater` 선형의 길이 가중 중점 |
 | `datago_15062764_tongyeong_breakwaters` | 516 | `breakwater` | `official_point` | 통영시 공식 방파제 점(1:5000 도엽) |
 | `datago_15147455_fishing_ports` | 499 | `fishing_port` | `source` 423 · `feature` 70 · `official_point` 5 · `official_area_centroid` 1 | 어항 실좌표 전부(승격 6건 포함) |
-| `datago_15147449_local_ports` | 8 | `fishing_port` | `official_point` | 15147455에 없던 지방어항 |
+| `datago_15147449_local_ports` | 7 | `fishing_port` | `official_point` | 15147455에 없던 지방어항 |
 | `datago_15149006_national_ports` | 2 | `fishing_port` | `official_area_centroid` | 15147455에 없던 국가어항 |
-| **합계** | **1,914** | 방파제 1,405 · 어항 509 | — | |
+| **합계** | **1,913** | 방파제 1,405 · 어항 508 | — | |
 
 - **중복 제거는 하지 않았습니다.** 같은 구조물이 OSM(선형 중점)과 통영시 점, 어항 대표점으로
   두 번 들어올 수 있습니다. 행마다 `source_dataset`·`coord_accuracy`가 있으니 앱에서 한 출처만
@@ -165,6 +165,8 @@ a0011a20eccf300b68c2e8827863a93ff32d3caf650cd1ba7e89b5e2f343b24f  국립해양�
   **출처끼리 서로를 거의 대체하지 못합니다**(합쳐야 실제 커버리지가 올라갑니다).
 - `15147455에 없던` 판정은 **어항명(괄호 별칭 포함) + 시군구** 일치 기준입니다. 이름이 비슷하지만
   다른 항인 경우(예: `대보항` vs `대보1리항`, `신양항` vs `신양동항`)는 별개로 넣고 `note`에 남겼습니다.
+  국가어항과 지방어항 목록에 같은 이름·시군구로 함께 올라온 항(예: `장봉항` 인천 옹진군)은
+  국가어항 행 하나만 남겼습니다(두 좌표 차이 25 m).
 
 컬럼: `id`, `name`, `category`, `lat`, `lon`, `source_dataset`, `coord_accuracy`, `license`,
 `region`, `note`.
