@@ -4,7 +4,7 @@ from pathlib import Path
 source = Path('test/qa_realshape.py').read_text().split('    c0=calls()')[0]
 exec(source + r'''
     main_tab('map')
-    E("__QA.FISHING.rock=false")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
+    E("__QA.FISHING.rock=false; __QA.FISHING.port=false; __QA.FISHING.safe=false; __QA.LIFE&&0"); E("__QA.COAST.rows=[]; __QA.COAST.meta={labels:[],srcs:[],regions:['']}; __QA.COAST.load=Promise.resolve()")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
     if pg.locator('#onbX').is_visible():
         pg.locator('#onbX').click()
     go(14,36.3308,126.5107,600)

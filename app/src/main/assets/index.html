@@ -172,7 +172,9 @@
   --line-crosshair: #18252a;
   --pin-fishing: #0c7168;
   --pin-rock: #7b4fc9;   /* r34: 공식 갯바위 ▲ */
-  --pin-bw: #f2b705;     /* r34: 방파제 ■ */
+  --pin-bw: #f2b705;     /* r34: 방파제 */
+  --pin-port: #0c7168;   /* r36: 어항 */
+  --pin-safe: #c4361f;   /* r36: 해경 연안사고 구역 */
   --pin-multi: #5b6770;  /* r34: 묶음 숫자 */
   --pin-rec: #52e2ce;
   --on-pin-rec: #09252c;
@@ -281,7 +283,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .zoomb .btn:active{background:rgba(255,255,255,.08)}
 .side .ibtn{font-size:calc(var(--fs-body)*var(--fs));font-weight:600;flex-direction:column;line-height:1.15}
 .side .ibtn span{font-size:calc(var(--fs-lg)*var(--fs))}
-.legend{position:absolute;left:10px;bottom:calc(36px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);color:var(--text)}
+.legend{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-md);color:var(--text)}
 .banlbl{background:none!important;border:none!important;box-shadow:none!important;color:var(--white);font-weight:700;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));text-shadow:0 0 3px var(--black),0 1px 3px var(--black);white-space:nowrap;padding:0;pointer-events:none}
 .banlbl::before{display:none!important}
 .banlbl.warn{color:var(--status-warn)} .banlbl.port{color:var(--status-port)}
@@ -961,12 +963,16 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 
 .fishingPin{background:transparent;border:none}
 .fishingPin.multi span{background:var(--pin-multi)}
-.fishingPin.k-rock span,.fishingPin.k-bw span{display:block;background:none;border:0;box-shadow:none;width:34px;height:44px;margin:0 5px}
+.fishingPin.k-rock span,.fishingPin.k-bw span,.fishingPin.k-port span,.fishingPin.k-safe span{display:block;background:none;border:0;box-shadow:none;width:34px;height:44px;margin:0 5px}
 /* r35: 물방울 핀 — 끝(아래 뾰족한 곳)이 실제 위치. 그림은 24칸 선 그림을 줄여 넣고 굵기를 맞춘다. */
 .fishingPin svg.kp{display:block;width:34px;height:44px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 .fishingPin svg.kp .pinBody{stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
 .fishingPin.k-rock svg.kp .pinBody{fill:var(--pin-rock)}
 .fishingPin.k-bw svg.kp .pinBody{fill:var(--pin-bw)}
+.fishingPin.k-port svg.kp .pinBody{fill:var(--pin-port)}
+.fishingPin.k-safe svg.kp .pinBody{fill:var(--pin-safe)}
+.fishingPin.k-safe svg.kp .pinGlyph{stroke:#fff}
+.fishingPin.k-port svg.kp .pinGlyph{stroke:#fff}
 .fishingPin svg.kp .pinGlyph{fill:none;stroke-width:2.9;stroke-linecap:round;stroke-linejoin:round}
 .fishingPin svg.kp .pinGlyph .hair{stroke-width:1.8}
 .fishingPin.k-rock svg.kp .pinGlyph{stroke:#fff}
@@ -978,7 +984,14 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .fishingSheet h3 .x{width:44px;height:44px;flex:none}
 .fishingKind,.fishingNote{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));margin:var(--space-hair) 0 var(--space-3)}
 .fishingDescription{margin:var(--space-1) 0 var(--space-3);line-height:1.5}
-#fishingPanel.rockSpot .fishingHistory{display:none}
+#fishingPanel.plainSpot :is(.fishingHistory,#fishingGuide){display:none}
+#fishingPanel.plainSpot #fishingKind{display:inline-block;background:var(--panel-sunk);color:var(--text);border-radius:var(--radius-circle);padding:var(--space-1) var(--space-3);font-weight:700;margin:var(--space-1) 0 var(--space-2)}
+.fishingFacts{margin:0 0 var(--space-1);border-top:1px solid var(--line);font-size:calc(var(--fs-body)*var(--fs))}
+.fishingFacts div{display:flex;gap:var(--space-3);padding:var(--space-2) 0;border-bottom:1px solid var(--line)}
+.fishingFacts dt{flex:0 0 7em;color:var(--text-muted);white-space:nowrap}
+.fishingFacts dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.fishingFacts .warn dd{color:var(--danger-text)}
+.fishingNote2{margin-top:var(--space-2);color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs));line-height:1.55}
 .fishingHistory{border-top:1px solid var(--line);padding-top:var(--space-3);margin-top:var(--space-3)}
 .fishingMonths{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;margin:var(--space-3) 0}
 .fishingMonths .btn{width:48px;height:44px;font-size:calc(var(--fs-lg)*var(--fs))}
@@ -1743,7 +1756,9 @@ html[data-theme=night] #pointDlg{
     <div class="lchecks">
       <label><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName">조류예보 지점</span><small id="cfSwitchHint">보라색 화살표</small><small id="cfSwitchHint2">10단계 이상에서 보여요</small></label>
       <label><input type="checkbox" role="switch" id="rockSpotChk" aria-labelledby="rockSpotName" aria-describedby="rockSpotHint" checked><span id="rockSpotName"><svg class="spotKey" viewBox="0 0 12 12" aria-hidden="true"><polygon points="6,1 11,11 1,11" fill="var(--pin-rock)"/></svg>갯바위 ▲</span><small id="rockSpotHint">공식 1,076곳</small></label>
-      <label><input type="checkbox" role="switch" id="bwSpotChk" aria-labelledby="bwSpotName" aria-describedby="bwSpotHint" checked><span id="bwSpotName"><svg class="spotKey" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="var(--pin-bw)"/></svg>방파제 ■</span><small id="bwSpotHint">조행기 37곳</small></label>
+      <label><input type="checkbox" role="switch" id="bwSpotChk" aria-labelledby="bwSpotName" aria-describedby="bwSpotHint" checked><span id="bwSpotName"><svg class="spotKey" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" fill="var(--pin-bw)"/></svg>방파제 ■</span><small id="bwSpotHint">3,819곳</small></label>
+      <label><input type="checkbox" role="switch" id="portSpotChk" aria-labelledby="portSpotName" aria-describedby="portSpotHint" checked><span id="portSpotName"><svg class="spotKey" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11C6 11 1.5 7 1.5 4.5a4.5 4.5 0 0 1 9 0C10.5 7 6 11 6 11Z" fill="var(--pin-port)"/></svg>어항</span><small id="portSpotHint">486곳</small></label>
+      <label><input type="checkbox" role="switch" id="safeSpotChk" aria-labelledby="safeSpotName" aria-describedby="safeSpotHint" checked><span id="safeSpotName"><svg class="spotKey" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11C6 11 1.5 7 1.5 4.5a4.5 4.5 0 0 1 9 0C10.5 7 6 11 6 11Z" fill="var(--pin-safe)"/></svg>연안사고 구역</span><small id="safeSpotHint">해경 459곳</small></label>
       <label><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName">갯벌 범위 점선</span><small id="tidalSwitchHint">11단계 이상 · 일부 지역만</small></label>
     </div>
     <div id="banLeg" style="font-size:calc(var(--fs-body)*var(--fs));opacity:.9;padding:var(--space-1) var(--space-hair) 0;text-align:center">
@@ -1764,6 +1779,8 @@ html[data-theme=night] #pointDlg{
     <div class="fishingDetails">
       <p class="fishingKind" id="fishingKind"></p>
       <p class="fishingDescription" id="fishingDescription" hidden></p>
+      <dl class="fishingFacts" id="fishingFacts" hidden></dl>
+      <div class="fishingNote2" id="fishingNote2" hidden></div>
       <div id="fishingGuide" hidden>
         <strong>노려볼 어종</strong>
         <ul class="fishingSpecies" id="fishingTargets"></ul>
@@ -1859,6 +1876,7 @@ html[data-theme=night] #pointDlg{
         <li><b>날씨</b> 기상청(단기예보, 지상 관측)</li>
         <li><b>수온</b> 국립수산과학원(실시간 수온)</li>
         <li><b>갯바위 낚시 포인트</b> 해양수산부(공공데이터포털, 2022-12-31 기준)</li>
+        <li><b>방파제·어항</b> 국립해양조사원(해안선), 해양수산부(어항·항만), 해양경찰청(인명구조장비함·연안사고 구역), 통영시 · 일부 © OpenStreetMap contributors (ODbL 1.0)</li>
       </ul>
     </details>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자주 바꾸는 3개만 펼쳐 두고, 나머지는 눌러서 열어요.</div>
@@ -6412,7 +6430,7 @@ function placeBottom(){
   const mapBox=$('.mapbox').getBoundingClientRect(), card=$('#fCard');
   const legend=$('.legend'), bite=$('#biteFab'), zoom=$('.zoomb');
   const open=PV.mode==='card';
-  let lift=0, toolOffset=36;
+  let lift=0, toolOffset=10;   // r36: 출처 줄이 없어져 36→10 (아래 시간 줄 바로 위)
   if(open){
     const credits=$('#mapCredits').getBoundingClientRect();
     const bottom=credits.height?Math.ceil(mapBox.bottom-credits.top)+2:0;
@@ -7454,7 +7472,7 @@ $('#keyTest').onclick=async()=>{saveSettings();const o=$('#testOut');o.textConte
 // 웹: 폰 뒤로가기 버튼 → 창 닫기 (앱의 __onBack과 같은 동작)
 if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',()=>{if(window.__onBack&&window.__onBack())history.pushState({fm:1},'');});}catch(e){}}
 // 낚시 자리와 월별 과거 조과
-const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
+const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',port:pref('portSpotsOn','1')==='1',safe:pref('safeSpotsOn','1')==='1',all:null,data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
 function fishingData(){
   if(!FISHING.request)FISHING.request=loadAsset('fishing-spots.json').then(data=>{
     if(data.version!==1||!Array.isArray(data.spots)||!Array.isArray(data.catches))throw new Error('낚시 자리 자료 형식');
@@ -7490,21 +7508,20 @@ function fishingOpen(point,trigger){
   FISHING.month=new Date(t0.getTime()+tMin*60000).getMonth()+1;
   FISHING.returnFocus=trigger?.getElement?.()||$('#q');
   $('#fishingName').textContent=point.name;
-  const isRock=!!point.rock;
-  $('#fishingPanel').classList.toggle('rockSpot',isRock);
-  $('#fishingKind').textContent=isRock?'갯바위 · 해양수산부 공식 포인트':point.kind+(point.precision==='area'?' · 주변 위치':'');
-  let desc=point.description||'';
-  if(isRock){
-    const fish=OFF_FISH.filter(([b])=>(point.flags||0)&b).map(([,n])=>n).join('·');
-    const c=sel||map.getCenter(), m=Math.round(distM(c.lat,c.lng!==undefined?c.lng:c.lon,point.lat,point.lng)/10)*10;
-    desc=[point.area&&point.area!==point.name?point.area:'',`${sel?'고른 자리':'화면 가운데'}에서 직선 ${m<1000?m+'m':(m/1000).toFixed(1)+'km'}`,fish?`자료의 대상어 ${fish}`:'','해양수산부 2022-12-31 기준 · 점수에는 쓰이지 않아요. 진입로·물때·안전은 현장에서 꼭 확인하세요.'].filter(Boolean).join(' · ');
-  }
+  const plain=!!point.plain, info=plain?plainInfo(point):null;
+  $('#fishingPanel').classList.toggle('plainSpot',plain);
+  $('#fishingKind').textContent=plain?info.kind:point.kind+(point.precision==='area'?' · 주변 위치':'');
+  const desc=plain?'':(point.description||'');
   $('#fishingDescription').textContent=desc;
   $('#fishingDescription').hidden=!desc;
-  const targets=isRock?[]:(point.targets||[]);
+  const facts=$('#fishingFacts'), note=$('#fishingNote2');
+  facts.hidden=!plain; note.hidden=!plain;
+  facts.replaceChildren(...(plain?info.facts:[]).map(([k,v,w])=>{const d=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; if(w)d.className='warn'; d.append(dt,dd); return d;}));
+  note.replaceChildren(...(plain?info.notes:[]).map(t=>{const d=document.createElement('div'); d.textContent=t; return d;}));
+  const targets=plain?[]:(point.targets||[]);
   fishingSpecies('#fishingTargets',targets);
   $('#fishingGuide').hidden=!targets.length;
-  if(!isRock)fishingRenderMonth();
+  if(!plain)fishingRenderMonth();
   $('#fishingPanel').classList.add('show');
   $('#fishingClose').focus();
 }
@@ -7517,22 +7534,64 @@ function fishingClose(){
 // r35: 갯바위(둥근 바위+물결)·방파제(둑+끝의 작은 등대) 그림. 24칸 선 그림.
 const SPOT_GLYPH={
   rock:'<path d="M2.8 16.8 5.2 11.4 8.4 8.2 13.2 9.2 15.6 12.2 16.4 16.8Z"/><path d="M18.2 16.8 19.6 13.8 21.6 14.8 21.8 16.8Z"/><path class="hair" d="M10.4 8.8 9.4 12.4 10.6 16.4"/><path class="hair" d="M2.2 20.4Q4.6 18.6 7 20.4T11.8 20.4T16.6 20.4T21.4 20.4"/>',
+  safe:'<path d="M12 4V14"/><circle cx="12" cy="19" r=".6"/>',
+  port:'<circle cx="12" cy="5" r="2"/><path d="M12 7V20M7 11H17M5 14Q6 19 12 20Q18 19 19 14"/>',
   bw:'<path d="M2 15.5H22V12.5H2Z"/><path d="M17.5 12.5V8L19 6L20.5 8V12.5"/><path class="hair" d="M19 6V4"/><path class="hair" d="M2 21Q4.5 19.4 7 21T12 21T17 21T22 21"/>'
 };
-const SPOT_KIND=p=>p.rock?'rock':/^방파제/.test(p.kind||'')?'bw':'etc';
-function fishingCount(){const bw=(FISHING.data?.spots||[]).filter(p=>SPOT_KIND(p)==='bw').length; const t=$('#bwSpotHint'); if(t&&bw)t.textContent=`조행기 ${bw}곳`; const r=$('#rockSpotHint'); if(r&&OFFR.rows)r.textContent=`공식 ${OFFR.rows.length.toLocaleString('ko-KR')}곳`;}
-function fishingAll(){
-  const out=[];
-  for(const p of FISHING.data?.spots||[]){const k=SPOT_KIND(p); if(k==='bw'&&!FISHING.bw)continue; out.push(p);}
-  if(FISHING.rock)(OFFR.rows||[]).forEach((r,i)=>out.push({id:'off'+i,rock:true,lat:r[0],lng:r[1],name:r[2]||r[3]||'이름 없는 갯바위',area:r[3],flags:r[4],kind:'갯바위'}));
-  return out;
+const COAST={rows:null,load:null,meta:null}, LIFE={rows:null,load:null,meta:null};
+// r36: 해경 인명구조장비함 중 방파제가 아닌 459곳(선착장·해수욕장·해안가·갯바위 …) = 연안사고 구역 레이어. tools/build_lifesaving_points.py
+function lifeLoad(){ if(!LIFE.load)LIFE.load=loadAsset('lifesaving-points.json').then(x=>{LIFE.meta=x;LIFE.rows=(x&&x.rows)||[];}).catch(()=>{LIFE.rows=[];LIFE.meta={places:[],zones:[],regions:[]};}); return LIFE.load;}
+// r36: 해안선·어항·인명구조함에서 모은 방파제(3,782)·어항(486)곳. tools/build_coastal_points.py가 DB/coastal_points/clean_breakwaters_kr.csv로 만든다.
+function coastalLoad(){ if(!COAST.load)COAST.load=loadAsset('coastal-points.json').then(x=>{COAST.meta=x;COAST.rows=(x&&x.rows)||[];}).catch(()=>{COAST.rows=[];COAST.meta={labels:[],srcs:[],regions:['']};}); return COAST.load;}
+const SPOT_KIND=p=>p.k||'etc';
+// 불러온 자료를 한 번만 점 목록으로 합친다(그릴 때마다 만들지 않음).
+function fishingBuild(){
+  if(FISHING.all)return FISHING.all;
+  const all=[];
+  for(const p of FISHING.data.spots){p.k=/^방파제/.test(p.kind||'')?'bw':'etc';all.push(p);}
+  (OFFR.rows||[]).forEach((r,i)=>all.push({id:'off'+i,k:'rock',rock:true,plain:true,lat:r[0],lng:r[1],name:r[2]||r[3]||'이름 없는 갯바위',area:r[3],flags:r[4],kind:'갯바위'}));
+  const M=COAST.meta||{regions:['']};
+  (COAST.rows||[]).forEach((r,i)=>{const region=M.regions[r[5]]||'', k=r[3]?'port':'bw';
+    all.push({id:'cp'+i,k,plain:true,lat:r[0],lng:r[1],name:r[2]||(region?region+' ':'')+(r[3]?'어항':'방파제'),src:r[4],region,mid:r[6],danger:r[7]});});
+  const L=LIFE.meta||{places:[],zones:[],regions:[]};
+  (LIFE.rows||[]).forEach((r,i)=>all.push({id:'ls'+i,k:'safe',plain:true,lat:r[0],lng:r[1],place:L.places[r[2]]||'',zone:L.zones[r[3]]||'',region:L.regions[r[4]]||'',town:r[5],
+    name:(L.places[r[2]]||'연안')+' · '+(L.zones[r[3]]||'연안사고 구역')+(r[5]?' ('+r[5]+')':'')}));
+  return FISHING.all=all;
+}
+function fishingCount(){
+  const all=FISHING.all||[], n=k=>all.filter(p=>p.k===k).length;
+  const set=(id,t)=>{const el=$(id); if(el)el.textContent=t;};
+  set('#rockSpotHint',`공식 ${n('rock').toLocaleString('ko-KR')}곳`);
+  set('#bwSpotHint',`${n('bw').toLocaleString('ko-KR')}곳`);
+  set('#safeSpotHint',`해경 ${n('safe').toLocaleString('ko-KR')}곳`);
+  set('#portSpotHint',`${n('port').toLocaleString('ko-KR')}곳`);
+}
+// r36: 눌렀을 때 보여 줄 칸(지역·거리·대상어·안전)과 안내 줄. 점수에는 쓰이지 않는다.
+function plainInfo(p){
+  const c=sel||map.getCenter(), m=Math.round(distM(c.lat,c.lng!==undefined?c.lng:c.lon,p.lat,p.lng)/10)*10;
+  if(p.k==='safe'){
+    const f=[['지역',p.region+(p.town?' '+p.town:'')],['거리',`${sel?'고른 자리':'화면 가운데'}에서 직선 ${m<1000?m+'m':(m/1000).toFixed(1)+'km'}`],['장소',p.place],['구역 구분',p.zone,1]];
+    return {kind:'해경 인명구조장비함 · 연안사고 구역',facts:f,notes:['해양경찰청 인명구조장비함 위치 기준 · 점수에는 쓰이지 않아요.','표시가 없는 곳이 안전하다는 뜻은 아니에요.','진입로·물때·안전은 현장에서 꼭 확인하세요.']};
+  }
+  const facts=[], M=COAST.meta||{labels:[],srcs:[]}, srcName=M.srcs[p.src]||'';
+  if(p.k==='rock'){ if(p.area&&p.area!==p.name)facts.push(['지역',p.area]); } else if(p.region)facts.push(['지역',p.region]);
+  facts.push(['거리',`${sel?'고른 자리':'화면 가운데'}에서 직선 ${m<1000?m+'m':(m/1000).toFixed(1)+'km'}`]);
+  if(p.k==='rock'){const fish=OFF_FISH.filter(([b])=>(p.flags||0)&b).map(([,n])=>n).join('·'); if(fish)facts.push(['자료의 대상어',fish]);}
+  else if(p.mid)facts.push(['위치','긴 구조물의 가운데 지점이에요']);
+  if(p.danger)facts.push(['안전',p.danger===2?'해경 자료상 사망사고 발생구역':'해경 자료상 연안사고 위험구역',1]);
+  const label=p.k==='rock'?'해양수산부 2022-12-31':(M.labels[p.src]||'공공데이터');
+  const notes=[`${label} 기준 · 점수에는 쓰이지 않아요.`];
+  if(srcName==='osm_kr_breakwaters_piers')notes.push('© OpenStreetMap contributors (ODbL 1.0)');
+  notes.push('진입로·물때·안전은 현장에서 꼭 확인하세요.');
+  const kind=p.k==='rock'?'갯바위 · 해양수산부 공식':p.k==='port'?'어항 · 공공데이터':'방파제 · '+(srcName==='osm_kr_breakwaters_piers'?'OpenStreetMap':srcName.endsWith('lifesaving_eq')?'해경 인명구조장비함 위치':'공식 자료');
+  return {kind,facts,notes};
 }
 function fishingDraw(){
   FISHING.layer.clearLayers();
-  if(!FISHING.on||!FISHING.data)return;
-  const bounds=map.getBounds().pad(0.1), groups=new Map();
-  for(const point of fishingAll()){
-    if(!inB(bounds,point.lat,point.lng))continue;
+  if(!FISHING.on||!FISHING.data||!FISHING.all)return;
+  const bounds=map.getBounds().pad(0.1), groups=new Map(), show={rock:FISHING.rock,bw:FISHING.bw,port:FISHING.port,safe:FISHING.safe,etc:true};
+  for(const point of FISHING.all){
+    if(!show[point.k]||!inB(bounds,point.lat,point.lng))continue;
     const xy=map.project([point.lat,point.lng]);
     const key=Math.floor(xy.x/52)+','+Math.floor(xy.y/52);
     if(!groups.has(key))groups.set(key,[]);
@@ -7540,8 +7599,9 @@ function fishingDraw(){
   }
   for(const points of groups.values()){
     const point=points[0], count=points.length;
-    const kind=SPOT_KIND(point), glyph=kind==='rock'||kind==='bw'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${kind==='rock'?SPOT_GLYPH.rock:SPOT_GLYPH.bw}</g></svg>`:chartIcon('flag');
-    const pin=L.marker([point.lat,point.lng],{title:count===1?(kind==='rock'?'갯바위 ':kind==='bw'?'방파제 ':'')+point.name:count+'개 낚시 자리',
+    const kind=SPOT_KIND(point), glyph=kind!=='etc'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[kind]}</g></svg>`:chartIcon('flag');
+    const pre=kind==='rock'?'갯바위':kind==='bw'?'방파제':kind==='port'?'어항':kind==='safe'?'연안사고 구역':'';
+    const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:count+'개 낚시 자리',
       icon:L.divIcon({className:'fishingPin '+(count===1?'k-'+kind:'multi'),html:'<span aria-hidden="true">'+(count===1?glyph:count)+'</span>',iconSize:[44,44],iconAnchor:[22,count===1&&kind!=='etc'?42:22]})});
     pin.on('click',e=>{
       L.DomEvent.stopPropagation(e);
@@ -7568,16 +7628,16 @@ function fishingSet(on,showHint=true){
   FISHING.on=on;setPref('fishingSpotsOn',on?'1':'0');
   const b=$('#fishingLayerBtn');
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
-  if(on)Promise.all([fishingData(),officialLoad()]).then(()=>{
+  if(on)Promise.all([fishingData(),officialLoad(),coastalLoad(),lifeLoad()]).then(()=>{
     if(!FISHING.on)return;
-    fishingCount();fishingDraw();
-    if(showHint&&!fishingAll().some(p=>inB(map.getBounds(),p.lat,p.lng))){
+    fishingBuild();fishingCount();fishingDraw();
+    if(showHint&&!FISHING.all.some(p=>({rock:FISHING.rock,bw:FISHING.bw,port:FISHING.port,safe:FISHING.safe,etc:true})[p.k]&&inB(map.getBounds(),p.lat,p.lng))){
       toast('이 화면에 등록된 낚시 자리가 없어요. 지도를 넓혀 찾아보세요.',3500);
     }
   }).catch(()=>{if(FISHING.on){fishingSet(false);toast('낚시 자리 자료를 못 읽었어요');}});
   else fishingDraw();
 }
-for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw','bwSpotsOn']]){const el=$('#'+id); el.checked=FISHING[key]; el.onchange=()=>{FISHING[key]=el.checked; setPref(pk,el.checked?'1':'0'); fishingDraw();};}
+for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw','bwSpotsOn'],['portSpotChk','port','portSpotsOn'],['safeSpotChk','safe','safeSpotsOn']]){const el=$('#'+id); el.checked=FISHING[key]; el.onchange=()=>{FISHING[key]=el.checked; setPref(pk,el.checked?'1':'0'); fishingDraw();};}
 $('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);if(FISHING.on)$('#layerPanel').classList.remove('show');};
 $('#fishingClose').onclick=fishingClose;
 $('#fishingPanel').onclick=e=>{if(e.target.id==='fishingPanel')fishingClose();};

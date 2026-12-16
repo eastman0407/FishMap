@@ -30,7 +30,7 @@ css = re.sub(r'url\(images/([^)]+)\)', data_uri, css)
 safe = lambda t: t.replace('</', '<\\/')  # 스크립트 안에서 </script> 끊김 방지
 head_old = re.search(r'<link rel="stylesheet" href="lib/leaflet\.min\.css"[^>]*>\s*<script src="lib/leaflet\.min\.js"></script>\s*<script>if\(!window\.L\)[^\n]*</script>', html)
 if not head_old: sys.exit('Leaflet 불러오는 부분을 못 찾음')
-emb = {n: json.load(open(os.path.join(A, n), encoding='utf-8')) for n in ('rocks.json', 'tidal.json', 'sgg.json', 'fishing-spots.json', 'official-rock-spots.json')}
+emb = {n: json.load(open(os.path.join(A, n), encoding='utf-8')) for n in ('rocks.json', 'tidal.json', 'sgg.json', 'fishing-spots.json', 'official-rock-spots.json', 'coastal-points.json', 'lifesaving-points.json')}
 if os.path.exists(os.path.join(A, 'banzones.json')):  # 낚시 금지구역 (참고용)
     emb['banzones.json'] = json.load(open(os.path.join(A, 'banzones.json'), encoding='utf-8'))
 # 번들 수심 격자(타일식, BADA2024): 웹 단일 HTML엔 전국을 다 못 넣으므로 남해안 범위만 임베드.

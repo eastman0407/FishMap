@@ -48,10 +48,10 @@ body = r'''
     check('S2 물방울 핀 보라 채움·흰 테두리·그림 있음·누르는 범위 44·끝이 실제 위치', shape['hit'] >= 44 and shape['w'] >= 30 and shape['h'] >= 40 and shape['glyph'] and abs(shape['tipBottom'] - shape['centerY']) <= 4 and shape['stroke'].replace(' ', '') == 'rgb(255,255,255)' and shape['fill'].replace(' ', '') == 'rgb(123,79,201)', shape)
     E("document.querySelector('.fishingPin.k-rock').click()")
     pg.wait_for_timeout(300)
-    panel = E("""(() => { const p=document.querySelector('#fishingPanel'); return {show:p.classList.contains('show'), rock:p.classList.contains('rockSpot'), kind:document.querySelector('#fishingKind').textContent,
-      desc:document.querySelector('#fishingDescription').textContent, hist:getComputedStyle(document.querySelector('.fishingHistory')).display, name:document.querySelector('#fishingName').textContent}; })()""")
+    panel = E("""(() => { const p=document.querySelector('#fishingPanel'); return {show:p.classList.contains('show'), plain:p.classList.contains('plainSpot'), kind:document.querySelector('#fishingKind').textContent,
+      desc:document.querySelector('#fishingFacts').textContent+' '+document.querySelector('#fishingNote2').textContent, hist:getComputedStyle(document.querySelector('.fishingHistory')).display, name:document.querySelector('#fishingName').textContent}; })()""")
     check('S3 갯바위를 누르면 종류 딱지·직선 거리·점수 영향 없음, 과거 조과 칸 숨김',
-          panel['show'] and panel['rock'] and '갯바위' in panel['kind'] and '직선' in panel['desc'] and '점수에는 쓰이지 않아요' in panel['desc'] and panel['hist'] == 'none' and bool(panel['name']), panel)
+          panel['show'] and panel['plain'] and '갯바위' in panel['kind'] and '직선' in panel['desc'] and '점수에는 쓰이지 않아요' in panel['desc'] and panel['hist'] == 'none' and bool(panel['name']), panel)
     E("document.querySelector('#fishingClose').click()")
     bw = E("(async()=>{const f=await fetch('fishing-spots.json').then(r=>r.json()); const p=f.spots.find(p=>/^방파제/.test(p.kind)); return [p.lat,p.lng,p.name]})()")
     E(f"__QA.map.setView([{bw[0]},{bw[1]}],17,{{animate:false}})"); pg.wait_for_timeout(700)
@@ -78,6 +78,65 @@ body = r'''
       return {rock:q('#rockSpotName').textContent.trim(), bw:q('#bwSpotName').textContent.trim(), over:p.scrollWidth>p.clientWidth+1,
               h:[q('#rockSpotChk'),q('#bwSpotChk')].map(e=>Math.round(e.closest('label').getBoundingClientRect().height))}; })()""")
     check('S11 지도 보기에 갯바위·방파제 스위치, 넘침 없음, 높이 44 이상', sw['rock'].startswith('갯바위') and sw['bw'].startswith('방파제') and not sw['over'] and all(h >= 44 for h in sw['h']), sw)
+    # ── r36: 방파제·어항 자료 4,268곳 ──
+    cp = E("""(async () => {
+      const d = await fetch('coastal-points.json').then(r => r.json());
+      const f = await fetch('fishing-spots.json').then(r => r.json());
+      const dm = (a,b,c,e) => Math.hypot((a-c)*111000, (b-e)*111000*Math.cos(a*Math.PI/180));
+      const cur = f.spots.filter(p => /^방파제/.test(p.kind));
+      let nearCur = 0, dup = 0; const rows = d.rows;
+      for (const r of rows) for (const s of cur) if (Math.abs(r[0]-s.lat) < .003 && dm(r[0],r[1],s.lat,s.lng) <= 150) nearCur++;
+      const g = new Map();
+      for (const r of rows) { const k = r[3]+'|'+Math.floor(r[0]/.003)+'|'+Math.floor(r[1]/.004); (g.get(k) || g.set(k, []).get(k)).push(r); }
+      for (const r of rows) for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) for (const q of (g.get(r[3]+'|'+(Math.floor(r[0]/.003)+dy)+'|'+(Math.floor(r[1]/.004)+dx)) || [])) if (q !== r && dm(r[0],r[1],q[0],q[1]) <= 145) dup++;
+      return {n: rows.length, bw: rows.filter(r => r[3]===0).length, port: rows.filter(r => r[3]===1).length, oldSido: d.regions.filter(x => /^(강원도|전라북도)( |$)/.test(x)).length,
+              newSido: d.regions.filter(x => /^(강원특별자치도|전북특별자치도)/.test(x)).length, nearCur, dup, osm: rows.filter(r => d.srcs[r[4]].startsWith('osm')).length, danger: rows.filter(r => r[7]).length};
+    })()""")
+    check('T1 방파제·어항 자료: 4,268곳(방파제 3,782 · 어항 486), 마을 중심점 없음', cp['n'] == 4268 and cp['bw'] == 3782 and cp['port'] == 486, cp)
+    check('T2 조행기 방파제 150m 안에 자료 행이 없음(조행기 우선) · 같은 종류 145m(좌표 반올림 여유) 안 중복 없음', cp['nearCur'] == 0 and cp['dup'] == 0, cp)
+    check('T3 시도 표기는 강원특별자치도·전북특별자치도로 통일(옛 표기 0)', cp['oldSido'] == 0 and cp['newSido'] > 0, cp)
+    E("document.querySelector('#fishingLayerBtn').classList.contains('on')||document.querySelector('#fishingLayerBtn').click()"); pg.wait_for_timeout(400)
+    # OSM 방파제를 눌러 ODbL 표기 확인
+    osm = E("(async()=>{const d=await fetch('coastal-points.json').then(r=>r.json()); const i=d.srcs.findIndex(s=>s.startsWith('osm')); const r=d.rows.find(r=>r[4]===i&&r[3]===0); return [r[0],r[1],r[2]]})()")
+    E(f"__QA.map.setView([{osm[0]},{osm[1]}],19,{{animate:false}})"); pg.wait_for_timeout(800)
+    E("document.querySelector('.fishingPin.k-bw').click()"); pg.wait_for_timeout(300)
+    sh = E("({show:document.querySelector('#fishingPanel').classList.contains('show'), kind:document.querySelector('#fishingKind').textContent, text:document.querySelector('#fishingFacts').textContent+' '+document.querySelector('#fishingNote2').textContent, name:document.querySelector('#fishingName').textContent})")
+    check('T4 OSM 방파제 시트에 © OpenStreetMap contributors (ODbL) 표기 + 가운데 지점 안내', sh['show'] and '© OpenStreetMap contributors' in sh['text'] and 'ODbL' in sh['text'] and '가운데 지점' in sh['text'] and 'OpenStreetMap' in sh['kind'], sh)
+    E("document.querySelector('#fishingClose').click()")
+    # 위험구역 표시
+    dg = E("(async()=>{const d=await fetch('coastal-points.json').then(r=>r.json()); const r=d.rows.find(r=>r[7]===2); return [r[0],r[1]]})()")
+    E(f"__QA.map.setView([{dg[0]},{dg[1]}],19,{{animate:false}})"); pg.wait_for_timeout(800)
+    E("document.querySelector('.fishingPin.k-bw').click()"); pg.wait_for_timeout(300)
+    sh = E("document.querySelector('#fishingFacts').textContent")
+    check('T5 해경 위험구역·사망사고 구역 방파제는 시트에 안전 칸이 붉은 줄로 보임', '사망사고 발생구역' in sh and E("!!document.querySelector('#fishingFacts .warn')"), sh)
+    E("document.querySelector('#fishingClose').click()")
+    # 어항
+    pt = E("(async()=>{const d=await fetch('coastal-points.json').then(r=>r.json()); const r=d.rows.find(r=>r[3]===1&&r[2]); return [r[0],r[1],r[2]]})()")
+    E(f"__QA.map.setView([{pt[0]},{pt[1]}],19,{{animate:false}})"); pg.wait_for_timeout(800)
+    col = E("(()=>{const e=document.querySelector('.fishingPin.k-port'); return e?getComputedStyle(e.querySelector('.pinBody')).fill:null})()")
+    check('T6 어항은 청록 물방울 핀', col is not None and col.replace(' ', '') == 'rgb(12,113,104)', col)
+    E("document.querySelector('#portSpotChk').click()"); pg.wait_for_timeout(300)
+    check('T7 어항 스위치를 끄면 어항 핀이 사라지고 저장됨', E("document.querySelectorAll('.fishingPin.k-port').length") == 0 and E("__QA.pref('portSpotsOn','')") == '0')
+    E("document.querySelector('#portSpotChk').click()")
+    # ── r36: 해경 연안사고 구역 459곳(방파제 제외) ──
+    lf = E("""(async () => { const d = await fetch('lifesaving-points.json').then(r => r.json());
+      const by = {}; d.rows.forEach(r => { const p = d.places[r[2]]; by[p] = (by[p] || 0) + 1; }); return {n: d.rows.length, by, hasBw: d.places.includes('방파제')}; })()""")
+    check('U1 해경 연안사고 구역 459곳(선착장 180 · 갯바위 55 포함, 방파제는 방파제 레이어에서)', lf['n'] == 459 and lf['by'].get('선착장') == 180 and lf['by'].get('갯바위') == 55 and not lf['hasBw'], lf)
+    pt = E("(async()=>{const d=await fetch('lifesaving-points.json').then(r=>r.json()); const r=d.rows.find(r=>d.places[r[2]]==='선착장'); return [r[0],r[1]]})()")
+    E(f"__QA.map.setView([{pt[0]},{pt[1]}],19,{{animate:false}})"); pg.wait_for_timeout(800)
+    col = E("(()=>{const e=document.querySelector('.fishingPin.k-safe'); return e?getComputedStyle(e.querySelector('.pinBody')).fill:null})()")
+    check('U2 연안사고 구역은 붉은 물방울 핀', col is not None and col.replace(' ', '') == 'rgb(196,54,31)', col)
+    E("document.querySelector('.fishingPin.k-safe').click()"); pg.wait_for_timeout(300)
+    sh = E("({kind:document.querySelector('#fishingKind').textContent, facts:document.querySelector('#fishingFacts').textContent, warn:!!document.querySelector('#fishingFacts .warn'), note:document.querySelector('#fishingNote2').textContent})")
+    check('U3 시트: 장소·구역 구분(붉은 줄) · 표시 없다고 안전한 건 아니라는 안내', '선착장' in sh['facts'] and '구역 구분' in sh['facts'] and sh['warn'] and '안전하다는 뜻은 아니에요' in sh['note'], sh)
+    E("document.querySelector('#fishingClose').click()")
+    E("document.querySelector('#safeSpotChk').click()"); pg.wait_for_timeout(300)
+    check('U4 연안사고 구역 스위치를 끄면 사라지고 저장됨', E("document.querySelectorAll('.fishingPin.k-safe').length") == 0 and E("__QA.pref('safeSpotsOn','')") == '0')
+    E("document.querySelector('#safeSpotChk').click()")
+    # 유속 범례: 출처 줄이 없어져 아래 시간 줄 바로 위(10px)
+    E("document.querySelector('#fishingLayerBtn').click()"); pg.wait_for_timeout(200)
+    lg = E("(()=>{const l=document.querySelector('.legend').getBoundingClientRect(), m=document.querySelector('.mapbox').getBoundingClientRect(); return {gap:Math.round(m.bottom-l.bottom), biteGap:Math.round(m.bottom-document.querySelector('#biteFab').getBoundingClientRect().bottom)}})()")
+    check('T8 유속 범례와 입질 단추가 지도 바닥에서 10px 위(36px에서 내림)', abs(lg['gap'] - 10) <= 2 and abs(lg['biteGap'] - 10) <= 2, lg)
     check('Z 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'\n결과 {sum(res)}/{len(res)}')
