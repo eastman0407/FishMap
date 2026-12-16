@@ -41,10 +41,11 @@ body = r'''
     pos = E("(async()=>{const r=await fetch('official-rock-spots.json').then(r=>r.json()); return r.rows[5].slice(0,3)})()")
     E(f"__QA.map.setView([{pos[0]},{pos[1]}],17,{{animate:false}})"); pg.wait_for_timeout(700)
     k = E("[...document.querySelectorAll('.fishingPin')].map(e=>e.className)")
-    check('S1 확대하면 갯바위가 보라 ▲로 보임', any('k-rock' in c for c in k), k[:6])
-    shape = E("""(() => { const e=document.querySelector('.fishingPin.k-rock'); const p=e.querySelector('svg.kp polygon'), cs=getComputedStyle(p); const r=e.querySelector('span').getBoundingClientRect(), b=e.getBoundingClientRect();
-      return {fill:cs.fill, stroke:cs.stroke, w:Math.round(r.width), hit:Math.round(b.width)}; })()""")
-    check('S2 ▲ 보라 채움·흰 테두리·누르는 범위 44', shape['hit'] >= 44 and shape['w'] >= 28 and shape['stroke'].replace(' ', '') == 'rgb(255,255,255)' and shape['fill'].replace(' ', '') == 'rgb(123,79,201)', shape)
+    check('S1 확대하면 갯바위가 보라 물방울 핀으로 보임', any('k-rock' in c for c in k), k[:6])
+    shape = E("""(() => { const e=document.querySelector('.fishingPin.k-rock'); const p=e.querySelector('svg.kp .pinBody'), cs=getComputedStyle(p); const r=e.querySelector('svg.kp').getBoundingClientRect(), b=e.getBoundingClientRect(), m=document.querySelector('#map').getBoundingClientRect();
+      const tip=document.querySelector('#map').querySelector('.leaflet-marker-icon.k-rock')?.getBoundingClientRect();
+      return {fill:cs.fill, stroke:cs.stroke, w:Math.round(r.width), h:Math.round(r.height), hit:Math.round(b.width), glyph:!!e.querySelector('.pinGlyph path'), tipBottom:Math.round(r.bottom-m.top), centerY:Math.round(m.height/2)}; })()""")
+    check('S2 물방울 핀 보라 채움·흰 테두리·그림 있음·누르는 범위 44·끝이 실제 위치', shape['hit'] >= 44 and shape['w'] >= 30 and shape['h'] >= 40 and shape['glyph'] and abs(shape['tipBottom'] - shape['centerY']) <= 4 and shape['stroke'].replace(' ', '') == 'rgb(255,255,255)' and shape['fill'].replace(' ', '') == 'rgb(123,79,201)', shape)
     E("document.querySelector('.fishingPin.k-rock').click()")
     pg.wait_for_timeout(300)
     panel = E("""(() => { const p=document.querySelector('#fishingPanel'); return {show:p.classList.contains('show'), rock:p.classList.contains('rockSpot'), kind:document.querySelector('#fishingKind').textContent,
@@ -55,9 +56,9 @@ body = r'''
     bw = E("(async()=>{const f=await fetch('fishing-spots.json').then(r=>r.json()); const p=f.spots.find(p=>/^방파제/.test(p.kind)); return [p.lat,p.lng,p.name]})()")
     E(f"__QA.map.setView([{bw[0]},{bw[1]}],17,{{animate:false}})"); pg.wait_for_timeout(700)
     kinds = E("[...document.querySelectorAll('.fishingPin')].map(e=>e.className)")
-    check('S4 방파제는 노랑 ■', any('k-bw' in c for c in kinds), kinds[:6])
-    sq = E("getComputedStyle(document.querySelector('.fishingPin.k-bw rect')).fill")
-    check('S5 ■ 채움색 노랑', sq.replace(' ', '') == 'rgb(242,183,5)', sq)
+    check('S4 방파제는 노랑 물방울 핀', any('k-bw' in c for c in kinds), kinds[:6])
+    sq = E("getComputedStyle(document.querySelector('.fishingPin.k-bw svg.kp .pinBody')).fill")
+    check('S5 방파제 핀 채움색 노랑', sq.replace(' ', '') == 'rgb(242,183,5)', sq)
     E("document.querySelector('#bwSpotChk').click()"); pg.wait_for_timeout(300)
     off = E("document.querySelectorAll('.fishingPin.k-bw').length")
     saved = E("[__QA.pref('bwSpotsOn',''), document.querySelector('#bwSpotChk').checked]")
