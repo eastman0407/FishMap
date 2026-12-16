@@ -190,7 +190,7 @@ exec(src+r'''
         signal_ok=all(matches) and states==[initial,str(initial=='false').lower(),initial]
         if id_=='flowBtn':
             check('D10 흐름선·두 스위치 상태와 지도 보기 켜짐/꺼짐 대비 4.5:1',
-                  signal_ok and contrast_ok and switch_ok==[True,True], [states,switch_ok])
+                  signal_ok and contrast_ok and switch_ok==[True]*len(switch_ok) and len(switch_ok)==4, [states,switch_ok])
         else:
             check(f'D10 {id_} 켜짐 상태 동기화', signal_ok,states)
     names=['#layerClose','#setClose','#tideClose','#planClose','#favClose','button.go']

@@ -4,6 +4,7 @@ from pathlib import Path
 source = Path('test/qa_realshape.py').read_text().split('    c0=calls()')[0]
 exec(source + r'''
     main_tab('map')
+    E("__QA.FISHING.rock=false")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
     if pg.locator('#onbX').is_visible():
         pg.locator('#onbX').click()
     go(14,36.3308,126.5107,600)
@@ -31,7 +32,7 @@ exec(source + r'''
     check('1월에서 이전 달은 12월',pg.locator('#fishingMonth').inner_text()=='12월')
     pg.locator('#fishingClose').click()
     go(15,34.80218,128.69927,600)
-    check('추가한 거제 구조라항 핀 표시',E("__QA.FISHING.layer.getLayers().map(m=>m.options.title)")==['거제 구조라항 일대'])
+    check('추가한 거제 구조라항 핀 표시(방파제는 이름 앞에 종류가 붙음)',E("__QA.FISHING.layer.getLayers().map(m=>m.options.title)") in (['거제 구조라항 일대'],['방파제 거제 구조라항 일대']))
     E("__QA.FISHING.layer.getLayers()[0].fire('click')")
     first=int(pg.locator('#fishingMonth').inner_text()[:-1])
     for _ in range((3-first)%12): pg.locator('#fishingNext').click()
