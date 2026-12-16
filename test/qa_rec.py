@@ -91,9 +91,9 @@ exec(src+'''
     l2=E("[document.querySelector('#recSub').textContent]")
     check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부 시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
     fv=E("__QA.REC.res.pick.filter(c=>c.fav).map(c=>c.fav)"); sc=E("__QA.REC.res.pick.map(c=>c.score)")
-    # build-112: 추천 목록의 나의 포인트 이름 앞에 단색 별을 붙인다.
+    # build-112: 추천 목록의 저장한 자리 이름 앞에 단색 별을 붙인다.
     li=E("[...document.querySelectorAll('#recList>li.fav .rcn')].map(e=>e.innerText)")
-    check('R14 이 지역 나의 포인트도 같은 점수로 함께 (지역 밖 나의 포인트는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
+    check('R14 이 지역 저장한 자리도 같은 점수로 함께 (지역 밖 저장한 자리는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
     # 2026-12-08 build-137: 큰 글씨에서 제목이 탭을 덮어 두 요소를 .phead 하나로 고정했다.
     header_state="""(() => {
         const box=document.querySelector('#planPanel .pbox'), title=box.querySelector('h3');

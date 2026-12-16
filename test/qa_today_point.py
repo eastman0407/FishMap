@@ -1,4 +1,4 @@
-"""T-R08 오늘 포인트와 시작 시 근처 안내. 실제 Leaflet과 모의 위치를 사용한다."""
+"""T-R08 오늘 낚시 자리와 시작 시 근처 안내. 실제 Leaflet과 모의 위치를 사용한다."""
 import json
 import os
 from datetime import datetime
@@ -167,7 +167,7 @@ def main():
                   page.locator('#todayNearby').is_visible() == visible and page.evaluate('geoCalls') == count)
             page.close()
 
-        long_name = '삼천포항 방파제에서 신수도 선착장까지 이어지는 아주 긴 이름의 오늘 포인트'
+        long_name = '삼천포항 방파제에서 신수도 선착장까지 이어지는 아주 긴 이름의 오늘 낚시 자리'
         page = open_page(browser, permission='no', point={**BASE, 'name': long_name})
         name = page.locator('#todayPlaceName')
         check('P0 긴 이름은 한 줄 말줄임, 접근성 이름은 전체 이름',
@@ -207,7 +207,7 @@ def main():
               point != BASE and page.locator('[aria-current=page]').get_attribute('data-main-tab') == 'today'
               and page.locator('#todayPlaceName').inner_text() == point['name']
               and page.locator('#toast').is_visible()
-              and page.locator('#toast').inner_text() == f"오늘 포인트를 {point['name']}{ro(point['name'])} 바꿨어요")
+              and page.locator('#toast').inner_text() == f"오늘 낚시 자리를 {point['name']}{ro(point['name'])} 바꿨어요")
         tab(page, 'today')
         page.locator('#todayPlace').click()
         page.get_by_role('button', name='지도에서 고르기').click()
@@ -218,7 +218,7 @@ def main():
               stored(page) != point and page.locator('[aria-current=page]').get_attribute('data-main-tab') == 'today'
               and page.locator('body > #toast').is_visible())
         page.locator('#todayPlace').click()
-        check('P5 현재 장소·동작·나의 포인트·최근·검색·접힌 항구 순서',
+        check('P5 현재 장소·동작·저장한 자리·최근·검색·접힌 항구 순서',
               page.locator('#todayPlaces > *').evaluate_all("nodes=>nodes.map(e=>e.tagName)") ==
               ['DIV','DIV','H4','BUTTON','H4','BUTTON','BUTTON','DETAILS']  # 최근 2곳 중 지금 곳은 목록에서 뺀다(2026-12-10)
               and page.locator('#todayPlaces details').get_attribute('open') is None
@@ -262,7 +262,7 @@ def main():
         notice = page.locator('#toast').inner_text()
         check('N3 다음 날 다시 표시, 여기로 보기는 해당 해안 이름과 위치를 저장',
               abs(new_point['lat']-(34.92+5100/111320))<1e-6
-              and notice == f"오늘 포인트를 {new_point['name']}{ro(new_point['name'])} 바꿨어요", [new_point, notice])
+              and notice == f"오늘 낚시 자리를 {new_point['name']}{ro(new_point['name'])} 바꿨어요", [new_point, notice])
         check('P7 브라우저 오류 0건', not errors, errors)
         page.close()
         browser.close()

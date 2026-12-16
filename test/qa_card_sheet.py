@@ -100,7 +100,7 @@ def behavior(page, session):
     grip.tap()
     page.wait_for_timeout(600)
     check('S4b 상세 시트를 열어도 지도는 안 움직임(r31)', page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))') == c_card)
-    check('S4 이름 위 오늘 포인트 알약 · 손잡이를 누르면 상세 시트',
+    check('S4 이름 위 오늘 낚시 자리 알약 · 손잡이를 누르면 상세 시트',
           pill_visible and page.evaluate("__QA.PV.mode === 'sheet'")
           and page.locator('#info').is_visible() and not card.is_visible())
     page.locator('#infoGrip').click()

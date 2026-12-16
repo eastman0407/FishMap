@@ -1,4 +1,4 @@
-# build-44 시험 (REQ-73·74): 나의 포인트 추천 핀 겹침 제거(⭐ 하나만, 누르면 추천 팝업), 뒤로가기 닫는 순서. 바탕은 qa_b43
+# build-44 시험 (REQ-73·74): 저장한 자리 추천 핀 겹침 제거(⭐ 하나만, 누르면 추천 팝업), 뒤로가기 닫는 순서. 바탕은 qa_b43
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
 import sys, time, math, datetime
@@ -58,13 +58,13 @@ exec(src+'''
     #   거기에 'fav'를 넣다 **예외로 묶음이 멈췄다** — 판정 일곱을 다 잃었다.
     #   없으면 **실패를 남기고 끝까지 간다.**
     if n>=2:
-        # 추천 2번을 나의 포인트로 만들고 다시 그림
+        # 추천 2번을 저장한 자리로 만들고 다시 그림
         E("""(()=>{const R=__QA.REC.res,c=R.pick[1]; c.fav='테스트포인트'; __QA.saveFavs([{lat:c.la,lng:c.lo,name:'테스트포인트'}]); __QA.recRender(document.querySelector('#recList'),R);})()""")
         pins=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).length"); favs=E("__QA.favLayer._items.length")
         html=E("__QA.REC.layer._items.filter(m=>m.options&&m.options.icon).map(m=>m.options.icon.options.html).join('')")
-        check('B1 나의 포인트 추천은 숫자 핀을 안 그림 (겹침 없음)', pins==n-1 and '⭐' not in html and 'recpin fav' not in html, [n,pins])
+        check('B1 저장한 자리 추천은 숫자 핀을 안 그림 (겹침 없음)', pins==n-1 and '⭐' not in html and 'recpin fav' not in html, [n,pins])
         check('B2 그 자리에는 ⭐ 핀 하나만', favs==1, favs)
-        # build-112: 나의 포인트는 목록에서 단색 별 + 저장된 이름으로 구분한다.
+        # build-112: 저장한 자리는 목록에서 단색 별 + 저장된 이름으로 구분한다.
         labels=E("[...document.querySelectorAll('#recList li.fav .rcn')].map(e=>e.innerText)")
         check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].endswith('★ 테스트포인트'), labels)
         E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
@@ -85,8 +85,8 @@ exec(src+'''
         check('B6 추천을 지우면 ⭐ 누를 때 지점 상태창(F28, build-49)', st[0] is False and st[1] and '테스트포인트' in st[2], st)
         check('B7 스크립트 오류 없음', not errs, errs[:2])
     else:
-        _why='추천이 비어 나의 포인트를 얹을 줄이 없다 — 저녁엔 오늘 승부 시간이 없다(qa_b49 R5와 같은 까닭)'
-        for _id in ('B1 나의 포인트 추천은 숫자 핀을 안 그림 (겹침 없음)',
+        _why='추천이 비어 저장한 자리를 얹을 줄이 없다 — 저녁엔 오늘 승부 시간이 없다(qa_b49 R5와 같은 까닭)'
+        for _id in ('B1 저장한 자리 추천은 숫자 핀을 안 그림 (겹침 없음)',
                     'B2 그 자리에는 ⭐ 핀 하나만',
                     'B3 목록에는 별과 저장된 이름 표시',
                     'B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)',
@@ -101,7 +101,7 @@ exec(src+'''
     first=E("window.__onBack()")
     middle=E("!document.querySelector('#pointDlg').open && __QA.PV.mode==='card' && document.activeElement.id==='fcStar'")
     second=E("window.__onBack()")
-    check('B8 뒤로가기: 나의 포인트 모달 → 지점 상태창 닫기', opened and first and middle and second and E("__QA.PV.mode==='none'"))
+    check('B8 뒤로가기: 저장한 자리 모달 → 지점 상태창 닫기', opened and first and middle and second and E("__QA.PV.mode==='none'"))
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
 ''')

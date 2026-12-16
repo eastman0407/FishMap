@@ -204,13 +204,13 @@ def map_choices(browser):
         page.wait_for_function("document.querySelector('#toast').textContent.includes('바꿨어요')")
         new = stored(page)
         check(label, new != old and active(page) == 'today' and page.locator('body > #toast').is_visible()
-              and page.locator('#toast').inner_text() == f"오늘 포인트를 {new['name']}{ro(new['name'])} 바꿨어요", new)
+              and page.locator('#toast').inner_text() == f"오늘 낚시 자리를 {new['name']}{ro(new['name'])} 바꿨어요", new)
         return new
 
     old = stored(page)
     open_places('지도에서 고르기')
     pick(37.55, 127.8)
-    page.get_by_text('해안 근처에서 오늘 포인트를 골라 주세요', exact=True).wait_for()
+    page.get_by_text('해안 근처에서 오늘 낚시 자리를 골라 주세요', exact=True).wait_for()
     check('D1 해안 밖 선택은 안내 후 지도에 남고 저장값 유지', active(page) == 'map' and stored(page) == old)
     pick(34.845, 128.425)
     old = returned('D2 지도에서 고르기 · 다시 해안을 찍으면 저장 후 오늘 복귀', old)
@@ -226,7 +226,7 @@ def map_choices(browser):
     tab(page, 'map')
     page.evaluate("__QA.pointView('none')")
     pick(34.713, 128.047)
-    check('D7 지도에서 직접 고른 자리는 지도에 남고 오늘 포인트 유지', active(page) == 'map'
+    check('D7 지도에서 직접 고른 자리는 지도에 남고 오늘 낚시 자리 유지', active(page) == 'map'
           and stored(page) == old and page.evaluate('__QA.sel().lat') == 34.713)
     page.close()
 

@@ -198,7 +198,7 @@ with sync_playwright() as playwright:
               and not page.locator('.mapbox #nowCard').count()
               and page.locator('#mapNow,#mapTime #slider,.leaflet-control-attribution,.legend').count()==4)
         page.locator('#mapFavBtn').click()
-        check('B3 내 자리 단추로 나의 포인트 열기', page.locator('#favPanel').is_visible())
+        check('B3 내 자리 단추로 저장한 자리 열기', page.locator('#favPanel').is_visible())
         page.locator('#favClose').click()
         page.locator('#planBtn').click()
         check('B4 자리 추천 단추로 추천 탭 열기', page.locator('#planPanel').is_visible()

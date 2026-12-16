@@ -1,4 +1,4 @@
-# build-47 시험 (REQ-77 F26): 설정 옮기기 링크 — 만들기·풀기, 링크로 열기(저장 물음·주소 지움), 만료, 붙여넣기, 취소, 나의 포인트 합치기. 바탕은 qa_b45
+# build-47 시험 (REQ-77 F26): 설정 옮기기 링크 — 만들기·풀기, 링크로 열기(저장 물음·주소 지움), 만료, 붙여넣기, 취소, 저장한 자리 합치기. 바탕은 qa_b45
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
 import sys, time, math, datetime
@@ -58,11 +58,11 @@ exec(src+'''
     E("window.AndroidBridge._p.dataKey='OLD'; document.querySelector('#bakIn').click()"); E(f"document.querySelector('#bakText').value='받은 링크: '+{url!r}+' 끝'; document.querySelector('#bakApply').click()"); pg.wait_for_timeout(200)
     a1=E("[getComputedStyle(document.querySelector('#xferAsk')).display, document.querySelector('#xferMsg').textContent]")
     E("document.querySelector('#xferNo').click()"); a2=E("[getComputedStyle(document.querySelector('#xferAsk')).display, window.AndroidBridge._p.dataKey]")
-    check('X5 백업 칸에 링크를 붙여넣으면 저장 물음(옮길 것 이름) → 취소하면 그대로', a1[0]=='flex' and '공공데이터 키' in a1[1] and '나의 포인트 2곳' in a1[1] and a2==['none','OLD'], [a1,a2])
+    check('X5 백업 칸에 링크를 붙여넣으면 저장 물음(옮길 것 이름) → 취소하면 그대로', a1[0]=='flex' and '공공데이터 키' in a1[1] and '저장한 자리 2곳' in a1[1] and a2==['none','OLD'], [a1,a2])
     E(f"document.querySelector('#bakApply').click()"); pg.wait_for_timeout(150)
     E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0}]); document.querySelector('#xferYes').click()"); pg.wait_for_timeout(200)
     a3=E("[window.AndroidBridge._p.dataKey, window.AndroidBridge._p.vworldKey, __QA.loadFavs().map(f=>f.name)]")
-    check('X6 저장하면 키가 들어가고 나의 포인트는 겹치지 않게 더해짐', a3==['TESTKEY+/=한글1234','VWKEY',['A','비토섬 갯바위']], a3)
+    check('X6 저장하면 키가 들어가고 저장한 자리는 겹치지 않게 더해짐', a3==['TESTKEY+/=한글1234','VWKEY',['A','비토섬 갯바위']], a3)
     old=E("(()=>{const d={v:1,exp:Date.now()-1000,p:{dataKey:'X'}};return __QA.WEB_URL+'#cfg-'+__QA.b64u.enc(JSON.stringify(d));})()")
     try: E(f"__QA.xferParse({old!r})"); ex=''
     except Exception as e: ex=str(e)

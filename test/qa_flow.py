@@ -53,9 +53,9 @@ exec(src+r'''
     card_ready=wait("document.querySelector('#fCard').checkVisibility({opacityProperty:true,visibilityProperty:true}) && !document.querySelector('#info').classList.contains('show')",3)
     check('T2 [그래프] → 하루 물높이·유속 그래프, 시각을 옮기면 요약이 바뀌고, 손잡이를 누르면 같은 자리 상태창으로', ok and down and g1[0] is not None and g1[0]>=140 and g1[1]!=g2 and card_ready is not None, [ok,g1[0],g1[1][:30],g2[:30]])
     E("document.querySelector('#nowBtn').click()")
-    # ── T3 나의 포인트 저장 → 목록에서 다시 열기 ──
+    # ── T3 저장한 자리 저장 → 목록에서 다시 열기 ──
     TAPS[0]=0
-    dialog=pg.get_by_role('dialog', name='나의 포인트')
+    dialog=pg.get_by_role('dialog', name='저장한 자리')
     opened_point=tap(pg.locator('#fcStar')) and dialog.is_visible() and E("__QA.PV.mode==='card'")
     if opened_point:
         dialog.get_by_label('포인트 이름').fill('흐름 시험 자리')
@@ -68,7 +68,7 @@ exec(src+r'''
       return __QA.PV.mode==='card' && !!saved && !!selected &&
         selected.name==='흐름 시험 자리' && selected.lat===saved.lat && selected.lng===saved.lng;
     })()""")
-    check('T3 ☆ → 모달 저장(누름 2번) → 나의 포인트 목록에서 같은 자리 열기', saved_point and ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
+    check('T3 ☆ → 모달 저장(누름 2번) → 저장한 자리 목록에서 같은 자리 열기', saved_point and ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
     E("while(window.__onBack()){}; __QA.pointView('none')")
     pg.get_by_role('button', name='지도', exact=True).click()
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──

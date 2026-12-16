@@ -442,7 +442,7 @@ REC_MARK = {1:'.ptabs',2:'#favBtn',3:'#recBasis',4:'#recKm, #recSido',5:'.kindbo
             11:'#recList li',12:'#recShow',13:'#planClose'}
 PLAN_MARK = {1:'.ptabs',2:'#favBtn',3:'#planBase',4:'#planSub',5:'.plg',6:'#planCal',
              7:'.pday h4',8:'.pday .win, .pday .sub',9:'.pday .chips',10:'#pdMap',
-             11:'#pdRec',12:'#tabPlan details summary',13:'#planClose',14:'#tripList'}
+             11:'#pdRec',12:'#tabPlan details summary',13:'#planClose'}
 LOG_MARK = {1:'.ptabs',2:'#favBtn',3:'#logPinRow',4:'#logPat',5:'#tabLog details summary',
             6:'#logSum',7:'#logList .l2',8:'#logList [data-f="fish"]',9:'#logList [data-f="memo"]',
             10:'#logList [data-go]',11:'#logList [data-del]',12:'#logCsv',13:'#logImp',
@@ -458,7 +458,7 @@ PIN = {1:'.pp-h .nm',2:'#pinPop [data-a=fav]',3:'#pinPop [data-a=x]',4:'.pp-ban'
        12:'#pinPop .navs'}
 DETAIL = {1:'.ihead .nm',2:'#starBtn',3:'#closeInfo',4:'#iSum',5:'#detailBan',
           6:'#pointDataStatus',7:'#pointTime',8:'#iWind',9:'#iMore',10:'#biteBtn',
-          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',14:'#tripSave',16:'#infoGrip'}
+          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',16:'#infoGrip'}
 FISH = {1:'#fishingKind',2:'#fishingGuide',3:'#fishingPrev',4:'#fishingNext',5:'#fishingSpecies, #fishingEmpty',
         6:'#fishingYears',7:'#fishingChoices',8:'#fishingClose'}
 
@@ -1026,9 +1026,6 @@ def detail_screens(page):
     capture(page, 'M8_안전알림켜짐', '#info', DETAIL)
     click(page, '#alertBtn')
     quiet(page)
-    click(page, '#tripSave')
-    wait_text(page, '#toast', '출조 요약을 이 기기에 저장했어요')
-    capture(page, 'M7_출조요약저장', '#toast', {1:'#toast'})
     click(page, '#compareAdd')
     capture(page, 'M7_비교한곳담기', '#toast', {1:'#toast'})
     click(page, '#compareAdd')

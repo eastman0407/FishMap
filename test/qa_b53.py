@@ -34,7 +34,7 @@ exec(src+r'''
     check('A4 해안에서 15km 넘게 먼 곳(내륙 서울)은 이름 없음 → 좌표 그대로', pn[1] is None and pn[0], pn)
     E("__QA.select(34.92,128.07,'내 포인트')"); pg.wait_for_timeout(500)
     a5=E("document.querySelector('#fcName').innerText")
-    check('A5 나의 포인트·검색 이름은 그대로 + 같은 모양으로 좌표 작게', a5.split('\n')[:2]==['내 포인트','34.920, 128.070'], a5)
+    check('A5 저장한 자리·검색 이름은 그대로 + 같은 모양으로 좌표 작게', a5.split('\n')[:2]==['내 포인트','34.920, 128.070'], a5)
     # ── U-26 글 읽기 ──
     P=E("""[__QA.shareParse("[네이버 지도]\\n삼천포항\\n경남 사천시 동서동 123-4\\nhttps://naver.me/xAbC12"),
       __QA.shareParse("[TMAP] 남일대해수욕장 경상남도 사천시 향촌동 산 25 https://tmap.life/abc"),

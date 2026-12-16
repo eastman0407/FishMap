@@ -1,4 +1,4 @@
-"""T-W46 — 나의 포인트 모달의 저장·닫기·백업과 화면 조건을 확인한다."""
+"""T-W46 — 저장한 자리 모달의 저장·닫기·백업과 화면 조건을 확인한다."""
 import json
 from urllib.parse import urlsplit
 
@@ -72,12 +72,12 @@ with sync_playwright() as playwright:
     evaluate = page.evaluate
     evaluate('args=>__QA.select(...args)', [LAT, LNG, NAME])
     star = page.locator('#fcStar')
-    dialog = page.get_by_role('dialog', name='나의 포인트', exact=True)
+    dialog = page.get_by_role('dialog', name='저장한 자리', exact=True)
     name = dialog.get_by_label('포인트 이름', exact=True)
     memo = dialog.get_by_label('메모 (선택)', exact=True)
     save = dialog.get_by_role('button', name='저장', exact=True)
     cancel = dialog.get_by_role('button', name='취소', exact=True)
-    remove = dialog.get_by_role('button', name='나의 포인트에서 빼기', exact=True)
+    remove = dialog.get_by_role('button', name='저장한 자리에서 빼기', exact=True)
     stored = lambda: evaluate('key=>JSON.parse(localStorage.getItem(key)||"[]")', KEY)
 
     star.tap()
@@ -94,7 +94,7 @@ with sync_playwright() as playwright:
     check('P2 두 번째 탭 → 이름 저장·빈 메모 생략·별로 복귀', len(saved) == 1
           and saved[0]['name'] == NAME and 'memo' not in saved[0]
           and not dialog.is_visible() and evaluate('document.activeElement.id') == 'fcStar'
-          and '★ 나의 포인트에 저장했어요' in page.locator('#toast').inner_text())
+          and '★ 저장한 자리에 저장했어요' in page.locator('#toast').inner_text())
 
     star.tap()
     check('P3 메모 없는 기존 항목도 수정 모드', name.input_value() == NAME and memo.input_value() == ''
@@ -122,7 +122,7 @@ with sync_playwright() as playwright:
     remove.tap()
     undone = page.locator('#toast').get_by_role('button', name='되돌리기')
     check('P8 빼기 → 삭제·토스트·별로 복귀', not stored() and not dialog.is_visible()
-          and '나의 포인트에서 뺐어요' in page.locator('#toast').inner_text() and undone.is_visible()
+          and '저장한 자리에서 뺐어요' in page.locator('#toast').inner_text() and undone.is_visible()
           and evaluate('document.activeElement.id') == 'fcStar')
     undone.tap()
     check('P9 되돌리면 메모와 별도 돌아옴', stored() == edited and 'on' in (star.get_attribute('class') or '').split())
@@ -165,7 +165,7 @@ with sync_playwright() as playwright:
     page.locator('#favImportOpen').click()
     page.locator('#favImportText').fill(backup)
     page.locator('#favImport').click()
-    check('P14 나의 포인트 백업 글 메모 왕복', backup.startswith(PREFIX) and len(stored()) == 1
+    check('P14 저장한 자리 백업 글 메모 왕복', backup.startswith(PREFIX) and len(stored()) == 1
           and {k: stored()[0][k] for k in ('name','lat','lng','memo')} ==
           {k: edited[0][k] for k in ('name','lat','lng','memo')})
     for i, prefix in enumerate([OLD_PREFIX, PREFIX]):
