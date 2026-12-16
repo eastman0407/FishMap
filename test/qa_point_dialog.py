@@ -125,7 +125,7 @@ with sync_playwright() as playwright:
           and '나의 포인트에서 뺐어요' in page.locator('#toast').inner_text() and undone.is_visible()
           and evaluate('document.activeElement.id') == 'fcStar')
     undone.tap()
-    check('P9 되돌리면 메모와 별도 돌아옴', stored() == edited and star.inner_text() == '★')
+    check('P9 되돌리면 메모와 별도 돌아옴', stored() == edited and 'on' in (star.get_attribute('class') or '').split())
 
     for label, close in (
         ('Esc', lambda: page.keyboard.press('Escape')),

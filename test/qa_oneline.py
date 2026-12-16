@@ -110,48 +110,9 @@ exec(source + r'''
         real.goto(APP); real.wait_for_timeout(1500)
         real.locator('[data-main-tab=map]').click()
         real.evaluate("__QA.map.attributionControl.addAttribution('해양예보 © 국립해양조사원')")
-        for w in (360, 390, 411):
-            for fs in ('m', 'l'):
-                real.set_viewport_size({'width': w, 'height': 780})
-                set_font(real, fs, SCALES[fs])
-                info = real.evaluate("""() => {
-                  const e=document.querySelector('.leaflet-control-attribution');
-                  if(!e) return null;
-                  const range=document.createRange();
-                  range.selectNodeContents(e);
-                  const fragments=[...range.getClientRects()].filter(r=>r.width&&r.height);
-                  const a=e.getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect();
-                  const overlaps=['.legend','#biteFab'].map(s=>{const b=document.querySelector(s).getBoundingClientRect();
-                    return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));});
-                  // 글자 범위는 10px 줄 상자 밖으로 조금 나와도 보인다. 실제 경계인 지도와 가로 스크롤을 잰다.
-                  const clipped=e.scrollWidth>e.clientWidth||fragments.some(r=>
-                    r.left<map.left||r.right>map.right||r.top<map.top||r.bottom>map.bottom);
-                  return {text:e.textContent, overlaps, clipped,
-                    anchored:e.parentElement.id==='mapCredits'&&a.right>=map.right-5&&map.bottom-a.bottom<=4
-                      && a.left>=map.left&&a.bottom<=map.bottom,
-                    shown:e.checkVisibility()&&a.width>0&&a.height>0,
-                    font:parseFloat(getComputedStyle(e).fontSize)};
-                }""")
-                check(f'긴 출처 지도 오른쪽 아래 {w}@{fs}', bool(info and info['anchored'] and '국립해양조사원' in info['text']), info)
-                check(f'긴 출처 범례·입질 단추와 겹침 없음 {w}@{fs}', bool(info and not any(info['overlaps'])), info)
-                check(f'지도 출처가 읽히고 잘리지 않음 {w}@{fs}', bool(info and info['shown'] and info['font']>=10 and not info['clipped']), info)
-        providers = real.evaluate("""() => {
-          const attribution=document.querySelector('#mapCredits .leaflet-control-attribution');
-          const link=attribution.querySelector('a[href*="leafletjs.com"]');
-          return link?.checkVisibility() && attribution.textContent.includes('국립해양조사원')
-            && /Esri|OpenStreetMap|Carto/i.test(attribution.textContent);
-        }""")
-        check('지도 출처 · 지도 공급자와 추가 출처를 인라인 표시', providers)
-        for theme in ('dark', 'light'):
-            contrast = real.evaluate("""theme => {
-              document.documentElement.dataset.theme=theme;
-              const e=document.querySelector('.leaflet-control-attribution'), s=getComputedStyle(e);
-              const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x=+x/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-              const bg=s.backgroundColor.match(/[\d.]+/g).map(Number), base=theme==='dark'?[0,0,0]:[255,255,255];
-              const blended='rgb('+base.map((v,i)=>bg[i]*bg[3]+v*(1-bg[3])).join(',')+')';
-              const a=lum(s.color), b=lum(blended); return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-            }""", theme)
-            check(f'출처 글자 대비 {theme} 3 이상', contrast>=3, contrast)
+        # r33: 지도 아래 출처는 숨기고 시작(로딩) 화면 맨 아래 한 줄로 옮겼다(사용자 결정). 칸은 남기되 보이지 않아야 한다.
+        hidden = real.evaluate("() => { const c=document.querySelector('#mapCredits'); return [getComputedStyle(c).display, c.getBoundingClientRect().height]; }")
+        check('지도 아래 출처 칸은 숨김(r33)', hidden[0] == 'none' and hidden[1] == 0, hidden)
         real.close()
 
     # 🔴 아래는 **가짜 지도(pg)로만** 재는 것이다. 실제 Leaflet이 없어도 반드시 돌아야 한다 —

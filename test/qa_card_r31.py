@@ -50,6 +50,49 @@ body = r'''
     check('R1 손잡이 톡 → 상세 · 접근성 이름 · 토글 속성 없음',
           sheet_open() and grip.get_attribute('aria-label') == '상세 보기 (위로 끌어도 열려요)'
           and grip.get_attribute('aria-expanded') is None and grip.get_attribute('aria-controls') is None)
+    STAR = """() => {
+      const b=document.querySelector('#fcStar'), v=b.querySelector('svg'), bb=b.getBoundingClientRect(), vb=v.getBoundingClientRect();
+      const box=v.querySelector('path').getBBox();   // 별 모양 자체의 중심(24칸 안)
+      const cx=vb.left+vb.width*(box.x+box.width/2)/24, cy=vb.top+vb.height*(box.y+box.height/2)/24;
+      return {dx:+(cx-(bb.left+bb.width/2)).toFixed(2), dy:+(cy-(bb.top+bb.height/2)).toFixed(2), glyph:b.textContent.trim(), w:bb.width, h:bb.height};
+    }"""
+    for percent, setting in ((100, 'm'), (130, 'l')):
+        set_font(pg, setting, percent)
+        E("__QA.pointView('card')"); settle(pg)
+        st = E(STAR)
+        check(f'R0 즐겨찾기 별은 도형이고 원(44px 칸)의 가운데에서 0.75px 안 {percent}%',
+              st['glyph'] == '' and abs(st['dx']) <= 0.75 and abs(st['dy']) <= 0.75 and st['w'] == 44 and st['h'] == 44, st)
+    set_font(pg, 'm', 100)
+    # r33 A: 상세 보기 단추 — 채움 · ∧ 오른쪽 · 44px · 한 줄 · 대비 4.5 (360·130%에서도)
+    GRAPH = """() => {
+      const b=document.querySelector('#fcGraph'), v=b.querySelector('svg.chev'), r=b.getBoundingClientRect(), vr=v.getBoundingClientRect();
+      const range=document.createRange(); range.selectNodeContents(b); const lines=new Set([...range.getClientRects()].filter(x=>x.width).map(x=>Math.round(x.top/4)));
+      const cs=getComputedStyle(b);
+      const px=c=>c.match(/[\\d.]+/g).map(Number).slice(0,3);
+      const L=c=>{const [r,g,bl]=px(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*bl};
+      const a=L(cs.color), z=L(cs.backgroundColor), hi=Math.max(a,z), lo=Math.min(a,z);
+      const others=['#fcNav','#fcNearRec'].map(q=>getComputedStyle(document.querySelector(q)).backgroundColor);
+      return {text:b.textContent.trim(), h:Math.round(r.height), overflow:b.scrollWidth>b.clientWidth+1, lines:lines.size, arrowRight:vr.left>=r.left+r.width*0.5, up:v.querySelector('path').getAttribute('d')==='m6 15 6-6 6 6',
+              contrast:+((hi+.05)/(lo+.05)).toFixed(2), filled:cs.backgroundColor!==others[0]&&cs.backgroundColor!==others[1]};
+    }"""
+    for w_, p_, st_ in ((360, 130, 'l'), (390, 100, 'm'), (411, 130, 'l')):
+        pg.set_viewport_size({'width': w_, 'height': 780}); set_font(pg, st_, p_)
+        E("__QA.pointView('card')"); settle(pg)
+        g = E(GRAPH)
+        check(f'R12 상세 보기 단추 {w_}px/{p_}% 채움·∧ 오른쪽·44px 이상·한 줄·대비 4.5',
+              g['text'] == '상세 보기' and g['h'] >= 44 and not g['overflow'] and g['lines'] == 1 and g['arrowRight'] and g['up'] and g['contrast'] >= 4.5 and g['filled'], g)
+    pg.set_viewport_size({'width': 390, 'height': 844}); set_font(pg, 'm', 100)
+    # r33 B: 처음 한 번 말풍선 — 처음엔 보이고, 누르면 걷히고, 다시 열면 안 뜬다
+    E("window.__HINT_TEST=1; localStorage.removeItem('cardHint'); __QA.pointView('none')"); settle(pg)
+    open_card()
+    h1 = E("""(() => { const h=document.querySelector('#cardHint'), r=h.getBoundingClientRect(), c=document.querySelector('#fCard').getBoundingClientRect();
+      return {shown:!h.hidden&&r.width>0, inView:r.left>=0&&r.right<=innerWidth&&r.top>=0, above:r.bottom<=c.top, text:h.textContent.replace(/\\s+/g,' ').trim(), nudge:document.querySelector('#fcGrip').classList.contains('nudge')}; })()""")
+    check('R13 카드를 처음 열면 말풍선이 카드 위에 보임 · 손잡이 움직임', h1['shown'] and h1['inView'] and h1['above'] and '상세 보기' in h1['text'] and h1['nudge'], h1)
+    pg.locator('#fcName').click(); pg.wait_for_timeout(200)
+    check('R14 카드를 누르면 말풍선이 걷힘', E("document.querySelector('#cardHint').hidden"))
+    E("__QA.pointView('none')"); settle(pg); open_card()
+    check('R15 다시 열어도 말풍선은 안 뜸', E("document.querySelector('#cardHint').hidden"))
+    E("window.__HINT_TEST=0; __QA.pointView('card')"); settle(pg)
     E("__QA.pointView('card')")
     settle(pg)
     drag_grip(pg, cdp, -48)

@@ -766,7 +766,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
 .pin{width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .favpin{font-size:calc(var(--fs-lg)*var(--fs));line-height:18px;text-shadow:0 0 3px var(--black)}
-#mapCredits{position:absolute;z-index:1000;right:4px;bottom:calc(3px + env(safe-area-inset-bottom));max-width:calc(100% - 8px);text-align:right}
+.creditList{margin:var(--space-2) 0 var(--space-1);padding-left:var(--space-5);font-size:calc(var(--fs-body)*var(--fs));line-height:1.6;color:var(--text-muted)}
+.creditList b{color:var(--text);font-weight:700;margin-right:var(--space-1)}
+#mapCredits{display:none;/* r33: 지도 아래 출처는 빼고 시작(로딩) 화면 맨 아래 한 줄로 옮김 — 사용자 결정 2026-12-16 */position:absolute;z-index:1000;right:4px;bottom:calc(3px + env(safe-area-inset-bottom));max-width:calc(100% - 8px);text-align:right}
 #mapCredits .leaflet-control-attribution{float:none;margin:0;padding:1px 4px;background:rgba(var(--surf),.92);color:var(--text);font:inherit;font-size:10px;line-height:1.25;word-break:keep-all;border-radius:var(--radius-sm)}
 #mapCredits a{color:inherit;text-decoration:underline}
 /* 1차-가 (U-13·14·17·22·40·42, build-50): 누르는 범위 44 이상 · 글씨 12px 이상 · 부품 대비 3:1 · 버튼 글자 한 줄 */
@@ -1113,11 +1115,22 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 :is(#fCard,#pinPop) .navs .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard .fc-a .btn{overflow-wrap:anywhere;min-height:44px}
+/* r33 A: 요약 카드에서 '상세 보기'만 채워 더 열린다는 걸 알린다(∧ 오른쪽). 폭도 조금 더 준다. */
+:is(#fCard,#pinPop) .fc-a{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.1fr)}   /* 번호 팝업과 칸 폭을 같게 */
+#fCard #fcGraph{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);white-space:nowrap}
+#fCard #fcGraph .chev{flex:none;width:calc(16px*var(--fs));height:calc(16px*var(--fs));fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* r33 B: 처음 한 번만 뜨는 말풍선 + 손잡이가 두 번 살짝 위로 */
+.cardHint{position:absolute;left:var(--space-2);right:var(--space-2);bottom:calc(100% + 14px);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--text);color:var(--bg);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5;text-align:left;z-index:2}
+.cardHint[hidden]{display:none}
+.cardHint::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;background:var(--text);transform:rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){#fcGrip.nudge span{animation:gripNudge .7s ease-in-out 2}@keyframes gripNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}}
 #fCard .fc-h{min-height:0}
 #fCard .fc-h button{position:absolute;top:8px}
 #fcClose{right:var(--space-2)}
 /* r28: 보이는 틀은 32px, 누르는 범위(요소)는 44px 그대로 — 틀은 ::before로 그린다. ☆·×의 보이는 틀 사이 16px(§2-1) */
 #fCard #fcStar{right:56px;width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:0;background:none;display:grid;place-items:center;font-size:calc(17px*var(--fs));isolation:isolate}
+#fCard #fcStar svg{display:block;width:calc(18px*var(--fs));height:calc(18px*var(--fs));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}   /* r33: 글자 ☆는 폰트마다 원 가운데에서 어긋나 도형 별로 바꿈(원과 같은 중심) */
+#fCard #fcStar.on svg{fill:currentColor}
 #fCard #fcStar::before{content:'';position:absolute;inset:6px;border:1px solid var(--line);border-radius:50%;z-index:-1}
 #fCard #fcStar.on::before{border-color:var(--line-score)}
 #fCard .pointMetrics,#fCard .fc-a,#fCard .navs{margin-top:var(--space-1)}
@@ -1391,13 +1404,12 @@ html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightF)}
 #boot .bBar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #boot .bBar i{height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden;position:relative}
 #boot .bBar i.on{background:#52E2CE}
-#boot .bBar i.now::after{content:"";position:absolute;inset:0;width:55%;background:#52E2CE;border-radius:4px;animation:bootNow 1.2s ease-in-out infinite alternate}
-@keyframes bootNow{from{width:35%}to{width:75%}}
+#boot .bBar i.now::after{content:"";position:absolute;inset:0;width:85%;background:#52E2CE;border-radius:4px;animation:bootNow 2.4s cubic-bezier(.2,.7,.2,1) 1}   /* r33: 한 번 차오르고 멈춘다 — 예전엔 35%↔75%를 왕복해 뒤로 가는 것처럼 보였다 */
+@keyframes bootNow{from{width:8%}to{width:85%}}
 #boot .bSub{margin:0;font-size:calc(15px*var(--fs));line-height:1.55;color:#B9CFDB}
 #boot.slow .bSub{color:#FFD9A0}
-#boot .bSkip{margin-top:20px;min-height:48px;width:100%;border-radius:10px;border:1px solid #587481;background:transparent;color:#F2F7FA;font:inherit;font-weight:700;display:none}
-#boot.slow .bSkip{display:block}
-@media (prefers-reduced-motion:reduce){#boot .bBar i.now::after{animation:none}#boot{transition:none}}
+#boot .bCredit{margin:auto 0 0;width:min(100%,360px);box-sizing:border-box;padding-top:12px;border-top:1px solid rgba(242,247,250,.25);text-align:center;font-size:11px;line-height:1.5;color:#B9CFDB;white-space:nowrap}   /* 출처 한 줄: 글자 크기 설정과 무관하게 11px 고정(130%에서도 한 줄) */
+@media (prefers-reduced-motion:reduce){#boot .bBar i.now::after{animation:none;width:55%}#boot{transition:none}}
 
 /* 나의 포인트: 입력부만 스크롤하고 저장·취소는 키보드 위에 둔다. */
 #pointDlg{position:fixed;inset:var(--point-top,0px) auto auto var(--point-left,0px);margin:0;border:0;
@@ -1435,7 +1447,7 @@ html[data-theme=night] #pointDlg{
 </style>
 </head>
 <body data-main="today">
-<div id="boot" role="status" aria-live="polite"><div class="bTop"></div><svg viewBox="60 160 904 740" aria-hidden="true"><g transform="translate(512 430) scale(3.1)"><path fill="#FF7A59" fill-rule="evenodd" d="M0 -80C-44 -80 -72 -48 -72 -10C-72 34 -30 62 0 120C30 62 72 34 72 -10C72 -48 44 -80 0 -80ZM26 -8A26 26 0 1 0 -26 -8A26 26 0 1 0 26 -8Z"/></g><path d="M110 700C210.5 650 411.5 750 512 700S813.5 650 914 700" fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round"/><path d="M110 850C210.5 800 411.5 900 512 850S813.5 800 914 850" fill="none" stroke="#52E2CE" stroke-width="64" stroke-linecap="round"/></svg><h1>바다흐름지도</h1><div class="bWait"><div class="bRow"><span class="bStep" id="bStep">지도 준비하는 중</span><span class="bCnt" id="bCnt">1/4</span></div><div class="bBar" id="bBar"><i class="now"></i><i></i><i></i><i></i></div><p class="bSub" id="bSub">지도 화면과 내 자리를 불러오고 있어요</p><button type="button" class="bSkip" id="bSkip">지금 열기</button></div></div>
+<div id="boot" role="status" aria-live="polite"><div class="bTop"></div><svg viewBox="60 160 904 740" aria-hidden="true"><g transform="translate(512 430) scale(3.1)"><path fill="#FF7A59" fill-rule="evenodd" d="M0 -80C-44 -80 -72 -48 -72 -10C-72 34 -30 62 0 120C30 62 72 34 72 -10C72 -48 44 -80 0 -80ZM26 -8A26 26 0 1 0 -26 -8A26 26 0 1 0 26 -8Z"/></g><path d="M110 700C210.5 650 411.5 750 512 700S813.5 650 914 700" fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round"/><path d="M110 850C210.5 800 411.5 900 512 850S813.5 800 914 850" fill="none" stroke="#52E2CE" stroke-width="64" stroke-linecap="round"/></svg><h1>바다흐름지도</h1><div class="bWait"><div class="bRow"><span class="bStep" id="bStep">지도 준비하는 중</span><span class="bCnt" id="bCnt">1/4</span></div><div class="bBar" id="bBar"><i class="now"></i><i></i><i></i><i></i></div><p class="bSub" id="bSub">지도 화면과 내 자리를 불러오고 있어요</p></div><p class="bCredit">브이월드 · 국립해양조사원 · 기상청 · 국립수산과학원</p></div>
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove();},25000);</script>
 <div class="app">
   <div class="mapbox">
@@ -1507,9 +1519,10 @@ html[data-theme=night] #pointDlg{
     <!-- F28 자리 카드: 시간 판 위의 두 단계 시트 -->
     <div class="fcard" id="fCard" role="dialog" aria-label="이 자리 물 상태">
       <button id="fcGrip" type="button" aria-label="상세 보기 (위로 끌어도 열려요)"><span aria-hidden="true"></span></button>
+      <div class="cardHint" id="cardHint" role="status" hidden>위로 끌거나 <b>상세 보기</b>를 누르면<br>더 자세한 화면이 열려요</div>
       <div class="cardBody" tabindex="0">
       <button type="button" class="btn" id="fcSetToday">오늘 포인트로 정하기</button>
-      <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="나의 포인트" aria-haspopup="dialog">☆</button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
+      <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="나의 포인트" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button><button class="x" id="fcClose" aria-label="닫기">×</button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
       <div class="pointMetrics">
         <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
@@ -1520,7 +1533,7 @@ html[data-theme=night] #pointDlg{
         <div class="fc-l" id="fcTide"></div>
       </div>
       </div>
-      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기</button><button class="btn" id="fcNav" aria-haspopup="dialog">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
+      <div class="fc-a" id="fcActions"><button class="btn" id="fcGraph">상세 보기<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button class="btn" id="fcNav" aria-haspopup="dialog">길 안내</button><button class="btn" id="fcNearRec">주변 추천</button></div>
     </div>
   </div>
 
@@ -1821,6 +1834,15 @@ html[data-theme=night] #pointDlg{
     </details>
       </div></details>
     </div>
+    <details id="creditsBox" style="margin-top:var(--space-3);background:var(--panel2)"><summary style="font-size:calc(var(--fs-body)*var(--fs))">자료 출처</summary>
+      <ul class="creditList">
+        <li><b>지도</b> 브이월드(국토교통부) · 보조 위성 지도 Esri, Maxar, Earthstar Geographics · 보조 일반 지도 OpenStreetMap 기여자 · 지도 엔진 Leaflet</li>
+        <li><b>해양 예보·조석·암초</b> 국립해양조사원(해양예보, 조석예보, 전자해도)</li>
+        <li><b>날씨</b> 기상청(단기예보, 지상 관측)</li>
+        <li><b>수온</b> 국립수산과학원(실시간 수온)</li>
+        <li><b>갯바위 낚시 포인트</b> 해양수산부(공공데이터포털, 2022-12-31 기준)</li>
+      </ul>
+    </details>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">자주 바꾸는 3개만 펼쳐 두고, 나머지는 눌러서 열어요.</div>
     <pre id="testOut" style="white-space:pre-wrap;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);margin:var(--space-3) 0 0;max-height:30vh;overflow:auto"></pre>
   </div>
@@ -6250,7 +6272,7 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
   //   즐겨찾기가 저장되지 않는다 — qa_flow T3가 2026-12-07에 네 번에 두 번 꼴로 걸렸다).
   //   좁히는 판정은 때에 따라 갈려서 **가끔만** 터졌다. 겹치지 않게 미루는 대신 **치운다.**
   if(m!=='none'){const o=$('#onb'); if(o&&!o.hidden){o.hidden=true; setPref('onbSeen','1');}}
-  fc.classList.toggle('show',m==='card'); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
+  fc.classList.toggle('show',m==='card'); if(m==='card')cardHintShow(); else cardHintHide(); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
   if(m==='none'){if(selMarker)map.removeLayer(selMarker); selMarker=null; sel=null; qReset(); simFocusChanged();} // 핀을 지우면 검색줄도 처음으로 (M1 합치기, build-114)
@@ -6348,6 +6370,19 @@ function floatPlace(box,la,lo){if(!box||!box.classList.contains('show'))return;
   box.style.maxHeight=height+'px';
   box.style.left=x+'px'; box.style.top=y+'px'; box.classList.toggle('below',below);
   const t=box.querySelector('.tail'); if(t)t.style.left=Math.round(Math.max(12,Math.min(w-24,p.x-x-6)))+'px';}
+// r33 B: 요약 카드를 처음 여는 한 번만 안내(저장된 뒤에는 다시 안 뜸). 눌러 보거나 7초가 지나면 걷는다. 시험 도구에서는 기본으로 꺼 둔다(window.__HINT_TEST로 켬).
+function cardHintShow(){
+  if(window.__QA&&!window.__HINT_TEST)return;
+  if(pref('cardHint','')==='1')return;
+  const h=$('#cardHint'); if(!h)return;
+  setPref('cardHint','1'); h.hidden=false; $('#fcGrip').classList.add('nudge');
+  clearTimeout(h._t); h._t=setTimeout(cardHintHide,7000);
+}
+function cardHintHide(){
+  const h=$('#cardHint'); if(!h||h.hidden)return;
+  h.hidden=true; clearTimeout(h._t); $('#fcGrip').classList.remove('nudge');
+}
+$('#fCard').addEventListener('pointerdown',cardHintHide,true);
 function fcPlace(keepPinVisible=false){
   // r31: 카드가 핀을 가려도 지도를 밀지 않는다(keepPinVisible 인자는 호출부 호환용으로만 남김).
   const pp=$('#pinPop');
@@ -6736,7 +6771,7 @@ function updateUI(){
     $('#iname').innerHTML=name+co; $('#fcName').innerHTML=`<span class="fc-title">${name}</span>`+co;} // U-16: 이름 + 좌표는 작게
   $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); wtEnsure(sel.lat,sel.lng,fcTempRefresh); // U-49
   // 저장·알림 버튼 상태는 유속 자료가 없는 곳에서도 갱신 (11-16: 자료 없는 곳에서 버튼이 안 바뀌던 문제)
-  const fav=findFav(sel.lat,sel.lng); $('#starBtn').textContent=fav?'★ 저장됨':'☆ 저장'; $('#starBtn').classList.toggle('on',!!fav); $('#fcStar').textContent=fav?'★':'☆'; $('#fcStar').classList.toggle('on',!!fav);
+  const fav=findFav(sel.lat,sel.lng); $('#starBtn').textContent=fav?'★ 저장됨':'☆ 저장'; $('#starBtn').classList.toggle('on',!!fav); $('#fcStar').classList.toggle('on',!!fav); $('#fcStar').setAttribute('aria-pressed',String(!!fav));
   const al=alertHere(sel.lat,sel.lng), alertBtn=$('#alertBtn'); $('#alertState').textContent=al?' 켜짐':''; alertBtn.classList.toggle('on',!!al); alertBtn.setAttribute('aria-pressed',String(!!al));
   // U-6 정보 정리: 바람 밀림·하늘은 빼고(M3에 있음), 자리 정보 2×2 = 이 자리 바람(세기 포함)·수온·조류 지점·달. 네 칸 모두 재생 시각을 따라 바뀜(C-03-2)
   { const ws=windSide(tH(),sel.lat,sel.lng), dd=new Date(t0.getTime()+tH()*3600e3); dd.setHours(0,0,0,0);
@@ -8880,10 +8915,9 @@ findTodayNearby();
     if(shown>=4&&dt>=1600||dt>20000){fin=true;go();return;}
     draw(Math.min(shown,3));
     if(shown>=4)draw(3);
-    if(dt>3000){el.classList.add('slow'); document.getElementById('bSub').textContent='조금 더 걸리고 있어요. 준비되면 바로 지도를 열게요.';}
+    if(dt>3000)document.getElementById('bSub').textContent='조금 더 걸리고 있어요. 준비되면 바로 지도를 열게요.';
     setTimeout(tick,100);
   };
-  document.getElementById('bSkip').onclick=()=>{fin=true;go();};
   setTimeout(tick,0);
 })();
 

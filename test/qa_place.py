@@ -117,7 +117,8 @@ def main():
             page.evaluate(SST_FIXTURE)
             for setting in ('m', 'l'):
                 set_font(page, setting, SCALES[setting])
-                for label, selector, show in (('지도', ATTRIBUTION, None),
+                for label, selector, show in (('지도', '.legend', None),   # r33: 지도 아래 출처는 숨김 — 기준 도구를 범례로
+                                             
                                               ('자리', '#fCard', OPEN_PLACE),
                                               ('추천', '#pinPop', OPEN_PIN)):
                     if show:
@@ -138,8 +139,6 @@ def main():
                         print('⚠️ 알려진 결함', f'{case}-겹침 목표 0px²', overlaps)
                     else:
                         check(f'{case}-겹침 목표 0px²', not regression, overlaps)
-                    if not show:
-                        check(f'{case}-출처', found['anchor'] == 0, f'아래 기준과 차이 {found["anchor"]}px')
                 page.evaluate("__QA.pinPopClose(); __QA.pointView('none')")
                 page.locator('#sstBtn').evaluate('(button) => button.click()')
                 page.wait_for_function("__QA.SST.ov && document.querySelector('#sstTicks').children.length === 3")
@@ -147,14 +146,14 @@ def main():
                 page.locator('#legendToggle').click()
                 settle(page)
                 # 수온 범례는 유속 범례의 자식이다. 상하위 두 상자의 교차는 세지 않는다.
-                found = page.evaluate(MEASURE, (ATTRIBUTION, '#biteFab', SST_LEGEND))
-                parent = page.evaluate(MEASURE, (ATTRIBUTION, '#biteFab', '.legend'))
+                found = page.evaluate(MEASURE, ('#biteFab', SST_LEGEND))
+                parent = page.evaluate(MEASURE, ('#biteFab', '.legend'))
                 content = page.evaluate(LEGEND_CONTENT)
                 labels_ok = all(content['labels']) and all(
                     row['count'] == count and row['contained'] and min(row['gaps']) > 0
                     for row, count in zip(content['rows'], (4, 3)))
-                check(f'P{width}-{setting}-위성 수온·출처·입질',
-                      hidden_initially and all(len(x['visible']) == 3 and not x['outside'] and not x['overlaps']
+                check(f'P{width}-{setting}-위성 수온·입질',
+                      hidden_initially and all(len(x['visible']) == 2 and not x['outside'] and not x['overlaps']
                           for x in (found, parent)) and labels_ok,
                       dict(found, legend_overlaps=parent['overlaps'], content=content))
                 page.locator('#legendToggle').click()

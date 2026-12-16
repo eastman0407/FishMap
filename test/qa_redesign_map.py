@@ -64,7 +64,7 @@ def map_geometry(page):
       const rects=controls.map(b=>b.getBoundingClientRect());
       const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))
                           *Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-      const boxes=[...document.querySelectorAll('.side,.legend,#mapCredits,#biteFab')].map(e=>e.getBoundingClientRect());
+      const boxes=[...document.querySelectorAll('.side,.legend,#biteFab')].map(e=>e.getBoundingClientRect());
       const area=boxes.reduce((sum,a,i)=>sum+boxes.slice(i+1).reduce((s,b)=>s+overlap(a,b),0),0);
       const inside=boxes.every(r=>r.width>0&&r.height>0&&r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom);
       const blocked=rects.flatMap((r,i)=>{
@@ -353,14 +353,7 @@ with sync_playwright() as playwright:
             }""")
             check(f'B28 {width}px {percent}% 13px 항내 추정 한 줄, 44px 터치',
                   measured==[1,True,True,13,True,True], measured)
-    check('B29 지도 오른쪽 아래에 공급자 출처가 9~10px로 표시', page.evaluate("""() => {
-      const credits=document.querySelector('#mapCredits .leaflet-control-attribution');
-      const box=document.querySelector('.mapbox').getBoundingClientRect();
-      const r=credits.getBoundingClientRect(), size=parseFloat(getComputedStyle(credits).fontSize);
-      return !!credits.closest('.mapbox')&&/Esri|OpenStreetMap|브이월드/.test(credits.textContent)
-          &&r.bottom<=box.bottom&&r.bottom>=box.bottom-8&&r.right<=box.right&&r.right>=box.right-8
-          &&size>=9&&size<=10;
-    }"""))
+    check('B29 지도 아래 출처 칸은 숨김(r33: 출처는 시작 화면 한 줄로 이동)', page.evaluate("getComputedStyle(document.querySelector('#mapCredits')).display")=='none')
     page.emulate_media(reduced_motion='no-preference')
     feedback = page.evaluate("""() => {
       const b=tab=>document.querySelector(`[data-main-tab=${tab}]`);
