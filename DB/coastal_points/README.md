@@ -1,16 +1,21 @@
 # 연안 포인트 데이터 (갯바위 · 어항 · 방파제)
 
 낚시·연안 구조물 위치를 앱에서 바로 읽어 쓰기 위한 정리본입니다. 좌표계는 전부 **WGS84
-(EPSG:4326)**, 위·경도 소수 6자리 내외입니다. 원본은 공공데이터포털 파일데이터 3종과
+(EPSG:4326)**, 위·경도 소수 6자리 내외입니다. 원본은 공공데이터포털 파일데이터 5종과
 OpenStreetMap이며, 아래 표에 행수와 좌표 보유 수를 적었습니다.
 
 | 파일 | 행수 | 좌표 있음 | 좌표 출처 | 원본 |
 |------|------|-----------|-----------|------|
 | `datago_15148580_rock_fishing_points.csv` | 1,076 | **1,076 (100%)** | `epsg5179_converted` | [해양수산부_공동활용체계_갯바위낚시포인트](https://www.data.go.kr/data/15148580/fileData.do) (2022-12-31) |
-| `datago_15147455_fishing_ports.csv` | 2,299 | **1,878 (81.7%)** | `official_csv` 423 · `osm_harbour_match` 70 · `osm_place_village` 1,385 · `missing` 421 | [해양수산부_공동활용체계_어항](https://www.data.go.kr/data/15147455/fileData.do) (2021-11-23) |
+| `datago_15147455_fishing_ports.csv` | 2,299 | **1,879 (81.7%)** | `official_csv` 423 · `osm_harbour_match` 70 · `osm_place_village` 1,380 · `official_national_port` 1 · `official_local_port` 5 · `missing` 420 | [해양수산부_공동활용체계_어항](https://www.data.go.kr/data/15147455/fileData.do) (2021-11-23) |
+| `datago_15149006_national_ports.csv` | 82 | **82 (100%)** | `datago_15149006_wkt` (어항구역 폴리곤 → 면적중심) | [해양수산부_공동활용체계_국가어항](https://www.data.go.kr/data/15149006/fileData.do) (파일명 2010-04-23 · 조사년도 2012) |
+| `datago_15147449_local_ports.csv` | 242 | **241 (99.6%)** | `datago_15147449_wkt` (공식 점좌표) | [해양수산부_공동활용체계_지방어항](https://www.data.go.kr/data/15147449/fileData.do) (2021-12-30) |
 | `datago_15062764_tongyeong_breakwaters.csv` | 516 | **516 (100%)** | `official_csv` | [경상남도 통영시_도시정보시스템_방파제](https://www.data.go.kr/data/15062764/fileData.do) (2026-04-22) |
 | `osm_kr_breakwaters_piers.geojson` | 2,765 | 2,765 (100%) | `osm_extract_20261215` | OpenStreetMap (Geofabrik 한국 추출본, 2026-12-15) |
 | `osm_kr_breakwaters_piers_points.csv` | 2,765 | 2,765 (100%) | `osm_extract_20261215` | 위 GeoJSON의 중심점 |
+| `datago_15083948_coastline_breakwaters.geojson` | 4,950 | 4,950 (100%) | `datago_15083948_shp_epsg5186` → WGS84 | [해양수산부 국립해양조사원_해안선](https://www.data.go.kr/data/15083948/fileData.do) (2025-12-31) |
+| `datago_15083948_coastline_summary.csv` | 694 | — | — | 위 SHP의 종류×시군구 집계 |
+| **`clean_breakwaters_kr.csv`** | **1,914** | **1,914 (100%)** | 아래 5절 | 위 파일 중 실좌표만 통합 |
 
 원본 파일의 SHA-256(내려받은 CP949 원본 기준, UTF-8 사본은 내용 동일):
 
@@ -18,6 +23,9 @@ OpenStreetMap이며, 아래 표에 행수와 좌표 보유 수를 적었습니�
 e19e4d62abcac286fd65cc6658b428ec0a38b7ef8477a2bf37398063f73192ac  datago_15148580_갯바위낚시포인트_20221231.csv
 2db23818e044e62b36a2881b4748a3bf2a8f8dd563e4f73255f2a39651d89aeb  datago_15147455_어항_20211123.csv
 625453b0b7c29c931edb215e7760801bad72532cc4878b2cd3cc043c3e65e28d  datago_15062764_통영시_방파제_20260422.csv
+e5325e61ffaa1d646764309dd3d78e54ff340d8bb458bcffdd15be5009191a2e  datago_15149006_국가어항_20100423.csv
+52ccfc422c5a1835191ffb10bbf453e993124aa0648894b0ec9e2c150fed0a6a  datago_15147449_지방어항_20211230.csv
+a0011a20eccf300b68c2e8827863a93ff32d3caf650cd1ba7e89b5e2f343b24f  국립해양조사원_해안선_20251231.zip (SHP 묶음, 88 MB — 저장소에는 넣지 않음)
 ```
 
 ---
@@ -48,23 +56,22 @@ e19e4d62abcac286fd65cc6658b428ec0a38b7ef8477a2bf37398063f73192ac  datago_1514858
 | 698 | 고이도 서측 철탑밑 (전라남도 신안군) | 34-47-48.4N | 34.963444 | 10분 |
 | 910 | 하조도 매동여(낚시배) (전라남도 진도군) | 35-16-31.8N | 34.275500 | 1도 |
 
-(원본 227번·910번 행의 도분초 문자열에는 각각 슬래시가 덧붙은 `33-23-53.4N/` 형태의 자리도
-있어, 파서는 숫자만 읽도록 처리했습니다.)
-
 ## 2. 어항 — `datago_15147455_fishing_ports.csv`
 
-원본 2,299행 중 좌표(`경도`,`위도`)가 있는 행은 423행(18.4%)뿐이었습니다. 나머지 1,876행을
-아래 순서로 채워 **1,878행(81.7%)**까지 늘렸습니다. 없는 좌표를 지어내지 않았고, 채운 방식은
-행마다 `coord_source`·`coord_accuracy`·`match_note`에 남겼습니다.
+원본 2,299행 중 좌표(`경도`,`위도`)가 있는 행은 423행(18.4%)뿐이었습니다. 나머지를 아래 순서로
+채워 **1,879행(81.7%)**까지 늘렸습니다. 없는 좌표를 지어내지 않았고, 채운 방식은 행마다
+`coord_source`·`coord_accuracy`·`match_note`에 남겼습니다.
 
 | 단계 | 방식 | 행수 | `coord_source` | `coord_accuracy` |
 |------|------|------|----------------|------------------|
 | 1 | 원본 좌표 그대로 | 423 | `official_csv` | `source` |
 | 2 | OSM 항만 지물 이름 매칭 | 70 | `osm_harbour_match` | `feature` |
-| 3 | OSM 리·동 중심점 | 1,385 | `osm_place_village` | `ri_centroid` |
-| — | 못 채움 | 421 | `missing` | (빈 값) |
+| 3 | OSM 리·동 중심점 | 1,380 | `osm_place_village` | `ri_centroid` |
+| 4 | 국가어항구역 면적중심으로 승격 | 1 | `official_national_port` | `official_area_centroid` |
+| 5 | 지방어항 공식 점좌표로 승격 | 5 | `official_local_port` | `official_point` |
+| — | 못 채움 | 420 | `missing` | (빈 값) |
 
-**원본 `보고서경도`/`보고서위도`는 좌표로 쓰지 않았습니다.** 좌표가 없는 1,876행 가운데 614행의
+**원본 `보고서경도`/`보고서위도`는 좌표로 쓰지 않았습니다.** 좌표가 없는 행 가운데 614행의
 보고서 좌표는 `34`, `128`처럼 **정수 도(1° 격자)** 값이어서, 한 점에 수십~수백 개 항구가
 겹칩니다(예: `34,128` 202행, `34,127` 152행). 실제 항구와의 거리가 최대 55 km까지 벌어질 수
 있어 위치값으로는 부적합합니다. 대신 이 격자를 **후보를 지역으로 걸러내는 창**으로만 썼고
@@ -75,62 +82,138 @@ e19e4d62abcac286fd65cc6658b428ec0a38b7ef8477a2bf37398063f73192ac  datago_1514858
   `leisure=marina`, 이름이 `~항`·`~포구`·`~선착장`인 점·선형 지물 923건을 이름으로 맞췄습니다
   (원본 `어항명`의 괄호 안 다른 이름도 후보로 사용). `match_note`에 OSM 객체 ID를 적었습니다.
 - **3단계(리·동 중심)**: 주소에서 법정 리·동 이름(`… 해리면 광승리`, `… 실안동 875-21`)을 뽑아
-  OSM `place` 점(village·hamlet·quarter·neighbourhood 등)과 맞추고 **리·동 중심 좌표**를
-  넣었습니다. 항구 자체 위치가 아니라 마을 중심이므로 정밀도는 수백 m~2 km 수준이고, 한 리에
-  여러 항구가 있으면 같은 좌표를 공유합니다(1,385행 → 761개 지점).
+  OSM `place` 점(village·hamlet·quarter·neighbourhood 등)과 맞추고 **리·동 중심 좌표**를 넣었습니다.
+  항구 자체 위치가 아니라 마을 중심이므로 정밀도는 수백 m~2 km 수준이고, 한 리에 여러 항구가
+  있으면 같은 좌표를 공유합니다.
 - **후보가 여럿일 때**: 같은 시군구 안에서 **공식 좌표를 가진 다른 어항까지의 거리가 가장 짧은
   후보**를 고르고, 25 km를 넘으면 쓰지 않았습니다. 이 시군구 안 실제 어항 간 거리가 95%에서
   15.9 km, 99%에서 27.1 km였으므로 25 km는 실제 배치를 거의 다 덮으면서 다른 지역 동명 지물을
-  걸러내는 선입니다. 1,455행이 이 방식으로 결정됐고, 채택된 모든 좌표가 같은 시군구의 공식
-  좌표 25 km 안에 있습니다. 시군구에 공식 좌표가 하나도 없는 경우(27행)는 격자 창 안에 후보가
-  하나뿐일 때만 채택했습니다.
-- **남은 421행**: 주소의 리·동이 OSM에 없거나(289행), 후보가 여럿인데 25 km 안으로 좁히지
-  못한 경우(132행)입니다. 좌표를 비우고 `missing`으로 두었고 `match_note`에 이유를 적었습니다.
+  걸러내는 선입니다.
+- **4·5단계(국가·지방어항 승격, 2026-12-16 추가)**: 3·4절의 국가어항·지방어항 공식 좌표를
+  **어항명(괄호 별칭 포함) + 시군구**로 맞춰, `ri_centroid`/`missing`이던 행 6개를 실좌표로
+  올렸습니다 — `울도항`(인천 옹진군, 국가어항구역 면적중심), `향촌항`·`신흥항`·`심포항`·
+  `연동항`·`눌차항`(지방어항 점좌표). `match_note`에 `승격: 이전 출처 → 새 출처`를 남겼습니다.
+  같은 이름 행이 시군구 안에 여러 개인데 그중 하나가 이미 공식 좌표(`source`/`feature`)를
+  갖고 있으면 **승격하지 않았습니다**(중복 핀 방지, 8건 해당). 기존 `official_csv`·
+  `osm_harbour_match` 행은 손대지 않았습니다.
+- **남은 420행**: 주소의 리·동이 OSM에 없거나, 후보가 여럿인데 25 km 안으로 좁히지 못한
+  경우입니다. 좌표를 비우고 `missing`으로 두었고 `match_note`에 이유를 적었습니다.
+  15147455에 아예 없는 국가·지방어항(10곳)은 5절 통합 파일에 따로 넣었습니다.
 
 컬럼: `어항명`, `주소`, `비고`, `lat_orig`, `lon_orig`(원본 좌표, 없으면 빈 값),
 `보고서위도`, `보고서경도`(원본 값 그대로), `lat`, `lon`, `coord_source`, `coord_accuracy`,
 `match_note`.
 
-> 앱에서 정확한 항구 위치만 쓰려면 `coord_accuracy`가 `source` 또는 `feature`인 행만 고르고,
-> 넓은 범위를 흐리게 보여주려면 `ri_centroid`까지 포함하면 됩니다.
+> 앱에서 정확한 항구 위치만 쓰려면 `coord_accuracy`가 `source`·`feature`·`official_point`·
+> `official_area_centroid`인 행만 고르고, 넓은 범위를 흐리게 보여주려면 `ri_centroid`까지
+> 포함하면 됩니다.
 
-## 3. 통영시 방파제 — `datago_15062764_tongyeong_breakwaters.csv`
+## 3. 국가어항 — `datago_15149006_national_ports.csv`
 
-원본 516행이 전부 WGS84 소수 7자리 좌표를 갖고 있어 값은 그대로 두고 UTF-8 CSV로 정리했습니다.
-`coord_source`는 `official_csv`. 좌표 범위는 경도 128.1371~128.5747, 위도 34.6191~34.9955로
-전부 통영시 관할입니다. 점 1개/방파제이며 시점·종점 정보는 없습니다.
+원본 82행 전부에 `공간정보`가 **`MULTIPOLYGON`(어항구역 경계)** 으로 들어 있습니다. 점이 아니라
+면이라서, 앱에서 쓸 대표점으로 **면적 가중 중심(area centroid)** 을 계산해 `lat`·`lon`에 넣고
+폴리곤 자체는 저장소에 넣지 않았습니다(원본 1.2 MB CSV에 그대로 있음).
 
-컬럼: `지형지물부호`, `관리번호`, `행정읍면동`, `도엽번호`, `관리기관`, `구분`, `lat`, `lon`,
-`coord_source`.
+- **좌표계 실측 검증**: 원본 `구역좌표목록`(예 `①34-36-46.938N,127-43-31.003E`)은 도분초
+  도(度) 단위 경·위도입니다. 이 점과 폴리곤 꼭짓점의 최근접 거리를 전 82행에 대해 재보니
+  **중앙값 0.7 m, 81행이 100 m 이내** — `공간정보`가 **WGS84(EPSG:4326) 경위도**임을 확인했고
+  별도 변환이 필요 없었습니다. 거리값은 행마다 `zone_point_check_m`에 남겼습니다.
+- **원본 1행 내부 불일치**: `사동항`(전라남도 완도군)의 `구역좌표목록`은 36.83N·129.45E(경북
+  동해안)로 폴리곤(127.07E·34.33N)과 350 km 떨어져 있습니다. 다른 항의 좌표가 섞인 원본 오류로
+  보여 **폴리곤 좌표를 채택**하고 `note`에 적었습니다.
+- 범위: 경도 124.714~130.915, 위도 33.206~38.504. 연안별 남해안 38 · 동해안 23 · 서해안 21.
+  어항구역 면적 8.5만~116.7만 ㎡(중앙값 약 33.9만 ㎡). 조사년도는 82행 모두 2012(국립해양조사원).
+  파일명 날짜는 2010-04-23이지만 실제 조사 기준은 2012년입니다.
 
-## 4. 전국 방파제·부두·돌제 (OSM) — `osm_kr_breakwaters_piers.geojson`, `osm_kr_breakwaters_piers_points.csv`
+컬럼: `공간정보일련번호`, `어항명`, `행정구역명`, `항만구분명`, `연안구분명`, `항구지번주소`,
+`최초지정일자`, `변경지정일자`, `법령고시번호`, `참조해도번호`, `해도축적내용`, `조사년도`,
+`조사기관명`, `lat`, `lon`, `geom_type`, `vertex_count`, `area_m2`, `zone_point_check_m`,
+`coord_source`, `coord_accuracy`, `note`.
 
-OpenStreetMap의 `man_made=breakwater|pier|groyne` 선형(way) 전체를 한국 범위에서 뽑았습니다.
+> `lat`·`lon`은 **어항구역(수면 포함)의 중심**입니다. 방파제 끝단이나 접안시설 위치가 아니므로
+> 정밀 핀보다 "이 항구 권역"을 표시할 때 쓰세요.
 
-- **2,765개 way**, 총 길이 약 **850.7 km**. 종류: `pier` 1,793 · `breakwater` 889 · `groyne` 83.
-  이름이 붙은 것은 85개입니다. 범위는 경도 124.618~131.868, 위도 33.122~38.500(독도 포함).
-- `osm_kr_breakwaters_piers.geojson`: `LineString` FeatureCollection. 속성은 `osm_id`,
-  `osm_type`(`way`), `man_made`, `name`, `node_count`, `seamark`(있을 때), `coord_source`.
-- `osm_kr_breakwaters_piers_points.csv`: 같은 구조물의 대표점. `lat`·`lon`은 선형의
-  **길이 가중 중점**(양 끝의 산술 평균이 아니라 선을 따라 절반 지점)입니다. 그 밖에
-  `length_m`, `node_count`, `coord_source`.
-- 출처 표기: 데이터는 © OpenStreetMap contributors, **ODbL 1.0**입니다. 지도를 그리거나
-  앱에 넣을 때 `© OpenStreetMap contributors`를 반드시 표시해야 하며, 가공본을 배포할 때도
-  같은 라이선스를 따라야 합니다.
+## 4. 지방어항 — `datago_15147449_local_ports.csv`
 
-### 왜 Overpass가 아니라 추출본인가
+원본 242행 중 241행에 `공간정보` = `POINT (경도 위도)`(WGS84)가 있습니다. 값을 그대로 옮겼고
+(`coord_accuracy`=`official_point`), `창후항`(인천 강화군) 한 행만 원본에 좌표가 없어
+비우고 `missing`으로 두었습니다. 좌표 범위는 경도 125.3~130.9, 위도 33.2~38.4로 시도별 분포가
+주소와 일치합니다(제주 33~34도, 강원 37~38도 등).
 
-계획은 Overpass API 호출이었지만, 공용 Overpass 인스턴스가 이 작업 환경에서 쓸 수 없었습니다
-(`overpass-api.de`는 IP 차단 응답, `kumi.systems`·`private.coffee`·`monicz.dev`는 데이터베이스
-오류, `openstreetmap.fr`는 화이트리스트 전용, `osm.jp`는 응답 없음). 대신 **Geofabrik의
-`south-korea-latest.osm.pbf`(2026-12-15 02:11 GMT 생성)** 를 내려받아 `pyosmium`으로 같은
-조건(`man_made in (breakwater, pier, groyne)`, way)을 걸러 만들었습니다. 같은 날짜의 OSM
-데이터이므로 결과는 같고, `coord_source`에는 Overpass 대신 실제 경로인
-`osm_extract_20261215`를 적었습니다. 어항 이름 매칭(2단계)과 리 중심(3단계)도 같은 추출본의
-지물을 썼습니다.
+컬럼: `공간정보일련번호`, `어항명`, `항구지번주소`, `사진자료안내정보`, `원천자료명`,
+`지방어항조사년도`, `조사기관명`, `lat`, `lon`, `coord_source`, `coord_accuracy`, `note`.
+조사년도는 2017년 238행, 2020년 4행입니다.
 
-## 라이선스
+## 5. 클린 방파제·어항 통합 — `clean_breakwaters_kr.csv`
 
-- 공공데이터포털 3종(갯바위낚시포인트·어항·통영시 방파제)은 모두 **이용허락범위 제한 없음**,
-  무료입니다. 출처는 위 표의 링크와 같습니다.
+**마을 중심점(`ri_centroid`)과 좌표 없음(`missing`)을 완전히 뺀 실좌표만** 모은 파일입니다.
+행수 **1,914**, 전 행 좌표 보유.
+
+| `source_dataset` | 행수 | `category` | `coord_accuracy` | 성격 |
+|------------------|------|-----------|------------------|------|
+| `osm_kr_breakwaters_piers` | 889 | `breakwater` | `osm_line_midpoint` | OSM `man_made=breakwater` 선형의 길이 가중 중점 |
+| `datago_15062764_tongyeong_breakwaters` | 516 | `breakwater` | `official_point` | 통영시 공식 방파제 점(1:5000 도엽) |
+| `datago_15147455_fishing_ports` | 499 | `fishing_port` | `source` 423 · `feature` 70 · `official_point` 5 · `official_area_centroid` 1 | 어항 실좌표 전부(승격 6건 포함) |
+| `datago_15147449_local_ports` | 8 | `fishing_port` | `official_point` | 15147455에 없던 지방어항 |
+| `datago_15149006_national_ports` | 2 | `fishing_port` | `official_area_centroid` | 15147455에 없던 국가어항 |
+| **합계** | **1,914** | 방파제 1,405 · 어항 509 | — | |
+
+- **중복 제거는 하지 않았습니다.** 같은 구조물이 OSM(선형 중점)과 통영시 점, 어항 대표점으로
+  두 번 들어올 수 있습니다. 행마다 `source_dataset`·`coord_accuracy`가 있으니 앱에서 한 출처만
+  고르거나, 100 m 이내 병합 규칙으로 걸러 쓰면 됩니다. 참고로 통영시 방파제 516점 중 OSM
+  방파제 점 100 m 이내는 44점, 공식 해안선 방파제(6절) 중 OSM과 100 m 이내인 것은 591/4,950로
+  **출처끼리 서로를 거의 대체하지 못합니다**(합쳐야 실제 커버리지가 올라갑니다).
+- `15147455에 없던` 판정은 **어항명(괄호 별칭 포함) + 시군구** 일치 기준입니다. 이름이 비슷하지만
+  다른 항인 경우(예: `대보항` vs `대보1리항`, `신양항` vs `신양동항`)는 별개로 넣고 `note`에 남겼습니다.
+
+컬럼: `id`, `name`, `category`, `lat`, `lon`, `source_dataset`, `coord_accuracy`, `license`,
+`region`, `note`.
+
+- `id`: 출처별 원본 키(`osm-way-{osm_id}`, `ty-bw-{관리번호}`, `fp-15147455-{원본행번호}`,
+  `np-15149006-{공간정보일련번호}`, `lp-15147449-{공간정보일련번호}`).
+- `category`: `breakwater` / `fishing_port`. (해경 인명구조장비함 `lifesaving_breakwater`는
+  서비스키가 없어 미수집 — 7절 참고.)
+- `name`: OSM·통영시 원본에는 구조물 이름이 없어 대부분 빈 값입니다(OSM 방파제 889개 중 이름
+  있는 것은 18개).
+- `region`: 시군구까지. OSM 행은 **최근접 공식 방파제(6절) 시군구를 10 km 이내에서 빌려** 채웠고
+  (856/889), 못 찾은 33행은 빈 값 + `note`에 `행정구역 미상`.
+- `note`: 원본 근거(길이, 도엽번호, 비고, 승격 이력, 시군구 추정 거리 등).
+- `license`: 공공데이터포털 4종은 `공공데이터포털 이용허락범위 제한 없음`, OSM은 `ODbL-1.0`.
+
+## 6. 해안선 2025-12-31 SHP에서 뽑은 전국 방파제 — `datago_15083948_coastline_breakwaters.geojson`
+
+국립해양조사원 「해안선」SHP(99,166개 선형, 원본 88 MB zip)의 속성표에는 **해안선 종류
+`CAT_COA` 코드**가 있고, 그중 **`11` = 방파제(Breakwater)** 입니다(부록: 12 방사제, 13 잔교,
+14 부두, 15 방벽, 16 상륙계단, 17 선가대 / 51~58 자연해안선). 인공/자연 구분은 `GRP_CON`
+(01 자연·02 인공)입니다.
+
+- **추출 결과**: `CAT_COA=11` **4,950개 선형**, 총 길이 **1,150.6 km**, 길이 중앙값 144.7 m,
+  최장 8.54 km. 전부 `GRP_CON=02`(인공해안선)입니다. 시군구 상위는 완도군 682 · 여수시 626 ·
+  고흥군 372 · 통영시 298 · 남해군 240 · 거제시 227 · 진도군 217 · 제주시 189.
+- **좌표 변환**: 원본 `.prj`는 `KGD2002_Central_Belt_2010` = **EPSG:5186**(중부원점, GRS80,
+  `lat_0=38`, `FE=200000`, `FN=600000`, `k=1`). `pyproj`로 EPSG:4326 변환 후 소수 6자리 반올림.
+  변환 검증: 전체 범위가 경도 124.647~131.866, 위도 33.122~38.503으로 한반도와 일치하고,
+  통영 권역 방파제 중점이 통영시 공식 방파제 점 50 m 이내에 174/512 들어옵니다.
+- **파일**: `datago_15083948_coastline_breakwaters.geojson`(4.4 MB, `LineString`/
+  `MultiLineString`, 단순화 없음, 속성 `grp_con`, `grp_isl`, `sgg_code`, `sgg_nam`, `cat_coa`,
+  `cat_sur`, `nam_obj`, `sor_dat`, `length_m`, `coord_source`).
+  `datago_15083948_coastline_summary.csv`는 같은 SHP의 **종류 × 시군구 집계**(694행)입니다.
+- **주의**: `nam_obj`(객체 이름)는 방파제 이름이 아니라 근처 섬·지명입니다(4,950개 중 230개만
+  값이 있고, `사량도(윗섬)`처럼 한 이름이 30번 반복). 방파제 고유 이름으로 쓰지 마세요.
+- **아직 통합 파일에 넣지 않았습니다.** 6절은 OSM 889개보다 5배 이상 촘촘한 **공식 전국
+  방파제 선형**이라, 앱에 넣으면 커버리지가 가장 크게 늘어납니다. 다만 선형(폴리곤 아님)이고
+  OSM·통영시와 겹치는 구간이 있어, 병합 규칙을 정한 뒤 별도 단계로 넣는 것이 안전합니다.
+
+## 7. 수집하지 못한 것 — 해양경찰청 인명구조장비함 (`15085788`)
+
+OpenAPI(`https://apis.data.go.kr/1532000/LIFE_SAVING_EQ_POSITION/list_view`)만 제공되고
+파일데이터가 없습니다. 활용신청·서비스키가 없어 호출하지 못했습니다(키 없이 호출 시
+`SERVICE_KEY_IS_NULL`, 코드 20). 서비스키를 받으면 `ServiceKey`·`rowsCount`·`startPage`
+파라미터로 조회해, 장소설명에 `방파제`가 들어간 행을 `category=lifesaving_breakwater`로
+합치면 됩니다.
+
+## 8. 라이선스
+
+- 공공데이터포털 5종(갯바위낚시포인트·어항·국가어항·지방어항·해안선)과 통영시 방파제는 모두
+  **이용허락범위 제한 없음**, 무료입니다. 출처는 위 표의 링크와 같습니다.
 - OSM에서 만든 두 파일은 **ODbL 1.0**이며 © OpenStreetMap contributors 표기가 필요합니다.

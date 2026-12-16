@@ -16,8 +16,12 @@
 갯바위낚시포인트·어항·방파제 위치를 앱에서 바로 읽도록 정리한 데이터입니다. 파일별 행수와 좌표 채움률, 가공 방법, 원본 링크는 [`coastal_points/README.md`](coastal_points/README.md)에 있습니다.
 
 - `coastal_points/datago_15148580_rock_fishing_points.csv` — 전국 갯바위 낚시포인트 1,076점. 원본 EPSG:5179 좌표를 WGS84로 변환해 전 행 좌표 보유.
-- `coastal_points/datago_15147455_fishing_ports.csv` — 전국 어항 2,299곳. 원본 좌표 423행에 OSM 항만 지물·리 중심 매칭을 더해 1,878행(81.7%) 좌표 보유.
+- `coastal_points/datago_15147455_fishing_ports.csv` — 전국 어항 2,299곳. 원본 좌표 423행에 OSM 항만 지물·리 중심 매칭과 국가·지방어항 공식 좌표 승격 6건을 더해 1,879행(81.7%) 좌표 보유.
+- `coastal_points/datago_15149006_national_ports.csv` — 국가어항 82곳. 원본 `MULTIPOLYGON`(어항구역)의 면적중심 좌표와 지정일·면적·도엽 정보.
+- `coastal_points/datago_15147449_local_ports.csv` — 지방어항 242곳(241곳 공식 점좌표).
 - `coastal_points/datago_15062764_tongyeong_breakwaters.csv` — 통영시 방파제 516곳(전부 좌표 보유).
+- `coastal_points/datago_15083948_coastline_breakwaters.geojson` — 국립해양조사원 해안선(2025-12-31)에서 뽑은 **전국 방파제 4,950개 선형(1,150.6 km)**, WGS84로 변환. `datago_15083948_coastline_summary.csv`는 종류×시군구 집계.
 - `coastal_points/osm_kr_breakwaters_piers.geojson` · `osm_kr_breakwaters_piers_points.csv` — OpenStreetMap의 전국 방파제·부두·돌제 2,765개 선형(약 850.7 km)과 그 대표점.
+- `coastal_points/clean_breakwaters_kr.csv` — 마을 중심점(`ri_centroid`)·좌표 없음을 뺀 **실좌표 방파제·어항 1,914곳**(방파제 1,405 · 어항 509) 통합본. `id`·`name`·`category`·`lat`·`lon`·`source_dataset`·`coord_accuracy`·`license`·`region`·`note`.
 
-공공데이터포털 3종은 이용허락범위 제한 없음입니다. OSM에서 만든 두 파일은 ODbL 1.0이며, © OpenStreetMap contributors 표기가 필요합니다.
+공공데이터포털 5종은 이용허락범위 제한 없음입니다. OSM에서 만든 두 파일은 ODbL 1.0이며, © OpenStreetMap contributors 표기가 필요합니다.
