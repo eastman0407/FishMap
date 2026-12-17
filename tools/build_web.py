@@ -51,6 +51,8 @@ if os.path.exists(os.path.join(_DEPTH, 'index.json')):
     emb['depth/index.json'] = webidx
     for key in keep:
         emb['depth/' + key + '.json'] = json.load(open(os.path.join(_DEPTH, key + '.json'), encoding='utf-8'))
+if os.path.exists(os.path.join(A, 'bridge-lines.json')):  # 다리 선(흐름선용 바다 지도에서 다리 밑을 열기, 2026-12-18)
+    emb['bridge-lines.json'] = json.load(open(os.path.join(A, 'bridge-lines.json'), encoding='utf-8'))
 if os.path.exists(os.path.join(A, 'bridges.json')):  # REQ-60 섬 다리 자료 (CI에서 만듦)
     emb['bridges.json'] = json.load(open(os.path.join(A, 'bridges.json'), encoding='utf-8'))
 preview = 'window.__WEBPREVIEW=true;' if a.preview else ''

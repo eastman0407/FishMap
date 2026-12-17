@@ -11,6 +11,7 @@ DIAGRAMS = {
   ("안드로이드 껍데기", "예보 서버", "필요한 예보 자료 요청", "call"),
   ("예보 서버", "안드로이드 껍데기", "예보 자료", "ret"),
   ("안드로이드 껍데기", "화면", "자료 전달(콜백)", "ret"),
+  ("화면", "화면", "buildMask: 지도 타일 물색으로 바다·육지 구분 → 물 위 가는 청록 선·다리 선 밑은 바다로 되돌림", "self"),
   ("화면", "화면", "realAt → interpAt: 삼각형 또는 주변점 보간", "self"),
   ("화면", "저장소(IndexedDB)", "이미 계산한 항내 결과가 있나?", "call"),
   ("저장소(IndexedDB)", "화면", "있으면 바로 사용", "ret"),
@@ -100,7 +101,7 @@ def svg(title, parts, msgs):
 
 # 각 줄은 그림의 화살표 순서와 같다. 외부 API는 브리지의 Java 위치를 밝힌다.
 LOCATIONS = {
- "흐름_1_유속": ["ROMS (index.html:2421)", "nget (index.html:2398)", "httpGet (MainActivity.java:396)", "httpGet (MainActivity.java:396)", "nget (index.html:2398)", "realAt (index.html:2670), interpAt (index.html:2686)", "simTimeChanged (index.html:3708)", "SIMDB.get (index.html:3285)", "simPump (index.html:3799)", "flowAt (index.html:3122)", "simWorker.onmessage (index.html:3360)", "SIMDB.put (index.html:3286), SIMDB.clean (index.html:3301)", "flowAt (index.html:3122)"],
+ "흐름_1_유속": ["ROMS (index.html:2421)", "nget (index.html:2398)", "httpGet (MainActivity.java:396)", "httpGet (MainActivity.java:396)", "nget (index.html:2398)", "buildMaskNow (index.html), bridgeCarve (index.html)", "realAt (index.html:2670), interpAt (index.html:2686)", "simTimeChanged (index.html:3708)", "SIMDB.get (index.html:3285)", "simPump (index.html:3799)", "flowAt (index.html:3122)", "simWorker.onmessage (index.html:3360)", "SIMDB.put (index.html:3286), SIMDB.clean (index.html:3301)", "flowAt (index.html:3122)"],
  "흐름_2_그래프": ["select (index.html:6740)", "tideEnsure (index.html:4624)", "tideSeries (index.html:4597)", "drawTide (index.html:6882)", "graphData (index.html:6874)", "graphData (index.html:6874)", "graphData (index.html:6874)", "graphData (index.html:6874), drawTide (index.html:6882)", "drawTide (index.html:6882)", "setT (index.html:7143)", "drawTide (index.html:6882)"],
  "흐름_3_낚시": ["startFish (index.html:8896)", "syncFishAlerts (index.html:8562), scheduleAlarm (MainActivity.java:319)", "renderFish (index.html:8823), setInterval (index.html:9387)", "renderFish (index.html:8823), flowAt (index.html:3122)", "flowAt (index.html:3122)", "fishBite.onclick (index.html:8937)", "biteAsk (index.html:5191)", "biteSave (index.html:5197)", "biteSave (index.html:5197)", "fishRecentRender (index.html:8813), fishTideGraph (index.html:8782)", "fishEnd.onclick (index.html:8923)", "fishEnd.onclick (index.html:8923)"],
  "흐름_4_기록": ["photoOpen (index.html:5505), photoPick.onclick (index.html:5539)", "photoShoot.onclick (index.html:5542)", "photoFile.onchange (index.html:5543)", "photoBuildBody (index.html:5507)", "photoManual.onclick (index.html)", "photoSave (index.html:5522)", "photoSave (index.html:5522)", "photoSave (index.html:5522)", "photoSave (index.html:5522), drawLogPins (index.html:5561)"],

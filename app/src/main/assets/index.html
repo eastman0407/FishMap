@@ -3244,10 +3244,43 @@ function buildMaskNow(id){
     if(!ok.some(Boolean)){maskState='fail';return;}
     let d; try{d=cx.getImageData(0,0,cw,ch).data;}catch(e){maskState='fail';return;}
     const m=new Uint8Array(cw*ch); let water=0;
-    for(let i=0;i<cw*ch;i++){if(isWaterRGB(d[i*4],d[i*4+1],d[i*4+2])){m[i]=1;water++;}}
-    mask=m; mW=cw; mH=ch; maskState='ready'; updateCenterName(); simEnsureSoon(); updateBadge();
+    const tl=[]; // 청록 가는 선 후보(OSM이 항 입구 등 물 위에 그은 1~2픽셀 선, 2026-12-18 늑도항)
+    for(let i=0;i<cw*ch;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];
+      if(isWaterRGB(r,g,b)){m[i]=1;water++;}
+      else if(r>=110&&r<=168&&g>=183&&g<=210&&b>=150&&b<=212&&g>=b-12)tl.push(i);} // 선 색과 물색이 3칸 평균으로 섞인 칸까지
+    // 양옆(가로·세로·대각)이 모두 물이면 선이 아니라 물 → 바다로. 육지 경계의 선은 한쪽이 육지라 그대로 둔다.
+    const tw=(x,y)=>x>=0&&y>=0&&x<cw&&y<ch&&m[y*cw+x]===1;
+    const both=(x,y,dx,dy)=>{let a=false,c=false;for(let k=1;k<=3;k++){if(tw(x+dx*k,y+dy*k))a=true;if(tw(x-dx*k,y-dy*k))c=true;}return a&&c;};
+    const fix=[]; for(const i of tl){const x=i%cw,y=(i/cw)|0; if(both(x,y,1,0)||both(x,y,0,1)||both(x,y,1,1)||both(x,y,1,-1))fix.push(i);}
+    for(const i of fix){m[i]=1;water++;} MASKSTAT.teal=fix.length;
+    mask=m; mW=cw; mH=ch; window.__bridgeView={z,f,nw}; bridgeLoad(); if(BRIDGE.rows)bridgeCarve(m,cw,ch,window.__bridgeView);
+    maskState='ready'; updateCenterName(); simEnsureSoon(); updateBadge();
   });
 }
+// ── 다리 밑 물길 열기 (2026-12-18, 사용자 지적: 늑도대교·초양대교에서 흐름선이 끊김) ──
+// 지도 타일에서 다리는 도로 색이라 '육지'로 읽혀 가는 벽이 된다. 미리 받은 OSM 다리 선(bridge-lines.json, tools/make_bridge_lines.py)을 따라
+// 선 양쪽 모두 물인 자리만 '바다'로 되돌린다(육지 위·한쪽만 물인 다리는 그대로). 흐름선 그리기 전용 — 유속 계산과 무관.
+const BRIDGE={rows:null,loading:false,carved:0};
+function bridgeLoad(){ if(BRIDGE.rows||BRIDGE.loading)return; BRIDGE.loading=true;
+  loadAsset('bridge-lines.json').then(j=>{BRIDGE.rows=(j&&j.rows)||[]; if(mask&&maskState==='ready'){bridgeCarve(mask,mW,mH,window.__bridgeView); }}).catch(()=>{BRIDGE.rows=[];}); }
+function bridgeCarve(m,cw,ch,view){
+  if(!BRIDGE.rows||!BRIDGE.rows.length||!m||!view)return 0;
+  const {z,f,nw}=view; if(z<12)return 0; const rad=z>=15?2:1, off=z>=15?5:4; let n=0;
+  const px=(la,lo)=>{const p=map.project([la,lo],z); return [(p.x-nw.x)*f/MS,(p.y-nw.y)*f/MS];};
+  const wat=(x,y)=>{x=Math.round(x);y=Math.round(y); return x>=0&&y>=0&&x<cw&&y<ch&&m[y*cw+x]===1;};
+  const sideWater=(x,y,nx,ny,sg)=>{for(let k=off;k<=off+2;k++)if(wat(x+sg*nx*k,y+sg*ny*k))return true; return false;};
+  for(const r of BRIDGE.rows){
+    let a=px(r[0],r[1]); if(a[0]<-200||a[1]<-200||a[0]>cw+200||a[1]>ch+200){ /* 화면 밖 첫 점이어도 뒤 점이 안일 수 있어 계속 */ }
+    for(let i=2;i<r.length;i+=2){
+      const b=px(r[i],r[i+1]), dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy);
+      if(L>0.5&&!((a[0]<-50&&b[0]<-50)||(a[1]<-50&&b[1]<-50)||(a[0]>cw+50&&b[0]>cw+50)||(a[1]>ch+50&&b[1]>ch+50))){
+        const ux=dx/L, uy=dy/L, nx=-uy, ny=ux;
+        for(let t=0;t<=L;t+=1){const x=a[0]+ux*t, y=a[1]+uy*t;
+          if(!sideWater(x,y,nx,ny,1)||!sideWater(x,y,nx,ny,-1))continue;
+          for(let oy=-rad;oy<=rad;oy++)for(let ox=-rad;ox<=rad;ox++){const cx=Math.round(x)+ox, cy=Math.round(y)+oy; if(cx>=0&&cy>=0&&cx<cw&&cy<ch&&m[cy*cw+cx]!==1){m[cy*cw+cx]=1;n++;}}
+        }}
+      a=b;}}
+  BRIDGE.carved=n; return n;}
 function isWater(x,y){
   if(x<0||y<0||x>=W||y>=H)return false;
   if(maskState==='fail')return true;
