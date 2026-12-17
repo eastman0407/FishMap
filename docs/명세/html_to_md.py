@@ -49,7 +49,7 @@ def main():
             continue
         convert(f)
         pages.append(f)
-    idx = ["# 화면 명세 목록", "", "화면마다 폰·데스크탑 그림(분홍 번호표 = 요소 번호)과 요소 목록이 있다. 작성 규칙은 [README](README.md), 요구 번호는 [요구 목록](../요구목록.md).", ""]
+    idx = ["# 화면 명세 목록", "", "화면마다 폰 화면 그림(분홍 번호표 = 요소 번호)과 요소 목록이 있다. 작성 규칙은 [README](README.md), 요구 번호는 [요구 목록](../요구목록.md).", ""]
     for f in pages:
         h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
         idx.append(f"- [{txt(h1)}]({f.stem}.md)")

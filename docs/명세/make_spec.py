@@ -1,5 +1,5 @@
 """화면 명세 자동 생성기.
-화면마다 폰·데스크탑 그림(번호표 포함)과 요소 목록(이름·아이콘·핸들러에서 읽은 진동/문구)을 만든다.
+화면마다 폰 화면 그림(번호표 포함)과 요소 목록(이름·아이콘·핸들러에서 읽은 진동/문구)을 만든다.
 실행: PYTHONUTF8=1 python docs/명세/make_spec.py [화면코드 ...]
 Chrome 경로는 환경변수 QA_CHROME 으로 바꿀 수 있다. 핸들러 분석은 '코드 직접 호출' 기준이라
 함수 안에서 일어나는 진동·문구는 못 잡는다 → 명세에 '자동 추출'로 표시하고 사람이 확인한다."""
@@ -225,7 +225,7 @@ def _run(want, done):
             if want and sc["code"] not in want:
                 continue
             shots = []
-            for dev in ("폰", "데스크탑"):
+            for dev in ("폰",):
                 items, n = shoot(b, sc, dev)
                 shots.append((dev, n))
                 if dev == "폰":

@@ -9,7 +9,7 @@ b.style.cssText='position:absolute;z-index:99;left:'+(r.left-br.left-2)+'px;top:
 box.appendChild(b);}}"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="C:/Program Files/Google/Chrome/Application/chrome.exe")
-    for name,vw,sc in (("폰",390,2),("데스크탑",900,1)):
+    for name,vw,sc in (("폰",390,2),):
         pg=b.new_page(viewport={"width":vw,"height":3000},device_scale_factor=sc)
         pg.goto(src); pg.wait_for_timeout(2500)
         pg.evaluate("document.querySelector('#setBtn').click()"); pg.wait_for_timeout(600)
