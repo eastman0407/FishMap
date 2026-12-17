@@ -33,6 +33,9 @@ if(!/@keyframes sheetDown\{from\{transform:translateY\(var\(--dy,0px\)\)\}/.test
 if(!/style\.setProperty\('--dy'/.test(s))fail('끌어 닫기에서 --dy를 안 줌');
 if(!/#toast\[data-over-panel\]\{[^}]*background:var\(--text\)/.test(s))fail('창 위 알림이 반전색이 아님');
 if(!/html\[data-theme=night\] #toast\[data-over-panel\]\{/.test(s))fail('창 위 알림의 밤낚시 색 없음');
+// 4-5) 낚시 화면 작은 지도: 화살표 대신 흐름선(2026-12-17 시안 A) — 바다만·30fps·화면 숨김 멈춤·움직임 줄이기
+if(/class="fishArrow"/.test(s))fail('작은 지도에 옛 화살표가 남음');
+for(const k of ['fmWater(','fmFrame','fmDrawStill','flowMotion.matches','document.hidden','t-FM.last<33'])if(!s.includes(k))fail('작은 지도 흐름선 구성 빠짐: '+k);
 // 5) 진동 목록 연결
 if(!/const HAP_TAP='/.test(s))fail('HAP_TAP 없음');
 console.log(`알림 ${n}곳 검사, 실패 ${bad}`);process.exit(bad?1:0);

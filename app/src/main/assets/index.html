@@ -1375,7 +1375,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .fishTiming>:not(#fishMini){grid-column:2}
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
-.fishArrow{filter:drop-shadow(0 0 2px #000)}
+#fishMiniFlow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay)}
 #fishTime{font-weight:800;font-size:min(calc(56px * var(--fs)),20vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
 #fishTime[data-message]{font-size:calc(24px * var(--fs));line-height:1.2}
 #fishTime small{font-size:.45em;margin-inline-start:.12em}
@@ -8649,18 +8649,95 @@ function rockLeaveText(rock,now){
 }
 // r42: 낚시 중 화면의 작은 지도 — 내 위치(없으면 시작한 자리) 가운데, 유속 방향 화살표. 손으로 못 움직인다.
 let fishMiniMap=null, fishMiniMark=null;
-function fishMiniUpdate(pos,v){
+// ===== 낚시 화면 작은 지도의 흐름선 (2026-12-17, 시안 A) =====
+// 메인 지도와 같은 색·꼬리의 입자 흐름선을 작은 지도 위에 그린다. 계산식은 안 건드리고 flowAt 값만 읽는다.
+// 바다 칸만 그린다(메인 지도와 같은 OSM 물 색 판정). 30fps, 낚시 화면이 안 보이면 멈춘다. 움직임 줄이기면 정지선.
+const FM={cv:null,cx:null,w:112,h:112,grid:null,gridKey:'',mask:null,maskKey:'',maskState:'none',parts:[],raf:0,last:0,fallback:null,spd:0,still:false};
+const FM_N=5, FM_PART=36, FM_MS=2;
+function fmMaskBuild(pos){
+  const key=pos.lat.toFixed(4)+','+pos.lng.toFixed(4); if(key===FM.maskKey)return; FM.maskKey=key; FM.maskState='loading';
+  const z=15, m=fishMiniMap, nw=m.project(m.containerPointToLatLng([0,0]),z), n=1<<z, cw=Math.ceil(FM.w/FM_MS), ch=Math.ceil(FM.h/FM_MS);
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch; const cx=c.getContext('2d'), jobs=[];
+  for(let tx=Math.floor(nw.x/256);tx<=Math.floor((nw.x+FM.w)/256);tx++)for(let ty=Math.floor(nw.y/256);ty<=Math.floor((nw.y+FM.h)/256);ty++){
+    if(ty<0||ty>=n)continue;
+    jobs.push(tileImg(`https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png`).then(im=>{if(!im)return 0; cx.drawImage(im,(tx*256-nw.x)/FM_MS,(ty*256-nw.y)/FM_MS,256/FM_MS+0.5,256/FM_MS+0.5); return 1;}));
+  }
+  Promise.all(jobs).then(ok=>{
+    if(key!==FM.maskKey)return;
+    if(!ok.some(Boolean)){FM.mask=null; FM.maskState='fail'; return;}   // 타일을 못 받음 → 메인 지도처럼 전부 바다로 본다
+    try{const d=cx.getImageData(0,0,cw,ch).data, mk=new Uint8Array(cw*ch); for(let i=0;i<cw*ch;i++)if(isWaterRGB(d[i*4],d[i*4+1],d[i*4+2]))mk[i]=1; FM.mask=mk; FM.mw=cw; FM.maskState='ready';}
+    catch(e){FM.mask=null; FM.maskState='fail';}
+    FM.parts=[]; fmDrawStill();
+  });
+}
+const fmWater=(x,y)=>x>=0&&y>=0&&x<FM.w&&y<FM.h&&(FM.maskState==='fail'||(FM.maskState==='ready'&&FM.mask[Math.floor(y/FM_MS)*FM.mw+Math.floor(x/FM_MS)]===1));
+function fmGridBuild(pos,v,th){
+  const key=pos.lat.toFixed(4)+','+pos.lng.toFixed(4)+','+Math.floor(th*12); if(key===FM.gridKey)return; FM.gridKey=key;   // 위치가 같고 5분 안이면 다시 안 잰다
+  const g=[]; let sum=0,cnt=0;
+  for(let j=0;j<FM_N;j++){const row=[]; for(let i=0;i<FM_N;i++){
+    const ll=fishMiniMap.containerPointToLatLng([(i+.5)*FM.w/FM_N,(j+.5)*FM.h/FM_N]); let u=null;
+    try{const q=flowAt(ll.lat,ll.lng,th); if(q&&!q.pend){u=[q.vE,q.vN]; sum++; }}catch(e){} row.push(u); cnt++;
+  } g.push(row);}
+  FM.grid=g; FM.fallback=v&&!v.pend?[v.vE,v.vN]:null;
+}
+function fmAt(x,y){   // 5×5 격자를 쌍선형으로 보간. 빈 칸은 카드의 값(fallback)으로
+  const gx=Math.max(0,Math.min(FM_N-1.001,x/FM.w*FM_N-.5)), gy=Math.max(0,Math.min(FM_N-1.001,y/FM.h*FM_N-.5)), i=gx|0, j=gy|0, fx=gx-i, fy=gy-j;
+  const c=[FM.grid[j][i],FM.grid[j][i+1],FM.grid[j+1][i],FM.grid[j+1][i+1]].map(u=>u||FM.fallback); if(c.some(u=>!u))return FM.fallback;
+  const E=(c[0][0]*(1-fx)+c[1][0]*fx)*(1-fy)+(c[2][0]*(1-fx)+c[3][0]*fx)*fy, N=(c[0][1]*(1-fx)+c[1][1]*fx)*(1-fy)+(c[2][1]*(1-fx)+c[3][1]*fx)*fy;
+  return [E,N];
+}
+function fmClear(){if(FM.cx)FM.cx.clearRect(0,0,FM.w*FM.dpr,FM.h*FM.dpr);}
+function fmDrawStill(){   // 움직임 줄이기: 멈춘 짧은 선(메인 지도 drawStillFlow와 같은 방식)
+  if(!FM.cx||!FM.grid||FM.maskState==='loading'||FM.maskState==='none')return; fmClear(); if(!FM.still)return;
+  const x=FM.cx; x.setTransform(FM.dpr,0,0,FM.dpr,0,0); x.lineWidth=2; x.lineCap='round';
+  for(let y=12;y<FM.h;y+=24)for(let px=12;px<FM.w;px+=24){
+    if(!fmWater(px,y))continue; const u=fmAt(px,y); if(!u)continue; const sp=Math.hypot(u[0],u[1]); if(sp<.01)continue;
+    const dx=6*u[0]/sp, dy=-6*u[1]/sp; if(!fmWater(px+dx,y+dy))continue;
+    x.strokeStyle=COLORS[bucket(sp)]; x.beginPath(); x.moveTo(px-dx,y-dy); x.lineTo(px+dx,y+dy); x.stroke();
+  }
+}
+function fmSpawn(p){
+  for(let k=0;k<12;k++){const x=Math.random()*FM.w, y=Math.random()*FM.h; if(fmWater(x,y)){p.x=x;p.y=y;p.age=0;p.life=1.2+Math.random()*1.4;return true;}}
+  p.life=0; return false;
+}
+function fmFrame(t){
+  FM.raf=0; FM.still=flowMotion.matches;
+  if($('#fishPage').hidden||document.hidden||!FM.cx||!FM.grid){return;}
+  if(FM.still){fmDrawStill();return;}      // 안 보이면 멈춤(다시 보이면 fishMiniUpdate가 깨운다)
+  FM.raf=requestAnimationFrame(fmFrame);
+  if(t-FM.last<33)return; const dt=Math.min(.1,(t-FM.last)/1000); FM.last=t;
+  if(FM.maskState==='loading'||FM.maskState==='none')return;
+  const x=FM.cx; x.setTransform(FM.dpr,0,0,FM.dpr,0,0);
+  x.globalCompositeOperation='destination-out'; x.fillStyle=`rgba(0,0,0,${1-Math.exp(-dt/.16)})`; x.fillRect(0,0,FM.w,FM.h);   // 지수 감쇠 꼬리(τ .16s, 메인과 같음)
+  x.globalCompositeOperation='source-over'; x.lineWidth=2; x.lineCap='round';
+  while(FM.parts.length<FM_PART)FM.parts.push({x:0,y:0,age:0,life:0});
+  for(const p of FM.parts){
+    if(p.life<=0&&!fmSpawn(p))continue;
+    const u=fmAt(p.x,p.y); if(!u){p.life=0; continue;}
+    const sp=Math.hypot(u[0],u[1]); if(sp<.01){p.life=0; continue;}
+    const k=sp>1e-6?1.2*Math.sqrt(sp)/sp:0, s=26*k*dt, nx=p.x+u[0]*s, ny=p.y-u[1]*s;      // √속도 보정(메인 flowStep과 같은 생각): 약한 물살도 보이게
+    p.age+=dt; if(p.age>p.life||!fmWater(nx,ny)){p.life=0; continue;}
+    x.strokeStyle=COLORS[bucket(sp)]; x.beginPath(); x.moveTo(p.x,p.y); x.lineTo(nx,ny); x.stroke(); p.x=nx; p.y=ny;
+  }
+}
+function fmWake(){if(!FM.raf&&!FM.still&&FM.grid)FM.raf=requestAnimationFrame(fmFrame);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fmWake();});
+flowMotion.addEventListener?.('change',()=>{FM.still=flowMotion.matches; if(FM.still){cancelAnimationFrame(FM.raf);FM.raf=0;fmDrawStill();}else{fmClear();fmWake();}});
+function fishMiniUpdate(pos,v,th){
   const el=$('#fishMini'); if(!el||$('#fishPage').hidden||!pos||typeof L==='undefined')return;
   try{
     if(!fishMiniMap){
       fishMiniMap=L.map(el,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false,tap:false,zoomAnimation:false}).setView([pos.lat,pos.lng],15);
       L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})).addTo(fishMiniMap);
       fishMiniMark=L.marker([pos.lat,pos.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'',iconSize:[0,0]})}).addTo(fishMiniMap);
+      const cv=document.createElement('canvas'); cv.id='fishMiniFlow'; cv.setAttribute('aria-hidden','true'); el.appendChild(cv);
+      FM.cv=cv; FM.dpr=Math.min(2,window.devicePixelRatio||1); FM.cx=cv.getContext('2d'); FM.still=flowMotion.matches;
+      cv.width=FM.w*FM.dpr; cv.height=FM.h*FM.dpr;
     }
     fishMiniMap.invalidateSize(false); fishMiniMap.setView([pos.lat,pos.lng],15,{animate:false}); fishMiniMark.setLatLng([pos.lat,pos.lng]);
-    const deg=v&&!v.pend?Math.round(bearing(v.vE,v.vN)):null;
-    const arrow=deg==null?'':`<svg class="fishArrow" viewBox="-28 -28 56 56" width="56" height="56" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M0 -24 L12 2 L3 -2 L3 24 L-3 24 L-3 -2 L-12 2Z" fill="#fff" stroke="#0b2a3a" stroke-width="2"/></svg>`;
-    fishMiniMark.setIcon(L.divIcon({className:'',html:`<span style="position:absolute;left:-28px;top:-28px;display:block;width:56px;height:56px">${arrow}<i style="position:absolute;left:21px;top:21px;width:14px;height:14px;border-radius:50%;background:#2f8cff;border:2px solid #fff;box-sizing:border-box"></i></span>`,iconSize:[0,0]}));
+    fishMiniMark.setIcon(L.divIcon({className:'',html:`<span style="position:absolute;left:-7px;top:-7px;display:block;width:14px;height:14px;border-radius:50%;background:#2f8cff;border:2px solid #fff;box-sizing:border-box"></span>`,iconSize:[0,0]}));
+    if(v&&!v.pend&&th!=null){fmMaskBuild(pos); fmGridBuild(pos,v,th); if(FM.still)fmDrawStill(); else fmWake();}
+    else{FM.grid=null; FM.gridKey=''; fmClear();}                                              // 유속 값이 없으면 선을 그리지 않는다(예전의 화살표 대신)
   }catch(e){}
 }
 function renderFishLocation(){
@@ -8749,7 +8826,7 @@ function renderFish(){
     fishWind:wind?windText(th,wind):!coastal?blocked:forecastMissing('바람 예보',fishData.pending?.wind)
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
-  fishMiniUpdate(FOLLOW.fix||place,v);
+  fishMiniUpdate(FOLLOW.fix||place,v,th);
   renderFishLocation();
   syncFishAlerts(place,fresh?tide:null,tideReason);
 }
