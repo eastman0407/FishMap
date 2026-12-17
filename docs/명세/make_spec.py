@@ -30,7 +30,7 @@ SCREENS = [
     dict(code="A2", name="오늘 (자리를 정한 뒤)", fc=True, pre=PICK, root="#todayPage", mode="page"),
     dict(code="A5", name="이번 주 보기", fc=True, pre=PICK + [("click", "#todayWeek")], root="#weekPanel", mode="panel"),
     dict(code="A7", name="출조 도우미 (오늘에서)", fc=True, pre=PICK + [("click", "#todayPlan")], root="#planPanel", mode="panel"),
-    dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500)], root="#fishPage", mode="page"),
+    dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishBite"), ("wait", 900)], root="#fishPage", mode="page"),
     dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800)], root="#fishPage", mode="page"),
     dict(code="E1", name="처음 안내", fc=True, pre=[TAB("map")], root="#onb", mode="page"),
     dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다."),
