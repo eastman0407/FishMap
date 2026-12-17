@@ -10,6 +10,9 @@
   2. 화면 파일이 바뀌었는데 docs/명세/ 가 안 바뀌었나(명세는 시험판의 화면 이름 원본 — CLAUDE.md)
   3. 명세 카드가 가리키는 요소 id가 코드에 아직 있나(없애거나 이름을 바꾼 요소를 명세가 모르는 경우)
   4. 알림 문구·진동 규칙 정적 검사(test/qa_msg.js)
+  5. 유속 계산 함수가 바뀌었나(flowAt·baseAt·currentAtWorld·realAt·forecastPatch·interpAt·stationForcing·anchorCells·WORKER_SRC)
+     — 계산은 사용자가 명시적으로 지시할 때만 손댄다(CLAUDE.md). 바뀌었으면 ❌로 알린다. 지시가 있었으면 무시해도 된다.
+  6. 새로 들어간 줄·파일에 비밀(서명 키·비밀번호·토큰)이 있나(패턴 검색, 토큰 0). 이미 저장소에 있는 서명 키는 사용자 결정으로 유지하므로 '새로' 들어간 것만 본다.
 점검(사람이 확인) — 마지막에 목록을 찍는다.
 """
 import argparse, pathlib, re, subprocess, sys
@@ -39,6 +42,35 @@ for md in sorted((ROOT / 'docs/명세').glob('*.md')):
     for i in set(re.findall(r'id `([A-Za-z0-9_-]+)`', md.read_text(encoding='utf-8'))):
         if i not in ids and ("'" + i + "'") not in html and ('#' + i) not in html: stale.append(f'{md.name}: #{i}')
 if stale: bad.append('명세가 가리키는데 코드에 없는 요소 id(명세가 옛것): ' + ', '.join(stale[:10]) + (f' 외 {len(stale)-10}' if len(stale) > 10 else ''))
+# 5) 유속 계산 함수 불변 검사 — 기준 커밋의 함수 본문과 지금 본문을 글자 그대로 비교
+CALC = ['flowAt', 'baseAt', 'currentAtWorld', 'realAt', 'forecastPatch', 'interpAt', 'stationForcing', 'anchorCells', 'WORKER_SRC']
+def extract(src, name):
+    m = re.search(r'(?:function\s+' + name + r'\s*\(|const\s+' + name + r'\s*=)', src)
+    if not m: return None
+    i = m.start()
+    if src.startswith('const ' + name + '=`', i):
+        j = src.find('`;', i); return src[i:j + 2] if j > 0 else src[i:i + 200]
+    k = src.find('{', m.end()); depth = 0
+    if k < 0: return src[i:src.find('\n', i)]
+    for j in range(k, len(src)):
+        c = src[j]
+        if c == '{': depth += 1
+        elif c == '}':
+            depth -= 1
+            if depth == 0: return src[i:j + 1]
+    return src[i:i + 200]
+old = git('show', f'{a.base}:{UI}')
+if old:
+    moved = [n for n in CALC if extract(old, n) != extract(html, n)]
+    if moved: bad.append('유속 계산 함수가 바뀜: ' + ', '.join(moved) + ' — 사용자가 계산을 바꾸라고 지시했나(CLAUDE.md: 계산은 명시 지시가 있을 때만)')
+# 6) 새로 들어간 줄·파일의 비밀 검색
+SECRET = [r'-----BEGIN [A-Z ]*PRIVATE KEY', r'(?:store|key)Password\s*[=:]\s*[\'"]?\w{4,}', r'AKIA[0-9A-Z]{16}', r'gh[pousr]_[A-Za-z0-9]{20,}', r'sk-[A-Za-z0-9_-]{20,}',
+          r'(?i)(?:api[_-]?key|secret|token)\s*[=:]\s*[\'"][A-Za-z0-9_\-]{20,}[\'"]']
+added = [l[1:] for l in git('diff', '-U0', a.base).splitlines() if l.startswith('+') and not l.startswith('+++')]
+hit = [pat for pat in SECRET if any(re.search(pat, l) for l in added)]
+if hit: bad.append('새로 들어간 줄에 비밀로 보이는 것이 있음(패턴 ' + str(len(hit)) + '개) — 값은 출력하지 않음. git diff 로 직접 확인')
+newfiles = [f for f in (set(git('diff', '--name-only', '--diff-filter=A', a.base).splitlines()) | set(git('ls-files', '--others', '--exclude-standard').splitlines())) if re.search(r'\.(keystore|jks|pem|p12)$|(^|/)\.env', f)]
+if newfiles: bad.append('새로 들어간 키·비밀 파일: ' + ', '.join(newfiles))
 r = subprocess.run(['node', 'test/qa_msg.js'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
 if r.returncode != 0: bad.append('qa_msg.js 실패: ' + (r.stdout + r.stderr).strip().splitlines()[-1][:120])
 if a.touch:
