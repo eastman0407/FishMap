@@ -36,6 +36,10 @@ if(!/html\[data-theme=night\] #toast\[data-over-panel\]\{/.test(s))fail('창 위
 // 4-5) 낚시 화면 작은 지도: 화살표 대신 흐름선(2026-12-17 시안 A) — 바다만·30fps·화면 숨김 멈춤·움직임 줄이기
 if(/class="fishArrow"/.test(s))fail('작은 지도에 옛 화살표가 남음');
 for(const k of ['fmWater(','fmFrame','fmDrawStill','flowMotion.matches','document.hidden','t-FM.last<33'])if(!s.includes(k))fail('작은 지도 흐름선 구성 빠짐: '+k);
+// 4-6) 낚시 화면: 물때 막대 → 높낮이 그래프 6칸 + 최근 입질 3개(2026-12-17 시안 ③)
+if(/class="tbDot"|id="fishTideFrom"/.test(s))fail('옛 물때 막대(tbDot·fishTideFrom)가 남음');
+for(const k of ['id="fishTideSvg"','function fishTideGraph','function fishRecentRender','id="fishRecentAll"','초들물','끝날물','tgBite'])if(!s.includes(k))fail('물때 그래프·최근 입질 구성 빠짐: '+k);
+if(!/#fishRecentAll\{[^}]*min-height:48px/.test(s))fail('전체 기록 보기 단추가 48 미만');
 // 5) 진동 목록 연결
 if(!/const HAP_TAP='/.test(s))fail('HAP_TAP 없음');
 console.log(`알림 ${n}곳 검사, 실패 ${bad}`);process.exit(bad?1:0);

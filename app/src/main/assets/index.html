@@ -1396,11 +1396,31 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .fishTools .todayButton{flex:1;min-width:0;padding-inline:var(--space-2);white-space:nowrap}
 .fishTools #fishCamera{flex:1.3}
 .fishTools .fishmapIcon{width:1.15em;height:1.15em;margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
-#fishTideBar{margin-top:var(--space-2)}
-#fishTideBar .tbTrack{position:relative;height:8px;border-radius:4px;background:var(--line)}
-#fishTideBar .tbFill{position:absolute;left:0;top:0;height:8px;border-radius:4px;background:var(--text-accent-soft)}
-#fishTideBar .tbDot{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--panel);border:3px solid var(--text-accent-soft);box-sizing:border-box}
-#fishTideBar .tbEnds{display:flex;justify-content:space-between;margin-top:var(--space-1);color:var(--text-secondary);font-size:calc(var(--fs-note,12px)*var(--fs))}
+.fishTiming>#fishTideBar{grid-column:1/-1;margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line)}
+#fishTideSvg{display:block;width:100%;height:auto;overflow:visible}
+#fishTideSvg .tgNow{fill:var(--panel-highlight)}
+#fishTideSvg .tgEx{stroke:var(--line-control-contrast);stroke-width:1.5}
+#fishTideSvg .tgThird{stroke:var(--line-control-contrast);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+#fishTideSvg .tgCurve{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#fishTideSvg .tgDone{fill:none;stroke:var(--text-accent-soft);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+#fishTideSvg .tgFill{fill:var(--text-accent-soft);opacity:.2}
+#fishTideSvg .tgDot{fill:var(--panel);stroke:var(--text-accent-soft);stroke-width:3.5}
+#fishTideSvg .tgBite{fill:var(--danger);stroke:var(--danger);stroke-width:2}
+#fishTideSvg text{fill:var(--text-muted);font-size:12.5px;font-weight:600}
+#fishTideSvg text.cur{fill:var(--text);font-weight:800}
+#fishTideSvg text.ex{fill:var(--text);font-weight:700}
+.fishRecent{border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);background:var(--panel);padding:var(--space-2) var(--space-3);margin-top:var(--preview-section-gap)}
+.fishRecent[hidden]{display:none}
+.frHead{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2)}
+.frHead h2{margin:0;font-size:calc(var(--fs-body)*var(--fs))}
+#fishRecentAll{background:none;border:0;color:var(--text-accent);font-weight:700;min-height:48px;padding:0 var(--space-1);font-size:calc(var(--fs-note,12px)*var(--fs));cursor:pointer}
+#fishRecentList{list-style:none;margin:0;padding:0}
+#fishRecentList li{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--line)}
+#fishRecentList .frT{flex:none;min-width:5.2em}
+#fishRecentList .frT b{display:block;font-size:calc(var(--fs-body)*var(--fs))}
+#fishRecentList .frT small{color:var(--text-secondary);font-size:calc(var(--fs-note,12px)*var(--fs))}
+#fishRecentList .frC{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+#fishRecentList .frC span{border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--space-hair) var(--space-2);font-size:calc(var(--fs-note,12px)*var(--fs));font-weight:600;background:var(--panel-sunk)}
 #fishLocation{margin:0}
 #fishRetry{margin-top:6px}
 #fishResume{position:fixed;z-index:var(--z-fish-resume);inset:auto 0 var(--main-nav-h);height:48px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel-highlight)}
@@ -1797,10 +1817,10 @@ html[data-theme=night] #pointDlg{
       <h2 id="fishTimingTitle"></h2>
       <p id="fishTime"><span id="fishTimeValue"></span><small id="fishTimeUnit"></small></p>
       <p id="fishTimeInfo"></p>
-      <div id="fishTideBar" hidden><div class="tbTrack" role="img" aria-label="직전 물돌이에서 다음 물돌이까지 진행"><i class="tbFill"></i><i class="tbDot"></i></div><div class="tbEnds"><span id="fishTideFrom"></span><span id="fishTideTo"></span></div></div>
-      <meter id="fishWaterGauge" aria-label="바위 높이 대비 현재 물높이" hidden></meter>
+            <meter id="fishWaterGauge" aria-label="바위 높이 대비 현재 물높이" hidden></meter>
       <p id="fishWater" class="todayNote" hidden><span id="fishHeight"></span><span id="fishRockHeight"></span></p>
       <p id="fishSafety" hidden></p>
+      <div id="fishTideBar" hidden><svg id="fishTideSvg" viewBox="0 0 366 150" preserveAspectRatio="xMidYMid meet" role="img"></svg></div>
       <p class="todayNote" id="fishAlertStatus" role="status" hidden></p>
     </section>
     <section class="todayCard" aria-label="위치와 경고" id="fishLocationCard" hidden>
@@ -1823,6 +1843,10 @@ html[data-theme=night] #pointDlg{
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
       </div>
     </div>
+    <section class="fishRecent" id="fishRecent" aria-labelledby="fishRecentTitle" hidden>
+      <div class="frHead"><h2 id="fishRecentTitle">최근 입질</h2><button type="button" id="fishRecentAll">전체 기록 보기</button></div>
+      <ol id="fishRecentList"></ol>
+    </section>
   </div>
 </main>
 <button type="button" class="todayButton" id="fishResume" hidden>낚시 중 화면으로 돌아가기</button>
@@ -8754,6 +8778,48 @@ function renderFishLocation(){
   $('#fishLocationCard').hidden=!msg;
   $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable';
 }
+// 물때 그래프(2026-12-17 시안 ③): 직전·다음·그다음 물돌이 사이 한 주기를 높낮이 곡선으로 그리고, 칸마다 초·중·끝 들물/날물. 새 계산 없이 tideExtremes·tideAtMs만 쓴다.
+function fishTideGraph(place,tide,fresh,now,allowed){
+  const box=$('#fishTideBar'), svg=$('#fishTideSvg'); let ok=false;
+  try{
+    if(fresh&&tide&&allowed){
+      const ex=tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3); let i=ex.findIndex(e=>e.ms>now);
+      if(i>=1&&ex.length>=3){ const k=i+1<ex.length?i-1:i-2, w=[ex[k],ex[k+1],ex[k+2]];
+        if(w[0]&&w[2]&&w[0].ms<=now&&now<=w[2].ms){
+          const W=366,Hh=150,pl=10,pr=10,top=22,bot=44, t0=w[0].ms,t1=w[2].ms, X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
+          const pts=[]; let lo=Infinity,hi=-Infinity; for(let q=0;q<=120;q++){const t=t0+(t1-t0)*q/120, v=tideAtMs(tide.ser,t); if(v==null)continue; pts.push([t,v]); lo=Math.min(lo,v);hi=Math.max(hi,v);}
+          if(pts.length>60&&hi>lo){
+            const Y=v=>top+(1-(v-lo)/(hi-lo))*(Hh-top-bot), P=a=>a.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' L');
+            const done=pts.filter(([t])=>t<=now), edges=[w[0].ms,w[0].ms+(w[1].ms-w[0].ms)/3,w[0].ms+(w[1].ms-w[0].ms)*2/3,w[1].ms,w[1].ms+(w[2].ms-w[1].ms)/3,w[1].ms+(w[2].ms-w[1].ms)*2/3,w[2].ms];
+            const names=(w[0].hi?['초날물','중날물','끝날물','초들물','중들물','끝들물']:['초들물','중들물','끝들물','초날물','중날물','끝날물']);
+            const ci=Math.max(0,Math.min(5,edges.findIndex((e,j)=>j<6&&now>=e&&now<edges[j+1])));
+            let h=`<rect class="tgNow" x="${X(edges[ci]).toFixed(1)}" y="${top-8}" width="${(X(edges[ci+1])-X(edges[ci])).toFixed(1)}" height="${Hh-bot-top+8}"/>`;
+            edges.forEach((e,j)=>{h+=`<line class="${j%3===0?'tgEx':'tgThird'}" x1="${X(e).toFixed(1)}" x2="${X(e).toFixed(1)}" y1="${top-8}" y2="${Hh-bot}"/>`;});
+            h+=`<path class="tgFill" d="M${P(done)} L${X(done[done.length-1][0]).toFixed(1)},${Hh-bot} L${X(t0).toFixed(1)},${Hh-bot}Z"/><path class="tgCurve" d="M${P(pts)}"/><path class="tgDone" d="M${P(done)}"/>`;
+            names.forEach((n,j)=>{h+=`<text class="${j===ci?'cur':''}" x="${((X(edges[j])+X(edges[j+1]))/2).toFixed(1)}" y="${Hh-bot+17}" text-anchor="middle">${n}</text>`;});
+            [0,1,2].forEach(j=>{const e=w[j], x=Math.min(Math.max(X(e.ms),40),W-40); h+=`<text class="ex" x="${x.toFixed(1)}" y="${Hh-6}" text-anchor="middle">${e.hi?'만조':'간조'} ${fishWhen(e.ms)}</text>`;});
+            const bites=loadLog().filter(r=>r.t>=place.started&&r.src!=='photo'&&r.t>=t0&&r.t<=t1);
+            bites.forEach(r=>{const v=tideAtMs(tide.ser,r.t); if(v==null)return; const x=X(r.t).toFixed(1), y=Y(v); h+=`<path class="tgBite" d="M${x},${(y-15).toFixed(1)} l-6,-8 h12 z"/><line class="tgBite" x1="${x}" x2="${x}" y1="${(y-15).toFixed(1)}" y2="${y.toFixed(1)}"/>`;});
+            const nv=tideAtMs(tide.ser,now); h+=`<circle class="tgDot" cx="${X(now).toFixed(1)}" cy="${Y(nv).toFixed(1)}" r="8"/>`;
+            if(svg.innerHTML!==h)svg.innerHTML=h;
+            svg.setAttribute('aria-label',`물때 그래프. 지금은 ${names[ci]}, ${fishWhen(w[1].ms)} ${w[1].hi?'만조':'간조'}를 향해 가요. 이번 낚시 입질 ${bites.length}번`);
+            ok=true;
+          }}}
+    }
+  }catch(e){}
+  box.hidden=!ok;
+}
+const fishRecentEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fishRecentRender(place){
+  const sec=$('#fishRecent'), now=Date.now(), rows=loadLog().filter(r=>r.t>=place.started&&r.src!=='photo').slice(0,3);
+  sec.hidden=!rows.length; if(!rows.length)return;
+  const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
+  const html=rows.map(r=>{
+    const chips=[r.phase?r.phase+(r.ep?' (추정)':''):'', r.sp!=null?`${r.sp.toFixed(2)} m/s${r.dir?' '+r.dir+'쪽':''}`:'', r.mul||''].filter(Boolean).map(c=>`<span>${fishRecentEsc(c)}</span>`).join('');
+    return `<li><div class="frT"><b>${hhmm(r.t)}</b><small>${ago(Math.floor((now-r.t)/60000))}</small></div><div class="frC">${chips}</div></li>`;}).join('');
+  const list=$('#fishRecentList'); if(list.innerHTML!==html)list.innerHTML=html;
+}
+$('#fishRecentAll').onclick=()=>{haptic('tick'); openPlan(); showTab('log');};
 function renderFish(){
   const place=fishSession, now=Date.now(), th=nowMin()/60;
   const coastal=coastPlace(place);
@@ -8810,11 +8876,8 @@ function renderFish(){
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
    const sum=$('#fishSummary'); const html=`<b>낚시 ${dur}</b> · `+(bites.length?`입질 ${bites.length}번 · 마지막 입질 ${ago(Math.floor((now-lastB)/60000))}`:'입질 기록은 아직 없어요');
    if(sum.innerHTML!==html)sum.innerHTML=html;
-   const bar=$('#fishTideBar'), prevE=fresh?tideExtremes(tide.ser,now-DAY,now+1).pop():null, showBar=!!(prevE&&next&&!(passed||submerged)&&!(rock&&fresh));
-   bar.hidden=!showBar;
-   if(showBar){const pc=Math.min(100,Math.max(0,(now-prevE.ms)/(next.ms-prevE.ms)*100)).toFixed(1)+'%';
-     bar.querySelector('.tbFill').style.width=pc; bar.querySelector('.tbDot').style.left=pc;
-     fishText('fishTideFrom',`${prevE.hi?'만조':'간조'} ${fishWhen(prevE.ms)}`); fishText('fishTideTo',`${next.hi?'만조':'간조'} ${fishWhen(next.ms)}`);}}
+   fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
+   fishRecentRender(place);}
   const v=coastal&&CONF.realData?flowAt(place.lat,place.lng,th):null;
   $('#fishKey').hidden=CONF.realData;
   const text={
