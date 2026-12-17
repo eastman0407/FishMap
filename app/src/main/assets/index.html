@@ -3260,9 +3260,10 @@ function buildMaskNow(id){
 // ── 다리 밑 물길 열기 (2026-12-18, 사용자 지적: 늑도대교·초양대교에서 흐름선이 끊김) ──
 // 지도 타일에서 다리는 도로 색이라 '육지'로 읽혀 가는 벽이 된다. 미리 받은 OSM 다리 선(bridge-lines.json, tools/make_bridge_lines.py)을 따라
 // 선 양쪽 모두 물인 자리만 '바다'로 되돌린다(육지 위·한쪽만 물인 다리는 그대로). 흐름선 그리기 전용 — 유속 계산과 무관.
-const BRIDGE={rows:null,loading:false,carved:0};
-function bridgeLoad(){ if(BRIDGE.rows||BRIDGE.loading)return; BRIDGE.loading=true;
-  loadAsset('bridge-lines.json').then(j=>{BRIDGE.rows=(j&&j.rows)||[]; if(mask&&maskState==='ready'){bridgeCarve(mask,mW,mH,window.__bridgeView); }}).catch(()=>{BRIDGE.rows=[];}); }
+const BRIDGE={rows:null,loading:false,carved:0,fails:0};
+function bridgeLoad(){ if(BRIDGE.rows||BRIDGE.loading||BRIDGE.fails>=3)return; BRIDGE.loading=true;
+  // 못 읽으면 빈 목록으로 굳히지 않고 다음 바다 지도 만들 때 다시 시도(3번까지) — 일시 오류로 앱을 다시 켤 때까지 끊기지 않게
+  loadAsset('bridge-lines.json').then(j=>{BRIDGE.loading=false; BRIDGE.rows=(j&&j.rows)||[]; if(mask&&maskState==='ready'){bridgeCarve(mask,mW,mH,window.__bridgeView); }}).catch(()=>{BRIDGE.loading=false; BRIDGE.fails++;}); }
 function bridgeCarve(m,cw,ch,view){
   if(!BRIDGE.rows||!BRIDGE.rows.length||!m||!view)return 0;
   const {z,f,nw}=view; if(z<12)return 0; const rad=z>=15?2:1, off=z>=15?5:4; let n=0;

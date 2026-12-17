@@ -61,6 +61,21 @@ with sync_playwright() as p:
     llL = g("""(()=>{const v=window.__bridgeView; const q=(px,py)=>{const c=__map.unproject(L.point(%d*256+px,%d*256+py),v.z); return [c.lat,c.lng];}; const a=q(60,210),b=q(200,240); return [a[0],a[1],b[0],b[1]]})()""" % (TX, TY))
     g("(()=>{__mk().BRIDGE.rows=[[%s]]; window.__carve();})()" % ",".join(map(str, llL)))
     check("M7 육지 위로 지나는 다리 선은 육지를 바다로 바꾸지 않는다", not any(isw(cell(px, 230)) for px in (90, 130, 170)))
+    # M9: 다리 자료를 처음 못 읽어도 빈 목록으로 굳지 않고, 다음 바다 지도 때 다시 읽는다
+    pg2 = b.new_context(viewport={"width": 390, "height": 700}).new_page(); calls = {"n": 0}
+    def br_route(r):
+        calls["n"] += 1
+        if calls["n"] == 1: r.abort()
+        else: r.fulfill(body='{"v":1,"rows":[[34.9,128.0,34.91,128.0]]}', content_type="application/json")
+    pg2.route("**/index.html", lambda r: r.fulfill(body=SRC, content_type="text/html; charset=utf-8"))
+    pg2.route("**/tile.openstreetmap.org/**", tile_route); pg2.route("**/bridge-lines.json", br_route)
+    pg2.goto(f"http://127.0.0.1:{srv.server_port}/index.html"); pg2.wait_for_timeout(2500)
+    pg2.evaluate("document.querySelector('[data-main-tab=map]').click()"); pg2.wait_for_timeout(400)
+    pg2.evaluate(f"__map.setView([{LAT},{LON}],{Z},{{animate:false}})"); pg2.wait_for_timeout(2500)
+    pg2.evaluate(f"__map.setView([{LAT+0.001},{LON}],{Z},{{animate:false}})"); pg2.wait_for_timeout(2500)
+    pg2.evaluate(f"__map.setView([{LAT-0.001},{LON}],{Z},{{animate:false}})"); pg2.wait_for_timeout(2500)
+    nrows = pg2.evaluate("(__mk().BRIDGE.rows||[]).length")
+    check("M9 다리 자료를 처음 못 읽어도 다음에 다시 읽는다(요청 %d번, 다리 %d개)" % (calls["n"], nrows), calls["n"] >= 2 and nrows == 1)
     check("M8 오류 없음", not errs)
     b.close()
 srv.shutdown()
