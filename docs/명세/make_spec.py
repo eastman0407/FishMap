@@ -3,26 +3,41 @@
 실행: PYTHONUTF8=1 python docs/명세/make_spec.py [화면코드 ...]
 Chrome 경로는 환경변수 QA_CHROME 으로 바꿀 수 있다. 핸들러 분석은 '코드 직접 호출' 기준이라
 함수 안에서 일어나는 진동·문구는 못 잡는다 → 명세에 '자동 추출'로 표시하고 사람이 확인한다."""
-import os, sys, json, html, pathlib
+import os, sys, json, html, pathlib, subprocess, threading, functools, datetime
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "명세"
-SRC = (ROOT / "app/src/main/assets/index.html").as_uri()
+ASSETS = ROOT / "app/src/main/assets"
+SRC = None  # main()에서 로컬 서버 주소로 채운다(file://에서는 자료 파일을 못 읽어 장소 고르기가 안 된다)
+MOCK = None  # 가짜 예보 서버(test/mock_roms_real.js)
 CHROME = os.environ.get("QA_CHROME", "C:/Program Files/Google/Chrome/Application/chrome.exe")
 
 TAB = lambda t: ("click", f"[data-main-tab={t}]")
 VIEW = ("js", "map.setView([34.845,128.433],11,{animate:false})")
 MAPTAP = ("tap", 195, 420)
+
+BRIDGE = r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},
+ httpGet(url,id,m){const reply=(c,b)=>setTimeout(()=>window.__nativeCb(id,c,b),3);
+  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));
+  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__MOCK__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};"""
+PICK = [("click", "#todayChoose"), ("js", "document.querySelectorAll('#todayPlacePanel summary').forEach(s=>s.click())"), ("js", "[...document.querySelectorAll('#todayPlacePanel button')].find(b=>b.innerText.includes('삼천포항')).click()"), ("wait", 6000)]
+
 SCREENS = [
     dict(code="A1", name="오늘 (장소 없음)", pre=[], root="#todayPage", mode="page"),
     dict(code="A6", name="장소 고르기", pre=[("click", "#todayChoose")], root="#todayPlacePanel", mode="panel"),
-    dict(code="B1", name="지도", pre=[TAB("map")], root=".app", mode="page"),
-    dict(code="B3", name="지도 보기", pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
-    dict(code="B4", name="자리 카드", pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
-    dict(code="B5", name="자리 상세", pre=[TAB("map"), MAPTAP, ("click", "#fcGraph")], root="#info", mode="page"),
-    dict(code="B10", name="저장한 자리", pre=[TAB("map"), ("click", "#mapFavBtn")], root="#favPanel", mode="panel"),
-    dict(code="B6", name="자리 추천", pre=[TAB("map"), ("click", "#planBtn")], root="#planPanel", mode="panel"),
+    dict(code="A2", name="오늘 (자리를 정한 뒤)", fc=True, pre=PICK, root="#todayPage", mode="page"),
+    dict(code="A5", name="이번 주 보기", fc=True, pre=PICK + [("click", "#todayWeek")], root="#weekPanel", mode="panel"),
+    dict(code="A7", name="출조 도우미 (오늘에서)", fc=True, pre=PICK + [("click", "#todayPlan")], root="#planPanel", mode="panel"),
+    dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500)], root="#fishPage", mode="page"),
+    dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800)], root="#fishPage", mode="page"),
+    dict(code="B1", name="지도", fc=True, pre=[TAB("map")], root=".app", mode="page"),
+    dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
+    dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
+    dict(code="B5", name="자리 상세", fc=True, pre=[TAB("map"), MAPTAP, ("click", "#fcGraph")], root="#info", mode="page"),
+    dict(code="B10", name="저장한 자리", fc=True, pre=[TAB("map"), ("click", "#mapFavBtn")], root="#favPanel", mode="panel"),
+    dict(code="B6", name="자리 추천", fc=True, pre=[TAB("map"), ("click", "#planBtn")], root="#planPanel", mode="panel"),
     dict(code="D1", name="기록", pre=[TAB("record")], root="#recordPage", mode="page"),
 ]
 
@@ -72,6 +87,9 @@ def shoot(b, sc, dev):
     vw, vh, scale, tall = (390, 844, 2, 3000) if dev == "폰" else (1280, 800, 1, 2600)
     pg = b.new_page(viewport={"width": vw, "height": tall if sc["mode"] == "panel" else vh}, device_scale_factor=scale)
     pg.add_init_script(INIT)
+    if sc.get("fc"):
+        pg.clock.set_fixed_time(datetime.datetime.now().replace(hour=10, minute=0, second=0, microsecond=0))
+        pg.add_init_script(BRIDGE.replace("__MOCK__", MOCK))
     pg.goto(SRC); pg.wait_for_timeout(2500)
     run_pre(pg, sc["pre"]); pg.wait_for_timeout(500)
     items = pg.evaluate(EXTRACT, sc["root"])
@@ -79,12 +97,56 @@ def shoot(b, sc, dev):
     name = f"{sc['code']}_{dev}.png"
     pg.evaluate(BADGE, [items, sc["code"]])
     if sc["mode"] == "panel":
-        pg.locator(sc["root"] + " .pbox").screenshot(path=str(OUT / name))
+        pg.locator(sc["root"] + " .pbox").screenshot(path=str(OUT / name), timeout=8000)
         pg.evaluate("document.querySelectorAll('.nobadge').forEach(x=>x.remove())")
     else:
         pg.screenshot(path=str(OUT / name))
     pg.close()
     return items, name
+
+
+import re
+_SRC = None
+_FN = {}
+
+
+def fn_index():
+    """index.html 에서 이름 있는 함수 본문을 모은다(괄호 맞추기). 한 줄짜리 화살표 함수는 그 줄만."""
+    global _SRC
+    if _SRC is None:
+        _SRC = (ASSETS / "index.html").read_text(encoding="utf-8")
+        for m in re.finditer(r"(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*(\{)?", _SRC):
+            name = m.group(1) or m.group(2)
+            if name in _FN:
+                continue
+            if m.group(1) or m.group(3):
+                i = m.end() - 1; d = 0; j = i
+                while j < len(_SRC) and j - i < 6000:
+                    c = _SRC[j]
+                    d += c == "{"; d -= c == "}"
+                    j += 1
+                    if d == 0:
+                        break
+                _FN[name] = _SRC[i:j]
+            else:
+                _FN[name] = _SRC[m.end(): _SRC.find("\n", m.end())]
+    return _FN
+
+
+def indirect(calls, depth=2):
+    """호출한 함수 본문(최대 depth단계)에서 진동·토스트를 찾는다. '함수 안(간접)' 표시용."""
+    fn = fn_index(); hap, toast, seen, front = [], [], set(), list(calls)
+    for _ in range(depth):
+        nxt = []
+        for n in front:
+            if n in seen or n not in fn:
+                continue
+            seen.add(n); b = fn[n]
+            hap += re.findall(r"haptic\(\s*['\"`](\w+)", b)
+            toast += [t.replace("\n", " ")[:70] for t in re.findall(r"toast\(\s*['\"`]([^'\"`]{2,}?)['\"`]", b)][:3]
+            nxt += [c for c in re.findall(r"\b([A-Za-z_$][\w$]{3,})\(", b) if c not in seen][:12]
+        front = nxt
+    return sorted(set(hap)), list(dict.fromkeys(toast))[:4]
 
 
 def card(code, i, it):
@@ -93,9 +155,16 @@ def card(code, i, it):
     kind = {"button": "단추", "a": "링크", "select": "선택 상자", "input": "입력칸" if it["type"] not in ("checkbox", "radio", "range") else {"checkbox": "체크 상자", "radio": "선택 단추", "range": "조절 막대"}[it["type"]], "summary": "접는 제목", "textarea": "입력칸"}.get(it["tag"], "누르는 곳")
     rows = [("종류", kind + (f" · id <code>{it['id']}</code>" if it["id"] else "")), ("아이콘", html.escape(it["icon"]) or "없음")]
     if it["hasCode"]:
-        hap = "<span class=\"vib\">" + ", ".join(it["hap"]) + "</span>" if it["hap"] else "<span class=\"todo\">핸들러에 직접 호출 없음 (확인 필요)</span>"
+        ih, it_ = indirect(it["calls"])
+        if it["hap"]:
+            hap = "<span class=\"vib\">" + ", ".join(it["hap"]) + "</span>"
+        elif ih:
+            hap = "<span class=\"vib\">" + ", ".join(ih) + "</span> <small>(부르는 함수 안에서 · 조건에 따라 안 울릴 수 있음)</small>"
+        else:
+            hap = "코드상 없음 <small>(실기기로 최종 확인)</small>"
         rows.append(("진동", hap))
-        rows.append(("문구", html.escape(" / ".join(it["toast"])) if it["toast"] else "핸들러에 토스트 없음"))
+        ts = it["toast"] or it_
+        rows.append(("문구", html.escape(" / ".join(ts)) + ("" if it["toast"] else " <small>(함수 안 · 조건에 따라 안 뜰 수 있음)</small>") if ts else "토스트 없음 <small>(코드상)</small>"))
         rows.append(("호출", ", ".join(f"<code>{html.escape(c)}</code>" for c in it["calls"]) or "-"))
     else:
         rows.append(("진동·동작", "<span class=\"todo\">자동으로 못 읽음 — 확인 필요</span>"))
@@ -118,8 +187,27 @@ def page(sc, shots, items):
 
 
 def main():
+    global SRC, MOCK
     want = set(sys.argv[1:])
     done = []
+
+    class H(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(ASSETS)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    SRC = f"http://127.0.0.1:{srv.server_port}/index.html"
+    mock = subprocess.Popen(["node", "test/mock_roms_real.js"], cwd=ROOT, stdout=subprocess.PIPE, env={**os.environ, "QA_EPHEMERAL_MOCK": "1"})
+    MOCK = f"http://127.0.0.1:{mock.stdout.readline().decode().strip()}"
+    try:
+        _run(want, done)
+    finally:
+        mock.terminate()
+        srv.shutdown()
+    _finish(done)
+
+
+def _run(want, done):
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME)
         for sc in SCREENS:
@@ -136,6 +224,9 @@ def main():
             done.append((sc["code"], sc["name"], fn, len(phone_items)))
             print(sc["code"], sc["name"], len(phone_items))
         b.close()
+
+
+def _finish(done):
     meta = OUT / "_screens.json"
     old = json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else {}
     for c, nm, fn, n in done:
