@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 71;
     private static final int REQ_CAM = 72;
     private Uri camUri = null;
+    private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
     private static String pendingShare = null;
@@ -144,6 +145,7 @@ public class MainActivity extends Activity {
                     try {
                         File dir = new File(getCacheDir(), "cam"); dir.mkdirs();
                         File f = new File(dir, "fish_" + System.currentTimeMillis() + ".jpg");
+                        camFile = f;
                         camUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
                         Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
                         cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
@@ -214,12 +216,38 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** 카메라로 찍은 원본을 갤러리(Pictures/바다흐름지도)에도 저장한다. Android 10(API 29) 이상은 권한이 필요 없다.
+     *  9 이하는 저장 권한이 필요해 이번에는 건너뛴다(앱 안 기록 동작은 그대로). 실패해도 기록 만들기에는 영향 없음. */
+    private void saveCameraOriginalToGallery(final File src) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || src == null || !src.exists()) return;
+        new Thread(() -> {
+            try {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, src.getName());
+                v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/바다흐름지도");
+                v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+                Uri dst = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (dst == null) return;
+                try (InputStream in = new FileInputStream(src); java.io.OutputStream out = getContentResolver().openOutputStream(dst)) {
+                    if (out == null) { getContentResolver().delete(dst, null, null); return; }
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                v.clear();
+                v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(dst, v, null, null);
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
         if (code == REQ_CAM && fileCb != null) {
             fileCb.onReceiveValue(result == Activity.RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
-            fileCb = null; camUri = null; return;
+            if (result == Activity.RESULT_OK && camFile != null) saveCameraOriginalToGallery(camFile);
+            fileCb = null; camUri = null; camFile = null; return;
         }
         if (code != REQ_FILE || fileCb == null) return;
         Uri[] out = (result == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;

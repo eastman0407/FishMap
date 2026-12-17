@@ -335,7 +335,13 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:var(--z-toast-base);background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;width:max-content;max-width:96%;text-align:center}
 .toast .ts{display:block}
 #toast[data-fav-undo]{position:fixed;z-index:var(--z-toast-undo)}
-#toast[data-over-panel]{position:fixed;z-index:var(--z-toast);bottom:calc(env(safe-area-inset-bottom) + var(--space-3))!important}   /* 창 위 알림 */
+#toast[data-over-panel]{position:fixed;z-index:var(--z-toast);bottom:calc(env(safe-area-inset-bottom) + var(--space-3))!important;
+  background:var(--text);color:var(--panel);border:0;border-radius:14px;padding:13px 18px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.38);animation:toastIn .18s cubic-bezier(.2,.8,.2,1)}   /* 창 위 알림: 시트와 같은 흰 바탕에 묻히지 않게 반전색+그림자(2026-12-17 디자인 검토 A안) */
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){#toast[data-over-panel]{animation:none}}
+html[data-theme=night] #toast[data-over-panel]{background:#5a1f18;color:#ffd9cf;border:1px solid #ff9a86}   /* 밤낚시(빨간 화면)에서는 눈부신 밝은 상자 대신 어두운 붉은 칩+밝은 테두리 */
+#toast[data-over-panel] .undo{color:inherit}
+#toast[data-over-panel] .undo{text-decoration:underline}
 #toast[data-over-panel]:not(:has(button)){pointer-events:none}
 body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) + var(--space-2));bottom:auto!important}
 .windchip{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(var(--surf),.88);color:var(--text-hi);border:1px solid var(--line-emphasis);display:none;align-items:center;gap:var(--space-1)}
@@ -764,7 +770,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
   .panel.show{animation:bgFade .2s ease-out}
   .panel.show .pbox{animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
   /* r38: 모든 창 — 사라질 때도 움직임. 열림은 위 규칙·fcin, 닫힘은 .closing(아래 JS가 잠깐 붙임) */
-  @keyframes sheetDown{from{transform:translateY(0)}to{transform:translateY(100%)}}
+  @keyframes sheetDown{from{transform:translateY(var(--dy,0px))}to{transform:translateY(100%)}}
   @keyframes bgFadeOut{from{opacity:1}to{opacity:0}}
   @keyframes fcout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}
   @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
@@ -2087,7 +2093,7 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="photoPanel" role="dialog" aria-modal="true" aria-label="사진">
   <div class="pbox">
     <h3>사진으로 넣기 <button class="x" id="photoClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <p class="moveLead">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 작게 줄인 사진만 이 폰에 저장하고, 원본은 저장하지 않아요.</p>
+    <p class="moveLead" id="photoStoreNote">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 작게 줄인 사진만 이 폰에 저장하고, 원본은 저장하지 않아요.</p>
     <button type="button" class="btn" id="photoShoot">카메라로 찍기</button>
     <button type="button" class="btn" id="photoPick">앨범에서 고르기</button>
     <input type="file" id="photoFile" accept="image/*" style="display:none" aria-hidden="true" tabindex="-1">
@@ -5508,6 +5514,7 @@ $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoCl
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
 $('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
+if(NATIVE)$('#photoStoreNote').textContent='사진 한 장의 찍은 시각·위치로 기록을 만들어요. 앱에는 작게 줄인 사진만 저장해요. 카메라로 찍은 사진은 갤러리의 ‘바다흐름지도’ 폴더에 원본이 따로 남아요.';
 $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f)return; let info=null;
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
@@ -6462,8 +6469,12 @@ document.querySelectorAll('.panel > .pbox').forEach(el=>{
     // 1/4을 넘겼거나 빠르게 튕겼으면(0.5px/ms) 닫는다 — sheetDrag과 같은 기준으로 맞춘다.
     const [y1,t1]=S.last[0],[y2,t2]=S.last[S.last.length-1],v=(y2-y1)/Math.max(1,t2-t1);
     const close=e.type==='touchend'&&(S.dy>el.getBoundingClientRect().height*.25||v>0.5);
-    if(close)el.closest('.panel').querySelector('.x').click();
-    el._noClick=true; setTimeout(()=>{el._noClick=false;},400); el.style.transform='';
+    // 2026-12-17: 끌던 자리(--dy)에서 이어 내려가게 한다. 전에는 transform을 지운 뒤 닫기 애니메이션이 0에서 시작해 '올라갔다 내려갔다' 했다.
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(close){el.style.setProperty('--dy',S.dy+'px'); el.closest('.panel').querySelector('.x').click(); setTimeout(()=>el.style.removeProperty('--dy'),600); el.style.transform='';}
+    else if(S.dy>0&&!still){el.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)'; el.style.transform=''; setTimeout(()=>{el.style.transition='';},240);}   // 못 닫았으면 부드럽게 제자리로
+    else el.style.transform='';
+    el._noClick=true; setTimeout(()=>{el._noClick=false;},400);
   };
   el.addEventListener('touchend',end); el.addEventListener('touchcancel',end);
   el.addEventListener('click',e=>{if(el._noClick){el._noClick=false;e.preventDefault();e.stopPropagation();}},true);

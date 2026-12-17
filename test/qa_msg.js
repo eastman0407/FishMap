@@ -28,6 +28,11 @@ if(!/#toast\[data-over-panel\]\{[^}]*z-index:var\(--z-toast\)/.test(s)||!/--z-to
 for(const id of['fishPhoto','fishMap','fishTorchNote'])if(new RegExp('id=\"'+id+'\"').test(s))fail('C1에 없애기로 한 #'+id+' 가 남음');
 for(const id of['fishCamera','fishTorch','fishRed','fishSummary','fishTideBar'])if(!new RegExp('id=\"'+id+'\"').test(s))fail('C1에 #'+id+' 없음');
 if(!/class=\"fishTools\"/.test(s))fail('C1 도구 한 줄(fishTools) 없음');
+// 4-4) 시트를 끌어 닫을 때 끌던 자리에서 이어 내려간다(2026-12-17: 놓으면 위로 튀었다 내려가던 문제) · 창 위 알림은 반전색+밤낚시 색
+if(!/@keyframes sheetDown\{from\{transform:translateY\(var\(--dy,0px\)\)\}/.test(s))fail('sheetDown이 끌던 자리(--dy)에서 시작하지 않음');
+if(!/style\.setProperty\('--dy'/.test(s))fail('끌어 닫기에서 --dy를 안 줌');
+if(!/#toast\[data-over-panel\]\{[^}]*background:var\(--text\)/.test(s))fail('창 위 알림이 반전색이 아님');
+if(!/html\[data-theme=night\] #toast\[data-over-panel\]\{/.test(s))fail('창 위 알림의 밤낚시 색 없음');
 // 5) 진동 목록 연결
 if(!/const HAP_TAP='/.test(s))fail('HAP_TAP 없음');
 console.log(`알림 ${n}곳 검사, 실패 ${bad}`);process.exit(bad?1:0);
