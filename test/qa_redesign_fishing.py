@@ -206,7 +206,7 @@ with sync_playwright() as playwright:
     check('C10 기존 기록에 GPS 위치와 고정 장소를 각각 저장',
           page.evaluate("__QA.loadLog().map(x=>[x.name,x.lat])") == [['삼천포항', SPOT[0]], ['내 위치', 34.927]])
 
-    page.locator('#fishMap').click()
+    tab(page, 'map')
     check('C11 지도 보기와 돌아가기 띠, 따라가기 유지', visible(page, '#map') and visible(page, '#fishResume')
           and page.evaluate('__QA.FOLLOW.on'))
     tab(page, 'record')

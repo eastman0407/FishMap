@@ -24,6 +24,10 @@ for(const id of['fcClose','weekClose','tideClose','layerClose','planClose','favC
 // 4-2) 창이 열려 있으면 알림은 창 위(2026-12-17: 지도 안쪽 알림이 시트 뒤에 가려졌다)
 if(!/const overPanel=!!document\.querySelector\('\.panel\.show'\)/.test(s))fail('toast()에 창 위 알림(overPanel) 없음');
 if(!/#toast\[data-over-panel\]\{[^}]*z-index:2100/.test(s))fail('창 위 알림 CSS(z-index:2100) 없음');
+// 4-3) C1 낚시 중 화면 정리(2026-12-17): 사진·지도 단추 합침/제거, 도구 한 줄, 요약·물때 막대
+for(const id of['fishPhoto','fishMap','fishTorchNote'])if(new RegExp('id=\"'+id+'\"').test(s))fail('C1에 없애기로 한 #'+id+' 가 남음');
+for(const id of['fishCamera','fishTorch','fishRed','fishSummary','fishTideBar'])if(!new RegExp('id=\"'+id+'\"').test(s))fail('C1에 #'+id+' 없음');
+if(!/class=\"fishTools\"/.test(s))fail('C1 도구 한 줄(fishTools) 없음');
 // 5) 진동 목록 연결
 if(!/const HAP_TAP='/.test(s))fail('HAP_TAP 없음');
 console.log(`알림 ${n}곳 검사, 실패 ${bad}`);process.exit(bad?1:0);

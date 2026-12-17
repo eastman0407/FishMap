@@ -1384,8 +1384,17 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
 #fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
 #fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
-#fishTorch:disabled{cursor:default}
-#fishTorchNote{margin:0}
+#fishSummary{margin:0 0 var(--space-2);text-align:center;color:var(--text-secondary);font-size:calc(var(--fs-body)*var(--fs))}
+#fishSummary b{color:var(--text-primary);font-weight:700}
+.fishTools{display:flex;gap:var(--space-2)}
+.fishTools .todayButton{flex:1;min-width:0;padding-inline:var(--space-2);white-space:nowrap}
+.fishTools #fishCamera{flex:1.3}
+.fishTools .fishmapIcon{width:1.15em;height:1.15em;margin-inline-end:var(--space-1);color:var(--text-accent-soft)}
+#fishTideBar{margin-top:var(--space-2)}
+#fishTideBar .tbTrack{position:relative;height:8px;border-radius:4px;background:var(--line)}
+#fishTideBar .tbFill{position:absolute;left:0;top:0;height:8px;border-radius:4px;background:var(--text-accent-soft)}
+#fishTideBar .tbDot{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--panel);border:3px solid var(--text-accent-soft);box-sizing:border-box}
+#fishTideBar .tbEnds{display:flex;justify-content:space-between;margin-top:var(--space-1);color:var(--text-secondary);font-size:calc(var(--fs-note,12px)*var(--fs))}
 #fishLocation{margin:0}
 #fishRetry{margin-top:6px}
 #fishResume{position:fixed;z-index:1499;inset:auto 0 var(--main-nav-h);height:48px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel-highlight)}
@@ -1776,11 +1785,13 @@ html[data-theme=night] #pointDlg{
       <h1 id="fishPlace" tabindex="-1"></h1>
       <button type="button" class="todayButton" id="fishEnd">끝내기</button>
     </header>
+    <p id="fishSummary" role="status"></p>
     <section class="fishTiming" aria-labelledby="fishTimingTitle">
       <div id="fishMini" role="img" aria-label="내 위치 주변 지도와 유속 방향"></div>
       <h2 id="fishTimingTitle"></h2>
       <p id="fishTime"><span id="fishTimeValue"></span><small id="fishTimeUnit"></small></p>
       <p id="fishTimeInfo"></p>
+      <div id="fishTideBar" hidden><div class="tbTrack" role="img" aria-label="직전 물돌이에서 다음 물돌이까지 진행"><i class="tbFill"></i><i class="tbDot"></i></div><div class="tbEnds"><span id="fishTideFrom"></span><span id="fishTideTo"></span></div></div>
       <meter id="fishWaterGauge" aria-label="바위 높이 대비 현재 물높이" hidden></meter>
       <p id="fishWater" class="todayNote" hidden><span id="fishHeight"></span><span id="fishRockHeight"></span></p>
       <p id="fishSafety" hidden></p>
@@ -1800,13 +1811,11 @@ html[data-theme=night] #pointDlg{
     </div>
     <div class="fishControls">
       <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>입질!</button>
-      <div class="todayActions">
-        <button type="button" class="todayButton" id="fishTorch" aria-pressed="false" aria-describedby="fishTorchNote">손전등</button>
-        <button type="button" class="todayButton" id="fishRed" aria-pressed="false">밤낚시</button>
+      <div class="fishTools">
+        <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>사진 남기기</button>
+        <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
+        <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
       </div>
-      <p class="todayNote" id="fishTorchNote" hidden>이 기기에서는 손전등을 쓸 수 없어요.</p>
-      <div class="todayActions"><button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog">카메라</button><button type="button" class="todayButton" id="fishPhoto" aria-haspopup="dialog">사진으로 넣기</button></div>
-      <button type="button" class="todayButton" id="fishMap">지도 보기</button>
     </div>
   </div>
 </main>
@@ -2079,7 +2088,8 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <h3>사진으로 넣기 <button class="x" id="photoClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <p class="moveLead">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 작게 줄인 사진만 이 폰에 저장하고, 원본은 저장하지 않아요.</p>
-    <button type="button" class="btn" id="photoPick">사진 고르기</button>
+    <button type="button" class="btn" id="photoShoot">카메라로 찍기</button>
+    <button type="button" class="btn" id="photoPick">앨범에서 고르기</button>
     <input type="file" id="photoFile" accept="image/*" style="display:none" aria-hidden="true" tabindex="-1">
     <div class="phForm" id="photoBody" hidden>
       <div class="phRow"><img id="photoThumb" alt="고른 사진 작게 보기"><p class="moveLead" id="photoTimeMsg" style="margin:0"></p></div>
@@ -2278,7 +2288,7 @@ function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__ha
 // 진동 규칙(2026-12-17): ①화면 열기·②켜기끄기=tick, ③하나 고르기=selection, ④성공·확정=done(눌렀을 때 말고 성공했을 때),
 // ⑤닫기·취소·⑥입력·안내=없음. 아래 목록의 단추는 눌리면 자동으로 진동한다. 핸들러가 이미 진동했으면(setTimeout 0 뒤 카운터가 늘었으면) 또 하지 않는다.
 // 새 단추는 이 목록에 넣거나 data-hap="tick|selection|done" 을 달면 같은 규칙을 따른다.
-const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#fishMap,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#simBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#legendToggle,#fishRed,#compareAdd,[data-hap=tick]';
+const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#simBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#legendToggle,#fishRed,#fishCamera,#compareAdd,[data-hap=tick]';
 const HAP_SEL='.ptabs button,.seg button,#weekPrev,#weekNext,[data-hap=selection]';
 const HAP_DONE='[data-hap=done]';
 document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest||!e.isTrusted)return;   // 코드가 부른 click()은 제외(한 번 눌러 두 번 울림 방지)
@@ -2727,6 +2737,7 @@ const CHART_INK={
   'vibrate':'<path d="M8 4H16V20H8Z"/><path class="hair" d="M5 7L3 10L5 13L3 16 M19 7L21 10L19 13L21 16"/>',
   'display':'<path d="M3 5H21V17H3Z M8 21H16"/><path class="hair" d="M8 13L12 8L16 13"/>',
   'system':'<path d="M7 3H17V21H7Z"/><path class="hair" d="M10 6H14 M10 18H14"/>',
+  'camera':'<path d="M3 8H8L10 5H14L16 8H21V19H3Z"/><path d="M12 10.5A3.2 3.2 0 1 1 12 16.9A3.2 3.2 0 1 1 12 10.5Z"/>',
   'moon':'<path d="M14 3C8 3 4 7 5 13C6 19 14 22 19 16C13 17 9 10 14 3Z"/>',
   'letters':'<path d="M3 19L8 5L13 19 M5 13H11 M15 13H21V19H15Z"/><path class="hair" d="M15 10H21"/>',
   'waves':'<path d="M3 9C6 6 9 12 12 9S18 6 21 9"/><path class="hair" d="M3 15C6 12 9 18 12 15S18 12 21 15"/>',
@@ -5155,7 +5166,7 @@ function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg')
 }
 function biteSave(lat,lng,name,conditions){const a=loadLog(); a.unshift(biteRecord(lat,lng,name,conditions));
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
-  drawLogPins(); biteObsFill(a[0].t,lat,lng);
+  drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
   if(toastAct(''+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
     openPlan();showTab('log');
@@ -5493,10 +5504,11 @@ function photoSave(){const err=$('#photoErr'), fail=m=>{err.textContent=m; err.h
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
   const phOk=!PHOTO_ST.thumb||phSet(rec.t,PHOTO_ST.thumb); haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast(phOk?'사진 기록을 넣었어요':'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
-$('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#fishPhoto').onclick=photoOpen; $('#photoClose').onclick=photoClose;
+$('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoClose').onclick=photoClose;
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
-$('#fishCamera').onclick=()=>{photoOpen(); $('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
+$('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
+$('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f)return; let info=null;
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(x){}} PHOTO_ST.url=URL.createObjectURL(f); $('#photoThumb').src=PHOTO_ST.url;
@@ -8005,7 +8017,7 @@ function themeApply(){const t=themeName(); document.documentElement.dataset.them
   const nb=$('#nightBtn'); nb.classList.toggle('on',THEME.night); nb.setAttribute('aria-pressed',String(THEME.night));
   document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',THEME.night?b.dataset.t==='night':b.dataset.t===THEME.pref));
   const tb=$('#torchBtn'); tb.hidden=!(THEME.night&&torchAvail()); if(!THEME.night&&THEME.torch&&!fishSession)torchSet(false);
-  $('#fishRed').textContent=THEME.night?'밤낚시 끄기':'밤낚시';   // r42: 설정의 이름(밤낚시)과 같게
+  $('#fishRed .lbl').textContent=THEME.night?'밤낚시 끄기':'밤낚시';   // r42: 설정의 이름(밤낚시)과 같게
   $('#fishRed').setAttribute('aria-pressed',String(THEME.night));
   try{if(NATIVE&&NATIVE.setNight)NATIVE.setNight(THEME.night);}catch(e){}
   if(ROCK.on)drawRocks();
@@ -8681,6 +8693,17 @@ function renderFish(){
   const gauge=$('#fishWaterGauge');
   gauge.hidden=$('#fishWater').hidden=!rock||water==null;
   if(!gauge.hidden){gauge.max=-rock.d;gauge.value=Math.max(0,water);}
+  // C1: 낚시 요약 한 줄 + 물때 진행 막대
+  {const min=Math.max(0,Math.floor((now-place.started)/60000)), bites=loadLog().filter(r=>r.t>=place.started&&r.src!=='photo'), lastB=bites.length?Math.max(...bites.map(r=>r.t)):0;
+   const dur=min<1?'방금 시작했어요':min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`;
+   const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
+   const sum=$('#fishSummary'); const html=`<b>낚시 ${dur}</b> · `+(bites.length?`입질 ${bites.length}번 · 마지막 입질 ${ago(Math.floor((now-lastB)/60000))}`:'입질 기록은 아직 없어요');
+   if(sum.innerHTML!==html)sum.innerHTML=html;
+   const bar=$('#fishTideBar'), prevE=fresh?tideExtremes(tide.ser,now-DAY,now+1).pop():null, showBar=!!(prevE&&next&&!(passed||submerged)&&!(rock&&fresh));
+   bar.hidden=!showBar;
+   if(showBar){const pc=Math.min(100,Math.max(0,(now-prevE.ms)/(next.ms-prevE.ms)*100)).toFixed(1)+'%';
+     bar.querySelector('.tbFill').style.width=pc; bar.querySelector('.tbDot').style.left=pc;
+     fishText('fishTideFrom',`${prevE.hi?'만조':'간조'} ${fishWhen(prevE.ms)}`); fishText('fishTideTo',`${next.hi?'만조':'간조'} ${fishWhen(next.ms)}`);}}
   const v=coastal&&CONF.realData?flowAt(place.lat,place.lng,th):null;
   $('#fishKey').hidden=CONF.realData;
   const text={
@@ -8703,8 +8726,7 @@ function startFish(place,requestPermission=false){
   fishData.rockSeries=null;
   setPref(FISH_SESSION_KEY,JSON.stringify(place));
   const torch=!!THEME.torch||torchAvail();
-  $('#fishTorch').disabled=!torch;
-  $('#fishTorchNote').hidden=torch;
+  $('#fishTorch').hidden=!torch;   // 못 쓰는 폰에서는 단추를 숨긴다(회색 단추+안내 문장 대신)
   if(requestPermission&&NATIVE?.notifyStatus?.()==='ask')NATIVE.notifyPrep();
   followStart(true);
   showMain('fish',true);
@@ -8721,7 +8743,6 @@ $('#fishStart').onclick=()=>{
   haptic('done');
 };
 $('#fishResume').onclick=()=>showMain('fish',true);
-$('#fishMap').onclick=()=>showMain('map',true);
 $('#fishRetry').onclick=()=>followStart();
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
