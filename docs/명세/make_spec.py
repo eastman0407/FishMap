@@ -159,6 +159,7 @@ def indirect(calls, depth=2):
     return sorted(set(hap)), list(dict.fromkeys(toast))[:4]
 
 
+MEASURED = json.loads((OUT / "measured.json").read_text(encoding="utf-8")) if (OUT / "measured.json").exists() else {}
 CONFIRMED = json.loads((OUT / "confirmed.json").read_text(encoding="utf-8")) if (OUT / "confirmed.json").exists() else {}
 
 
@@ -167,7 +168,14 @@ def card(code, i, it):
     name = html.escape(it["label"] or it["id"] or it["tag"])
     kind = {"button": "단추", "a": "링크", "select": "선택 상자", "input": "입력칸" if it["type"] not in ("checkbox", "radio", "range") else {"checkbox": "체크 상자", "radio": "선택 단추", "range": "조절 막대"}[it["type"]], "summary": "접는 제목", "textarea": "입력칸"}.get(it["tag"], "누르는 곳")
     rows = [("종류", kind + (f" · id <code>{it['id']}</code>" if it["id"] else "")), ("아이콘", html.escape(it["icon"]) or "없음")]
-    if it["hasCode"]:
+    m = MEASURED.get(n)
+    if m and "n" in m:  # 실제로 눌러서 잰 값이 있으면 그것을 앞에 둔다(코드를 글로 읽은 추정보다 정확)
+        hap = (f'<span class="vib">측정: 진동 요청 {m["n"]}회 ({", ".join(m["kinds"])})</span>' if m["n"] else "측정: 진동 요청 없음")
+        rows.append(("진동", hap + " <small>(브라우저에서 탭해 잰 값 — 폰이 실제로 울리는지는 실기기 확인)</small>"))
+        rows.append(("문구", ("측정: " + html.escape(m["toast"])) if m["toast"] else "측정: 새로 뜨는 토스트 없음"))
+        if it["hasCode"] and it["calls"]:
+            rows.append(("호출", ", ".join(f"<code>{html.escape(c)}</code>" for c in it["calls"])))
+    elif it["hasCode"]:
         ih, it_ = indirect(it["calls"])
         if it["hap"]:
             hap = "<span class=\"vib\">" + ", ".join(it["hap"]) + "</span>"
