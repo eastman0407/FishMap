@@ -20,6 +20,10 @@ def convert(f):
     sub = re.search(r'<p class="sub">(.*?)</p>', s, re.S)
     if sub:
         out += [f"> {txt(sub.group(1))}", ""]
+    flow = re.search(r'<p class="flow-links">(.*?)</p>', s, re.S)
+    if flow:
+        links = re.findall(r'<a href="([^"]+)\.html">(.*?)</a>', flow.group(1), re.S)
+        out += ["동작 흐름 보기 → " + " · ".join(f"[{txt(label)}]({target}.md)" for target, label in links), ""]
     note = re.search(r'<p class="note">(.*?)</p>', s, re.S)
     if note:
         out += [f"> ⚠️ {txt(note.group(1))}", ""]
@@ -45,12 +49,16 @@ def convert(f):
 def main():
     pages = []
     for f in sorted(D.glob("*.html")):
-        if f.name == "index.html":
+        if f.name == "index.html" or f.name.startswith("흐름_"):
             continue
         convert(f)
         pages.append(f)
     idx = ["# 화면 명세 목록", "", "화면마다 폰 화면 그림(분홍 번호표 = 요소 번호)과 요소 목록이 있다. 작성 규칙은 [README](README.md), 요구 번호는 [요구 목록](../요구목록.md).", ""]
     for f in pages:
+        h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
+        idx.append(f"- [{txt(h1)}]({f.stem}.md)")
+    idx += ["", "## 동작 흐름", ""]
+    for f in sorted(D.glob("흐름_*.html")):
         h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
         idx.append(f"- [{txt(h1)}]({f.stem}.md)")
     idx += ["", "## 함께 보는 문서", "", "- [UX 용어와 적용](UX용어와_적용.md) — 사용자가 만든 가이드북의 낱말을 우리 화면에 연결", "- [진동 규칙](진동규칙_초안.md) · [알림 규칙](메시지규칙_초안.md)"]

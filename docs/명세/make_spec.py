@@ -18,6 +18,14 @@ TAB = lambda t: ("click", f"[data-main-tab={t}]")
 VIEW = ("js", "map.setView([34.845,128.433],11,{animate:false})")
 MAPTAP = ("tap", 195, 420)
 
+FLOW_LINKS = {
+    "A1": ["흐름_1_유속"], "A2": ["흐름_1_유속"],
+    "B1": ["흐름_1_유속", "흐름_5_따라가기"],
+    "B4": ["흐름_2_그래프"], "B5": ["흐름_2_그래프"],
+    "C1": ["흐름_3_낚시", "흐름_4_기록"], "C2": ["흐름_3_낚시", "흐름_4_기록"],
+    "D1": ["흐름_4_기록"],
+}
+
 BRIDGE = r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},
  httpGet(url,id,m){const reply=(c,b)=>setTimeout(()=>window.__nativeCb(id,c,b),3);
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));
@@ -227,10 +235,12 @@ CSS = (OUT / "P2_설정.html").read_text(encoding="utf-8").split("<style>")[1].s
 def page(sc, shots, items):
     cards = "".join(card(sc["code"], i, it) for i, it in enumerate(items))
     figs = "".join(f'<figure><img src="{n}" alt="{sc["name"]} {d}"><figcaption>{d}</figcaption></figure>' for d, n in shots)
+    links = " · ".join(f'<a href="{n}.html">{n.replace("_", " ")}</a>' for n in FLOW_LINKS.get(sc["code"], []))
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{sc['code']} {sc['name']} — 화면 명세</title><style>{CSS}</style></head><body><main>
 <h1>{sc['code']} {sc['name']}</h1>
 <p class="sub">자동 생성 명세(<code>make_spec.py</code>) · 요소 목록은 화면에서 읽은 것, 진동·문구는 핸들러 코드를 직접 읽은 것. <span class="todo">확인 필요</span>는 사람이 확인하기 전 칸. <a href="README.md">작성 규칙</a> · <a href="index.html">전체 목록</a></p>
+{f'<p class="flow-links">동작 흐름 보기 → {links}</p>' if links else ''}
 {('<p class="note">'+html.escape(sc['note'])+'</p>') if sc.get('note') else ''}
 <h2>화면 그림 (분홍 번호표 = 아래 카드 번호)</h2><div class="shots">{figs}</div>
 <h2>요소 {len(items)}개</h2><div class="items">{cards}</div></main></body></html>"""
@@ -283,7 +293,8 @@ def _finish(done):
         old[c] = [nm, fn, n]
     meta.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
     rows = "".join(f'<li><a href="{v[1]}">{k} {html.escape(v[0])}</a> · 요소 {v[2]}개</li>' for k, v in old.items())
-    (OUT / "index.html").write_text(f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면 명세 목록</title><style>{CSS}</style></head><body><main><h1>화면 명세 목록</h1><ul><li><a href="P2_설정.html">P2 설정</a> · 손으로 확인한 시범</li>{rows}</ul></main></body></html>', encoding="utf-8")
+    flows = "".join(f'<li><a href="{n}.html">{n.replace("_", " ")}</a></li>' for n in dict.fromkeys(n for names in FLOW_LINKS.values() for n in names))
+    (OUT / "index.html").write_text(f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면 명세 목록</title><style>{CSS}</style></head><body><main><h1>화면 명세 목록</h1><ul><li><a href="P2_설정.html">P2 설정</a> · 손으로 확인한 시범</li>{rows}</ul><h2>동작 흐름</h2><ul>{flows}</ul></main></body></html>', encoding="utf-8")
 
 
 if __name__ == "__main__":
