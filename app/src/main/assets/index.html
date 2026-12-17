@@ -7829,7 +7829,7 @@ function fishingSet(on,showHint=true){
 // r37: 지도 보기 스위치 이름 앞 그림 = 지도에 찍히는 실제 물방울 핀(같은 모양·색·그림)
 for(const el of document.querySelectorAll('.lchecks .spotKey[data-k]'))el.innerHTML=`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[el.dataset.k]}</g></svg>`;
 for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw','bwSpotsOn'],['portSpotChk','port','portSpotsOn'],['safeSpotChk','safe','safeSpotsOn']]){const el=$('#'+id); el.checked=FISHING[key]; el.onchange=()=>{FISHING[key]=el.checked; setPref(pk,el.checked?'1':'0'); fishingDraw();};}
-$('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);if(FISHING.on)$('#layerPanel').classList.remove('show');};
+$('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);};   // 2026-12-17: 켤 때 지도 보기 창을 닫던 동작 제거 — 다른 켜고 끄기 항목처럼 창은 그대로(켜고 끌 때 같은 동작)
 $('#fishingClose').onclick=fishingClose;
 $('#fishingPanel').onclick=e=>{if(e.target.id==='fishingPanel')fishingClose();};
 for(const [id,step] of [['fishingPrev',-1],['fishingNext',1]])$('#'+id).onclick=()=>{

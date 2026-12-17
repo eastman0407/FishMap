@@ -11,6 +11,7 @@ exec(source + r'''
     pg.locator('#layersBtn').click()
     pg.locator('#fishingLayerBtn').click()
     pg.wait_for_function("window.__QA.FISHING.layer.getLayers().length===1")
+    pg.locator('#layerClose').click()   # 2026-12-17: 켜도 창이 안 닫힘 → 핀을 보려면 직접 닫는다
     marker=E("__QA.FISHING.layer.getLayers()[0].options.title")
     check('지도 보기에 등록 포인트를 표시',marker=='보령 대천항 일대',marker)
     E("__QA.FISHING.layer.getLayers()[0].fire('click')")
