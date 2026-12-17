@@ -2094,8 +2094,8 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <h3>사진으로 넣기 <button class="x" id="photoClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <p class="moveLead" id="photoStoreNote">사진 한 장의 찍은 시각·위치로 기록을 만들어요. 작게 줄인 사진만 이 폰에 저장하고, 원본은 저장하지 않아요.</p>
-    <button type="button" class="btn" id="photoShoot">카메라로 찍기</button>
-    <button type="button" class="btn" id="photoPick">앨범에서 고르기</button>
+    <button type="button" class="btn" id="photoShoot" data-hap="selection" style="min-height:48px">카메라로 찍기</button>
+    <button type="button" class="btn" id="photoPick" data-hap="selection" style="min-height:48px">앨범에서 고르기</button>
     <input type="file" id="photoFile" accept="image/*" style="display:none" aria-hidden="true" tabindex="-1">
     <div class="phForm" id="photoBody" hidden>
       <div class="phRow"><img id="photoThumb" alt="고른 사진 작게 보기"><p class="moveLead" id="photoTimeMsg" style="margin:0"></p></div>
@@ -5514,7 +5514,7 @@ $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoCl
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
 $('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
-if(NATIVE)$('#photoStoreNote').textContent='사진 한 장의 찍은 시각·위치로 기록을 만들어요. 앱에는 작게 줄인 사진만 저장해요. 카메라로 찍은 사진은 갤러리의 ‘바다흐름지도’ 폴더에 원본이 따로 남아요.';
+if(NATIVE)$('#photoStoreNote').textContent='사진 한 장의 찍은 시각·위치로 기록을 만들어요. 앱에는 작게 줄인 사진만 저장해요. 카메라로 찍은 사진은 안드로이드 10 이상에서 갤러리의 ‘바다흐름지도’ 폴더에 원본이 따로 남아요.';
 $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f)return; let info=null;
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
@@ -7878,14 +7878,14 @@ function updateLayers(records){
     const at=LAYERS.indexOf(el); if(at!==-1)LAYERS.splice(at,1);
     if(has)LAYERS.push(el); else el.style.removeProperty('z-index');
   }
-  LAYERS.forEach((el,i)=>{el.style.zIndex=2000+i;});
+  LAYERS.forEach((el,i)=>{el.style.zIndex=`calc(var(--z-sheet) + ${i})`;});
 }
 const layerObserver=new MutationObserver(updateLayers);
 document.querySelectorAll('.panel, #fishingPanel').forEach(el=>{
   if(el.classList.contains('show'))LAYERS.push(el);
   layerObserver.observe(el,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
 });
-LAYERS.forEach((el,i)=>{el.style.zIndex=2000+i;});
+LAYERS.forEach((el,i)=>{el.style.zIndex=`calc(var(--z-sheet) + ${i})`;});
 window.__onBack=()=>{
   updateLayers(layerObserver.takeRecords());
   if(navDlg.open){navDlg.close();return true;}
