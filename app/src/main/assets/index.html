@@ -771,6 +771,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
   .panel.closing .pbox{animation:sheetDown .2s cubic-bezier(.4,0,1,1) forwards}
   .fcard.closing,.pinpop.closing{display:block;pointer-events:none;animation:fcout var(--dFast) var(--ease) forwards}
   .offbar.closing{display:flex;pointer-events:none;animation:fcout var(--dFast) var(--ease) forwards}
+  #fCard.closing{display:none;animation:none} /* r43: 상태창은 닫을 때 서서히 사라지지 않고 바로 꺼진다 — 지도·재생바는 이미 제자리로 돌아와 있어 반투명 카드가 흰 유령 창처럼 비쳤다(영상으로 확인) */
   #biteAsk{animation:fadeIn .18s ease-out}
   #biteAsk>*{animation:popIn .22s var(--ease)}
   #onb:not([hidden]){animation:fadeIn .25s ease-out}
@@ -1129,6 +1130,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #fCard{left:10px;right:var(--point-card-right,10px);top:auto;bottom:var(--point-card-bottom,0px);width:auto;max-height:var(--point-card-max-height,100%);background:var(--panel);border-color:var(--text-muted);border-radius:var(--radius-lg)} /* 2026-12-13: 떠 있는 판은 네 모서리 모두 둥글게(둥글기 표: lg=떠 있는 판) */
 :is(#fCard,#pinPop){padding:var(--space-2) var(--space-3)}
 #fCard{padding-top:0}
+#fCard{-webkit-backdrop-filter:none;backdrop-filter:none} /* r43: 이 카드는 불투명(--panel)이라 흐림이 필요 없다 — 안드로이드 WebView에서 닫을 때 흰 판이 한 프레임 비치는 원인 후보 */
 #fcGrip{display:grid;place-items:start center;flex:none;align-self:flex-end;margin-right:106px;width:calc(100% - 282px);min-width:44px;height:56px;padding-top:6px;padding:0;border:0;background:none;touch-action:none;cursor:grab}
 #fcGrip:active{cursor:grabbing}
 #fcGrip::after{content:"";position:absolute;left:50%;top:0;width:72px;height:30px;transform:translateX(-50%)} /* r39: 막대를 카드 가운데로 옮긴 뒤 막대 둘레도 끌기·누르기 영역이 되게 */
