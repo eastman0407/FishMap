@@ -16,6 +16,7 @@ OpenStreetMap이며, 아래 표에 행수와 좌표 보유 수를 적었습니�
 | `osm_kr_breakwaters_piers_points.csv` | 2,765 | 2,765 (100%) | `osm_extract_20261215` | 위 GeoJSON의 중심점 |
 | `datago_15083948_coastline_breakwaters.geojson` | 4,950 | 4,950 (100%) | `datago_15083948_shp_epsg5186` → WGS84 | [해양수산부 국립해양조사원_해안선](https://www.data.go.kr/data/15083948/fileData.do) (2025-12-31) |
 | `datago_15083948_coastline_summary.csv` | 694 | — | — | 위 SHP의 종류×시군구 집계 |
+| `datago_15083948_coastline_full.geojson.gz` | 99,166 | 99,166 (100%) | `datago_15083948_shp_epsg5186` → WGS84 | [해양수산부 국립해양조사원_해안선](https://www.data.go.kr/data/15083948/fileData.do) (2025-12-31) 전체 해안선 GeoJSON(gzip, 34.5 MB) |
 | **`clean_breakwaters_kr.csv`** | **6,276** | **6,276 (100%)** | 아래 5절 | 위 파일 중 실좌표만 통합(공식 선형·인명구조장비함 병합 포함) |
 
 원본 파일의 SHA-256(내려받은 CP949 원본 기준, UTF-8 사본은 내용 동일):
@@ -275,6 +276,30 @@ a9d64c2f7df1d280283cc0048d5f73a7f9f25d9b35dcd92a3bd59bea8ce4f74b  datago_1508578
   이내인 811개를 중복으로 빼고 **4,139개**를 `category=breakwater`·`coord_accuracy=official_line_midpoint`로
   넣었습니다(병합 규칙은 5-1절). 앱에서는 이 4,139행이 전국 방파제 커버리지의 대부분을 담당합니다.
   선형 자체가 필요하면(지도에 선으로 그리고 싶으면) 이 GeoJSON을 그대로 쓰면 됩니다.
+
+### 6-1. 전국 해안선 전체본 (2026-12-18 추가) — `datago_15083948_coastline_full.geojson.gz`
+
+같은 SHP의 필터링 없는 **전체 해안선 99,166개 선형**(인공·자연 전 종류, `CAT_COA` 1~99)을 그대로
+WGS84 GeoJSON으로 변환해 gzip으로 압축한 파일입니다.
+
+- **원본**: 공공데이터포털 15083948의 `해양수산부 국립해양조사원_해안선_20251231.zip`
+  (88,372,972 bytes, SHA-256 `a0011a20…f343b24f`, 위 표의 원본 zip과 동일), 2026-12-18 내려받음.
+  기준일 2025-12-31.
+- **변환**: 원본 `.prj`의 `KGD2002_Central_Belt_2010` = **EPSG:5186** → `pyproj`로 **EPSG:4326**
+  변환, 소수 6자리 반올림. 단순화 없음(원본 꼭짓점 7,217,088개 그대로).
+- **피처**: 99,166개(`LineString` 99,160 · `MultiLineString` 6), 총 길이 15,520.7 km.
+  좌표 범위 경도 124.592745~131.872781, 위도 32.123046~38.636737(마라도~독도 포함).
+  `CAT_COA` 구성: 1 공사중 166 · 11 방파제 4,950 · 12 방사제 78 · 14 부두 4,216 ·
+  15 방벽 17,724 · 16 상륙계단 1,978 · 17 선가대 163 · 52 평탄 3,204 · 53 평탄(모래) 6,230 ·
+  54 평탄(암반) 47,897 · 55 평탄(자갈) 5,159 · 56 평탄(뻘) 152 · 57 평탄(모래/자갈) 648 ·
+  58 평탄(뻘/모래) 165 · 98 기타 2 · 99 미분류 6,434.
+- **파일**: `datago_15083948_coastline_full.geojson.gz` **34,497,701 bytes(34.5 MB)**,
+  SHA-256 `5768c09269a253011e4078b18d3586e3982f0f29ab48d06568065ee0f41440e1`.
+  압축을 풀면 GeoJSON 191,259,120 bytes(191 MB)로, GitHub 단일 파일 권장 한도(50 MB)를 넘어서
+  gzip으로 올렸습니다. 읽을 때는 `gzip.open` 등으로 풀어 GeoJSON으로 파싱하면 됩니다.
+- **속성**: 6절 방파제 파일과 같은 `grp_con`, `grp_isl`, `sgg_code`, `sgg_nam`, `cat_coa`,
+  `cat_sur`, `nam_obj`, `sor_dat`, `length_m`, `coord_source`(`datago_15083948_shp_epsg5186`).
+  `length_m`는 변환된 WGS84 좌표로 계산한 선 길이(m)입니다.
 
 ## 7. 해양경찰청 인명구조장비함 (`15085788`) — 2026-12-16 수집·병합
 
