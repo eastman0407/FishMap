@@ -37,6 +37,8 @@ SCREENS = [
     dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다."),
     dict(code="A4", name="오늘 조석 창", fc=True, pre=PICK + [("js", "document.querySelector('#tidePanel').classList.add('show')")], root="#tidePanel", mode="panel", note="조석 자료를 가짜 서버가 주지 않아 창 틀만 열었다. 목록 줄(만조·간조 시각)은 자료가 있을 때 채워진다."),
     dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다."),
+    dict(code="F29", name="입질 기록 위치 묻기", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#fcClose"), ("wait", 500), ("tap", 195, 520), ("wait", 1200), ("click", "#biteFab"), ("wait", 800)], root="#biteAsk", mode="page", note="내 위치를 서울로 가짜로 정하고 멀리 있는 자리를 찍은 뒤 입질을 누르면 뜨는 창."),
+    dict(code="F17", name="입질 기록 완료 알림", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#biteFab"), ("wait", 700)], root="#toast", mode="page", note="내 위치에서 입질을 눌러 저장한 직후 아래에 잠깐 뜨는 알림(기록 보기 단추 포함)."),
     dict(code="B1", name="지도", fc=True, pre=[TAB("map")], root=".app", mode="page"),
     dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
     dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
@@ -90,7 +92,10 @@ def run_pre(pg, pre):
 
 def shoot(b, sc, dev):
     vw, vh, scale, tall = (390, 844, 2, 3000) if dev == "폰" else (1280, 800, 1, 2600)
-    pg = b.new_page(viewport={"width": vw, "height": tall if sc["mode"] == "panel" else vh}, device_scale_factor=scale)
+    kw = dict(viewport={"width": vw, "height": tall if sc["mode"] == "panel" else vh}, device_scale_factor=scale)
+    if sc.get("geo"):  # 내 위치를 서울 쪽으로 가짜로 정해 '찍은 자리와 멀다'는 상황을 만든다
+        kw.update(geolocation={"latitude": 37.5, "longitude": 127.0}, permissions=["geolocation"])
+    pg = b.new_context(**kw).new_page()
     pg.add_init_script(INIT)
     if sc.get("fc"):
         pg.clock.set_fixed_time(datetime.datetime.now().replace(hour=10, minute=0, second=0, microsecond=0))
