@@ -32,6 +32,11 @@ SCREENS = [
     dict(code="A7", name="출조 도우미 (오늘에서)", fc=True, pre=PICK + [("click", "#todayPlan")], root="#planPanel", mode="panel"),
     dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500)], root="#fishPage", mode="page"),
     dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800)], root="#fishPage", mode="page"),
+    dict(code="E1", name="처음 안내", fc=True, pre=[TAB("map")], root="#onb", mode="page"),
+    dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다."),
+    dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다."),
+    dict(code="A4", name="오늘 조석 창", fc=True, pre=PICK + [("js", "document.querySelector('#tidePanel').classList.add('show')")], root="#tidePanel", mode="panel", note="조석 자료를 가짜 서버가 주지 않아 창 틀만 열었다. 목록 줄(만조·간조 시각)은 자료가 있을 때 채워진다."),
+    dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다."),
     dict(code="B1", name="지도", fc=True, pre=[TAB("map")], root=".app", mode="page"),
     dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
     dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
@@ -182,6 +187,7 @@ def page(sc, shots, items):
 <title>{sc['code']} {sc['name']} — 화면 명세</title><style>{CSS}</style></head><body><main>
 <h1>{sc['code']} {sc['name']}</h1>
 <p class="sub">자동 생성 명세(<code>make_spec.py</code>) · 요소 목록은 화면에서 읽은 것, 진동·문구는 핸들러 코드를 직접 읽은 것. <span class="todo">확인 필요</span>는 사람이 확인하기 전 칸. <a href="README.md">작성 규칙</a> · <a href="index.html">전체 목록</a></p>
+{('<p class="note">'+html.escape(sc['note'])+'</p>') if sc.get('note') else ''}
 <h2>화면 그림 (분홍 번호표 = 아래 카드 번호)</h2><div class="shots">{figs}</div>
 <h2>요소 {len(items)}개</h2><div class="items">{cards}</div></main></body></html>"""
 
