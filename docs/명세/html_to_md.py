@@ -53,6 +53,7 @@ def main():
     for f in pages:
         h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
         idx.append(f"- [{txt(h1)}]({f.stem}.md)")
+    idx += ["", "## 함께 보는 문서", "", "- [UX 용어와 적용](UX용어와_적용.md) — 사용자가 만든 가이드북의 낱말을 우리 화면에 연결", "- [진동 규칙](진동규칙_초안.md) · [알림 규칙](메시지규칙_초안.md)"]
     (D / "index.md").write_text("\n".join(idx) + "\n", encoding="utf-8")
 
 
