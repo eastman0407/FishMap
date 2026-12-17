@@ -13,6 +13,8 @@
 - `형상관리.md` — **요구사항 추적·빌드 이력·검증 기록·화면 이름표.** 기능 변경 시 같은 커밋으로 갱신한다.
 - `docs/PROGRESS.md` — **작업 진행 로그(최근 세션 요약·대기 항목).** 아래 '대화 마무리 규칙' 참고.
 - **12월 8일 개편 시험판** 작업을 이어갈 때는 `gpt/redesign-v2` 브랜치에서 [`docs/PROGRESS.md`의 2026-12-09 인수인계](docs/PROGRESS.md#2026-12-09-개편-시험판-인수인계)를 확인한다.
+- **시험판(`gpt/redesign-v2`)의 화면 이름 원본은 `docs/명세/`다 (사용자 결정 2026-12-17).** 명세 카드는 코드에서 자동으로 뽑아 항상 최신이고, 이름표(`docs/이름표.md`)는 손으로 맞추다 어긋났다. 그래서 시험판에서는 **이름표 대신 명세를 같은 커밋에서 갱신**한다(`make_spec.py` → `html_to_md.py`). 이름표 검사(`tools/check_nametag.py`)는 main 배포(`build.yml`)에만 걸려 있고 시험판 `preview.yml`에는 없었다 — 규칙이 아니라 이 점이 이름표가 밀린 까닭이다. **시험판을 main에 합치기 전에 `python tools/make_nametags.py`로 이름표 그림을 다시 만들고 `docs/이름표.md`를 정리한다**(대기 항목 — `docs/PROGRESS.md`).
+- **커밋 전에 `python tools/check_rules.py`를 돌린다.** 화면을 바꿨는데 형상관리·명세가 안 바뀐 것, 명세가 이미 없는 요소를 가리키는 것, 알림 문구 규칙 위반을 자동으로 잡고, 사람이 확인할 목록(점검표·시안 승인·독립 검토·세 줄 보고)을 찍는다. `--touch`는 터치 영역 측정(5분)까지.
 - `docs/이름표.md`, `docs/이름표/*.png` — 화면·기능 이름표(이미지). `tools/make_nametags.py`로 재생성.
 - `docs/앱개발표준.md` — 디자인 표준(HIG·터치 44·대비 4.5:1·한 줄 원칙 등).
 - `test/` — 브라우저 QA(파이썬, Playwright)·node 단위시험. `test/tools/` 하네스.
@@ -56,6 +58,7 @@
 - 번들 수심(**전국, 타일식**): `app/src/main/assets/depth/`(`index.json` + `<bx>_<by>.json` 타일, 0.5°블록·150m·평균해수면). 전국 BADA(`DB/BADA2024_v1.1.txt.gz`, LFS)에서 **CI가 `tools/make_depth_tiles.py`로 생성** — 저장소엔 원본만, 타일은 빌드 산출물(gitignore). 전역 격자(원점 glon0/glat0, 셀 I행 J열, 블록 bx=⌊J/bc⌋). 앱은 **보는 구역 블록만** 메모리(LRU 16, `blkEnsure`). 웹 단일 HTML은 `build_web.py`가 **남해안만 임베드**(전국은 못 넣음). 육지 마스크는 BADA 점이 150m 안에 없으면 육지(-9999). 덮는 구역은 격자(오프라인), 밖은 자연과학용 수심 API. 수심→바닥 마찰(`K=K0+KZ`)은 그대로. 로컬 시험은 `make_depth_tiles.py --bbox`로 일부 타일 생성 후.
 - **같은 `QA_DIR`을 쓰는 QA 배치는 순차로 돌린다.** 로그와 스크린샷의 파일 이름을 공유한다.
 - 알려진 기존 실패(수정 전부터, 환경/하네스 문제라 무관): `qa_realshape` R2·R8, `qa_nest` S1(헤드리스 sim 워커 미완료), `qa_tidechip` C3·C9, `qa_levelbadge` L1·L2(배지 이름 노후화).
+- ⚠️ **2026-12-17 개편 시험판에서 확인된 기존 실패(변경 전 `a1dba77`에서도 같은 결과)**: `qa_redesign_fishing`(첫 `#todayPlace` 클릭이 안 보여 중단), `qa_b45` H4(눌린 모양 0.16s), `qa_log` L1, `qa_plan`(클릭 시간 초과). 이번 변경 탓이 아니니 빨간 것을 보고 "내가 깼나" 하지 말고 먼저 이 줄을 보라.
 - ⚠️ **위 목록에 없는데 실패하는 넷이 있다 (2026-12-05 드러남 · 백로그 D-08)**: `qa_flow` **T3**,
   `qa_full` **B1**, `qa_sim` **S2·S8**. build-119 작업분을 `git stash`로 치우고 돌린 기준선에서도
   똑같이 실패했으니 전부터 있던 것이다. **일부러 위 목록에 넣지 않았다** — 넣으면 기준을 낮추는 것이고,

@@ -395,3 +395,9 @@ D-07 이력 캐기. **5시간 한도 28%까지 내려갔다**(사용자 지시�
 
 
 
+
+
+## 대기 항목 (2026-12-17 추가)
+- **시험판을 main에 합치기 전**: `python tools/make_nametags.py`로 이름표 그림 재생성 + `docs/이름표.md` 정리 + `python tools/check_nametag.py` 통과. 시험판에서는 `docs/명세/`가 화면 이름 원본이라 이름표가 밀려 있다(결정: 사용자 2026-12-17).
+- 새 규칙 점검 도구 `tools/check_rules.py`(커밋 전 실행).
+- 기존 실패 시험 4건(`qa_redesign_fishing`·`qa_b45`·`qa_log`·`qa_plan`) 원인 조사 — CLAUDE.md '알려진 실패'에 적음.
