@@ -14,14 +14,8 @@ exec(src + r'''
     titles=E("[...document.querySelectorAll('#detailChips .infoChip, #iMore>div:not(.sstrow) > i')].map(e=>e.textContent)")
     check('W1 네 칸 차례: 수온 → 이 자리 바람 → 조류 지점 → 달 (수온이 맨 앞 칸)',
           len(titles)==4 and '수온' in titles[0] and '위성' not in titles[0]
-          and '바람' in titles[1] and '조류 지점' in titles[2] and '달' in titles[3], titles)
-    row=E("""(()=>{const r=document.querySelector('#iMore>.sstrow'); if(!r)return null;
-      const c=document.querySelector('#iMore>div:not(.sstrow)'), g=document.querySelector('#iMore');
-      const rr=r.getBoundingClientRect(), cr=c.getBoundingClientRect(), gr=g.getBoundingClientRect();
-      return [Math.round(rr.width),Math.round(cr.width),Math.round(gr.width),Math.round(rr.height),r.textContent.trim()]})()""")
-    check('W2 지도로 가는 줄이 두 칸을 가로지른다 (칸 하나보다 1.8배 넘게 넓다)',
-          row and row[0]>row[1]*1.8 and row[0]<=row[2]+1, row)
-    check('W2b 그 줄은 누를 만하다 (높이 44px 이상) — 손가락으로 켜고 끄는 줄이다', row and row[3]>=44, row and row[3])
+          and '바람' in titles[1] and '가까운 유속 관측점' in titles[2] and '달' in titles[3], titles)
+    check('W2 상세에는 수온 경계(위성) 켜기 줄이 없다 (r42 삭제)', E("!document.querySelector('#iMore>.sstrow,[data-sst]')"))
     # 칸이 위성 수온에 매여 있지 않은지. 매여 있었다면 켜고 끌 때 글자가 바뀐다.
     before=E("[...document.querySelectorAll('#iMore>div:not(.sstrow)')].map(d=>d.textContent).join('|')")
     E("__QA.sstSet(true); __QA.updateUI()"); pg.wait_for_timeout(700)

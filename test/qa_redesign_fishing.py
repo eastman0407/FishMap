@@ -180,10 +180,10 @@ with sync_playwright() as playwright:
                     page.screenshot(path=Path(shot_dir) / f"실제_낚시중_{'390' if scale == 'm' else '170'}.png")
 
     page.locator('#fishRed').click()
-    check('C3 빨간 화면 버튼으로 보통 화면 복귀',
+    check('C3 밤낚시 버튼으로 보통 화면 복귀',
           page.locator('#fishRed').get_attribute('aria-pressed') == 'false')
     page.locator('#fishRed').click()
-    check('C4 빨간 화면 켜기', page.locator('#fishRed').get_attribute('aria-pressed') == 'true'
+    check('C4 밤낚시 켜기', page.locator('#fishRed').get_attribute('aria-pressed') == 'true'
           and page.evaluate("document.documentElement.dataset.theme==='night'"))
     page.locator('#fishTorch').click()
     check('C5 손전등 켜짐', page.evaluate('flash') and page.locator('#fishTorch').get_attribute('aria-pressed') == 'true')

@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
     /** 기록 불러오기: <input type=file>이 열어 달라는 파일 고르기 창의 답을 받을 통로 */
     private ValueCallback<Uri[]> fileCb;
     private static final int REQ_FILE = 71;
+    private static final int REQ_CAM = 72;
+    private Uri camUri = null;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
     private static String pendingShare = null;
@@ -138,6 +140,20 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
+                if (params != null && params.isCaptureEnabled()) {   // r42: '카메라' 단추 — 폰 카메라 앱으로 바로 찍는다
+                    try {
+                        File dir = new File(getCacheDir(), "cam"); dir.mkdirs();
+                        File f = new File(dir, "fish_" + System.currentTimeMillis() + ".jpg");
+                        camUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
+                        Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, REQ_CAM);
+                        return true;
+                    } catch (Exception e) {
+                        // 카메라 앱을 못 열면 아래 사진 고르기로 넘어간다
+                    }
+                }
                 try {
                     Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     it.addCategory(Intent.CATEGORY_OPENABLE);
@@ -201,6 +217,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_CAM && fileCb != null) {
+            fileCb.onReceiveValue(result == Activity.RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
+            fileCb = null; camUri = null; return;
+        }
         if (code != REQ_FILE || fileCb == null) return;
         Uri[] out = (result == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
         fileCb.onReceiveValue(out);

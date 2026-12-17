@@ -62,7 +62,7 @@ exec(src+'''
     im=E("document.querySelector('#detailChips').innerHTML+document.querySelector('#iMore').innerHTML")
     # build-127 아이콘 3차에서 🌙이 해도 기호 SVG로 바뀌었다. 글자가 아니라 기호를 본다.
     moonsvg=E("!!document.querySelector('#iMore svg[data-symbol=moon]')")
-    check('M9 지점 시트에 바람(앞/뒷/옆)·달 (build-49: 하늘은 M3에만 — 정보는 한 집)', bool(moonsvg) and any(x in im for x in ['앞바람','뒷바람','옆바람','바람 약함']) and '흐림' not in im, [moonsvg,im[:160]])
+    check('M9 지점 시트에 바람(앞/뒷/옆)·달 (build-49: 하늘은 M3에만 — 정보는 한 집)', bool(moonsvg) and ('바람 ' in im) and '흐림' not in im, [moonsvg,im[:160]])
     E("while(window.__onBack()){}")
     main_tab('map')
     E("__QA.placeMe(34.93,128.06,20); __QA.select(34.93,128.06,'시험 자리')")

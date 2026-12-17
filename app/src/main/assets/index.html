@@ -704,7 +704,7 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .mapbox.sheeton .legend,.mapbox.sheeton #biteFab{opacity:0;pointer-events:none}
 .mapbox.sheeton #onb{visibility:hidden}
 .legend,#biteFab{transition:opacity var(--dFast),bottom .22s var(--ease)}
-#mapTime{transition:opacity .2s ease,transform .22s var(--ease),visibility 0s}
+#mapTime{transition:none} /* r42: 상태창을 닫을 때 재생바가 투명한 흰 판으로 먼저 보였다가 글씨가 차오르던 것 — 돌아올 땐 바로 보인다(나갈 때만 아래로 사라짐, 아래 .slideOut) */
 #mapTime.slideOut{opacity:0;transform:translateY(28px);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .22s var(--ease),visibility 0s .22s}
 @media (prefers-reduced-motion:reduce){.legend,#biteFab,#mapTime{transition:none}}
 .tag{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-hair) var(--space-1);border-radius:var(--radius-sm);font-weight:600}
@@ -1199,10 +1199,11 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #info #iTide{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-hi)}
 .infoMore{margin-top:var(--space-2)}
 .infoMore>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;border:1px solid var(--line);border-radius:var(--radius-md);padding:0 var(--space-3);cursor:pointer;list-style:none;font-size:calc(var(--fs-body)*var(--fs))}
-.infoMore>summary::-webkit-details-marker{display:none}.infoMore>summary::after{content:'⌄';color:var(--text-muted)}.infoMore[open]>summary::after{content:'⌃'}
+.infoMore>summary::-webkit-details-marker{display:none}.infoMore>summary{cursor:default;border:0;min-height:40px;padding:0} /* r42: 항상 펼침 — 접는 화살표 없음 */
 #infoRows .irow{display:flex;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-bottom:1px solid var(--line);font-size:calc(var(--fs-body)*var(--fs))}
 #infoRows .irow span{color:var(--text-muted)}#infoRows .irow b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
-#compareAdd{min-height:44px;padding:0 var(--space-2);white-space:nowrap;border-radius:var(--radius-pill);font-weight:700;font-variant-numeric:tabular-nums}
+#compareAdd{min-height:44px;padding:0 var(--space-2);white-space:nowrap;border-radius:var(--radius-md);font-weight:700;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);color:var(--text)} /* r42: 옆 ☆와 같은 흰 둥근 네모, 담긴 게 있으면 색 */
+#compareAdd.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 #starBtn{min-width:44px;display:inline-grid;place-items:center;padding:0}#starBtn .ui{margin:0;width:1.35em;height:1.35em}
 #pointTime{margin-top:var(--space-2)}
 #info #slider{touch-action:pan-y}
@@ -1359,6 +1360,12 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishEnd{flex:none}
 .fishTiming{text-align:center;background:var(--panel);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);padding:var(--space-4);margin-bottom:var(--preview-section-gap)}
 .fishTiming p{margin:4px 0 0}
+/* r42: 카운트다운 왼쪽에 정사각형 현위치 지도 — 손으로는 못 움직이고 내 위치를 따라서만 움직인다 */
+.fishTiming{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:var(--space-3);align-items:center}
+.fishTiming>:not(#fishMini){grid-column:2}
+#fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
+#fishMini .leaflet-control-container{display:none}
+.fishArrow{filter:drop-shadow(0 0 2px #000)}
 #fishTime{font-weight:800;font-size:min(calc(56px * var(--fs)),20vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
 #fishTime[data-message]{font-size:calc(24px * var(--fs));line-height:1.2}
 #fishTime small{font-size:.45em;margin-inline-start:.12em}
@@ -1659,7 +1666,7 @@ html[data-theme=night] #pointDlg{
           <canvas id="tide"></canvas>
           <div class="winfo" id="iTide"></div>
         </div>
-        <details class="infoMore" id="infoMore"><summary>자리 정보</summary>
+        <details class="infoMore" id="infoMore" open><summary onclick="event.preventDefault()">자리 정보</summary>
           <div class="fishmapStatus officialSpot" id="officialSpot" hidden></div>
           <div class="igrid" id="iMore" style="display:none"></div>
           <div id="infoRows"></div>
@@ -1756,6 +1763,7 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="todayButton" id="fishEnd">끝내기</button>
     </header>
     <section class="fishTiming" aria-labelledby="fishTimingTitle">
+      <div id="fishMini" role="img" aria-label="내 위치 주변 지도와 유속 방향"></div>
       <h2 id="fishTimingTitle"></h2>
       <p id="fishTime"><span id="fishTimeValue"></span><small id="fishTimeUnit"></small></p>
       <p id="fishTimeInfo"></p>
@@ -1780,9 +1788,10 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>입질!</button>
       <div class="todayActions">
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false" aria-describedby="fishTorchNote">손전등</button>
-        <button type="button" class="todayButton" id="fishRed" aria-pressed="false">빨간 화면</button>
+        <button type="button" class="todayButton" id="fishRed" aria-pressed="false">밤낚시</button>
       </div>
       <p class="todayNote" id="fishTorchNote" hidden>이 기기에서는 손전등을 쓸 수 없어요.</p>
+      <div class="todayActions"><button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog">카메라</button><button type="button" class="todayButton" id="fishPhoto" aria-haspopup="dialog">사진으로 넣기</button></div>
       <button type="button" class="todayButton" id="fishMap">지도 보기</button>
     </div>
   </div>
@@ -5449,9 +5458,10 @@ function photoSave(){const err=$('#photoErr'), fail=m=>{err.textContent=m; err.h
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
   const phOk=!PHOTO_ST.thumb||phSet(rec.t,PHOTO_ST.thumb); haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast(phOk?'사진 기록을 넣었어요':'기록은 넣었어요.\n사진은 저장하지 못했어요.\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
-$('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoClose').onclick=photoClose;
+$('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#fishPhoto').onclick=photoOpen; $('#photoClose').onclick=photoClose;
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
-$('#photoPick').onclick=()=>$('#photoFile').click();
+$('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
+$('#fishCamera').onclick=()=>{photoOpen(); $('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=async e=>{const f=e.target.files&&e.target.files[0]; if(!f)return; let info=null;
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(x){}} PHOTO_ST.url=URL.createObjectURL(f); $('#photoThumb').src=PHOTO_ST.url;
@@ -6895,7 +6905,7 @@ function updatePointDataStatus(v){
   if(!CONF.realData)msg='예시 자료예요';
   else if(v&&v.pend)msg='유속을 계산 중이에요';
   else if(!v)msg='유속 자료가 없어요';
-  else{const stale=!!RD.staleMin, est=!!v.est; msg=stale&&est?'저장해 둔 예보예요 · 추정값이 들어 있어요':stale?'저장해 둔 유속 예보예요':est?'유속에 추정값이 들어 있어요':'';}
+  else{const stale=!!RD.staleMin, est=!!v.est; msg=stale&&est?'저장해 둔 예보예요':stale?'저장해 둔 유속 예보예요':'';}
   $('#pointDataStatus').textContent=msg;
   if(!sel)return;
   const rows=[], row=(a,b)=>{if(b)rows.push(`<div class="irow"><span>${a}</span><b>${b}</b></div>`);};
@@ -6987,11 +6997,10 @@ function updateUI(){
     // 수온이 맨 앞 칸이다 — 위성 수온이 있던 자리가 아니라. 물을 고르는 사람이 유속 다음으로 보는 값이다.
     // r40: 수온·바람은 그래프 위 두 칸 칩(에깅 판단에 바로 필요), 조류 지점·달·수온 경계는 '자리 정보' 안.
     const wtTxt=TEMP_ICON+' '+(wt?`수온 `+numHtml(`${wt.v.toFixed(1)}℃`):'수온 정보 없음');
-    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:`${ws.short} ${ws.base}`)+(ws.hint?`<small>${ws.hint}</small>`:''):'바람 정보 없음');
+    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):'바람 정보 없음');
     $('#detailChips').innerHTML=`<div class="infoChip" id="chipTemp">${wtTxt}</div><div class="infoChip" id="chipWind">${wsTxt}</div>`;
-    const cells=[cell('조류 지점',cf?numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`:'<small>500m 안에 없음</small>',chartIcon('pin')),
+    const cells=[cell('가까운 유속 관측점',cf?numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`:'<small>500m 안에 없음</small>',chartIcon('pin')),
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'')),chartIcon('moon'))];
-    cells.push(`<div class="sstrow" data-sst="1" role="button" tabindex="0">${chartIcon('satellite')} <b>지도에서 수온 경계(조경) ${SST.on?'보는 중 · 눌러서 끄기':'보기'}</b> ›</div>`);
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
   const v0=flowAt(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
@@ -7447,7 +7456,7 @@ function snapshotCard(p,at){
 function compareLabel(){
   const b=$('#compareAdd'); if(!b)return;
   const n=comparePoints.length, here=!!sel&&comparePoints.some(p=>pointId(p)===pointId(sel));
-  b.textContent=`비교(${n}/2)`; b.setAttribute('aria-label',n===2&&here?'두 자리 비교 보기':`비교에 담기 ${n}/2`);
+  b.textContent=`비교(${n}/2)`; b.classList.toggle('on',n>0); b.setAttribute('aria-label',n===2&&here?'두 자리 비교 보기':`비교에 담기 ${n}/2`);
 }
 $('#compareAdd').onclick=()=>{
   if(!sel)return;
@@ -7961,7 +7970,7 @@ function themeApply(){const t=themeName(); document.documentElement.dataset.them
   const nb=$('#nightBtn'); nb.classList.toggle('on',THEME.night); nb.setAttribute('aria-pressed',String(THEME.night));
   document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',THEME.night?b.dataset.t==='night':b.dataset.t===THEME.pref));
   const tb=$('#torchBtn'); tb.hidden=!(THEME.night&&torchAvail()); if(!THEME.night&&THEME.torch&&!fishSession)torchSet(false);
-  $('#fishRed').textContent=THEME.night?'보통 화면':'빨간 화면';
+  $('#fishRed').textContent=THEME.night?'밤낚시 끄기':'밤낚시';   // r42: 설정의 이름(밤낚시)과 같게
   $('#fishRed').setAttribute('aria-pressed',String(THEME.night));
   try{if(NATIVE&&NATIVE.setNight)NATIVE.setNight(THEME.night);}catch(e){}
   if(ROCK.on)drawRocks();
@@ -8557,11 +8566,27 @@ function rockLeaveText(rock,now){
   const leave=safetyTime(rock.ms);
   return leave<=now?'바위 위라면 지금 나오세요.':`${fishWhen(leave)}까지 나오세요.`;
 }
+// r42: 낚시 중 화면의 작은 지도 — 내 위치(없으면 시작한 자리) 가운데, 유속 방향 화살표. 손으로 못 움직인다.
+let fishMiniMap=null, fishMiniMark=null;
+function fishMiniUpdate(pos,v){
+  const el=$('#fishMini'); if(!el||$('#fishPage').hidden||!pos||typeof L==='undefined')return;
+  try{
+    if(!fishMiniMap){
+      fishMiniMap=L.map(el,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false,tap:false,zoomAnimation:false}).setView([pos.lat,pos.lng],15);
+      L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})).addTo(fishMiniMap);
+      fishMiniMark=L.marker([pos.lat,pos.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'',iconSize:[0,0]})}).addTo(fishMiniMap);
+    }
+    fishMiniMap.invalidateSize(false); fishMiniMap.setView([pos.lat,pos.lng],15,{animate:false}); fishMiniMark.setLatLng([pos.lat,pos.lng]);
+    const deg=v&&!v.pend?Math.round(bearing(v.vE,v.vN)):null;
+    const arrow=deg==null?'':`<svg class="fishArrow" viewBox="-28 -28 56 56" width="56" height="56" style="transform:rotate(${deg}deg)" aria-hidden="true"><path d="M0 -24 L12 2 L3 -2 L3 24 L-3 24 L-3 -2 L-12 2Z" fill="#fff" stroke="#0b2a3a" stroke-width="2"/></svg>`;
+    fishMiniMark.setIcon(L.divIcon({className:'',html:`<span style="position:absolute;left:-28px;top:-28px;display:block;width:56px;height:56px">${arrow}<i style="position:absolute;left:21px;top:21px;width:14px;height:14px;border-radius:50%;background:#2f8cff;border:2px solid #fff;box-sizing:border-box"></i></span>`,iconSize:[0,0]}));
+  }catch(e){}
+}
 function renderFishLocation(){
   if(!fishSession)return;
   const me=FOLLOW.fix, far=me&&distM(fishSession.lat,fishSession.lng,me.lat,me.lng)>BITE_NEAR_M;
   const now=Date.now(), noTide=me&&!fishTideFresh(fishTideAt(me,now),now);
-  const basis=far?`남은 시간은 시작한 자리(${fishSession.name}) 기준이에요.`:'';
+  const basis='';   // r42: 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내는 뺀다
   const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요. 물 차오름 경고가 안 뜹니다.':
     FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요. 물 차오름 경고가 안 뜹니다.':
     !FOLLOW.on?'따라가기가 꺼져 있어 물 차오름 경고가 안 뜹니다.':
@@ -8614,7 +8639,7 @@ function renderFish(){
       info=`${fishWhen(next.ms)} ${next.hi?'만조':'간조'} · ${tide.st.n} 기준`;
     }else info=fresh?'다음 조석 시각을 확인할 수 없어요.':tideReason;
     safety=!fresh?'잠김 알림이 없어요.':ROCK.loading?'바위 자료를 확인 중이에요.':
-      !rocks.length?'바위 자료가 없어 잠김 알림이 없어요.':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';
+      !rocks.length?'':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';   // r42: 바위 자료가 없으면 없다는 문구를 띄우지 않는다
   }
   $('#fishTime').toggleAttribute('data-message',!!(passed||submerged));
   $('#fishSafety').hidden=!safety;
@@ -8632,6 +8657,7 @@ function renderFish(){
     fishWind:wind?windText(th,wind):!coastal?blocked:forecastMissing('바람 예보',fishData.pending?.wind)
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
+  fishMiniUpdate(FOLLOW.fix||place,v);
   renderFishLocation();
   syncFishAlerts(place,fresh?tide:null,tideReason);
 }
