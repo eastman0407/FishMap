@@ -163,11 +163,37 @@ MEASURED = json.loads((OUT / "measured.json").read_text(encoding="utf-8")) if (O
 CONFIRMED = json.loads((OUT / "confirmed.json").read_text(encoding="utf-8")) if (OUT / "confirmed.json").exists() else {}
 
 
+# 가이드 낱말(UX용어와_적용.md) — 화면의 보이는 방식. 코드로 못 읽는 곳은 폰으로 확인.
+FORM = {"A1": "Full screen(탭)", "A2": "Full screen(탭)", "A4": "모달 시트", "A5": "모달 시트", "A6": "모달 시트", "A7": "모달 시트 + 윗 탭",
+        "B6": "모달 시트 + 윗 탭", "B1": "Full screen + 도구 모음 + FAB", "B3": "모달 시트(레이어)", "B4": "논모달 하단 카드(Peek)",
+        "B5": "Expanded 시트", "B9": "모달 시트", "B10": "모달 시트", "C1": "Full screen", "C2": "Full screen(밤낚시 테마)",
+        "C4": "Modal dialog(경고)", "C5": "Banner", "E1": "Modal dialog(온보딩)", "F29": "선택 대화상자", "F17": "Toast/Snackbar", "D1": "Full screen(탭)"}
+GUIDE_INPUT = {"체크 상자": "Checkbox", "선택 상자": "Dropdown", "조절 막대": "Slider", "입력칸": "Text field", "접는 제목": "Accordion"}
+
+
+def guide_word(code, it, kind):
+    if kind in GUIDE_INPUT:
+        return GUIDE_INPUT[kind]
+    i = (it.get("id") or "")
+    if code == "B3" and i.endswith("Btn") and i not in ("layerBtn", "setBtn"):
+        return "Switch(켜기·끄기)"
+    if code in ("A7", "B6") and kind == "단추" and not i:
+        return "Tab / Segmented"
+    if i in ("fishBite", "biteFab"):
+        return "FAB"
+    if i.endswith("Close") or i in ("layerClose", "closeInfo", "fcClose"):
+        return "닫기(Icon button)"
+    return "Button" if kind == "단추" else ""
+
+
 def card(code, i, it):
     n = f"{code}-{i+1}"
     name = html.escape(it["label"] or it["id"] or it["tag"])
     kind = {"button": "단추", "a": "링크", "select": "선택 상자", "input": "입력칸" if it["type"] not in ("checkbox", "radio", "range") else {"checkbox": "체크 상자", "radio": "선택 단추", "range": "조절 막대"}[it["type"]], "summary": "접는 제목", "textarea": "입력칸"}.get(it["tag"], "누르는 곳")
     rows = [("종류", kind + (f" · id <code>{it['id']}</code>" if it["id"] else "")), ("아이콘", html.escape(it["icon"]) or "없음")]
+    gw = guide_word(code, it, kind.split(" ·")[0])
+    if gw:
+        rows.append(("가이드 낱말", f"{FORM.get(code, '')} 안의 {gw}" if code in FORM else gw))
     m = MEASURED.get(n)
     if m and "n" in m:  # 실제로 눌러서 잰 값이 있으면 그것을 앞에 둔다(코드를 글로 읽은 추정보다 정확)
         hap = (f'<span class="vib">측정: 진동 요청 {m["n"]}회 ({", ".join(m["kinds"])})</span>' if m["n"] else "측정: 진동 요청 없음")
