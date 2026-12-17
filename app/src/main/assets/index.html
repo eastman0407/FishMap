@@ -2237,8 +2237,8 @@ function toastKind(msg){const m=String(msg||'');
   if(/못 |못했|않았|없어요|안 돼요|안 돼|거부|꺼져|없습니다|지 못/.test(m))return '실패';
   if(/(했어요|됐어요|었어요|왔어요|꿨어요|껐어요|켰어요|담았어요|만들었어요)(\s|$|[·\n])/.test(m)&&m.length<28)return '성공';
   return '안내';}
-function toast(msg,kind,favUndo=false){const t=$('#toast');
-  const ms=TOAST_MS[kind]||TOAST_MS[toastKind(msg)];
+function toast(msg,kind,favUndo=false,forceMs=0){const t=$('#toast');
+  const ms=forceMs||TOAST_MS[kind]||TOAST_MS[toastKind(msg)];   // 숫자 인자는 무시. 시간을 직접 줘야 하는 건 toastAct뿐(forceMs)
   if(favUndoVisible(t)&&!favUndo)return false;
   const tab=document.body.dataset.main;
   const host=favUndo||(tab&&tab!=='map')?document.body:toastHome;
@@ -2264,12 +2264,12 @@ function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,'�
   b.onclick=e=>{e.stopPropagation(); t.style.display='none'; let ok=true;
     try{undo();}catch(err){ok=false; console.error('되돌리기 실패',err);}
     haptic('tick'); ok?toast('되돌렸어요'):toast(MSG.undoFail,6000);}; t.appendChild(b);}
-function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,'되돌리기'))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
+function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,'되돌리기',false,ms))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
   b.onclick=e=>{e.stopPropagation(); t.style.display='none';
     try{fn();}catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
 const canHaptic=()=>typeof NATIVE?.haptic==='function'||typeof navigator.vibrate==='function';
-function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
+function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__hap=(window.__hap||0)+1; window.__hapLast=k; window.__hapT=performance.now();
   try{if(NATIVE&&NATIVE.haptic){NATIVE.haptic(k||'tick');return;} if(navigator.vibrate)navigator.vibrate(k==='done'?[12,60,12]:12);}catch(e){}}
 // 진동 규칙(2026-12-17): ①화면 열기·②켜기끄기=tick, ③하나 고르기=selection, ④성공·확정=done(눌렀을 때 말고 성공했을 때),
 // ⑤닫기·취소·⑥입력·안내=없음. 아래 목록의 단추는 눌리면 자동으로 진동한다. 핸들러가 이미 진동했으면(setTimeout 0 뒤 카운터가 늘었으면) 또 하지 않는다.
@@ -2277,10 +2277,10 @@ function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__ha
 const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#fishMap,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#simBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#legendToggle,#fishRed,#compareAdd,[data-hap=tick]';
 const HAP_SEL='.ptabs button,.seg button,#weekPrev,#weekNext,[data-hap=selection]';
 const HAP_DONE='[data-hap=done]';
-document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest)return;
-  const lp=t.closest('.side .ibtn'); if(lp&&lp._lp)return;   // 길게 누르기로 막힌 클릭
+document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest||!e.isTrusted)return;   // 코드가 부른 click()은 제외(한 번 눌러 두 번 울림 방지)
+  const lp=t.closest('.side .ibtn'); if(lp&&lp._lp&&e.detail>0)return;   // 길게 누르기로 막힌 클릭(키보드 클릭은 detail 0이라 막히지 않음)
   const kind=t.closest(HAP_DONE)?'done':t.closest(HAP_SEL)?'selection':t.closest(HAP_TAP)?'tick':null; if(!kind)return;
-  const n0=window.__hap||0; setTimeout(()=>{if((window.__hap||0)===n0)haptic(kind);},0);},true);
+  const t0=performance.now(); setTimeout(()=>{if((window.__hapT||0)<t0)haptic(kind);},0);},true);
 document.addEventListener('touchstart',()=>{},{passive:true}); // 안드 웹뷰에서 :active(눌린 모양)가 바로 보이게
 
 // ================= 샘플 조류 모델 (실제 연동 시 국립해양조사원 데이터로 교체) =================
@@ -5139,7 +5139,7 @@ const BITE_NEAR_M=100;
 function biteDo(){const P=sel&&sel.name!=='내 위치'?sel:null, me=meMarker&&meMarker.getLatLng?meMarker.getLatLng():null;
   if(!P){if(me)return biteSave(me.lat,me.lng,'내 위치'); if(sel)return biteSave(sel.lat,sel.lng,sel.name);
     toast(LOCQ.busy?'내 위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 낚시 자리를 누르거나 ◎ 내 위치를 켠 뒤 눌러 주세요',3000); return null;}
-  if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요\n찍은 자리로 기록해요',2500); return biteSave(P.lat,P.lng,P.name);}
+  if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요\n찍은 자리로 기록해요','안내'); return biteSave(P.lat,P.lng,P.name);}
   const d=distM(P.lat,P.lng,me.lat,me.lng); if(d<=BITE_NEAR_M)return biteSave(P.lat,P.lng,P.name);
   biteAsk(P,me,d); return 'ask';}
 function closeBiteAsk(){const box=$('#biteAsk');box.style.display='none';box._trigger?.focus();box._trigger=null;}
@@ -7568,7 +7568,7 @@ $('#bakApply').onclick=()=>{
     const n=k=>pendingBackup.records.get(k)?.length||0;
     $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 입질 ${n('fishmap.log.v1')}건. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
     $('#bakChoices').hidden=false;
-  }catch(e){toast(errText(e),4500);}
+  }catch(e){toast(errText(e),'실패');}
 };
 for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id).onclick=()=>{
   if(!pendingBackup)return;
@@ -7594,7 +7594,7 @@ function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
   $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 저장한 자리는 더해져요 · 링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); box.style.display='flex'; window.__xferD=d;
-  $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요');};
+  $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요','안내');};
   $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferOut').onclick=()=>{const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').checked,fav:$('#xfFav').checked};
@@ -7605,11 +7605,11 @@ $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').
   try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요\n카톡으로 그 사람에게만 보내 주세요',3500);}catch(e){$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사해 주세요',3500);}};
 // 링크로 열렸을 때: 주소의 #cfg… 부분은 바로 지우고(기록·즐겨찾기에 안 남게) 저장할지 물어봄
 function xferFromHash(){const h=location.hash; if(!/^#cfg-/.test(h))return; try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-  try{const d=xferParse(h); setTimeout(()=>xferAsk(d),300);}catch(e){setTimeout(()=>toast(errText(e),4500),300);}}
+  try{const d=xferParse(h); setTimeout(()=>xferAsk(d),300);}catch(e){setTimeout(()=>toast(errText(e),'실패'),300);}}
 xferFromHash(); window.addEventListener('hashchange',xferFromHash); // 이미 열린 웹판에서 링크를 누르면 다시 불러오지 않고 # 뒤만 바뀜
 const FAV_PREFIX='바다흐름지도-즐겨찾기:', FAV_PREFIX_OLD='물흐름지도-즐겨찾기:'; // 11-19 이름 바꿈 (예전 백업도 받음)
 $('#favExport').onclick=async()=>{
-  const a=loadFavs(); if(!a.length){toast('저장한 자리가 아직 없어요');return;}
+  const a=loadFavs(); if(!a.length){toast('저장한 자리가 아직 없어요','안내');return;}
   const txt=FAV_PREFIX+JSON.stringify(a.map(encodeFav));
   if(NATIVE&&NATIVE.shareText){NATIVE.shareText(txt);return;}
   try{await navigator.clipboard.writeText(txt);toast('복사했어요 · 메모나 카톡에 붙여넣어 보관해 주세요');}
@@ -7618,8 +7618,8 @@ $('#favExport').onclick=async()=>{
 $('#favImportOpen').onclick=()=>{const b=$('#favImportBox');b.style.display=b.style.display==='none'?'block':'none';$('#favImportText').value='';};
 $('#favImport').onclick=()=>{
   let t=$('#favImportText').value.trim(); for(const P of [FAV_PREFIX,FAV_PREFIX_OLD]){const i=t.indexOf(P); if(i>=0){t=t.slice(i+P.length);break;}}
-  let arr; try{arr=JSON.parse(t);}catch(e){toast(MSG.notBackup);return;}
-  if(!Array.isArray(arr)){toast(MSG.notBackup);return;}
+  let arr; try{arr=JSON.parse(t);}catch(e){toast(MSG.notBackup,'실패');return;}
+  if(!Array.isArray(arr)){toast(MSG.notBackup,'실패');return;}
   const cur=loadFavs(); let add=0;
   for(const x of arr){if(!x||typeof x!=='object')continue;
     const f=withFavMemo({name:String(x.n??x.name??'자리').slice(0,30),lat:+(x.a??x.lat),lng:+(x.o??x.lng),at:Date.now()},x.memo);

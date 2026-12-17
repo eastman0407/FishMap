@@ -13,7 +13,7 @@ from qa_paths import QA_DIR, run_log
 
 GROUPS = {
     '할 일(처음부터 끝까지)': ['qa_flow'],
-    '디자인 자동 검사': ['qa_design', 'qa_b67', 'qa_place', 'qa_nowcard'],
+    '디자인 자동 검사': ['qa_design', 'qa_b67', 'qa_place', 'qa_nowcard', 'qa_msg'],
     '지도·흐름선·항내 추정': ['qa_realshape', 'qa_full', 'qa_sim', 'qa_stage1', 'qa_stage2', 'qa_stage4', 'qa_stage5',
                           'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
                           'qa_near', 'qa_precalc', 'qa_trap'],
@@ -25,9 +25,9 @@ GROUPS = {
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
     '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
-    '터치·감성': ['qa_b45', 'qa_sheet'],
+    '터치·감성': ['qa_b45', 'qa_sheet', 'qa_touch'],
 }
-QUICK = ['qa_flow', 'qa_design', 'qa_b56']  # H-15 ⑥: 흐름 방향 지키는 시험 포함
+QUICK = ['qa_flow', 'qa_design', 'qa_b56', 'qa_msg']  # H-15 ⑥: 흐름 방향 지키는 시험 포함
 PUSH = QUICK + ['qa_log', 'qa_web', 'qa_b40', 'qa_b41', 'qa_b49']
 QA_NAME = re.compile(r'qa_[A-Za-z0-9_]+')
 

@@ -3,6 +3,19 @@ name: Preview APK (새 화면)
 on:
   push:
     branches: [gpt/redesign-v2]
+    # 글·시험만 바뀐 푸시는 빌드하지 않는다(build.yml과 같은 목록). 오늘 시험판 25~29번이 거의 문서만 바꾼 푸시였다.
+    # 그래도 만들고 싶으면 Actions 탭에서 'Run workflow'(workflow_dispatch). 앱 파일과 문서를 같이 바꾸면 평소처럼 빌드된다.
+    paths-ignore:
+      - '.gitignore'
+      - '**.md'
+      - 'docs/**'
+      - 'team/**'
+      - 'store/**'
+      - 'test/**'
+      - 'tools/make_nametags.py'
+      - 'tools/check_nametag.py'
+      - 'tools/team/**'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
