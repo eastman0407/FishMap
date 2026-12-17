@@ -159,6 +159,9 @@ def indirect(calls, depth=2):
     return sorted(set(hap)), list(dict.fromkeys(toast))[:4]
 
 
+CONFIRMED = json.loads((OUT / "confirmed.json").read_text(encoding="utf-8")) if (OUT / "confirmed.json").exists() else {}
+
+
 def card(code, i, it):
     n = f"{code}-{i+1}"
     name = html.escape(it["label"] or it["id"] or it["tag"])
@@ -178,6 +181,8 @@ def card(code, i, it):
         rows.append(("호출", ", ".join(f"<code>{html.escape(c)}</code>" for c in it["calls"]) or "-"))
     else:
         rows.append(("진동·동작", "<span class=\"todo\">자동으로 못 읽음 — 확인 필요</span>"))
+    if n in CONFIRMED:
+        rows.append(("실기기", f'<span class="vib">✅ 확인 {html.escape(CONFIRMED[n])}</span>'))
     dl = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows)
     return f'<div class="it"><h3><span class="no">{n}</span>{name}</h3><dl>{dl}</dl></div>'
 
