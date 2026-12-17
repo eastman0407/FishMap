@@ -44,8 +44,8 @@ def tool(q):  # build-36: 도구 버튼은 레이어 시트 안에 있음 → �
     E(pg,"document.querySelector('#layerPanel').classList.add('show')"); pg.click(q); E(pg,"document.querySelector('#layerPanel').classList.remove('show')")
 
 def open_favorites(pg):
-    if pg.locator('#info.show #infoDown').is_visible():
-        pg.locator('#infoDown').click()
+    if pg.locator('#info.show').is_visible():
+        pg.evaluate('__QA.INFO_DRAG.animate(true)')
     pg.locator('#mapFavBtn').click()
 
 def page(br,prefs):

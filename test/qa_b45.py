@@ -53,7 +53,7 @@ exec(src+'''
       return [e.id||e.className||e.textContent.trim().slice(0,6), Math.round(Math.max(r.width,aw)), Math.round(Math.max(r.height,ah)), !!hit&&(hit===e||e.contains(hit))];})"""
     def hit(sel): return E(f"({HIT})('{sel}')")
     a=[]
-    for q in ['#nowSeg button','#starBtn','#alertBtn','#biteBtn','#closeInfo','.search .go','#infoGrip']: a+=hit(q)
+    for q in ['#nowSeg button','#starBtn','#closeInfo','.search .go','#infoGrip']: a+=hit(q)
     small=[x for x in a if x[1]<44 or x[2]<44]; blocked=[x for x in a if not x[3]]
     check('H1 메인·시트 버튼 누르는 범위 모두 44 이상', a and not small, small or len(a))
     check('H2 버튼 가운데를 누르면 자기 자신 (넓힌 범위가 이웃을 가리지 않음)', not blocked, blocked)
@@ -67,9 +67,9 @@ exec(src+'''
     E("__QA.REC.busy=false; __QA.recBtn()"); d2=E("[document.querySelector('#recGo').disabled,document.querySelector('#recGo').textContent]")
     check('H5 계산 중엔 추천 받기 흐리게 + "계산 중…", 끝나면 원래대로', d==[True,'계산 중…','0.45'] and d2==[False,'추천 받기'], [d,d2])
     # 진동
-    E("window.__hapN=[]; document.querySelector('#biteBtn').click()"); pg.wait_for_timeout(200)
+    E("window.__hapN=[]; document.querySelector('#biteFab').click()"); pg.wait_for_timeout(200)
     h1=E("window.__hapN.slice()")
-    E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteBtn').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
+    E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteFab').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
     check('H6 입질 기록하면 확인 진동, 설정에서 끄면 안 울림', h1==['done'] and h2==0, [h1,h2])
     # 저장한 자리 되돌리기는 지금 카드의 제스처 준비와 독립으로 확인한다.
     E("__QA.select(34.92,128.07,'시험 자리')")

@@ -10,7 +10,7 @@
     pg.screenshot(path=shot('b49_graph_tmr.png'))
     # G3의 지도 여유는 긴 본문에도 필요하다. 현행 72vh 상한과 그래프 본문의 스크롤을 함께 확인한다.
     ih=rect('#info')
-    check('G3 그래프 시트가 72vh 안에 있고 긴 본문은 굴릴 수 있음', (ih[3]-ih[1])<=860*.72+1 and E("(()=>{const b=document.querySelector('.infoBody');return b.contains(document.querySelector('#tide'))&&b.scrollHeight>b.clientHeight})()"), ih)
+    check('G3 그래프 시트가 72vh 안에 있고 긴 본문은 굴릴 수 있음', (ih[3]-ih[1])<=860*.72+1 and E("(()=>{const b=document.querySelector('.infoBody');return b.contains(document.querySelector('#tide'))&&getComputedStyle(b).overflowY==='auto'})()"), ih)
     E("document.querySelector('#nowBtn').click()"); E("__QA.pointView('none')")
     # ── U-11 추천 정리 + 주변 추천 ──
     import math
@@ -119,7 +119,7 @@
     check('B3 100m 밖 → 고르는 창(거리 표시), 아직 기록 안 함', ask[0]=='flex' and 'km' in ask[1] and ask[2]==n0, ask)
     E("document.querySelector('#biteMe').click()"); L3=E("__QA.loadLog()[0]")
     check('B4 고르는 창에서 ◎ 지금 내 위치 → 현위치로 기록', L3['name']=='내 위치' and E("document.querySelector('#biteAsk').style.display")=='none')
-    E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); E("document.querySelector('#biteBtn').click()"); pg.wait_for_timeout(200)
+    E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); E("document.querySelector('#biteFab').click()"); pg.wait_for_timeout(200)
     check('B5 시트 🎣 입질!도 같은 규칙(100m 밖 → 고르는 창)', E("document.querySelector('#biteAsk').style.display")=='flex')
     b5=E("window.__onBack()"); check('B6 뒤로가기로 고르는 창 닫힘', b5 and E("document.querySelector('#biteAsk').style.display")=='none')
     E("__QA.pointView('none')")

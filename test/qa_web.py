@@ -157,14 +157,13 @@ with sync_playwright() as p:
     E("window.__onBack()")
     # 달력 알림
     E("__QA.select(34.92,128.07,'실안 바위')"); pg.wait_for_timeout(500)
-    with pg.expect_download() as dl: E("document.querySelector('#alertBtn').click()")
+    with pg.expect_download() as dl: E("__QA.toggleAlert(__QA.sel(),__QA.TIDE.cur,()=>true)")
     ics=open(dl.value.path(),encoding='utf-8').read(); nm=dl.value.suggested_filename
     trig=re.findall(r'TRIGGER:-PT(\d+)M',ics)
     check('W8 🔔 안전 알림 → 달력 일정 파일(.ics, 알림 1시간 전)', nm.endswith('.ics') and 'BEGIN:VALARM' in ics and '만조' in ics and trig and all(t in ('60','0') or int(t)<60 for t in trig), [nm, trig, ics.count('BEGIN:VEVENT')])
-    check('W9 알림 버튼이 켜짐으로', E("document.querySelector('#alertBtn').textContent.trim()")=='켜짐'
-          and E("document.querySelector('#alertBtn').getAttribute('aria-pressed')")=='true')
+    check('W9 알림이 켜진 자리로 기록됨', E("!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)"))
     # CSV
-    E("document.querySelector('#biteBtn').click()"); pg.wait_for_timeout(200)
+    E("document.querySelector('#biteFab').click()"); pg.wait_for_timeout(200)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300); E("document.querySelector('.ptabs [data-tab=log]').click()")
     with pg.expect_download() as dl: E("document.querySelector('#logCsv').click()")
     csv=open(dl.value.path(),encoding='utf-8-sig').read()

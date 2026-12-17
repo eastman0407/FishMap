@@ -413,7 +413,7 @@ with sync_playwright() as playwright:
     page.wait_for_function("!document.querySelector('#fishAlertStatus').textContent")
     check('A8 앱을 다시 열어도 출조의 같은 알림을 한 번 더 예약하지 않음',
           page.evaluate(schedule_count) == count_before_reload)
-    page.evaluate("__QA.select(34.93,128.08,'별도 장소'); document.querySelector('#alertBtn').click()")
+    page.evaluate("__QA.select(34.93,128.08,'별도 장소'); (()=>{const t=__QA.sel(),cur=__QA.TIDE.cur,ns=cur&&t?__QA.nearestStation(t.lat,t.lng):null,same=cur&&ns&&cur.st&&cur.st.n===ns.n;return __QA.toggleAlert(t,same?cur:null,()=>__QA.sel()===t);})()")
     page.wait_for_function(f"{manual}?.name==='별도 장소'")
     other_place_manual = page.evaluate(manual)
     page.locator('#fishEnd').click()

@@ -27,7 +27,7 @@ exec(src+'''
     rk=E("""(async()=>{await __QA.rockEnsure();return __QA.ROCK.data.filter(r=>r[2]===1&&r[3]!=null&&r[3]<-0.6&&r[3]>-2.2&&Math.abs(r[0]-34.9)<0.15&&Math.abs(r[1]-128.05)<0.25)[0]})()""")
     lat,lng=rk[0]+0.0007,rk[1]   # 약 78m 북쪽
     E(f"__QA.select({lat},{lng},'바위 옆 포인트')"); pg.wait_for_timeout(300)
-    E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(1500)
+    E("(()=>{const t=__QA.sel(),cur=__QA.TIDE.cur,ns=cur&&t?__QA.nearestStation(t.lat,t.lng):null,same=cur&&ns&&cur.st&&cur.st.n===ns.n;return __QA.toggleAlert(t,same?cur:null,()=>__QA.sel()===t);})()"); pg.wait_for_timeout(1500)
     pg.screenshot(path=shot('shot_card.png'))
     A=E("Object.values(window.__alarms||{})")
     S=E("JSON.parse(AndroidBridge.getPref('alertSet')||'null')")
@@ -42,17 +42,14 @@ exec(src+'''
     hi=[x for x in S['items'] if x['kind']=='hi'][0]
     nx=E("__QA.tideExtremes(__QA.TIDE.cur.ser,Date.now(),Date.now()+86400e3).find(e=>e.hi).ms")
     check('A4 만조 시각 = 다가오는 만조', abs(hi['ms']-nx)<60000, [hi['title']])
-    dbg=E("(()=>{try{__QA.updateUI();return [document.querySelector('#alertBtn').textContent,!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)]}catch(e){return String(e.stack)}})()")
-    check('A5 알림 버튼이 켜짐으로 바뀜', E("""() => {
-        const b=document.querySelector('#alertBtn');
-        return !!b.querySelector('svg[data-symbol="bell"]') && b.textContent.trim()==='켜짐' && b.getAttribute('aria-pressed')==='true';
-    }"""), dbg)
-    E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(300)
+    dbg=E("(()=>{try{__QA.updateUI();return ['',!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)]}catch(e){return String(e.stack)}})()")
+    check('A5 알림이 켜진 자리로 기록됨', E("!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)"), dbg)
+    E("(()=>{const t=__QA.sel(),cur=__QA.TIDE.cur,ns=cur&&t?__QA.nearestStation(t.lat,t.lng):null,same=cur&&ns&&cur.st&&cur.st.n===ns.n;return __QA.toggleAlert(t,same?cur:null,()=>__QA.sel()===t);})()"); pg.wait_for_timeout(300)
     check('A6 다시 누르면 끄고 예약 모두 취소', E("Object.keys(window.__alarms||{}).length")==0
-          and E("document.querySelector('#alertBtn').getAttribute('aria-pressed')")=='false', E("Object.keys(window.__alarms||{})"))
+          and E("!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)"), E("Object.keys(window.__alarms||{})"))
     E("const s=document.querySelector('#alertLead');s.value='30';s.dispatchEvent(new Event('change'))")
     E("__QA.select(34.70,128.60,'먼 바다')"); pg.wait_for_timeout(300)
-    E("document.querySelector('#alertBtn').click()"); pg.wait_for_timeout(1500)
+    E("(()=>{const t=__QA.sel(),cur=__QA.TIDE.cur,ns=cur&&t?__QA.nearestStation(t.lat,t.lng):null,same=cur&&ns&&cur.st&&cur.st.n===ns.n;return __QA.toggleAlert(t,same?cur:null,()=>__QA.sel()===t);})()"); pg.wait_for_timeout(1500)
     S2=E("JSON.parse(AndroidBridge.getPref('alertSet')||'null')")
     check('A7 ⚙ 30분 전 설정 반영 + 바위 없는 곳은 만조만', S2 and [x['kind'] for x in S2['items']]==['hi'] and all(round((x['ms']-x['at'])/60000)==30 or x['at']-E("Date.now()")<15000 for x in S2['items']), S2 and [(x['kind'],round((x['ms']-x['at'])/60000)) for x in S2['items']])
     check('A8 한 번에 한 곳만 (이전 지점 알림은 취소)', E("Object.keys(window.__alarms||{}).length")==len(S2['items']))

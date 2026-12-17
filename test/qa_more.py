@@ -59,7 +59,7 @@ exec(src+'''
     mp=E("[__QA.moonPhase(Date.UTC(2026,10,24,14)), __QA.moonPhase(Date.UTC(2026,10,9,7)), __QA.moonTimes(Date.UTC(2026,10,20)-9*3600e3,37.57,126.98)]")
     check('M8 달: 2026-11-24 보름(98%↑), 11-09 그믐(2%↓), 뜨고 지는 시각 계산', mp[0]['pct']>=98 and mp[0]['name']=='보름달' and mp[1]['pct']<=2 and mp[2]['rise'] and mp[2]['set'], [mp[0]['pct'],mp[1]['pct']])
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(500)
-    im=E("document.querySelector('#iMore').innerHTML")
+    im=E("document.querySelector('#detailChips').innerHTML+document.querySelector('#iMore').innerHTML")
     # build-127 아이콘 3차에서 🌙이 해도 기호 SVG로 바뀌었다. 글자가 아니라 기호를 본다.
     moonsvg=E("!!document.querySelector('#iMore svg[data-symbol=moon]')")
     check('M9 지점 시트에 바람(앞/뒷/옆)·달 (build-49: 하늘은 M3에만 — 정보는 한 집)', bool(moonsvg) and any(x in im for x in ['앞바람','뒷바람','옆바람','바람 약함']) and '흐림' not in im, [moonsvg,im[:160]])
