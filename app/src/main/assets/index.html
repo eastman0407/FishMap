@@ -335,6 +335,8 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1100;background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;width:max-content;max-width:96%;text-align:center}
 .toast .ts{display:block}
 #toast[data-fav-undo]{position:fixed;z-index:2001}
+#toast[data-over-panel]{position:fixed;z-index:2100;bottom:calc(env(safe-area-inset-bottom) + var(--space-3))!important}   /* 창 위 알림 */
+#toast[data-over-panel]:not(:has(button)){pointer-events:none}
 body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) + var(--space-2));bottom:auto!important}
 .windchip{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(var(--surf),.88);color:var(--text-hi);border:1px solid var(--line-emphasis);display:none;align-items:center;gap:var(--space-1)}
 .windchip .wa{display:inline-block;transition:transform .3s}
@@ -2241,11 +2243,13 @@ function toast(msg,kind,favUndo=false,forceMs=0){const t=$('#toast');
   const ms=forceMs||TOAST_MS[kind]||TOAST_MS[toastKind(msg)];   // 숫자 인자는 무시. 시간을 직접 줘야 하는 건 toastAct뿐(forceMs)
   if(favUndoVisible(t)&&!favUndo)return false;
   const tab=document.body.dataset.main;
-  const host=favUndo||(tab&&tab!=='map')?document.body:toastHome;
+  const overPanel=!!document.querySelector('.panel.show');   // 창(시트)이 열려 있으면 알림을 창 위로(지도 안쪽 알림은 창 뒤에 가려졌다)
+  const host=favUndo||overPanel||(tab&&tab!=='map')?document.body:toastHome;
+  t.toggleAttribute('data-over-panel',overPanel);
   if(t.parentElement!==host)host.appendChild(t);
   if(tab&&tab!=='map')t.style.removeProperty('bottom');
   t.classList.remove('rockHint','wave','waveOut','fade'); delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);toastText(t,msg);t.style.display='block';
-  clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
+  clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');t.removeAttribute('data-over-panel');
     const home=document.body.dataset.main==='map'?toastHome:document.body;
     if(t.parentElement!==home)home.appendChild(t);},ms);
   return true;}
