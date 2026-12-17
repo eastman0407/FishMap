@@ -2119,7 +2119,7 @@ html[data-theme=night] #pointDlg{
     <div class="pointFields">
       <h2 id="pointDlgTitle"><span id="pointDlgStar" aria-hidden="true"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8Z"/></svg></span>저장한 자리</h2>
       <p id="pointCoords"></p>
-      <label for="favName">포인트 이름</label>
+      <label for="favName">자리 이름</label>
       <input id="favName" maxlength="30" autofocus>
       <label for="favMemo">메모 (선택)</label>
       <textarea id="favMemo" maxlength="100" rows="2" aria-describedby="pointCount"></textarea>
@@ -2199,7 +2199,7 @@ $('#layerBtn').onclick=()=>{
   const order=CONF.vworldKey?['sat','esri','street']:['sat','street'];
   mode=order[(order.indexOf(mode)+1)%order.length];
   if(mode==='sat'){sat.addTo(map);satLabel.addTo(map);$('#layerName').innerHTML='위성 '+uiI('rt');}
-  else if(mode==='esri'){esriSat.addTo(map);esriLbl.addTo(map);$('#layerName').innerHTML='Esri 위성 '+uiI('rt');toast('Esri 위성이에요.\n브이월드 사진이 빈 곳용이에요',2000);}
+  else if(mode==='esri'){esriSat.addTo(map);esriLbl.addTo(map);$('#layerName').innerHTML='Esri 위성 '+uiI('rt');toast('Esri 위성이에요\n브이월드 사진이 빈 곳용이에요',2000);}
   else{street.addTo(map);$('#layerName').innerHTML='일반지도 '+uiI('rt');}
   try{flowColorsApply();}catch(e){}   // r39: 바탕지도가 바뀌면 유속 단계색도 맞춰 바꾼다
 };
@@ -2218,7 +2218,17 @@ function favUndoVisible(t){return t.hasAttribute('data-fav-undo')&&t.style.displ
 function toastText(t,msg){const parts=String(msg).split(/\n| · |(?<=[요다죠]\.) /).map(x=>x.trim()).filter(Boolean);
   if(parts.length<2){t.textContent=msg;return;}
   t.textContent=''; for(const x of parts){const d=document.createElement('span'); d.className='ts'; d.textContent=x; t.appendChild(d);}}
-function toast(msg,ms,favUndo=false){const t=$('#toast');
+// 알림 종류(2026-12-17 메시지 규칙): 성공 2초 · 안내 3초 · 긴안내 4.5초 · 실패 5초 · 진행 15초 · 되돌리기 5초.
+// 두 번째 인자에 종류 이름을 쓴다. 숫자나 생략이면 글에서 종류를 알아낸다(아래 toastKind) → 호출마다 시간을 따로 안 정한다.
+const MSG={undoFail:'되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요', notBackup:'백업 글이 아니에요 · 통째로 붙여넣어 주세요'};
+const TOAST_MS={'성공':2000,'안내':3000,'긴안내':4500,'실패':5000,'진행':15000,'되돌리기':5000};
+function toastKind(msg){const m=String(msg||'');
+  if(/중…$|찾는 중이에요|받는 중이에요/.test(m))return '진행';
+  if(/못 |못했|않았|없어요|안 돼요|안 돼|거부|꺼져|없습니다|지 못/.test(m))return '실패';
+  if(/(했어요|됐어요|었어요|왔어요|꿨어요|껐어요|켰어요|담았어요|만들었어요)(\s|$|[·\n])/.test(m)&&m.length<28)return '성공';
+  return '안내';}
+function toast(msg,kind,favUndo=false){const t=$('#toast');
+  const ms=TOAST_MS[kind]||TOAST_MS[toastKind(msg)];
   if(favUndoVisible(t)&&!favUndo)return false;
   const tab=document.body.dataset.main;
   const host=favUndo||(tab&&tab!=='map')?document.body:toastHome;
@@ -2227,7 +2237,7 @@ function toast(msg,ms,favUndo=false){const t=$('#toast');
   t.classList.remove('rockHint','wave','waveOut','fade'); delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);toastText(t,msg);t.style.display='block';
   clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');
     const home=document.body.dataset.main==='map'?toastHome:document.body;
-    if(t.parentElement!==home)home.appendChild(t);},ms||2600);
+    if(t.parentElement!==home)home.appendChild(t);},ms);
   return true;}
 // 검토 11 (build-117): 알림 띠에 영문 오류 글(Failed to fetch, Unexpected token …)이 그대로 뜨던 걸 사람 말로 바꾼다.
 // 원문은 버리지 않는다 — 설정 → 문제 해결에 그대로 남겨 두니 원인은 거기서 본다.
@@ -2239,18 +2249,28 @@ function errText(e){const m=String((e&&e.message)||e||'');
   if(/json|parse|xml|unexpected|형식|구조/i.test(m))return '받은 자료 모양이 달라요';
   return '문제가 생겼어요 (설정 → 문제 해결에서 자세히)';}
 // REQ-75 F25: 지운 뒤 5초 동안 [되돌리기] (확인 창 대신)
-function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,5000,favUndo))return; const b=document.createElement('button'); b.className='undo'; b.textContent='되돌리기';
+function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,'되돌리기',favUndo))return; const b=document.createElement('button'); b.className='undo'; b.textContent='되돌리기';
   // build-137: 전에는 undo()가 던져도 삼키고 '되돌렸어요'를 띄웠다. 저장이 막히면 사실대로 말한다.
   b.onclick=e=>{e.stopPropagation(); t.style.display='none'; let ok=true;
     try{undo();}catch(err){ok=false; console.error('되돌리기 실패',err);}
-    haptic('tick'); ok?toast('되돌렸어요'):toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}; t.appendChild(b);}
-function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,ms||6000))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
+    haptic('tick'); ok?toast('되돌렸어요'):toast(MSG.undoFail,6000);}; t.appendChild(b);}
+function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,'되돌리기'))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
   b.onclick=e=>{e.stopPropagation(); t.style.display='none';
-    try{fn();}catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}}; t.appendChild(b);return true;}
+    try{fn();}catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
 const canHaptic=()=>typeof NATIVE?.haptic==='function'||typeof navigator.vibrate==='function';
 function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__hap=(window.__hap||0)+1; window.__hapLast=k;
   try{if(NATIVE&&NATIVE.haptic){NATIVE.haptic(k||'tick');return;} if(navigator.vibrate)navigator.vibrate(k==='done'?[12,60,12]:12);}catch(e){}}
+// 진동 규칙(2026-12-17): ①화면 열기·②켜기끄기=tick, ③하나 고르기=selection, ④성공·확정=done(눌렀을 때 말고 성공했을 때),
+// ⑤닫기·취소·⑥입력·안내=없음. 아래 목록의 단추는 눌리면 자동으로 진동한다. 핸들러가 이미 진동했으면(setTimeout 0 뒤 카운터가 늘었으면) 또 하지 않는다.
+// 새 단추는 이 목록에 넣거나 data-hap="tick|selection|done" 을 달면 같은 규칙을 따른다.
+const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#fishMap,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#simBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#legendToggle,#fishRed,#compareAdd,[data-hap=tick]';
+const HAP_SEL='.ptabs button,.seg button,#weekPrev,#weekNext,[data-hap=selection]';
+const HAP_DONE='[data-hap=done]';
+document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest)return;
+  const lp=t.closest('.side .ibtn'); if(lp&&lp._lp)return;   // 길게 누르기로 막힌 클릭
+  const kind=t.closest(HAP_DONE)?'done':t.closest(HAP_SEL)?'selection':t.closest(HAP_TAP)?'tick':null; if(!kind)return;
+  const n0=window.__hap||0; setTimeout(()=>{if((window.__hap||0)===n0)haptic(kind);},0);},true);
 document.addEventListener('touchstart',()=>{},{passive:true}); // 안드 웹뷰에서 :active(눌린 모양)가 바로 보이게
 
 // ================= 샘플 조류 모델 (실제 연동 시 국립해양조사원 데이터로 교체) =================
@@ -2768,18 +2788,18 @@ function requestReal(){
       // 실패한 칸은 '받음'에 넣지 않음 → 다음에 화면을 움직이면 다시 받음
       RD.staleMin=NET.staleMin; RD.receivedAt=Date.now()-(RD.staleMin||0)*60000; RD.failed=res.failed; RD.have=new Set(cells.map(c=>c.key).filter(k=>!res.failed.includes(k)));
       if(ROMS.newRun){ROMS.newRun=false;RD.have=null;toast('새 조류 예보를 받는 중이에요',3000);setTimeout(requestReal,500);}
-      if(res.failed.length)toast(`조류 ${res.failed.length}칸을 못 받았어요.\n화면을 움직이면 다시 받아요`,5000);
-      if(RD.staleMin)toast(`인터넷이 안 돼요.\n저장된 예보를 보여줘요.\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
+      if(res.failed.length)toast(`조류 ${res.failed.length}칸을 못 받았어요\n화면을 움직이면 다시 받아요`,5000);
+      if(RD.staleMin)toast(`인터넷이 안 돼요\n저장된 예보를 보여줘요\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
       apply(items);
       if(sel){computeEvents();updateUI();}
-    }catch(e){ if(id===RD.reqId)toast('실제 조류를 못 불러왔어요 — '+errText(e),5000); }
+    }catch(e){ if(id===RD.reqId)toast('조류 예보를 받지 못했어요 · '+errText(e),5000); }
     finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();} }
   },350);
 }
 const staleText=m=>m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`;
 // H-15: 계산 중엔 '⚓ 정밀 계산 중 n/m' (화면 구역 중 끝난 수)
 function simProg(){const t=sT(), V=SIM.view.map(k=>SIM.tiles.get(k)).filter(T=>T&&T.state!=='skip'&&T.state!=='failed'&&!T.nodata); const n=V.filter(T=>T.cur&&T.cur.t===t&&T.cur.done).length; return `⚓ 정밀 계산 중 ${n}/${V.length}`;}
-$('#dataModeBadge').onclick=()=>{if(!CONF.realData)$('#setBtn').click();else toast('유속과 예보 시각은 상세 보기에서 봐요.\n먼저 자리를 골라 주세요');};
+$('#dataModeBadge').onclick=()=>{if(!CONF.realData)$('#setBtn').click();else toast('유속과 예보 시각은 상세 보기에서 봐요\n먼저 자리를 골라 주세요');};
 function updateBadge(){
   const el=$('.samplebadge');
   // D-05·D-06: 저장된 가까운 칸을 임시로 그리는 동안은 그렇게 말한다.
@@ -2855,7 +2875,7 @@ async function windLoad(lat,lon,tile,weather){
     if(!times.length)throw new Error('바람 예보가 비어 있어요');
     const data={times,u:times.map(t=>rec.get(t).UUU),v:times.map(t=>rec.get(t).VVV),grid:g};
     if(tile)tile.wind=data; else{WIND.data=data;WIND.key=key;}
-  }catch(e){ if(!tile&&id===WIND.reqId){WIND.err=e.message; if(WIND.on)toast('바람 예보를 못 받았어요 — '+errText(e),4500);} }
+  }catch(e){ if(!tile&&id===WIND.reqId){WIND.err=e.message; if(WIND.on)toast('바람 예보를 받지 못했어요 · '+errText(e),4500);} }
   finally{ if(!tile&&id===WIND.reqId){WIND.loading=false; drawWindChip(); updateWxChip(); if(SIM.view.length){simTimeChanged(true);} if(sel)updateUI();} }
 }
 // ── 날씨 더하기 (11-20, REQ-58): 파고·강수·하늘(단기예보), 지난 비(ASOS), 관측 수온·기압(조위관측소) ──
@@ -3033,7 +3053,7 @@ $('#simBtn').onclick=()=>{
 };
 $('#windBtn').onclick=()=>{
   WIND.on=!WIND.on; setPref('windOn',WIND.on?'1':'0');
-  if(WIND.on){ if(!ROMS.key()){toast('바람은 키가 있어야 보여요.\n⚙️ 설정에 공공데이터 키를 넣어 주세요',3500);} windRequest(); toast(CONF.realData?'바람 켬: 항내 추정 흐름에 바람 효과를 더해요':'바람 켬: 표층 흐름에 바람 효과를 더해요',3000);}
+  if(WIND.on){ if(!ROMS.key()){toast('바람은 키가 있어야 보여요\n설정에 키를 넣어 주세요',3500);} windRequest(); toast(CONF.realData?'바람 켬: 항내 추정 흐름에 바람 효과를 더해요':'바람 켬: 표층 흐름에 바람 효과를 더해요',3000);}
   drawWindChip(); if(SIM.view.length){simTimeChanged(true);} if(sel)updateUI();
 };
 
@@ -4135,7 +4155,7 @@ async function rockEnsure(){
   if(ROCK.data||ROCK.loading)return;
   ROCK.loading=true;
   try{ROCK.data=await loadAsset('rocks.json');}
-  catch(e){toast('바위 자료를 못 읽었어요');ROCK.on=false;syncToggle($('#rockBtn'),false);}
+  catch(e){toast('바위 자료를 읽지 못했어요 · 잠시 뒤 다시 켜 주세요');ROCK.on=false;syncToggle($('#rockBtn'),false);}
   finally{ROCK.loading=false;}
 }
 async function drawRocks(){
@@ -4260,7 +4280,7 @@ function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)re
   el.innerHTML='<span class="bl">'+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'+banRuleSvg(z)+'</span>'
     +'<span class="bl">추정 범위 · 현장 확인</span>'; }
 function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
-  toast(`${z.n||'(이름 없음)'} — ${banKindText(z)}${eff}\n참고용이에요 · 최종은 현장 안내판을 확인하세요`,5000); }
+  toast(`${z.n||'(이름 없음)'} — ${banKindText(z)}${eff}\n참고용이에요 · 최종은 현장 안내판을 확인해 주세요`,5000); }
 async function drawBan(){
   banLayer.clearLayers();
   if(!BAN.on&&!BAN.risk)return;
@@ -4360,7 +4380,7 @@ async function sstFetch(b){let last='';
 async function sstLoad(force){if(!SST.on)return; const b=sstBox(), key=[b.s,b.n,b.w,b.e,b.st].join(',');
   if(!force&&key===SST.key&&SST.g)return; if(SST.busy){SST.again=true;return;} SST.busy=true; sstLegend();
   try{const g=await sstFetch(b); if(!SST.on)return; SST.g=g; SST.err=''; SST.key=key; sstDraw(g); if(sel)updateUI();}
-  catch(e){SST.err=e.message; if(SST.on&&!SST.warned&&toast('🌡️ 위성 수온을 못 받았어요 — '+errText(e)+' · 잠시 뒤 다시 켜 보세요',4000)!==false){SST.warned=true;} sstLegend();}
+  catch(e){SST.err=e.message; if(SST.on&&!SST.warned&&toast('위성 수온을 받지 못했어요 · '+errText(e)+' · 잠시 뒤 다시 켜 보세요',4000)!==false){SST.warned=true;} sstLegend();}
   finally{SST.busy=false; if(SST.again){SST.again=false; sstLoad();}}}
 function sstAt(lat,lng){const g=SST.g; if(!g)return null; const iy=g.las.findIndex((v,i)=>i===g.ny-1||Math.abs(g.las[i+1]-lat)>Math.abs(v-lat)), ix=g.los.findIndex((v,i)=>i===g.nx-1||Math.abs(g.los[i+1]-lng)>Math.abs(v-lng));
   if(iy<0||ix<0||lat<g.las[0]-0.02||lat>g.las[g.ny-1]+0.02||lng<g.los[0]-0.02||lng>g.los[g.nx-1]+0.02)return null;
@@ -4372,12 +4392,12 @@ function sstAt(lat,lng){const g=SST.g; if(!g)return null; const iy=g.las.findInd
     if(best!=null)return {t:best,near:true,day:sstDay(g)};}
   return null;}
 function sstSet(on){SST.on=on; setPref('sstOn',on?'1':'0'); syncToggle($('#sstBtn'),on); SST.warned=false;
-  if(on){sstLoad(true); toast('🌡️ 위성 수온은 1~4일 전 값이에요.\n흰 선은 0.5℃ 차이예요',3500); haptic('tick');}
+  if(on){sstLoad(true); toast('위성 수온은 1~4일 전 값이에요\n흰 선은 0.5℃ 차이예요',3500); haptic('tick');}
   else{if(SST.ov)map.removeLayer(SST.ov); SST.ov=null; SST.g=null; SST.key=''; SST.err='';} sstLegend(); if(sel)updateUI();}
 $('#sstBtn').onclick=()=>sstSet(!SST.on);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]'); if(!b)return; const i=$('#'+b.dataset.eye); i.type=i.type==='password'?'text':'password'; b.style.opacity=i.type==='text'?'1':'.7';});
 // C-03-2(build-124): 이제 이 줄이 켜고 끄기를 다 한다. 켜기만 되면 끄려고 지도 보기 시트를 또 찾아야 한다.
-$('#iMore').addEventListener('click',e=>{if(e.target.closest('[data-sst]')){e.stopPropagation();const on=!SST.on;sstSet(on);if(sel)updateUI();toast(on?'🌡️ 지도에 수온 경계를 켰어요':'🌡️ 수온 경계를 껐어요');}});
+$('#iMore').addEventListener('click',e=>{if(e.target.closest('[data-sst]')){e.stopPropagation();const on=!SST.on;sstSet(on);if(sel)updateUI();toast(on?'지도에 수온 경계를 켰어요':'수온 경계를 껐어요');}});
 map.on('moveend',()=>{if(!SST.on)return; clearTimeout(SST._t); SST._t=setTimeout(()=>sstLoad(),700);});
 setTimeout(()=>{if(pref('sstOn','0')==='1')sstSet(true);},1200);
 $('#sstTest').onclick=async()=>{const out=$('#tbOut'); out.style.display='block'; out.textContent='위성 수온 물어보는 중…'; const b=sstBox(), t0=performance.now(), lines=[];
@@ -4392,7 +4412,7 @@ function waveMode(){if(RM())return 'fade'; const n=+pref('waveSlow','0')||0; if(
 function waveJudge(slow){const n=+pref('waveSlow','0')||0; setPref('waveSlow',String(slow>=2?n+1:0));}
 function rockHintShow(zoomLow){
   const k=+pref('rockHintN','0')||0; if(!zoomLow&&k>=3)return;
-  const t=$('#toast'); if(!toast(' ',4500))return; if(!zoomLow)setPref('rockHintN',String(k+1));
+  const t=$('#toast'); if(!toast(' ','긴안내'))return; if(!zoomLow)setPref('rockHintN',String(k+1));
   t.textContent=''; t.classList.add('rockHint');
   const h=document.createElement('div'); h.className='rhH'; h.textContent=zoomLow?'바위 표시 켬 · 지도를 더 확대하면 보여요':'바위 표시 켬 · 점을 누르면 자세히'; t.append(h);
   for(const [c,b,x] of [['ex','주황 꽉 찬 점','지금 드러난 바위'],['sb','파란 빈 점','지금 잠긴 바위'],['wh','흰 작은 점','늘 드러난 바위']]){
@@ -4412,12 +4432,12 @@ $('#rockBtn').onclick=async()=>{
 $('#banBtn').onclick=async()=>{
   BAN.on=!BAN.on; setPref('banOn',BAN.on?'1':'0'); syncBanToggles(); haptic('tick');
   await drawBan();
-  if(BAN.error&&BAN.on)toast('낚시 금지 정보를 못 받았어요');
+  if(BAN.error&&BAN.on)toast('낚시 금지 정보를 받지 못했어요 · 잠시 뒤 다시 켜 주세요');
 };
 $('#banRiskBtn').onclick=async()=>{
   BAN.risk=!BAN.risk; setPref('banRiskOn',BAN.risk?'1':'0'); syncBanToggles(); haptic('tick');
   await drawBan();
-  if(BAN.error&&BAN.risk)toast('위험구역 정보를 못 받았어요');
+  if(BAN.error&&BAN.risk)toast('위험구역 정보를 받지 못했어요 · 잠시 뒤 다시 켜 주세요');
 };
 
 
@@ -5108,8 +5128,8 @@ function renderScoreCheck(){const o=$('#scOut'), R=scoreCheck(loadLog()); o.styl
 const BITE_NEAR_M=100;
 function biteDo(){const P=sel&&sel.name!=='내 위치'?sel:null, me=meMarker&&meMarker.getLatLng?meMarker.getLatLng():null;
   if(!P){if(me)return biteSave(me.lat,me.lng,'내 위치'); if(sel)return biteSave(sel.lat,sel.lng,sel.name);
-    toast(LOCQ.busy?'현위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 낚시 자리를 누르거나 ◎ 현위치를 켠 뒤 눌러 주세요',3000); return null;}
-  if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요.\n찍은 자리로 기록해요',2500); return biteSave(P.lat,P.lng,P.name);}
+    toast(LOCQ.busy?'내 위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 낚시 자리를 누르거나 ◎ 내 위치를 켠 뒤 눌러 주세요',3000); return null;}
+  if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요\n찍은 자리로 기록해요',2500); return biteSave(P.lat,P.lng,P.name);}
   const d=distM(P.lat,P.lng,me.lat,me.lng); if(d<=BITE_NEAR_M)return biteSave(P.lat,P.lng,P.name);
   biteAsk(P,me,d); return 'ask';}
 function closeBiteAsk(){const box=$('#biteAsk');box.style.display='none';box._trigger?.focus();box._trigger=null;}
@@ -5123,7 +5143,7 @@ function biteSave(lat,lng,name,conditions){const a=loadLog(); a.unshift(biteReco
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng);
   const saved=a[0].t;
-  if(toastAct('🎣 '+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
+  if(toastAct(''+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
     openPlan();showTab('log');
     const i=loadLog().findIndex(r=>r.t===saved), row=$('#logList').children[i];
     if(row){row.scrollIntoView({block:'center'});row.querySelector('[data-f="fish"]').focus();}
@@ -5458,7 +5478,7 @@ function photoSave(){const err=$('#photoErr'), fail=m=>{err.textContent=m; err.h
     fish:($('#photoFish').value||'').trim(),memo:($('#photoMemo').value||'').trim()||'사진 기록',wt:null,wav:null,sky:'',rain:null,sc:null,scs:'',src:'photo'};
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
-  const phOk=!PHOTO_ST.thumb||phSet(rec.t,PHOTO_ST.thumb); haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast(phOk?'사진 기록을 넣었어요':'기록은 넣었어요.\n사진은 저장하지 못했어요.\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
+  const phOk=!PHOTO_ST.thumb||phSet(rec.t,PHOTO_ST.thumb); haptic('tick'); photoClose(); renderLog(); drawLogPins(); toast(phOk?'사진 기록을 넣었어요':'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
 $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#fishPhoto').onclick=photoOpen; $('#photoClose').onclick=photoClose;
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
@@ -5567,13 +5587,13 @@ function logImportText(text){
   if(!String(text||'').trim()){toast('읽을 글이 없어요');return;}
   let next; try{next=logParse(text);}
   catch(err){console.error('가져오기 읽기 실패',err);
-    toast('표를 읽지 못했어요.\n‘기록 저장하기’로 만든 글인지 봐 주세요',6000);return;}
+    toast('표를 읽지 못했어요\n‘기록 저장하기’로 만든 글인지 봐 주세요',6000);return;}
   let prevN; try{prevN=logReplace(next);}
   catch(err){console.error('가져오기 저장 실패',err);
-    toast('저장하지 못했어요.\n폰 저장 공간이 부족해요.\n기록은 그대로예요',6000);return;}
+    toast('저장하지 못했어요\n폰 저장 공간이 부족해요\n기록은 그대로예요',6000);return;}
   const box=$('#logPasteBox'); if(box)box.value='';
   haptic('tick'); $('#movePanel').classList.remove('show'); renderLog(); drawLogPins(); logBackfill();
-  toastAct(`${next.length}건으로 바꿨어요.\n이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
+  toastAct(`${next.length}건으로 바꿨어요\n이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
     ()=>{if(logUndoImport())toast(`이전 ${prevN}건으로 돌아왔어요`); else toast('되돌릴 기록이 없어요');},7000);}
 // r13: 앱에서도 파일 고르기가 열린다(MainActivity.onShowFileChooser). 붙여넣기는 파일을 못 쓸 때의 다른 길.
 $('#logImp').onclick=()=>$('#logFile').click();
@@ -5587,7 +5607,7 @@ $('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
 {const sm=$('#logPasteSum'); if(sm)sm.textContent='파일 대신 붙여넣기';}
 $('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
   try{ if(logUndoImport()){haptic('tick'); toast(`이전 ${n}건으로 돌아왔어요`);} else toast('되돌릴 기록이 없어요'); }
-  catch(err){console.error('되돌리기 실패',err); toast('되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요',6000);}};
+  catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}};
 logMngSync();
 // r13: 내보내기·가져오기는 제목줄 오른쪽 '데이터 옮기기' 시트로 뺐다
 $('#dataMove').onclick=()=>{logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=loadLog().length?'':'none'; $('#movePanel').classList.add('show');};
@@ -5680,13 +5700,13 @@ function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items)cance
   setPref('alertSet','null');}
 async function toggleAlert(target,tide,isCurrent){
   if(!target)return;
-  if(alertHere(target.lat,target.lng)){alertCancelAll();updateUI();todayQueue();toast(NATIVE?'🔕 안전 알림을 껐어요':'🔕 껐어요 · 달력에 넣은 일정은 달력에서 지워 주세요',4000);return;}
+  if(alertHere(target.lat,target.lng)){alertCancelAll();updateUI();todayQueue();toast(NATIVE?'안전 알림을 껐어요':'껐어요 · 달력에 넣은 일정은 달력에서 지워 주세요',4000);return;}
   if(!CONF.realData||!tide){toast(TIDE.err||'조석 예보를 받은 뒤에 알림을 켤 수 있어요',3000);return;}
   const perm=NATIVE&&NATIVE.notifyPrep?NATIVE.notifyPrep():'ok';
   if(perm==='asked'){toast('알림을 허용한 뒤 다시 눌러 주세요',4000);return;}
-  if(perm==='off'){toast('알림이 꺼져 있어요.\n휴대폰 설정에서 켜 주세요',4000);return;}
+  if(perm==='off'){toast('알림이 꺼져 있어요\n휴대폰 설정에서 켜 주세요',4000);return;}
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()==='no'&&pref('exactAsked','')!=='1'){ // 안드 12+: '알람 및 리마인더' 허용해야 정확한 시각
-    setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요.\n다음 화면에서 허용해 주세요.\n허용한 뒤 🔔를 다시 눌러요',5000);
+    setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n허용한 뒤 🔔를 다시 눌러 주세요',5000);
     setTimeout(()=>{try{NATIVE.openExactAlarmSettings();}catch(e){}},1800); return;}
   const ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target));
   if(!isCurrent())return;
@@ -5701,7 +5721,7 @@ async function toggleAlert(target,tide,isCurrent){
     inexact ||= item.mode==='inexact';
     items.push(item); msg.push(`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)} → ${hhmm(item.at)} 알림`);
   }
-  if(!items.length){toast('알림을 예약하지 못했어요.\n알림 설정과 시간을 확인해 주세요',3500);return;}
+  if(!items.length){toast('알림을 예약하지 못했어요\n알림 설정과 시간을 확인해 주세요',3500);return;}
   setPref('alertSet',JSON.stringify({lat:target.lat,lng:target.lng,name:target.name,items}));
   if(!NATIVE){ // 웹: 브라우저가 꺼져도 울리도록 폰 달력 일정(.ics, 알림 포함)으로 (11-16 시험에서 삼성 캘린더 알림 확인)
     const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), esc=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
@@ -6106,7 +6126,7 @@ $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c
     const t=P.addr||`${P.c.la.toFixed(5)}, ${P.c.lo.toFixed(5)}`;
     try{if(NATIVE?.copyText)NATIVE.copyText(t);else await navigator.clipboard.writeText(t);
       window.__copied=t; toast('주소를 복사했어요',1800);
-    }catch(e){toast('주소를 복사하지 못했어요.',2200);}
+    }catch(e){toast('주소를 복사하지 못했어요 · 다시 눌러 주세요',2200);}
     return;
   }
   if(a==='fav'){togglePinFav(P); return;}
@@ -6120,7 +6140,7 @@ function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.current
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'사리 쪽 (물살 셈) → 잔잔한 곳 유리',weak:'조금 쪽 (물살 약함) → 물살 센 곳 유리',mid:'중간 물때 → 물때 영향 적음'};
 async function recRun(Qin){
-  if(REC.busy){toast('계산 중이에요. 끝나면 다시 눌러 주세요');return;} await recLoad();
+  if(REC.busy){toast('계산 중이에요 · 끝나면 다시 눌러 주세요');return;} await recLoad();
   if(!CONF.realData){$('#recSub').textContent='공공데이터 키를 ⚙️ 설정에 넣어야 유속으로 추천할 수 있어요';return;}
   const Q=Qin||recQ(); if(Q.err){$('#recSub').textContent=Q.err; toast(Q.err,2500); return null;}
   const di=Qin?0:(+$('#recDay').value||0), day0=tideDay()+di*DAY;
@@ -6133,7 +6153,7 @@ async function recRun(Qin){
     const R=await recArea(Q,day0,m=>{$('#recSub').textContent=m; REC.ovMsg=m; loadOv();}); REC.res=R;
     if(R.err){$('#recSub').textContent=R.err;return R;}
     recSubText(R); recRender($('#recList'),R); haptic('done');
-    if(!$('#planPanel').classList.contains('show')&&!Qin)toast(`추천 ${R.pick.length}곳을 표시했어요.\n핀을 누르면 길 안내가 나와요`,3500);
+    if(!$('#planPanel').classList.contains('show')&&!Qin)toast(`추천 ${R.pick.length}곳을 표시했어요\n핀을 누르면 길 안내가 나와요`,3500);
     return R;
   }catch(e){$('#recSub').textContent='추천을 못 만들었어요 — '+errText(e);}finally{REC.busy=false; REC.ovOn=false; loadOv(); recBtn(); if(REC.todayQ){REC.todayQ=false;todayRun();}}
 }
@@ -6144,7 +6164,7 @@ function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·�
   el.innerHTML=`<div class="rs-h">${numHtml(hd)}</div><div class="rs-l">${numHtml(l2)}</div><div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘 ':'그날 ')+strText[R.str])}</div>`;}
 // REQ-75: 계산 중에는 '추천 받기'를 흐리게 + '계산 중…'
 function recBtn(){const b=$('#recGo'); if(!b)return; b.disabled=!!REC.busy; b.textContent=REC.busy?'계산 중…':'추천 받기';}
-// 오늘 추천은 저장한 포인트 반경 5km의 상위 3곳이다.
+// 오늘 추천은 저장한 자리 반경 5km의 상위 3곳이다.
 const NOWREC={request:null};
 function nowRecQ(){
   const place=todayLocation();
@@ -6164,7 +6184,7 @@ async function todayRun(request=NOWREC.request){
 // 섬 항목을 길게 누르면 '다리로 가는 섬 ↔ 배 타는 섬' 직접 바꾸기 (폰에 저장, 백업 포함)
 function recLong(e){const li=e.target.closest('li[data-ring]'); if(!li)return; e.preventDefault();
   const ul=e.currentTarget, R=ul._R, c=R&&(ul._P||R.pick)[+li.dataset.i]; if(!c)return; const ov=islOv(), nk=c.isl==='b'?'f':'b'; ov[c.ring]=nk; setPref('islOv',JSON.stringify(ov));
-  toast(`이 섬을 '${KIND_NAME[nk]}'${josaRo(KIND_NAME[nk])} 바꿨어요.\n추천을 다시 계산해요`,3000); recRun(R.Q);}
+  toast(`이 섬을 '${KIND_NAME[nk]}'${josaRo(KIND_NAME[nk])} 바꿨어요\n추천을 다시 계산해요`,3000); recRun(R.Q);}
 ['#recList'].forEach(id=>{const ul=$(id); ul.addEventListener('contextmenu',e=>{if(REC.lpDone){e.preventDefault();return;}recLong(e);});
   let tm=null; ul.addEventListener('touchstart',e=>{const t=e.target; REC.lpDone=false; tm=setTimeout(()=>{REC.lpDone=true;recLong({target:t,currentTarget:ul,preventDefault(){}});},650);},{passive:true});
   const stop=()=>{clearTimeout(tm);}; ul.addEventListener('touchend',stop); ul.addEventListener('touchmove',stop); ul.addEventListener('touchcancel',stop);});
@@ -6179,7 +6199,7 @@ function showRecPins(show){
 $('#recClear').onclick=()=>showRecPins(REC.pinsVisible===false);
 $('#recList').addEventListener('click',recClick); kindBoxes();
 $('#recSort').value=pref('recSort','score');
-$('#recSort').onchange=()=>{setPref('recSort',$('#recSort').value); if($('#recSort').value==='near'&&!recMe())toast('현위치를 켜면 가까운 순이에요',3000);
+$('#recSort').onchange=()=>{setPref('recSort',$('#recSort').value); if($('#recSort').value==='near'&&!recMe())toast('내 위치를 켜면 가까운 순이에요',3000);
   const ul=$('#recList'); if(ul._R)recRender(ul,ul._R);};
 function showTab(t){document.querySelectorAll('.ptabs button').forEach(b=>{const on=b.dataset.tab===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',String(on));});
   $('#tabPlan').style.display=t==='plan'?'':'none'; $('#tabLog').style.display=t==='log'?'':'none'; $('#tabRec').style.display=t==='rec'?'':'none';
@@ -6730,9 +6750,9 @@ $('#closeInfo').onclick=()=>pointView('none');
 // r39: “18:30 기준” 딱지 → 상태창·상세를 내리고 재생바를 올린다(고른 자리는 그대로). 재생바의 ‘자리 보기’로 상태창에 돌아온다.
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-timechip]'); if(!c)return; e.stopPropagation(); haptic('tick'); if(sel)pointView('time');},true);
 $('#timeBack').onclick=()=>{if(sel){haptic('tick'); pointView('card');}};
-$('#fcClose').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('none');};
+$('#fcClose').onclick=e=>{e.stopPropagation(); pointView('none');};   // 닫기는 진동 없음(진동 규칙 ⑤)
 $('#fcGraph').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('sheet');};
-$('#fcSetToday').onclick=e=>{e.stopPropagation(); if(!sel)return; saveTodayPlace(sel); if(coastPlace(sel)||todayCoastLoading)showMain('today',true);}; // r28: 정하면 오늘 화면으로 간다(해안이 아니면 안내만)
+$('#fcSetToday').onclick=e=>{e.stopPropagation(); if(!sel)return; saveTodayPlace(sel); haptic('done'); if(coastPlace(sel)||todayCoastLoading)showMain('today',true);}; // r28: 정하면 오늘 화면으로 간다(해안이 아니면 안내만)
 // U-43: 길 안내 = 누르면 TMAP·카카오맵·네이버지도 고르기. 목적지 = 가장 가까운 해안 점(U-16 이름과 같은 점), 15km 안에 없으면 찍은 자리
 // r29: 길 안내 목적지는 사용자가 찍은 좌표 그대로. 바다 위일 때만(수심 격자에서 땅이 아닌 칸) 가까운 육지 칸으로 옮기고 알린다.
 function fcDest(){return {la:sel.lat,lo:sel.lng,nm:sel.name||'낚시 자리'};}
@@ -6750,7 +6770,7 @@ async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.l
     if(best&&r>=2)break;}   // 한 겹 더 보고 가장 가까운 칸을 고른다
   return best;}catch(e){return null;}}
 async function fcNavGo(k,la,lo,nm){const r=await destOnLand(la,lo);
-  if(r){toast('바다 위예요.\n가까운 육지로 안내해요',3500); return navOpen(k,r.la,r.lo,nm);}
+  if(r){toast('바다 위예요\n가까운 육지로 안내해요',3500); return navOpen(k,r.la,r.lo,nm);}
   return navOpen(k,la,lo,nm);}
 // r31: 길 안내는 카드 안에서 펼치던 줄 대신 작은 선택창(<dialog>)으로. 카드(#fcNav)와 추천 핀 창(#pinPop)이 함께 쓴다.
 const navDlg=$('#navDlg'); let navTarget=null;
@@ -6763,7 +6783,7 @@ navDlg.addEventListener('click',e=>{
 navDlg.addEventListener('close',()=>{navTarget=null;});
 $('#fcNav').onclick=e=>{e.stopPropagation(); if(!sel)return; const d=fcDest(); navPickOpen(d.la,d.lo,d.nm);};
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
-async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천하려면 키가 필요해요.\n⚙️ 설정에 공공데이터 키를 넣어 주세요',3000);return;}
+async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천하려면 키가 필요해요\n설정에 키를 넣어 주세요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
   const R=await recRun(Q); if(!R)return; if(R.err){toast(R.err,3500);return;}
   if(!R.pick.length){toast('주변 추천 장소를 찾지 못했어요',3500);return;}
@@ -6772,14 +6792,14 @@ async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천하려면 키
   if(!map.getBounds().pad(-.12).contains(bounds)){
     map.fitBounds(bounds,{paddingTopLeft:[24, $('.top').offsetTop+$('.top').offsetHeight+16],paddingBottomRight:[72,105],maxZoom:map.getZoom(),animate:RM()?false:undefined});
   }
-  toastAct(`추천 포인트 ${R.pick.length}곳`,'목록 ›',()=>{openPlan();});}   // r31: 한 줄(글자 130%에서도). 지도의 번호를 누르면 상세가 뜨는 건 핀 모양으로 알 수 있다
+  toastAct(`추천 낚시 자리 ${R.pick.length}곳`,'목록 ›',()=>{openPlan();});}   // r31: 한 줄(글자 130%에서도). 지도의 번호를 누르면 상세가 뜨는 건 핀 모양으로 알 수 있다
 $('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
 $('#fcStar').onclick=e=>{e.stopPropagation(); openPointDialog(e.currentTarget);};
 ['fCard','pinPop'].forEach(id=>{const b=$('#'+id); ['click','pointerdown','dblclick','wheel'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));});
 // U-27 (build-52): 떠 있는 창(P6 추천 상태창·F28 자리 카드·M8 시트)이 있으면 지도 누르기 = 창만 닫기(선택 핀도 지움). 창이 없을 때만 그 자리 상태창
 function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){pinPopClose();c=true;} if(PV.mode!=='none'){pointView('none');c=true;} return c;}
 map.on('click',e=>{
-  if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('📍 여기로 옮겼어요'); return;}
+  if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('여기로 옮겼어요'); return;}
   const choice=todayChoice('map');
   if(closeFloats()&&!choice)return;
   locDim();
@@ -7092,7 +7112,7 @@ function followStart(quiet=false){
   FOLLOW.error='';
   if(!navigator.geolocation){FOLLOW.error='unavailable';renderFishLocation();return;}
   FOLLOW.on=true; $('#locBtn').setAttribute('aria-label','따라가기 끄기'); $('#locBtn').classList.add('follow');
-  if(!quiet)toast('따라가기를 켰어요.\n걸으면 지도가 따라와요',2500);
+  if(!quiet)toast('따라가기를 켰어요\n걸으면 지도가 따라와요',2500);
   renderFishLocation();
   FOLLOW.watch=navigator.geolocation.watchPosition(pos=>{
     if(!FOLLOW.on)return;
@@ -7113,7 +7133,7 @@ function followStart(quiet=false){
     // 권한 거부(1)만 끔. 신호 약함(2)·시간 초과(3)는 잠깐 끊긴 것이라 계속 기다림 (갯바위·터널 등)
     if(err.code===1){FOLLOW.error='denied';followStop('위치 권한이 없어 따라가기를 껐어요');}
     else{FOLLOW.fix=null;RISE.pos=null;RISE.ev=null;riseHide();renderFishLocation();   // 오래된 위치로 경고를 새로 켜지 않는다
-      if(Date.now()-(FOLLOW.weakAt||0)>60000){FOLLOW.weakAt=Date.now();toast('GPS 신호가 약해요.\n계속 찾는 중이에요',2000);}}
+      if(Date.now()-(FOLLOW.weakAt||0)>60000){FOLLOW.weakAt=Date.now();toast('GPS 신호가 약해요\n계속 찾는 중이에요',2000);}}
   },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 }
 // 지도를 직접 움직이거나 다른 지점을 고르면 '현위치 이동' 강조(.on)를 끈다. (검토 4: .on이 안 꺼지던 결함)
@@ -7125,7 +7145,7 @@ $('#locBtn').onclick=()=>{
   if(!navigator.geolocation){toast('이 브라우저는 위치를 못 써요');return;}
   if(!todayPoint&&FOLLOW.on){followStop('따라가기 끔');return;}
   if(!todayPoint&&meMarker&&sel&&sel.name==='내 위치'){followStart();return;}
-  toast('현위치 찾는 중…',8000); LOCQ.busy=true; $('#locBtn').classList.add('locating');
+  toast('내 위치를 찾는 중…',8000); LOCQ.busy=true; $('#locBtn').classList.add('locating');
   navigator.geolocation.getCurrentPosition(pos=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
     if(todayPoint&&todayPoint!==todayMapChoice)return;
     const {latitude:la,longitude:lo,accuracy:ac}=pos.coords;
@@ -7133,7 +7153,7 @@ $('#locBtn').onclick=()=>{
     $('#locBtn').classList.add('on'); toast('한 번 더 누르면 따라가기',2000);
     map.flyTo([la,lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()});
     select(la,lo,'내 위치',{noPin:true,todayPoint});
-    if(!KOREA.contains([la,lo]))toast('국내 범위 밖이에요.\n조류는 국내 바다만 알려 줘요',3500);
+    if(!KOREA.contains([la,lo]))toast('국내 범위 밖이에요\n조류는 국내 바다만 알려 줘요',3500);
   },err=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
     if(todayPoint&&todayPoint!==todayMapChoice)return;
     const msg={1:'위치 권한이 거부됐어요. 브라우저 설정에서 허용해 주세요',2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
@@ -7260,11 +7280,11 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
   if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(pref('vworldKey','')?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
   return Object.assign(P,{fail:true});}
-async function shareIn(text){toast('📍 받은 위치를 찾는 중…',15000);
+async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
   const R=await shareLocate(text); SHARE.last=R;
-  if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · ⚙️ 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
+  if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null; showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);
-  toastAct(`📍 ${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);}
+  toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);}
 window.__shareIn=()=>{try{const t=NATIVE&&NATIVE.takeShare&&NATIVE.takeShare(); if(t)shareIn(t);}catch(e){}};
 setTimeout(window.__shareIn,1500); // 앱이 공유로 처음 켜졌을 때
 $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.trim(); out.style.display='block'; if(!t){out.textContent='지도 앱에서 공유 → 복사한 글을 위 칸에 붙여넣어 주세요';return;}
@@ -7374,7 +7394,7 @@ pointDlg.querySelector('form').addEventListener('submit',e=>{
   if(!savePointFavorites(items))return;
   if(sel===selection){sel.lat=entry.lat;sel.lng=entry.lng;sel.name=entry.name;}
   closePointDialog(); refreshPointFavorites();
-  toast(saved?'고쳤어요':'★ 저장한 자리에 저장했어요'); haptic('done');
+  toast(saved?'고쳤어요':'저장한 자리에 저장했어요'); haptic('done');
 });
 $('#pointRemove').onclick=()=>{
   if(!pointDraft?.saved)return;
@@ -7462,11 +7482,11 @@ function compareLabel(){
 $('#compareAdd').onclick=()=>{
   if(!sel)return;
   const here=comparePoints.some(p=>pointId(p)===pointId(sel));
-  if(here){ if(comparePoints.length===2)openComparison(); else toast('이미 담은 자리예요.\n다른 자리를 골라 담아 주세요'); return; }
+  if(here){ if(comparePoints.length===2)openComparison(); else toast('이미 담은 자리예요\n다른 자리를 골라 담아 주세요'); return; }
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
   haptic('tick'); compareLabel();
-  if(comparePoints.length===2)openComparison(); else toast('한 곳을 담았어요.\n지도에서 두 번째 자리를 골라 주세요');
+  if(comparePoints.length===2)openComparison(); else toast('한 곳을 담았어요\n지도에서 두 번째 자리를 골라 주세요');
 };
 async function openComparison(){
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
@@ -7523,7 +7543,7 @@ function bakApply(data,mode,keys=false){
 let pendingBackup=null;
 function resetBakPreview(){pendingBackup=null;$('#bakChoices').hidden=true;$('#bakPreview').textContent='';}
 $('#bakOut').onclick=async()=>{const t=bakMake(); window.__backup=t;
-  if(NATIVE&&NATIVE.shareText){NATIVE.shareText(t);toast('백업 글을 카톡에 보내 두세요',3500);return;}
+  if(NATIVE&&NATIVE.shareText){NATIVE.shareText(t);toast('백업 글을 카톡에 보내 두어 주세요',3500);return;}
   await webShare(t,`바다흐름지도_백업_${new Date().toISOString().slice(0,10)}.json`,'application/json');};
 $('#bakIn').onclick=()=>{resetBakPreview();const b=$('#bakBox');$('#bakRestoreKeys').checked=false;b.style.display=b.style.display==='none'?'block':'none';};
 $('#bakFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(f){resetBakPreview();$('#bakText').value=await f.text();}};
@@ -7543,7 +7563,7 @@ $('#bakApply').onclick=()=>{
 for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id).onclick=()=>{
   if(!pendingBackup)return;
   try{bakApply(pendingBackup,mode,$('#bakRestoreKeys').checked); resetBakPreview();toast('복원했어요 · 다시 불러와요',2500);setTimeout(()=>location.reload(),1200);}
-  catch(e){toast('복원하지 못했어요 — '+errText(e),3500);}
+  catch(e){toast('복원하지 못했어요 · '+errText(e),3500);}
 };
 // REQ-77 F26 설정 옮기기 링크: 웹판 주소 + #cfg-(키·즐겨찾기를 섞은 글자). '#' 뒤는 서버로 안 감. 7일 지나면 못 씀
 const WEB_URL=window.__WEBPREVIEW?'https://eastman0407.github.io/fishmap-web/preview/':'https://eastman0407.github.io/fishmap-web/', XFER_DAYS=7, XFER_KEYS={dataKey:'공공데이터 키',vworldKey:'브이월드 키'};
@@ -7565,31 +7585,31 @@ function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n
   $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 저장한 자리는 더해져요 · 링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); box.style.display='flex'; window.__xferD=d;
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요');};
-  $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요.\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
+  $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferOut').onclick=()=>{const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').checked,fav:$('#xfFav').checked};
   if(o.key&&!pref('dataKey',''))o.key=false; if(o.vw&&!pref('vworldKey',''))o.vw=false;
-  if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast('옮길 설정이 없어요.\n키가 비었거나 안 골랐어요',3500);return;}
+  if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast('옮길 설정이 없어요\n키가 비었거나 안 골랐어요',3500);return;}
   const url=xferMake(o); window.__xfer=url; const msg=`바다흐름지도 설정 옮기기 링크예요 (${XFER_DAYS}일 동안만 쓸 수 있어요):\n${url}`;
   if(NATIVE&&NATIVE.shareText){NATIVE.shareText(msg);return;}
-  try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요.\n카톡으로 그 사람에게만 보내세요',3500);}catch(e){$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사하세요',3500);}};
+  try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요\n카톡으로 그 사람에게만 보내 주세요',3500);}catch(e){$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사해 주세요',3500);}};
 // 링크로 열렸을 때: 주소의 #cfg… 부분은 바로 지우고(기록·즐겨찾기에 안 남게) 저장할지 물어봄
 function xferFromHash(){const h=location.hash; if(!/^#cfg-/.test(h))return; try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   try{const d=xferParse(h); setTimeout(()=>xferAsk(d),300);}catch(e){setTimeout(()=>toast(errText(e),4500),300);}}
 xferFromHash(); window.addEventListener('hashchange',xferFromHash); // 이미 열린 웹판에서 링크를 누르면 다시 불러오지 않고 # 뒤만 바뀜
 const FAV_PREFIX='바다흐름지도-즐겨찾기:', FAV_PREFIX_OLD='물흐름지도-즐겨찾기:'; // 11-19 이름 바꿈 (예전 백업도 받음)
 $('#favExport').onclick=async()=>{
-  const a=loadFavs(); if(!a.length){toast('저장된 저장한 자리가 없어요');return;}
+  const a=loadFavs(); if(!a.length){toast('저장한 자리가 아직 없어요');return;}
   const txt=FAV_PREFIX+JSON.stringify(a.map(encodeFav));
   if(NATIVE&&NATIVE.shareText){NATIVE.shareText(txt);return;}
-  try{await navigator.clipboard.writeText(txt);toast('복사했어요. 메모나 카톡에 붙여넣어 보관하세요');}
-  catch(e){$('#favImportBox').style.display='block';$('#favImportText').value=txt;toast('아래 글을 길게 눌러 복사하세요',3500);}
+  try{await navigator.clipboard.writeText(txt);toast('복사했어요 · 메모나 카톡에 붙여넣어 보관해 주세요');}
+  catch(e){$('#favImportBox').style.display='block';$('#favImportText').value=txt;toast('아래 글을 길게 눌러 복사해 주세요',3500);}
 };
 $('#favImportOpen').onclick=()=>{const b=$('#favImportBox');b.style.display=b.style.display==='none'?'block':'none';$('#favImportText').value='';};
 $('#favImport').onclick=()=>{
   let t=$('#favImportText').value.trim(); for(const P of [FAV_PREFIX,FAV_PREFIX_OLD]){const i=t.indexOf(P); if(i>=0){t=t.slice(i+P.length);break;}}
-  let arr; try{arr=JSON.parse(t);}catch(e){toast('백업 글이 아니에요. 통째로 붙여넣어 주세요');return;}
-  if(!Array.isArray(arr)){toast('백업 글이 아니에요');return;}
+  let arr; try{arr=JSON.parse(t);}catch(e){toast(MSG.notBackup);return;}
+  if(!Array.isArray(arr)){toast(MSG.notBackup);return;}
   const cur=loadFavs(); let add=0;
   for(const x of arr){if(!x||typeof x!=='object')continue;
     const f=withFavMemo({name:String(x.n??x.name??'자리').slice(0,30),lat:+(x.a??x.lat),lng:+(x.o??x.lng),at:Date.now()},x.memo);
@@ -7791,9 +7811,9 @@ function fishingSet(on,showHint=true){
     if(!FISHING.on)return;
     fishingBuild();fishingCount();fishingDraw();
     if(showHint&&!FISHING.all.some(p=>({rock:FISHING.rock,bw:FISHING.bw,port:FISHING.port,safe:FISHING.safe,etc:true})[p.k]&&inB(map.getBounds(),p.lat,p.lng))){
-      toast('이 화면에 등록된 낚시 자리가 없어요. 지도를 넓혀 찾아보세요.',3500);
+      toast('이 화면에 등록된 낚시 자리가 없어요 · 지도를 넓혀 보세요',3500);
     }
-  }).catch(()=>{if(FISHING.on){fishingSet(false);toast('낚시 자리 자료를 못 읽었어요');}});
+  }).catch(()=>{if(FISHING.on){fishingSet(false);toast('낚시 자리 자료를 읽지 못했어요 · 잠시 뒤 다시 켜 주세요');}});
   else fishingDraw();
 }
 // r37: 지도 보기 스위치 이름 앞 그림 = 지도에 찍히는 실제 물방울 핀(같은 모양·색·그림)
@@ -8692,6 +8712,7 @@ $('#fishRetry').onclick=()=>followStart();
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
 $('#fishEnd').onclick=()=>{
+  haptic('done');
   const wasFollowing=fishSession.wasFollowing;
   for(const id of Object.values(FISH_ALARM_IDS))cancelSafetyAlarm(id);
   fishSession=null;
@@ -8917,7 +8938,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   const locate=button(actions,'내 위치로',()=>{closeTodayPlaces(false);startTodayLocation(true);});
   button(actions,'지도에서 고르기',()=>{
     closeTodayPlaces(false); showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true};
-    toast('오늘 낚시 자리로 정할 자리를 눌러요',4000);
+    toast('오늘 낚시 자리로 정할 자리를 눌러 주세요',4000);
   });
   const choose=(name,lat,lng)=>{
     closeTodayPlaces(false);

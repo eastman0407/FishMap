@@ -80,7 +80,7 @@ exec(src+'''
           off[0] is None and off[1]=='none' and off[2] is False and E("!document.querySelector('#iMore>.sstrow')"), off)
     E("window.__sstFail=true; window.__sst=[]; document.querySelector('#sstBtn').click()"); pg.wait_for_timeout(1500)
     fl=E("[window.__sst.length, window.__sst.map(x=>x.split('/erddap')[0]), document.querySelector('#toast').textContent, getComputedStyle(document.querySelector('#sstLeg')).display]")
-    check('T9 받지 못하면 예비 서버까지 시도하고 "못 받았어요" 안내(토스트)는 뜨고 범례에는 안 띄움(r39)', fl[0]==2 and 'upwell' in fl[1][1] and '못 받았어요' in fl[2] and fl[3]=='none', fl)
+    check('T9 받지 못하면 예비 서버까지 시도하고 "받지 못했어요" 안내(토스트)는 뜨고 범례에는 안 띄움(r39)', fl[0]==2 and 'upwell' in fl[1][1] and '받지 못했어요' in fl[2] and fl[3]=='none', fl)
     E("window.__sstFail=false; document.querySelector('#sstBtn').click()")
     E("document.querySelector('#setPanel').classList.add('show'); document.querySelector('#sstTest').click()"); pg.wait_for_timeout(1200)
     dg=E("document.querySelector('#tbOut').textContent")
