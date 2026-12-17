@@ -7172,7 +7172,7 @@ function followStart(quiet=false){
   if(FOLLOW.on)return;
   FOLLOW.error='';
   if(!navigator.geolocation){FOLLOW.error='unavailable';renderFishLocation();return;}
-  FOLLOW.on=true; $('#locBtn').setAttribute('aria-label','따라가기 끄기'); $('#locBtn').classList.add('follow');
+  FOLLOW.on=true; FOLLOW.first=true; $('#locBtn').setAttribute('aria-label','따라가기 끄기'); $('#locBtn').classList.add('follow');
   if(!quiet)toast('따라가기를 켰어요\n걸으면 지도가 따라와요',2500);
   renderFishLocation();
   FOLLOW.watch=navigator.geolocation.watchPosition(pos=>{
@@ -7184,11 +7184,11 @@ function followStart(quiet=false){
     // 화면 가운데 40% 밖으로 벗어날 때만 지도를 옮김 (매초 다시 계산하지 않게)
     const p=map.latLngToContainerPoint([la,lo]), sz=map.getSize();
     if(Math.abs(p.x-sz.x/2)>sz.x*0.2||Math.abs(p.y-sz.y/2)>sz.y*0.2){FOLLOW.panning=true;map.panTo([la,lo]);setTimeout(()=>FOLLOW.panning=false,600);}
-    if(sel&&sel.name==='내 위치'){sel.lat=la;sel.lng=lo;simFocusChanged();
+    if(sel&&sel.name==='내 위치'){FOLLOW.first=false;sel.lat=la;sel.lng=lo;simFocusChanged();
       const moved=FOLLOW.lastLL?Math.hypot((la-FOLLOW.lastLL[0])*111000,(lo-FOLLOW.lastLL[1])*91000):1e9;
       if(moved>30||Date.now()-FOLLOW.lastEv>30000){FOLLOW.lastEv=Date.now();FOLLOW.lastLL=[la,lo];computeEvents();}
       updateUI();}
-    else select(la,lo,'내 위치',{noPin:true,tracking:true});
+    else if(FOLLOW.first){FOLLOW.first=false; select(la,lo,'내 위치',{noPin:true,tracking:true});}   // 2026-12-18: 첫 위치에서만. 닫은(sel=null) 상태창을 다음 GPS 때마다 다시 열지 않는다
   },err=>{
     if(!FOLLOW.on)return;
     // 권한 거부(1)만 끔. 신호 약함(2)·시간 초과(3)는 잠깐 끊긴 것이라 계속 기다림 (갯바위·터널 등)

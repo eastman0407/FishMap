@@ -19,7 +19,7 @@ GROUPS = {
                           'qa_near', 'qa_precalc', 'qa_trap'],
     '조석·물때': ['qa_tidechip', 'qa_newapi'],
     '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_b46', 'qa_more'],
-    '상태창·그래프 시트(F28·M8)·움직임': ['qa_b41', 'qa_b49', 'qa_b52', 'qa_b54', 'qa_b55', 'qa_point_dialog', 'qa_layers'],
+    '상태창·그래프 시트(F28·M8)·움직임': ['qa_b41', 'qa_b49', 'qa_b52', 'qa_b54', 'qa_b55', 'qa_point_dialog', 'qa_layers', 'qa_follow'],
     '추천(P4·P6)': ['qa_rec', 'qa_island', 'qa_b43', 'qa_b44', 'qa_ui', 'qa_card', 'qa_pinplace'],
     '기록·계획·알림·안전': ['qa_log', 'qa_import', 'qa_plan', 'qa_alert', 'qa_b63', 'qa_cal'],
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
