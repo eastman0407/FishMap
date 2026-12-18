@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D4 기록 옮기기·저장 창 — 화면 명세</title><style>
+:root{--bg:#f7f8f9;--card:#fff;--line:#dde2e6;--tx:#1d2a33;--mu:#5d6b75;--ac:#00607a;--acbg:#e4f3f7;--wn:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 "Malgun Gothic",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:19px;margin:28px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.sub{color:var(--mu);margin:0 0 12px;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+nav a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ac);text-decoration:none;font-size:14px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+figure img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+figcaption{font-size:14px;color:var(--mu);margin-top:6px;text-align:center}
+.wide{grid-column:1/-1}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.it h3{margin:0 0 6px;font-size:17px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.no{background:var(--ac);color:#fff;border-radius:6px;padding:0 8px;font-size:13px;font-weight:700}
+dl{margin:0;display:grid;grid-template-columns:5.2em 1fr;gap:3px 10px;font-size:15px}
+dt{color:var(--mu)}dd{margin:0}
+.vib{background:var(--acbg);border-radius:4px;padding:0 6px}
+.todo{background:var(--wn);border-radius:4px;padding:0 6px}
+.note{background:var(--acbg);border:1px solid var(--ac);border-radius:6px;padding:10px 14px;font-size:15px}
+code{background:#eef1f3;border-radius:4px;padding:0 4px;font-size:14px}
+@media(max-width:520px){main{padding:10px}.items{grid-template-columns:1fr}dl{grid-template-columns:4.6em 1fr}}
+</style></head><body><main>
+<h1>D4 기록 옮기기·저장 창</h1>
+<p class="sub">자동 생성 명세(<code>make_spec.py</code>) · 요소 목록은 화면에서 읽은 것, 진동·문구는 핸들러 코드를 직접 읽은 것. <span class="todo">확인 필요</span>는 사람이 확인하기 전 칸. <a href="README.md">작성 규칙</a> · <a href="index.html">전체 목록</a></p>
+
+<p class="note">기록 탭의 &#x27;데이터 옮기기&#x27;로 여는 창.</p>
+<h2>화면 그림 (분홍 번호표 = 아래 카드 번호)</h2><div class="shots"><figure><img src="D4_폰.png" alt="기록 옮기기·저장 창 폰"><figcaption>폰</figcaption></figure></div>
+<h2>요소 7개</h2><div class="items"><div class="it"><h3><span class="no">D4-1</span>닫기</h3><dl><dt>종류</dt><dd>단추 · id <code>moveClose</code></dd><dt>아이콘</dt><dd>svg</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 닫기(Icon button)</dd><dt>진동</dt><dd>코드상 없음 <small>(실기기로 최종 확인)</small></dd><dt>문구</dt><dd>토스트 없음 <small>(코드상)</small></dd><dt>호출</dt><dd><code>remove</code></dd></dl></div><div class="it"><h3><span class="no">D4-2</span>기록 저장하기</h3><dl><dt>종류</dt><dd>단추 · id <code>logCsv</code></dd><dt>아이콘</dt><dd>export</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Button</dd><dt>진동</dt><dd>코드상 없음 <small>(실기기로 최종 확인)</small></dd><dt>문구</dt><dd>보낼 기록이 없어요 / 표 파일을 만들었어요</dd><dt>호출</dt><dd><code>loadLog</code>, <code>replace</code>, <code>Date</code>, <code>getFullYear</code>, <code>pad2</code>, <code>getMonth</code></dd></dl></div><div class="it"><h3><span class="no">D4-3</span>저장해 둔 기록 불러오기</h3><dl><dt>종류</dt><dd>단추 · id <code>logImp</code></dd><dt>아이콘</dt><dd>import</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Button</dd><dt>진동</dt><dd>코드상 없음 <small>(실기기로 최종 확인)</small></dd><dt>문구</dt><dd>토스트 없음 <small>(코드상)</small></dd><dt>호출</dt><dd><code>click</code></dd></dl></div><div class="it"><h3><span class="no">D4-4</span>logUndoImp</h3><dl><dt>종류</dt><dd>단추 · id <code>logUndoImp</code></dd><dt>아이콘</dt><dd>없음</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Button</dd><dt>진동</dt><dd><span class="vib">tick</span></dd><dt>문구</dt><dd>이전 ${n}건으로 돌아왔어요 / 되돌릴 기록이 없어요</dd><dt>호출</dt><dd><code>loadLogBak</code>, <code>logUndoImport</code>, <code>error</code></dd></dl></div><div class="it"><h3><span class="no">D4-5</span>파일 대신 붙여넣기</h3><dl><dt>종류</dt><dd>접는 제목 · id <code>logPasteSum</code></dd><dt>아이콘</dt><dd>없음</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Accordion</dd><dt>진동·동작</dt><dd><span class="todo">자동으로 못 읽음 — 확인 필요</span></dd></dl></div><div class="it"><h3><span class="no">D4-6</span>내보낸 표(CSV) 글을 그대로 붙여넣어요</h3><dl><dt>종류</dt><dd>입력칸 · id <code>logPasteBox</code></dd><dt>아이콘</dt><dd>없음</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Text field</dd><dt>진동·동작</dt><dd><span class="todo">자동으로 못 읽음 — 확인 필요</span></dd></dl></div><div class="it"><h3><span class="no">D4-7</span>logPaste</h3><dl><dt>종류</dt><dd>단추 · id <code>logPaste</code></dd><dt>아이콘</dt><dd>없음</dd><dt>가이드 낱말</dt><dd>모달 시트 안의 Button</dd><dt>진동</dt><dd><span class="vib">tick</span> <small>(부르는 함수 안에서 · 조건에 따라 안 울릴 수 있음)</small></dd><dt>문구</dt><dd>읽을 글이 없어요 / 표를 읽지 못했어요\n‘기록 저장하기’로 만든 글인지 봐 주세요 / 저장하지 못했어요\n폰 저장 공간이 부족해요\n기록은 그대로예요 <small>(함수 안 · 조건에 따라 안 뜰 수 있음)</small></dd><dt>호출</dt><dd><code>logImportText</code></dd></dl></div></div></main></body></html>
