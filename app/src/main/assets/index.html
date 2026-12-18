@@ -3327,7 +3327,7 @@ function fineReady(){
   if(FINE.index!==undefined)return Promise.resolve(FINE.index);
   if(!FINE.loading)FINE.loading=(async()=>{
     try{ if(typeof DecompressionStream!=='function')throw 0;
-      const r=await fetch('coast12/index.json'); if(!r.ok)throw 0; const j=await r.json();
+      const j=(window.__EMBED&&window.__EMBED['coast12/index.json'])||await (async()=>{const r=await fetch('coast12/index.json'); if(!r.ok)throw 0; return r.json();})(); // 웹 단일 HTML은 남해안 타일을 내장
       FINE.index=(j&&j.tiles)?new Set(j.tiles.map(t=>t.bx+'_'+t.by)):false;
     }catch(e){FINE.index=false;}
     if(FINE.index&&SIMMODE.on)simEnsureSoon();
@@ -3355,8 +3355,10 @@ async function fineTile(bx,by){
   if(!FINE.index||!FINE.index.has(k)){FINE.tiles.set(k,null);return null;}
   if(FINE.loadingT.has(k))return FINE.loadingT.get(k);
   const pr=(async()=>{
-    try{const r=await fetch('coast12/'+k+'.bin'); if(!r.ok)throw 0;
-      const buf=await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    try{const em=window.__EMBED&&window.__EMBED['coast12/'+k+'.bin']; let raw;
+      if(em){const bin=atob(em); raw=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)raw[i]=bin.charCodeAt(i);}
+      else{const r=await fetch('coast12/'+k+'.bin'); if(!r.ok)throw 0; raw=await r.arrayBuffer();}
+      const buf=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
       const a=new Uint8Array(buf); if(a.length!==512*512)throw 0;
       FINE.tiles.set(k,a); FINE.order.push(k);
       while(FINE.order.length>16)FINE.tiles.delete(FINE.order.shift());

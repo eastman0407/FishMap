@@ -51,6 +51,24 @@ if os.path.exists(os.path.join(_DEPTH, 'index.json')):
     emb['depth/index.json'] = webidx
     for key in keep:
         emb['depth/' + key + '.json'] = json.load(open(os.path.join(_DEPTH, key + '.json'), encoding='utf-8'))
+# 12m 정밀 해안선 마스크 타일(2026-12-18): 웹에는 남해안 범위만 내장(base64). 줌15 픽셀÷3이 칸, 타일 512칸.
+_C12 = os.path.join(A, 'coast12')
+if os.path.exists(os.path.join(_C12, 'index.json')):
+    import math
+    WB12 = (127.0, 33.9, 129.4, 35.3)
+    c12 = json.load(open(os.path.join(_C12, 'index.json'), encoding='utf-8'))
+    Z15 = 256 * 2 ** 15
+    def _ll(cx, cy):
+        X, Y = cx * 3, cy * 3
+        return X / Z15 * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * Y / Z15))))
+    keep12 = []
+    for t in c12['tiles']:
+        w, n = _ll(t['bx'] * 512, t['by'] * 512); e, s_ = _ll((t['bx'] + 1) * 512, (t['by'] + 1) * 512)
+        if e >= WB12[0] and w <= WB12[2] and n >= WB12[1] and s_ <= WB12[3]:
+            keep12.append(t)
+    emb['coast12/index.json'] = {'tiles': [{'bx': t['bx'], 'by': t['by']} for t in keep12]}
+    for t in keep12:
+        emb['coast12/%d_%d.bin' % (t['bx'], t['by'])] = base64.b64encode(open(os.path.join(_C12, '%d_%d.bin' % (t['bx'], t['by'])), 'rb').read()).decode()
 if os.path.exists(os.path.join(A, 'bridge-lines.json')):  # 다리 선(흐름선용 바다 지도에서 다리 밑을 열기, 2026-12-18)
     emb['bridge-lines.json'] = json.load(open(os.path.join(A, 'bridge-lines.json'), encoding='utf-8'))
 if os.path.exists(os.path.join(A, 'bridges.json')):  # REQ-60 섬 다리 자료 (CI에서 만듦)
