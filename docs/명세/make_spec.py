@@ -30,6 +30,23 @@ BRIDGE = r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]
  httpGet(url,id,m){const reply=(c,b)=>setTimeout(()=>window.__nativeCb(id,c,b),3);
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));
   fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__MOCK__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};"""
+# 조석예보(고·저조) 가짜 응답 — 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm (test/qa_tidechip.py와 같은 모양). tide=True 인 화면에만 쓴다.
+TIDE_MOCK = r"""if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams;
+    if(q.get('obsCode')!=='DT_0061')return reply(200,JSON.stringify({response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}}));
+    const rd=q.get('reqDate'),y=+rd.slice(0,4),m=+rd.slice(4,6)-1,d=+rd.slice(6,8),day0=Date.UTC(y,m,d)-9*3600e3,P=12.42*3600e3,items=[],p2=v=>String(v).padStart(2,'0');
+    for(let k=-6;k<=6;k++)for(const hi of [true,false]){const t=window.__HI0+k*P+(hi?0:P/2); if(t<day0||t>=day0+86400e3)continue;
+      const dt=new Date(t+9*3600e3),pm=dt.getUTCHours()>=12;
+      items.push({obsvtrNm:'삼천포',lot:'128.0700',lat:'34.9250',predcDt:`${dt.getUTCFullYear()}-${p2(dt.getUTCMonth()+1)}-${p2(dt.getUTCDate())} ${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}`,
+        predcTdlvVl:(hi?280:20).toFixed(1),extrSe:String(hi?(pm?3:1):(pm?4:2))});}
+    items.sort((a,b)=>a.predcDt<b.predcDt?-1:1); const n=+q.get('numOfRows')||10;
+    return reply(200,JSON.stringify({response:{header:{resultCode:'00',resultMsg:'NORMAL_SERVICE'},body:{items:{item:items.slice(0,n)},totalCount:items.length}}}));}
+  """
+TIDE_HI0 = "window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();"
+# 샘플 기록·사진(정상 그림용). 실제 기록이 아니라 그림을 채우려는 가짜 값이다.
+SEED_LOG = r"""(()=>{const n=Date.now(),d=864e5,mk=(k,fish,sp,ph,mul,i)=>({t:n-k*d-i*3600e3,lat:34.925,lng:128.07,name:'삼천포항',ld:10,mul,phase:ph,st:'삼천포',rg:2.6,sp,dir:'동',wind:3.2,wdir:'남',fish,memo:'기록',wt:16.3,wav:null,sky:'',rain:null,sc:null,scs:'',src:'manual'});
+localStorage.setItem('fishmap.log.v1',JSON.stringify([mk(1,'감성돔',0.3,'들물','2물',2),mk(3,'볼락',0.2,'날물','4물',5),mk(5,'감성돔',0.5,'들물','6물',1),mk(8,'학공치',0.1,'만조 무렵','9물',3),mk(12,'볼락',0.4,'날물','13물',4)]));
+const svg='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><rect width="240" height="180" fill="#5b8db8"/><rect y="110" width="240" height="70" fill="#2f5f86"/><circle cx="180" cy="50" r="22" fill="#f3d27a"/></svg>');
+const L=JSON.parse(localStorage.getItem('fishmap.log.v1'));const ph={};ph[L[0].t]=svg;localStorage.setItem('fishmap.logph.v1',JSON.stringify(ph));})();"""
 PICK = [("click", "#todayChoose"), ("js", "document.querySelectorAll('#todayPlacePanel summary').forEach(s=>s.click())"), ("js", "[...document.querySelectorAll('#todayPlacePanel button')].find(b=>b.innerText.includes('삼천포항')).click()"), ("wait", 6000)]
 
 SCREENS = [
@@ -39,28 +56,28 @@ SCREENS = [
     dict(code="A5", name="이번 주 보기", fc=True, pre=PICK + [("click", "#todayWeek")], root="#weekPanel", mode="panel"),
     dict(code="A7", name="출조 도우미 (오늘에서)", fc=True, pre=PICK + [("click", "#todayPlan")], root="#planPanel", mode="panel"),
     dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishBite"), ("wait", 900)], root="#fishPage", mode="page"),
-    dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800), ("js", "document.querySelector('#fishTorch').hidden=false")], root="#fishPage", mode="page", note="손전등 단추(#fishTorch)는 폰이 손전등을 쓸 수 있을 때만 보인다. 브라우저에는 없어 숨김을 풀어서 찍었다."),
+    dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800), ("js", "document.querySelector('#fishTorch').hidden=false")], root="#fishPage", mode="page", note="손전등 단추(#fishTorch)는 폰이 손전등을 쓸 수 있을 때만 보인다. 브라우저에는 없어 숨김을 풀어서 찍었다.", nonormal="손전등 단추는 폰이 손전등을 쓸 수 있을 때만 보이고 브라우저에는 손전등이 없어 정상 모습을 만들 수 없다. 켜고 끄는 모습은 실기기 확인 필요."),
     dict(code="E1", name="처음 안내", fc=True, pre=[TAB("map")], root="#onb", mode="page"),
-    dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다."),
-    dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다."),
-    dict(code="A4", name="오늘 조석 창", fc=True, pre=PICK + [("js", "document.querySelector('#tidePanel').classList.add('show')")], root="#tidePanel", mode="panel", note="조석 자료를 가짜 서버가 주지 않아 창 틀만 열었다. 목록 줄(만조·간조 시각)은 자료가 있을 때 채워진다."),
-    dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다."),
+    dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다.", normal=dict(pre=[TAB("map"), ("js", "document.querySelector('#onb').style.display='none'"), ("js", "(()=>{document.querySelector('#riseMin').textContent='약 24';document.querySelector('#riseTide').innerHTML='🌊 지금 물높이 <b>1.6m</b> 들어오는 중 · 만조 <b>14:20</b>';document.querySelector('#riseShore').innerHTML='🧭 가장 가까운 뭍까지 <b>약 40m · 북쪽</b>';document.querySelector('#riseEst').textContent='ℹ️ 삼천포 조위 예보로 계산한 추정이에요. 실제 물이 더 빨리 찰 수 있어요.';document.querySelector('#riseWarn').hidden=false})()")], label="샘플 값을 넣은 모습 — 실제 계산 결과가 아님")),
+    dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다.", normal=dict(pre=[TAB("map"), ("js", "document.querySelector('#onb').style.display='none'"), ("js", "(()=>{document.querySelector('#riseBandT').textContent='잠기기 24분 전';document.querySelector('#riseBandS').textContent='가까운 뭍 40m · 북쪽 · 만조 14:20';document.querySelector('#riseBand').hidden=false})()")], label="샘플 값을 넣은 모습 — 실제 계산 결과가 아님")),
+    dict(code="A4", name="오늘 조석 창", fc=True, pre=PICK + [("js", "document.querySelector('#tidePanel').classList.add('show')")], root="#tidePanel", mode="panel", note="조석 자료를 가짜 서버가 주지 않아 창 틀만 열었다. 목록 줄(만조·간조 시각)은 자료가 있을 때 채워진다.", normal=dict(pre=PICK + [("click", "#todayTide"), ("wait", 800)], tide=True, label="정상 — 조석 자료가 와서 만조·간조 목록이 찬 모습")),
+    dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다.", nonormal="비교에 두 자리를 담는 흐름을 브라우저 자동화로 열지 못했다(담기 단추가 자리 상세 안에 있고 두 번 골라야 함). 값이 채워진 비교 그림은 실기기·수동 확인 필요."),
     dict(code="F29", name="입질 기록 위치 묻기", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#fcClose"), ("wait", 500), ("tap", 195, 520), ("wait", 1200), ("click", "#biteFab"), ("wait", 800)], root="#biteAsk", mode="page", note="내 위치를 서울로 가짜로 정하고 멀리 있는 자리를 찍은 뒤 입질을 누르면 뜨는 창."),
     dict(code="F17", name="입질 기록 완료 알림", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#biteFab"), ("wait", 700)], root="#toast", mode="page", note="내 위치에서 입질을 눌러 저장한 직후 아래에 잠깐 뜨는 알림(기록 보기 단추 포함)."),
     dict(code="D2", name="기록 남기기 (사진 창)", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#photoPanel').classList.add('show')"), ("js", "(()=>{const b=document.querySelector('#photoBack');if(b){let e=b;while(e&&e.id!=='photoPanel'){e.hidden=false;e.style.display='';e=e.parentElement}}})()")], root="#photoPanel", mode="panel", note="기록 탭·지도의 사진 넣기 단추(#photoAdd·#photoAdd2)로 여는 창. 사진 없이 넣기(A안) 단추 포함."),
     dict(code="B11", name="길 안내 앱 선택", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#navDlg').showModal()")], root="#navDlg", mode="page", note="자리 카드의 길 안내 단추로 여는 대화상자."),
     dict(code="B12", name="포인트(낚시 자리) 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#pointDlg').showModal()"), ("js", "(()=>{const b=document.querySelector('#pointRemove');if(b){b.hidden=false;b.style.display=''}})()")], root="#pointDlg", mode="page", note="지도에서 포인트를 추가·고칠 때 여는 대화상자. 값은 비어 있는 상태."),
-    dict(code="C3", name="낚시 화면 (시작 전, 열쇠 카드)", fc=True, pre=PICK + [("js", "(()=>{document.querySelector('#fishPage').hidden=false;document.querySelector('#todayPage').hidden=true;const k=document.querySelector('#fishKey');if(k)k.hidden=false})()")], root="#fishPage", mode="page", note="'키 넣기' 단추가 있는 카드는 예보 열쇠가 없을 때만 보여 숨김을 풀어서 찍었다."),
-    dict(code="C6", name="낚시 중 화면으로 돌아가기 띠", fc=True, pre=PICK + [("js", "(()=>{const b=document.querySelector('#fishResume');b.hidden=false;const w=document.createElement('div');w.id='fishResumeBox';w.style.cssText='position:fixed;left:0;right:0;bottom:0;height:60px;z-index:99998';document.body.appendChild(w);w.appendChild(b);b.style.position='absolute';b.style.inset='auto 0 0 0'})()")], root="#fishResumeBox", mode="page", note="낚시를 시작한 뒤 오늘·지도 등 다른 화면으로 나가면 아래에 뜨는 띠."),
-    dict(code="P3", name="설정 안쪽 (키·백업·옮기기·문제 해결)", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#setBtn').click()"), ("js", "(()=>{document.querySelectorAll('#setPanel details').forEach(d=>d.open=true);const s=(q,v)=>{const e=document.querySelector(q);if(e)e.style.display=v};s('#bakBox','block');s('#xferBox','block');const c=document.querySelector('#bakChoices');if(c)c.hidden=false;})()")], root="#setPanel", mode="panel", note="설정 창의 묶음 4개와 '고급·개발용'을 모두 열고, 백업 가져오기 상자·설정 옮기기 상자·합치기/교체 선택 줄의 숨김을 풀어서 찍었다. 위쪽 15칸은 P2 설정 참고."),
-    dict(code="E8", name="설정 옮겨 오기 묻기", fc=True, pre=[TAB("map"), ("js", "(()=>{document.querySelector('#xferMsg').textContent='옮겨 올 것: 공공데이터 키 · ★ 저장한 자리 3곳 / 이 브라우저에 저장할까요? (링크 남은 기간 7일)';document.querySelector('#xferAsk').style.display='flex'})()")], root="#xferAsk", mode="page", note="설정 옮기기 링크로 앱을 열면 뜨는 확인 창. 안의 글은 코드가 채우는 문장의 틀이다."),
-    dict(code="B2", name="지도 (숨은 단추가 다 보일 때)", fc=True, pre=[TAB("map"), ("js", "(()=>{['.zoomb','#backToday','#timeBack','#mapWxWarning','#torchBtn','#nowBtn'].forEach(q=>{const e=document.querySelector(q);if(e)e.hidden=false});document.querySelector('#backToday').classList.add('show');const o=document.querySelector('#onb');if(o)o.style.display='none'})()")], root=".app", mode="page", note="확대·축소(설정에서 켤 때), 오늘로 돌아가기(날짜를 옮겼을 때), 자리 보기(다른 곳을 볼 때), 파고·비 경고 보기(경고가 있을 때), 손전등(폰이 지원할 때)은 평소 숨어 있어 숨김을 풀어서 찍었다."),
-    dict(code="A8", name="오늘 (안내·열쇠 카드가 다 보일 때)", fc=True, pre=PICK + [("js", "(()=>{['#todayNearby','#todayAlert','#todayWinScore','#todayWxWarning'].forEach(q=>{let e=document.querySelector(q);while(e&&e.id!=='todayPage'){e.hidden=false;e=e.parentElement}})})()")], root="#todayPage", mode="page", note="근처 안내·키 넣기·낚시 중 화면으로 돌아가기·추천 점수 근거는 조건이 맞을 때만 보여 숨김을 풀어서 찍었다."),
+    dict(code="C3", name="낚시 화면 (시작 전, 열쇠 카드)", fc=True, pre=PICK + [("js", "(()=>{document.querySelector('#fishPage').hidden=false;document.querySelector('#todayPage').hidden=true;const k=document.querySelector('#fishKey');if(k)k.hidden=false})()")], root="#fishPage", mode="page", note="'키 넣기' 단추가 있는 카드는 예보 열쇠가 없을 때만 보여 숨김을 풀어서 찍었다.", normal=dict(pre=PICK + [("click", "#fishStart"), ("wait", 1800)], tide=True, label="정상 — 예보 열쇠가 있고 낚시를 시작한 모습")),
+    dict(code="C6", name="낚시 중 화면으로 돌아가기 띠", fc=True, pre=PICK + [("js", "(()=>{const b=document.querySelector('#fishResume');b.hidden=false;const w=document.createElement('div');w.id='fishResumeBox';w.style.cssText='position:fixed;left:0;right:0;bottom:0;height:60px;z-index:99998';document.body.appendChild(w);w.appendChild(b);b.style.position='absolute';b.style.inset='auto 0 0 0'})()")], root="#fishResumeBox", mode="page", note="낚시를 시작한 뒤 오늘·지도 등 다른 화면으로 나가면 아래에 뜨는 띠.", normal=dict(pre=PICK + [("click", "#fishStart"), ("wait", 1800)] + [TAB("today"), ("wait", 800)], tide=True, label="정상 — 낚시 중에 오늘 탭으로 나간 모습(아래 띠)")),
+    dict(code="P3", name="설정 안쪽 (키·백업·옮기기·문제 해결)", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#setBtn').click()"), ("js", "(()=>{document.querySelectorAll('#setPanel details').forEach(d=>d.open=true);const s=(q,v)=>{const e=document.querySelector(q);if(e)e.style.display=v};s('#bakBox','block');s('#xferBox','block');const c=document.querySelector('#bakChoices');if(c)c.hidden=false;})()")], root="#setPanel", mode="panel", note="설정 창의 묶음 4개와 '고급·개발용'을 모두 열고, 백업 가져오기 상자·설정 옮기기 상자·합치기/교체 선택 줄의 숨김을 풀어서 찍었다. 위쪽 15칸은 P2 설정 참고.", nonormal="묶음을 모두 연 그림 하나뿐이다. 평소(묶음이 접힌) 모습은 P2 설정 그림을 보라. 키는 가짜 값이라 실제 연결 시험·백업·옮기기 결과는 실기기 확인 필요."),
+    dict(code="E8", name="설정 옮겨 오기 묻기", fc=True, pre=[TAB("map"), ("js", "(()=>{document.querySelector('#xferMsg').textContent='옮겨 올 것: 공공데이터 키 · ★ 저장한 자리 3곳 / 이 브라우저에 저장할까요? (링크 남은 기간 7일)';document.querySelector('#xferAsk').style.display='flex'})()")], root="#xferAsk", mode="page", note="설정 옮기기 링크로 앱을 열면 뜨는 확인 창. 안의 글은 코드가 채우는 문장의 틀이다.", nonormal="설정 옮기기 링크를 열어야 뜨는 창이라 브라우저에서는 샘플 문장을 넣은 모습만 만들 수 있다(위 그림). 실제 링크로 열기는 실기기 확인 필요."),
+    dict(code="B2", name="지도 (숨은 단추가 다 보일 때)", fc=True, pre=[TAB("map"), ("js", "(()=>{['.zoomb','#backToday','#timeBack','#mapWxWarning','#torchBtn','#nowBtn'].forEach(q=>{const e=document.querySelector(q);if(e)e.hidden=false});document.querySelector('#backToday').classList.add('show');const o=document.querySelector('#onb');if(o)o.style.display='none'})()")], root=".app", mode="page", note="확대·축소(설정에서 켤 때), 오늘로 돌아가기(날짜를 옮겼을 때), 자리 보기(다른 곳을 볼 때), 파고·비 경고 보기(경고가 있을 때), 손전등(폰이 지원할 때)은 평소 숨어 있어 숨김을 풀어서 찍었다.", normal=dict(pre=PICK + [TAB("map"), ("js", "document.querySelector('#onb').style.display='none'"), ("wait", 1500), MAPTAP, ("wait", 1500), ("js", "(()=>{const s=document.querySelector('#slider');s.value=840;s.dispatchEvent(new Event('input'))})()"), ("drag", 200, 300, 200, 200), ("wait", 1500)], label="정상 — 자리를 고르고 시간을 14:00으로 옮기고 지도를 밀었을 때")),
+    dict(code="A8", name="오늘 (안내·열쇠 카드가 다 보일 때)", fc=True, pre=PICK + [("js", "(()=>{['#todayNearby','#todayAlert','#todayWinScore','#todayWxWarning'].forEach(q=>{let e=document.querySelector(q);while(e&&e.id!=='todayPage'){e.hidden=false;e=e.parentElement}})})()")], root="#todayPage", mode="page", note="근처 안내·키 넣기·낚시 중 화면으로 돌아가기·추천 점수 근거는 조건이 맞을 때만 보여 숨김을 풀어서 찍었다.", normal=dict(pre=PICK, tide=True, label="정상 — 장소를 정하고 조석 자료가 온 모습")),
     dict(code="B13", name="낚시 안내 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#fishingPanel').classList.add('show')")], root="#fishingPanel", mode="panel", note="지도에서 낚시 구역·포인트를 눌러 여는 안내 창. 앞·뒤 단추로 안내를 넘긴다."),
-    dict(code="D3", name="기록 (패턴·통계·핀 보기가 보일 때)", fc=True, pre=[TAB("record"), ("js", "(()=>{['#logSumCard','#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'].forEach(q=>{const e=document.querySelector(q);if(e){e.hidden=false;e.style.display=''}});})()")], root="#recordPage", mode="page", note="기록이 쌓였을 때 나오는 '내 입질 패턴·기록 통계' 탭은 숨김을 풀어서 찍었다."),
-    dict(code="D4", name="기록 옮기기·저장 창", fc=True, pre=[TAB("record"), ("js", "document.querySelector('#movePanel').classList.add('show')"), ("js", "['#logCsv','#logUndoImp'].forEach(q=>{const e=document.querySelector(q);if(e){e.hidden=false;e.style.display=''}})")], root="#movePanel", mode="panel", note="기록 탭의 '데이터 옮기기'로 여는 창."),
+    dict(code="D3", name="기록 (패턴·통계·핀 보기가 보일 때)", fc=True, pre=[TAB("record"), ("js", "(()=>{['#logSumCard','#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'].forEach(q=>{const e=document.querySelector(q);if(e){e.hidden=false;e.style.display=''}});})()")], root="#recordPage", mode="page", note="기록이 쌓였을 때 나오는 '내 입질 패턴·기록 통계' 탭은 숨김을 풀어서 찍었다.", normal=dict(pre=[TAB("record"), ("wait", 600)], seed=SEED_LOG, label="정상 — 기록이 5건 쌓인 모습(샘플 기록)")),
+    dict(code="D4", name="기록 옮기기·저장 창", fc=True, pre=[TAB("record"), ("js", "document.querySelector('#movePanel').classList.add('show')"), ("js", "['#logCsv','#logUndoImp'].forEach(q=>{const e=document.querySelector(q);if(e){e.hidden=false;e.style.display=''}})")], root="#movePanel", mode="panel", note="기록 탭의 '데이터 옮기기'로 여는 창.", normal=dict(pre=[TAB("record"), ("click", "#dataMove"), ("wait", 800)], seed=SEED_LOG, label="정상 — 기록이 있을 때 옮기기 창(샘플 기록)")),
     dict(code="D5", name="어종 고르기 창", fc=True, pre=[TAB("record"), ("js", "document.querySelector('#fishPick').classList.add('show')"), ("js", "['#fpFoot','#fpClear'].forEach(q=>{const e=document.querySelector(q);if(e)e.hidden=false});document.querySelector('#fpApply').textContent='적용'")], root="#fishPick", mode="panel", note="기록·목록 필터에서 어종을 고를 때 여는 창."),
-    dict(code="D6", name="사진 보기 창", fc=True, pre=[TAB("record"), ("js", "document.querySelector('#phView').classList.add('show')")], root="#phView", mode="panel", note="기록의 사진을 눌러 크게 보는 창. 사진은 비어 있는 틀이다."),
+    dict(code="D6", name="사진 보기 창", fc=True, pre=[TAB("record"), ("js", "document.querySelector('#phView').classList.add('show')")], root="#phView", mode="panel", note="기록의 사진을 눌러 크게 보는 창. 사진은 비어 있는 틀이다.", normal=dict(pre=[TAB("record"), ("wait", 600), ("js", "document.querySelector('[data-ph]').click()"), ("wait", 600)], seed=SEED_LOG, label="정상 — 사진 기록을 눌러 크게 본 모습(샘플 그림)")),
     dict(code="B1", name="지도", fc=True, pre=[TAB("map")], root=".app", mode="page"),
     dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
     dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
@@ -107,12 +124,16 @@ def run_pre(pg, pre):
             pg.wait_for_timeout(a[1])
         elif a[0] == "js":
             pg.evaluate(a[1])
+        elif a[0] == "drag":
+            pg.mouse.move(a[1], a[2]); pg.mouse.down(); pg.mouse.move(a[3], a[4], steps=12); pg.mouse.up()
         elif a[0] == "tap":
             pg.mouse.click(a[1], a[2])
         pg.wait_for_timeout(900)
 
 
-def shoot(b, sc, dev):
+def shoot(b, sc, dev, normal=False):
+    if normal:
+        sc = {**sc, **{k: v for k, v in sc["normal"].items() if k in ("pre", "tide", "fc", "geo", "seed")}}
     vw, vh, scale, tall = (390, 844, 2, 3000) if dev == "폰" else (1280, 800, 1, 2600)
     kw = dict(viewport={"width": vw, "height": tall if sc["mode"] == "panel" else vh}, device_scale_factor=scale)
     if sc.get("geo"):  # 내 위치를 서울 쪽으로 가짜로 정해 '찍은 자리와 멀다'는 상황을 만든다
@@ -121,15 +142,25 @@ def shoot(b, sc, dev):
     pg.add_init_script(INIT)
     if sc.get("fc"):
         pg.clock.set_fixed_time(datetime.datetime.now().replace(hour=10, minute=0, second=0, microsecond=0))
-        pg.add_init_script(BRIDGE.replace("__MOCK__", MOCK))
+        br = BRIDGE.replace("__MOCK__", MOCK)
+        if sc.get("tide"):
+            br = TIDE_HI0 + br.replace("  if(!url.includes('/roms/'))", "  " + TIDE_MOCK + "if(!url.includes('/roms/'))", 1)
+        pg.add_init_script(br)
+    if sc.get("seed"):
+        pg.add_init_script(sc["seed"])
     pg.goto(SRC); pg.wait_for_timeout(2500)
     run_pre(pg, sc["pre"]); pg.wait_for_timeout(500)
     items = pg.evaluate(EXTRACT, sc["root"])
     items = [i for i in items if i["w"] < vw * 0.99 or i["tag"] != "div"]
-    name = f"{sc['code']}_{dev}.png"
-    pg.evaluate(BADGE, [items, sc["code"]])
+    name = f"{sc['code']}_{'정상_' if normal else ''}{dev}.png"
+    if not normal:
+        pg.evaluate(BADGE, [items, sc["code"]])
     if sc["mode"] == "panel":
-        pg.locator(sc["root"] + " .pbox").screenshot(path=str(OUT / name), timeout=8000)
+        try:
+            pg.locator(sc["root"] + " .pbox").screenshot(path=str(OUT / name), timeout=8000)
+        except Exception as ex:  # 창이 안 열렸으면 화면 전체를 찍어 무엇이 막혔는지 보이게 한다
+            print("  ⚠ 창을 못 찾아 전체 화면으로 찍음:", sc["code"], str(ex)[:60])
+            pg.screenshot(path=str(OUT / name))
         pg.evaluate("document.querySelectorAll('.nobadge').forEach(x=>x.remove())")
     else:
         pg.screenshot(path=str(OUT / name))
@@ -256,6 +287,7 @@ def page(sc, shots, items):
 <p class="sub">자동 생성 명세(<code>make_spec.py</code>) · 요소 목록은 화면에서 읽은 것, 진동·문구는 핸들러 코드를 직접 읽은 것. <span class="todo">확인 필요</span>는 사람이 확인하기 전 칸. <a href="README.md">작성 규칙</a> · <a href="index.html">전체 목록</a></p>
 {f'<p class="flow-links">동작 흐름 보기 → {links}</p>' if links else ''}
 {('<p class="note">'+html.escape(sc['note'])+'</p>') if sc.get('note') else ''}
+{('<p class="note">정상 그림 없음: '+html.escape(sc['nonormal'])+'</p>') if sc.get('nonormal') else ''}
 <h2>화면 그림 (분홍 번호표 = 아래 카드 번호)</h2><div class="shots">{figs}</div>
 <h2>요소 {len(items)}개</h2><div class="items">{cards}</div></main></body></html>"""
 
@@ -290,9 +322,11 @@ def _run(want, done):
             shots = []
             for dev in ("폰",):
                 items, n = shoot(b, sc, dev)
-                shots.append((dev, n))
-                if dev == "폰":
-                    phone_items = items
+                shots.append(("값 없음·틀만 보임 (분홍 번호표 = 아래 카드 번호)" if sc.get("normal") else dev, n))
+                phone_items = items
+                if sc.get("normal"):
+                    _, n2 = shoot(b, sc, dev, normal=True)
+                    shots.append((sc["normal"].get("label", "정상 — 값이 채워진 모습") + " (번호표 없음)", n2))
             fn = f"{sc['code']}_{sc['name'].split(' (')[0].replace(' ', '')}.html"
             (OUT / fn).write_text(page(sc, shots, phone_items), encoding="utf-8")
             done.append((sc["code"], sc["name"], fn, len(phone_items)))

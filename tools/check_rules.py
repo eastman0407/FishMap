@@ -57,6 +57,11 @@ if ui_changed:
     new_win = [i for i in dict.fromkeys(re.findall(r'<(?:dialog|div|section)[^>]*?\bid="([^"]+)"[^>]*?(?:role="dialog"|class="panel[ "])', added)) if i not in exempt and ('#' + i) not in spec_py and i not in spec_txt]
     if new_btn: bad.append('새 단추가 명세에 없음(make_spec.py → html_to_md.py, 또는 명세제외.txt): ' + ', '.join(new_btn[:12]))
     if new_win: bad.append('새 창·화면이 명세 화면 목록(make_spec.py root)에 없음: ' + ', '.join(new_win[:12]))
+# 3-2) 값이 비어 있거나 숨김을 풀어서 찍은 명세 화면은 '정상 그림'(normal=) 또는 못 만드는 까닭(nonormal=)이 있어야 한다 (2026-12-18 사용자 지시)
+for m in re.finditer(r'    dict\(code="([A-Z]\d+)",(.*?)\),\n(?=    dict|\])', spec_py, re.S):
+    body = m.group(2)
+    if re.search(r'숨김을 풀어서|틀만|틀이다|값이 채워지기 전', body) and 'normal=' not in body and 'nonormal=' not in body:
+        warn.append(f"명세 {m.group(1)}: 값 없는 틀만 있고 정상 그림(normal=)도, 못 만드는 까닭(nonormal=)도 없음")
 old_miss = [i for i in btn_all if i not in spec_txt and i not in exempt]
 if old_miss: warn.append(f'명세에 없는 단추 {len(old_miss)}개(전에 있던 것·상태에 따라 숨는 것 포함, 점차 채울 것): ' + ', '.join(old_miss[:8]) + ' …')
 # 5) 유속 계산 함수 불변 검사 — 기준 커밋의 함수 본문과 지금 본문을 글자 그대로 비교

@@ -24,8 +24,7 @@ def convert(f):
     if flow:
         links = re.findall(r'<a href="([^"]+)\.html">(.*?)</a>', flow.group(1), re.S)
         out += ["동작 흐름 보기 → " + " · ".join(f"[{txt(label)}]({target}.md)" for target, label in links), ""]
-    note = re.search(r'<p class="note">(.*?)</p>', s, re.S)
-    if note:
+    for note in re.finditer(r'<p class="note">(.*?)</p>', s, re.S):
         out += [f"> ⚠️ {txt(note.group(1))}", ""]
     figs = re.findall(r'<img src="(.*?)" alt=".*?"><figcaption>(.*?)</figcaption>', s, re.S)
     if figs:
