@@ -263,6 +263,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .results div:last-child{border-bottom:none}
 .results small{display:block;color:var(--text-muted);font-size:max(12px,calc(var(--fs-caption)*var(--fs)));margin-top:var(--space-hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .results .hd{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);padding:var(--space-2) var(--space-4);cursor:default;background:var(--panel-search)}
+.results .speciesResult{display:block;width:100%;height:auto;min-height:var(--preview-touch);text-align:left;padding:var(--space-3) var(--space-4)}
 /* Buttons share the default size and interaction states. */
 .btn{background:var(--panel-control);border:1px solid var(--line);color:var(--text);border-radius:var(--radius-md);height:var(--ctrl-h-md);min-width:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
 .btn.on{color:var(--accent);border-color:var(--accent)}
@@ -1054,6 +1055,21 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .fishingMonths .btn{width:48px;height:44px;font-size:calc(var(--fs-lg)*var(--fs))}
 .fishingSpecies{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0 var(--space-3);padding:0;list-style:none}
 .fishingSpecies li{padding:var(--space-1) var(--space-2);border:1px solid var(--accent);border-radius:var(--radius-md);color:var(--text)}
+.fishingSpecies li.hasSpeciesCard{border:0;padding:0}
+.speciesChip{min-width:var(--preview-touch);min-height:var(--preview-touch)}
+#speciesSheet .pbox{max-height:85vh;overscroll-behavior:contain}
+#speciesSheet #speciesClose{width:var(--preview-touch);height:var(--preview-touch)}
+#speciesLines{margin:0 0 var(--space-3);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
+#speciesLines>div{border-top:1px solid var(--line);padding:var(--space-2) 0}
+#speciesLines dt{font-weight:700}
+#speciesLines dd{margin:0}
+#speciesLines p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
+#speciesSourcesToggle{min-height:var(--preview-touch);width:100%;text-align:left}
+#speciesSources{margin:var(--space-1) 0 var(--space-3);padding:0;list-style:none}
+#speciesSources li{border-bottom:1px solid var(--line)}
+#speciesSources a{display:flex;min-height:var(--preview-touch);flex-direction:column;justify-content:center;padding:var(--space-2) 0;color:var(--text);overflow-wrap:anywhere}
+#speciesSources small{color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}
+#speciesUpdated{margin:var(--space-3) 0 0}
 #fishingChoices{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-1)}
 #fishingChoices .btn{min-height:44px;width:100%;text-align:left}
 
@@ -1939,6 +1955,16 @@ html[data-theme=night] #pointDlg{
       </div>
       <div class="fishingNote2" id="fishingNote2" hidden></div>
     </div>
+  </section>
+</div>
+<div class="panel" id="speciesSheet" role="dialog" aria-modal="true" aria-labelledby="speciesName">
+  <section class="pbox fishingSheet">
+    <h3><span id="speciesName"></span><button type="button" class="x" id="speciesClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
+    <p class="fishingNote" id="speciesAliases"></p>
+    <dl id="speciesLines"></dl>
+    <button type="button" class="btn" id="speciesSourcesToggle" aria-expanded="false" aria-controls="speciesSources">근거 자료 보기</button>
+    <ul id="speciesSources" hidden></ul>
+    <p class="fishingNote2" id="speciesUpdated"></p>
   </section>
 </div>
 <div class="panel" id="setPanel" role="dialog" aria-modal="true" aria-label="설정">
@@ -7399,7 +7425,10 @@ function item(name,sub,lat,lng,spot=''){
   const attr=t=>escH(t).replace(/"/g,'&quot;');
   return `<div data-lat="${Number(lat)}" data-lng="${Number(lng)}" data-name="${attr(name)}" data-spot="${attr(spot)}">${escH(name)}${sub?`<small>${escH(sub)}</small>`:''}</div>`;
 }
-res.addEventListener('click',e=>{const d=e.target.closest('div[data-lat]');if(!d)return;
+res.addEventListener('click',e=>{
+  const card=e.target.closest('.speciesResult');
+  if(card){speciesOpen(card.dataset.species,card);return;}
+  const d=e.target.closest('div[data-lat]');if(!d)return;
   const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; showResults(''); $('#q').blur();
   $('#q').value=d.dataset.name||''; applyQHint(); // 고른 곳 이름을 검색줄에 남긴다 (M1 합치기, build-114)
   const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
@@ -7417,7 +7446,7 @@ $('#q').addEventListener('focus',applyQHint);
 $('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
 $('#q').addEventListener('focus',()=>{if(!$('#q').value.trim()){const favs=loadFavs();
   showResults((favs.length?'<div class="hd">저장한 자리</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 자리</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));}});
-document.addEventListener('click',e=>{if(!e.target.closest('.search')){++searchSeq;showResults('');}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesSheet')){++searchSeq;showResults('');}});
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{
   e.preventDefault(); const q=$('#q').value.trim(); if(!q)return;
@@ -7425,17 +7454,25 @@ $('#sform').addEventListener('submit',async e=>{
   if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
   const norm=s=>s.replace(/\s/g,'');
   const term=norm(q);
-  const data=await fishingData().catch(()=>null);
+  const [data]=await Promise.all([fishingData().catch(()=>null),speciesData()]);
   if(seq!==searchSeq)return;
   const spots=data?.spots||[];
   const matches=spots.filter(p=>[p.name,...(p.aliases||[])].some(n=>norm(n).includes(term)));
-  const caught=new Set((data?.catches||[]).filter(row=>norm(row.species)===term).map(row=>row.spot));
-  const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(name=>norm(name)===term)));
+  const card=SPECIES.cards?.get(normSpecies(q));
+  let matchesSpecies=name=>norm(name)===term;
+  let caught=new Set((data?.catches||[]).filter(row=>matchesSpecies(row.species)).map(row=>row.spot));
+  if(card&&!caught.size&&!spots.some(p=>p.targets?.some(matchesSpecies))){
+    // 별칭으로 찾은 카드에도 자리를 보여 주되, 기존 어종 검색 결과가 있으면 그대로 쓴다.
+    matchesSpecies=name=>normSpecies(name)===card.id;
+    caught=new Set((data?.catches||[]).filter(row=>matchesSpecies(row.species)).map(row=>row.spot));
+  }
+  const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(matchesSpecies)));
   const local=SPOTS.filter(s=>norm(s[0]).includes(term));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind,p.lat,p.lng,p.id)).join(''):'';
+  if(card)html=`<div class="hd">어종 카드</div><button type="button" class="btn speciesResult" data-species="${attrH(card.id)}" aria-haspopup="dialog">${escH(card.name)}</button>`+html;
   if(species.length){
     html+='<div class="hd">'+escH(q)+' 자리</div>'+species.map(p=>{
-      const target=p.targets?.some(name=>norm(name)===term);
+      const target=p.targets?.some(matchesSpecies);
       const label=target&&caught.has(p.id)?'대상 어종 · 과거 조과':target?'대상 어종':'과거 조과';
       return item(p.name,p.kind+' · '+label,p.lat,p.lng,p.id);
     }).join('');
@@ -7868,6 +7905,70 @@ $('#keyTest').onclick=async()=>{saveSettings();const o=$('#testOut');o.textConte
 if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',()=>{if(window.__onBack&&window.__onBack())history.pushState({fm:1},'');});}catch(e){}}
 // 낚시 자리와 월별 과거 조과
 const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',port:pref('portSpotsOn','1')==='1',safe:pref('safeSpotsOn','1')==='1',all:null,data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
+const SPECIES={request:null,cards:null,names:null,updated:'',returnFocus:null};
+const SPECIES_LINES=[['season','철·시간'],['tide','물때'],['spot','포인트'],['gear','채비'],['reg','규제']];
+function speciesKey(text){
+  return text.normalize('NFC').replace(/[\s·()（）]/g,'');
+}
+function normSpecies(text){
+  return SPECIES.names?.get(speciesKey(text))||null;
+}
+function speciesData(){
+  if(!SPECIES.request)SPECIES.request=loadAsset('species.json').then(data=>{
+    if(data.version!==1||!Array.isArray(data.species))throw new Error('어종 카드 자료 형식');
+    const cards=new Map(), names=new Map();
+    for(const card of data.species){
+      cards.set(card.id,card);
+      for(const name of [card.name,...card.aliases])names.set(speciesKey(name),card.id);
+    }
+    Object.assign(SPECIES,{cards,names,updated:data.updated});
+  }).catch(()=>{SPECIES.request=null;});
+  return SPECIES.request;
+}
+function speciesOpen(id,trigger){
+  const card=SPECIES.cards?.get(id);
+  if(!card)return;
+  SPECIES.returnFocus=trigger;
+  $('#speciesName').textContent=card.name;
+  $('#speciesAliases').textContent=card.aliases.length?'다른 이름: '+card.aliases.join(', '):'';
+  $('#speciesAliases').hidden=!card.aliases.length;
+  $('#speciesLines').replaceChildren(...SPECIES_LINES.map(([key,label])=>{
+    const row=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=label;
+    for(const sentence of card.lines[key]){
+      const p=document.createElement('p');
+      p.textContent=sentence;
+      dd.append(p);
+    }
+    row.append(dt,dd);
+    return row;
+  }));
+  $('#speciesSources').replaceChildren(...card.sources.map(source=>{
+    const li=document.createElement('li'), link=document.createElement('a'), meta=document.createElement('small');
+    link.href=source.url;
+    if(!NATIVE)link.target='_blank'; // 앱은 WebView가 외부 링크를 브라우저로 보낸다.
+    link.rel='noopener noreferrer';
+    meta.textContent=source.kind+' · '+source.outlet;
+    link.append(source.title,meta);
+    li.append(link);
+    return li;
+  }));
+  $('#speciesSources').hidden=true;
+  $('#speciesSourcesToggle').setAttribute('aria-expanded','false');
+  $('#speciesUpdated').textContent='자료 갱신 '+SPECIES.updated+' · 오프라인에서도 열려요';
+  $('#fishingPanel').inert=true;
+  $('#speciesSheet').classList.add('show');
+  $('#speciesSheet .pbox').scrollTop=0;
+  $('#speciesClose').focus();
+}
+function speciesClose(){
+  $('#speciesSheet').classList.remove('show');
+  $('#fishingPanel').inert=false;
+  const trigger=SPECIES.returnFocus;
+  SPECIES.returnFocus=null;
+  if(trigger?.isConnected)trigger.focus();
+  else (res.querySelector('.speciesResult')||$('#q')).focus();
+}
 function fishingData(){
   if(!FISHING.request)FISHING.request=loadAsset('fishing-spots.json').then(data=>{
     if(data.version!==1||!Array.isArray(data.spots)||!Array.isArray(data.catches))throw new Error('낚시 자리 자료 형식');
@@ -7884,7 +7985,19 @@ function fishingData(){
 }
 function fishingSpecies(id,names){
   $(id).replaceChildren(...names.map(name=>{
-    const li=document.createElement('li');li.textContent=name;return li;
+    const li=document.createElement('li');
+    const card=id==='#fishingTargets'&&normSpecies(name);
+    if(card){
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='btn speciesChip';
+      b.textContent=name;
+      b.setAttribute('aria-haspopup','dialog');
+      b.onclick=()=>speciesOpen(card,b);
+      li.className='hasSpeciesCard';
+      li.append(b);
+    }else li.textContent=name;
+    return li;
   }));
 }
 function fishingRenderMonth(){
@@ -7915,6 +8028,9 @@ function fishingOpen(point,trigger){
   note.replaceChildren(...info.notes.map(t=>{const d=document.createElement('div'); d.textContent=t; return d;}));
   const targets=plain?[]:(point.targets||[]);
   fishingSpecies('#fishingTargets',targets);
+  if(targets.length&&!SPECIES.cards)speciesData().then(()=>{
+    if(FISHING.point===point&&SPECIES.cards)fishingSpecies('#fishingTargets',targets);
+  });
   $('#fishingGuide').hidden=!targets.length;
   if(!plain)fishingRenderMonth();
   $('#fishingPanel').classList.add('show');
@@ -8043,6 +8159,21 @@ for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw'
 $('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);};   // 2026-12-17: 켤 때 지도 보기 창을 닫던 동작 제거 — 다른 켜고 끄기 항목처럼 창은 그대로(켜고 끌 때 같은 동작)
 $('#fishingClose').onclick=fishingClose;
 $('#fishingPanel').onclick=e=>{if(e.target.id==='fishingPanel')fishingClose();};
+$('#speciesClose').onclick=speciesClose;
+$('#speciesSheet').onclick=e=>{if(e.target.id==='speciesSheet')speciesClose();};
+$('#speciesSourcesToggle').onclick=e=>{
+  const list=$('#speciesSources'), open=list.hidden;
+  list.hidden=!open;
+  e.currentTarget.setAttribute('aria-expanded',String(open));
+};
+$('#speciesSheet').onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();speciesClose();}
+  if(e.key!=='Tab')return;
+  const controls=[...$('#speciesSheet').querySelectorAll('button, a')].filter(el=>el.getClientRects().length);
+  const first=controls[0], last=controls[controls.length-1];
+  if(e.shiftKey&&e.target===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus();}
+};
 for(const [id,step] of [['fishingPrev',-1],['fishingNext',1]])$('#'+id).onclick=()=>{
   if(!FISHING.point)return;
   FISHING.month=(FISHING.month+step+11)%12+1;
@@ -8081,6 +8212,7 @@ window.__onBack=()=>{
     const el=LAYERS[LAYERS.length-1];
     if(el.id==='todayPlacePanel')closeTodayPlaces();
     else if(el.id==='fishingPanel')fishingClose();
+    else if(el.id==='speciesSheet')speciesClose();
     else el.classList.remove('show');
     updateLayers(layerObserver.takeRecords());
     return true;

@@ -10,6 +10,7 @@ import html
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
@@ -1159,6 +1160,19 @@ def fishing_screens(page):
     capture(page, 'P7_화면에낚시자리없음', '#toast', {1:'#toast'})
 
 
+def species_screens(page):
+    click(page, '[data-main-tab=map]')
+    page.locator('#q').fill('풀치')
+    page.locator('#q').press('Enter')
+    page.locator('.speciesResult').wait_for()
+    capture(page, 'B15_어종검색결과', '#results', {1:'.speciesResult'})
+    click(page, '.speciesResult')
+    capture(page, 'B14_어종카드', '#speciesSheet .pbox',
+            {2:'#speciesLines', 3:'#speciesSourcesToggle', 4:'#speciesClose'})
+    click(page, '#speciesSourcesToggle')
+    capture(page, 'B14_근거자료', '#speciesSheet .pbox', {5:'#speciesSources a'})
+
+
 def safety_map_screens(page):
     click(page, '#layersBtn')
     for toggle in ('#banBtn', '#banRiskBtn'):
@@ -1249,6 +1263,12 @@ def native_screens(browser):
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chrome_path(), args=['--no-sandbox'])
+        if sys.argv[1:] == ['--species']:
+            ctx, page = new_page(browser, PREFS_REAL)
+            species_screens(page)
+            ctx.close()
+            browser.close()
+            return
         sample_screens(browser)
         ctx, page = new_page(browser, PREFS_REAL, favs=True, center=POINT)
         real_base(page)
@@ -1264,6 +1284,9 @@ def main():
         ctx, page = new_page(browser, PREFS_REAL, favs=True, center=POINT)
         extra_states(page)
         setting_screens(page)
+        ctx.close()
+        ctx, page = new_page(browser, PREFS_REAL)
+        species_screens(page)
         ctx.close()
         native_screens(browser)
         browser.close()

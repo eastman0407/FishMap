@@ -14,7 +14,7 @@ base="toast,SIM,RD,VIEW,CONF,TIDE,WIND,FOLLOW,EV:()=>EV,sel:()=>sel,tMin:()=>tMi
 extra=' '.join((T / 'tools/qa_exports.txt').read_text(encoding='utf-8').split())
 L.insert(i,"window.__QA={"+base+extra+"};")
 (OUT / 'index.html').write_text('\n'.join(L),encoding='utf-8')
-for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','banzones.json','official-rock-spots.json','coastal-points.json','lifesaving-points.json'):
+for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','species.json','banzones.json','official-rock-spots.json','coastal-points.json','lifesaving-points.json'):
     if (A / f).exists(): shutil.copy(A / f,OUT)
 if (A / 'depth').is_dir():  # 번들 수심 타일 (있으면)
     d=OUT / 'depth'; shutil.rmtree(d,ignore_errors=True); shutil.copytree(A / 'depth',d)
