@@ -63,7 +63,7 @@ SCREENS = [
     dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다.", normal=dict(pre=[TAB("map"), ("js", "document.querySelector('#onb').style.display='none'"), ("js", "(()=>{document.querySelector('#riseMin').textContent='약 24';document.querySelector('#riseTide').innerHTML='🌊 지금 물높이 <b>1.6m</b> 들어오는 중 · 만조 <b>14:20</b>';document.querySelector('#riseShore').innerHTML='🧭 가장 가까운 뭍까지 <b>약 40m · 북쪽</b>';document.querySelector('#riseEst').textContent='ℹ️ 삼천포 조위 예보로 계산한 추정이에요. 실제 물이 더 빨리 찰 수 있어요.';document.querySelector('#riseWarn').hidden=false})()")], label="샘플 값을 넣은 모습 — 실제 계산 결과가 아님")),
     dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다.", normal=dict(pre=[TAB("map"), ("js", "document.querySelector('#onb').style.display='none'"), ("js", "(()=>{document.querySelector('#riseBandT').textContent='잠기기 24분 전';document.querySelector('#riseBandS').textContent='가까운 뭍 40m · 북쪽 · 만조 14:20';document.querySelector('#riseBand').hidden=false})()")], label="샘플 값을 넣은 모습 — 실제 계산 결과가 아님")),
     dict(code="A4", name="오늘 조석 창", fc=True, pre=PICK + [("js", "document.querySelector('#tidePanel').classList.add('show')")], root="#tidePanel", mode="panel", note="조석 자료를 가짜 서버가 주지 않아 창 틀만 열었다. 목록 줄(만조·간조 시각)은 자료가 있을 때 채워진다.", normal=dict(pre=PICK + [("click", "#todayTide"), ("wait", 800)], tide=True, label="정상 — 조석 자료가 와서 만조·간조 목록이 찬 모습")),
-    dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다.", nonormal="비교에 두 자리를 담는 흐름을 브라우저 자동화로 열지 못했다(담기 단추가 자리 상세 안에 있고 두 번 골라야 함). 값이 채워진 비교 그림은 실기기·수동 확인 필요."),
+    dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다.", normal=dict(pre=PICK + [TAB("map"), ("wait", 1500), MAPTAP, ("wait", 1200), ("click", "#fcGraph"), ("wait", 1500), ("click", "#compareAdd"), ("wait", 800), ("click", "#closeInfo"), ("wait", 800), ("tap", 120, 300), ("wait", 1500), ("click", "#fcGraph"), ("wait", 1200), ("click", "#compareAdd"), ("wait", 4000)], tide=True, short=True, label="정상 — 삼천포항과 사천 동서동 앞바다를 담아 같은 시각 값을 견준 모습")),
     dict(code="F29", name="입질 기록 위치 묻기", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#fcClose"), ("wait", 500), ("tap", 195, 520), ("wait", 1200), ("click", "#biteFab"), ("wait", 800)], root="#biteAsk", mode="page", note="내 위치를 서울로 가짜로 정하고 멀리 있는 자리를 찍은 뒤 입질을 누르면 뜨는 창."),
     dict(code="F17", name="입질 기록 완료 알림", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#biteFab"), ("wait", 700)], root="#toast", mode="page", note="내 위치에서 입질을 눌러 저장한 직후 아래에 잠깐 뜨는 알림(기록 보기 단추 포함)."),
     dict(code="D2", name="기록 남기기 (사진 창)", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#photoPanel').classList.add('show')"), ("js", "(()=>{const b=document.querySelector('#photoBack');if(b){let e=b;while(e&&e.id!=='photoPanel'){e.hidden=false;e.style.display='';e=e.parentElement}}})()")], root="#photoPanel", mode="panel", note="기록 탭·지도의 사진 넣기 단추(#photoAdd·#photoAdd2)로 여는 창. 사진 없이 넣기(A안) 단추 포함."),
@@ -137,9 +137,9 @@ def run_pre(pg, pre):
 
 def shoot(b, sc, dev, normal=False):
     if normal:
-        sc = {**sc, **{k: v for k, v in sc["normal"].items() if k in ("pre", "tide", "fc", "geo", "seed")}}
+        sc = {**sc, **{k: v for k, v in sc["normal"].items() if k in ("pre", "tide", "fc", "geo", "seed", "short")}}
     vw, vh, scale, tall = (390, 844, 2, 3000) if dev == "폰" else (1280, 800, 1, 2600)
-    kw = dict(viewport={"width": vw, "height": tall if sc["mode"] == "panel" else vh}, device_scale_factor=scale)
+    kw = dict(viewport={"width": vw, "height": tall if sc["mode"] == "panel" and not sc.get("short") else vh}, device_scale_factor=scale)
     if sc.get("geo"):  # 내 위치를 서울 쪽으로 가짜로 정해 '찍은 자리와 멀다'는 상황을 만든다
         kw.update(geolocation={"latitude": 37.5, "longitude": 127.0}, permissions=["geolocation"])
     pg = b.new_context(**kw).new_page()
@@ -163,8 +163,12 @@ def shoot(b, sc, dev, normal=False):
         try:
             pg.locator(sc["root"] + " .pbox").screenshot(path=str(OUT / name), timeout=8000)
         except Exception as ex:  # 창이 안 열렸으면 화면 전체를 찍어 무엇이 막혔는지 보이게 한다
-            print("  ⚠ 창을 못 찾아 전체 화면으로 찍음:", sc["code"], str(ex)[:60])
-            pg.screenshot(path=str(OUT / name))
+            bb = pg.evaluate("(r)=>{const e=document.querySelector(r+' .pbox');if(!e)return null;const b=e.getBoundingClientRect();return b.width>10&&b.height>10?{x:b.x,y:b.y,width:b.width,height:b.height}:null}", sc["root"])
+            if bb:  # 움직임 때문에 요소 찍기가 시간 초과면, 같은 자리를 잘라서 찍는다
+                pg.screenshot(path=str(OUT / name), clip=bb)
+            else:
+                print("  ⚠ 창을 못 찾아 전체 화면으로 찍음:", sc["code"], str(ex)[:60])
+                pg.screenshot(path=str(OUT / name))
         pg.evaluate("document.querySelectorAll('.nobadge').forEach(x=>x.remove())")
     else:
         pg.screenshot(path=str(OUT / name))
