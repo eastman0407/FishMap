@@ -16,15 +16,16 @@ def get(code, date, rows):
         try:
             with urllib.request.urlopen(urllib.request.Request(URL + "?" + q, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as r:
                 j = json.loads(r.read().decode("utf-8"))
-            it = j["response"]["body"]["items"]; it = it.get("item", it) if isinstance(it, dict) else it
+            b = j.get("response", j)["body"]; it = b["items"]; it = it.get("item", it) if isinstance(it, dict) else it
             return it if isinstance(it, list) else ([it] if it else [])
         except Exception as e:
             err = str(e)[:80]; time.sleep(1.5)
     print("실패", code, err.replace(KEY, "<키>")); return []
 today = datetime.date.today(); ymd = lambda d: d.strftime("%Y%m%d")
 near = []
-for c, n in codes:
-    it = get(c, ymd(today), 1)
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(8) as ex: firsts = list(ex.map(lambda cn: get(cn[0], ymd(today), 1), codes))
+for (c, n), it in zip(codes, firsts):
     if not it: continue
     la, lo = float(it[0].get("lat", 0) or 0), float(it[0].get("lot", 0) or 0)
     if not la: continue
@@ -36,7 +37,7 @@ for d, c, n, la, lo in near:
     pts = []
     for i in (-1, 0, 1, 2):
         for x in get(c, ymd(today + datetime.timedelta(days=i)), 300):
-            pts.append({"t": x.get("predcDt") or x.get("obsrvnDt"), "dir": x.get("crdir"), "spd_ms": x.get("crsp")})
+            pts.append({"t": x.get("predcDt") or x.get("obsrvnDt"), "dir": x.get("crdir"), "crsp": x.get("crsp")})  # crsp: 앱은 51.444로 나눠 노트로 바꾼다 → cm/s
     res.append({"code": c, "name": n, "lat": la, "lon": lo, "dist_km": round(d, 2), "series": pts}); print(n, len(pts), "개")
 json.dump({"center": [la0, lo0], "got": datetime.datetime.now().isoformat(), "stations": res}, open(out, "w", encoding="utf-8"), ensure_ascii=False)
 print("저장:", out)
