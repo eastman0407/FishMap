@@ -3133,8 +3133,8 @@ function baseAt(lat,lon,th){
 }
 function flowAt(lat,lon,th){
   if(!simLevel()||Math.abs(th-tH())>1e-6)return baseAt(lat,lon,th);
-  const p=map.project([lat,lon],lvNow());
-  return currentAtWorld(p.x,p.y,lat,lon,th);
+  const L=lvNow(), p=map.project([lat,lon],L);
+  return withLv(L,()=>currentAtWorld(p.x,p.y,lat,lon,th));
 }
 const tideAt=(m,th)=>m.tamp*sn(th)*Math.cos(OMEGA*th-PH-m.lag);
 const DIRS=['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'];
@@ -3344,7 +3344,9 @@ function fineHere(){
   FINE.memo={t:now,v}; return v;
 }
 function simLevel(){return simWorker&&SIMMODE.on&&map.getZoom()>=SIMMODE.MIN?(fineHere()?FINE_LV:FIELD_LEVEL):0;}
-const lvNow=()=>simLevel()||FIELD_LEVEL;
+let LVCTX=0; // 한 호출·한 프레임 안에서 좌표 단계와 구역 조회 단계를 같게 묶는다(50ms 기억이 중간에 바뀌어도)
+const lvNow=()=>LVCTX||simLevel()||FIELD_LEVEL;
+function withLv(L,fn){const o=LVCTX; LVCTX=L; try{return fn();}finally{LVCTX=o;}}
 fineReady(); // 12m 타일 목록 미리 받기(없으면 조용히 47m로)
 // 12m 타일 한 장(512×512칸) 읽기. 없는 타일 null(해안선 없음=먼바다), 읽기 실패 false
 async function fineTile(bx,by){
@@ -3492,7 +3494,7 @@ function simTilesInBounds(lv,a,b){
   return out;
 }
 function simRegions(lv){
-  const tiles=simViewTiles(lv).slice(0,lv===FINE_LV?6:36), parents=new Map();
+  const tiles=simViewTiles(lv).slice(0,lv===FINE_LV?12:36), parents=new Map();
   if(lv===FINE_LV){ // 12m 구역은 경계값을 47m(단계 15) 구역 결과에서 이어받는다
     for(const t of tiles){
       const pa=map.project(map.unproject([t.ox,t.oy],lv),FIELD_LEVEL), pb=map.project(map.unproject([t.ox+DOM,t.oy+DOM],lv),FIELD_LEVEL);
@@ -3536,7 +3538,7 @@ function simBuildNext(){
     const T=SIM.tiles.get(key);
     if(T?.state!=='new')continue;
     simMaskWorkers++;
-    simBuildTile(T).catch(()=>{T.state='failed';}).finally(()=>{simMaskWorkers--;simBuildNext();});
+    simBuildTile(T).catch(()=>{T.state='failed';simTimeChanged(true);}).finally(()=>{simMaskWorkers--;simBuildNext();});
   }
 }
 function simEnsureSoon(){clearTimeout(simEnsureTimer);simEnsureTimer=setTimeout(()=>{if(!moving)simEnsure();},1000);} // H-15 ④: 1초 머물러야
@@ -3566,7 +3568,7 @@ async function osmMask(T){
   for(let tx=Math.floor(ox*f/256);tx<=Math.floor((ox+DOM)*f/256);tx++)for(let ty=Math.floor(oy*f/256);ty<=Math.floor((oy+DOM)*f/256);ty++)
     jobs.push(tileImg(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`).then(im=>{if(im)cx.drawImage(im,tx*256-ox*f,ty*256-oy*f);return !!im;}));
   const ok=await Promise.all(jobs);
-  if(!ok.every(Boolean)){T.state='failed';simStatus();updateBadge();return false;}
+  if(!ok.every(Boolean)){T.state='failed';simStatus();updateBadge();simTimeChanged(true);return false;}
   let d8; try{d8=cx.getImageData(0,0,cv.width,cv.height).data;}catch(e){SIM.tiles.delete(key);simTimeChanged(true);return false;}
   const cs=SC*f, N=gx*gy, solid=new Uint8Array(N), W8=cv.width;
   for(let y=0;y<gy;y++)for(let x=0;x<gx;x++){let bl=0,n=0;
@@ -3593,7 +3595,8 @@ async function simBuildTile(T){
   }
   const N=gx*gy; let solid;
   if(lv===FINE_LV){ // 12m: 정밀 해안선 타일(OSM 그림 판별 대신). 못 읽으면 이 구역은 실패로 두고 47m가 대신한다
-    solid=await fineMask(T); if(!solid){T.state='failed';simStatus();updateBadge();simTimeChanged(true);return;}
+    solid=await fineMask(T); if(!solid){ // 12m 타일을 못 읽음 → 이번 실행에서는 12m를 끄고 47m(단계 15)로 되돌린다
+      SIM.tiles.delete(key); FINE.on=false; FINE.memo.t=-1e9; simEnsure(); return;}
   } else { solid=await osmMask(T); if(solid===false)return; }
   // 육지 보강: 번들 격자가 육지(-9999)로 표시한 칸을 벽으로 (OSM이 놓친 해안선·간출지 메움)
   if(DGRID.landMask){const GR=await depthGridReady(); if(GR&&simTileInGrid(GR,T)){await simDepthEnsureBlocks(GR,T);
@@ -4044,7 +4047,7 @@ function currentAtWorld(x,y,lat,lon,th,blend){
 function flowDraw(x,y,th){
   const ll=map.containerPointToLatLng([x,y]);
   if(simLevel()){
-    const v=currentAtWorld(simFrame.x0+x*simFrame.k,simFrame.y0+y*simFrame.k,ll.lat,ll.lng,th,true);
+    const v=withLv(simFrame.lv||0,()=>currentAtWorld(simFrame.x0+x*simFrame.k,simFrame.y0+y*simFrame.k,ll.lat,ll.lng,th,true));
     if(v&&!v.pend)return {...v,c:1};
     // 항내 계산 중: 빈 바다로 두지 않고 '예보 방향'을 흰 선으로 보여준다(build-65 방식).
     // 예보 방향(baseAt)은 고정 블록·회차라 확대·이동해도 안 흔들려 뒤집힘 문제를 일으키지 않는다.
@@ -6421,9 +6424,9 @@ function diagCurrentLine(label,p,th,reference){
   return [label+' (흐름 방향 기준, 값 없으면 남북):',...[-250,0,250].map(m=>{
     const lat=p.lat+m*north/111195;
     const lon=p.lng+m*east/(111195*Math.cos(p.lat*Math.PI/180));
-    const world=map.project([lat,lon],lvNow());
-    const est=simLevel()?currentAtWorld(world.x,world.y,lat,lon,th):null;
-    const owner=currentTileAt(Math.floor((world.x-(DOM-STRIDE)/2)/STRIDE),Math.floor((world.y-(DOM-STRIDE)/2)/STRIDE));
+    const L6=lvNow(), world=map.project([lat,lon],L6);
+    const est=simLevel()?withLv(L6,()=>currentAtWorld(world.x,world.y,lat,lon,th)):null;
+    const owner=withLv(L6,()=>currentTileAt(Math.floor((world.x-(DOM-STRIDE)/2)/STRIDE),Math.floor((world.y-(DOM-STRIDE)/2)/STRIDE)));
     const cell=owner?.solid&&owner.solid[Math.floor((world.y-owner.oy)/SC)*owner.gx+Math.floor((world.x-owner.ox)/SC)];
     return `  ${m}m (${lat.toFixed(5)},${lon.toFixed(5)}) · 격자 ${owner?.key||'-'} ${cell===1?'육지':cell===0?'바다':''} · 기본 ${diagVector(baseAt(lat,lon,th))} · 항내 ${est?.est?diagVector(est):'-'}`;
   })];
