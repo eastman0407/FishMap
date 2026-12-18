@@ -39,7 +39,7 @@ SCREENS = [
     dict(code="A5", name="이번 주 보기", fc=True, pre=PICK + [("click", "#todayWeek")], root="#weekPanel", mode="panel"),
     dict(code="A7", name="출조 도우미 (오늘에서)", fc=True, pre=PICK + [("click", "#todayPlan")], root="#planPanel", mode="panel"),
     dict(code="C1", name="낚시 중", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishBite"), ("wait", 900)], root="#fishPage", mode="page"),
-    dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800)], root="#fishPage", mode="page"),
+    dict(code="C2", name="밤낚시 (빨간 화면)", fc=True, pre=PICK + [("click", "#fishStart"), ("wait", 1500), ("click", "#fishRed"), ("wait", 800), ("js", "document.querySelector('#fishTorch').hidden=false")], root="#fishPage", mode="page", note="손전등 단추(#fishTorch)는 폰이 손전등을 쓸 수 있을 때만 보인다. 브라우저에는 없어 숨김을 풀어서 찍었다."),
     dict(code="E1", name="처음 안내", fc=True, pre=[TAB("map")], root="#onb", mode="page"),
     dict(code="C4", name="물 차오름 큰 경고", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseWarn').hidden=false")], root="#riseWarn", mode="page", note="경고가 뜨는 조건(해안 조위 예보로 잠김 예상)을 만들 수 없어 숨김을 풀어서 찍었다. 안의 시각·거리 글자는 값이 채워지기 전의 틀이다."),
     dict(code="C5", name="물 차오름 경고 띠", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#riseBand').hidden=false")], root="#riseBand", mode="page", note="경고 띠도 숨김을 풀어서 찍었다. 알약(#risePill)은 같은 경고를 접은 모양이다."),
@@ -47,6 +47,9 @@ SCREENS = [
     dict(code="B9", name="두 자리 비교 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#comparePanel').classList.add('show')")], root="#comparePanel", mode="panel", note="비교할 두 자리가 없어 창 틀만 열었다."),
     dict(code="F29", name="입질 기록 위치 묻기", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#fcClose"), ("wait", 500), ("tap", 195, 520), ("wait", 1200), ("click", "#biteFab"), ("wait", 800)], root="#biteAsk", mode="page", note="내 위치를 서울로 가짜로 정하고 멀리 있는 자리를 찍은 뒤 입질을 누르면 뜨는 창."),
     dict(code="F17", name="입질 기록 완료 알림", fc=True, geo=True, pre=[TAB("map"), ("click", "#locBtn"), ("wait", 2500), ("click", "#biteFab"), ("wait", 700)], root="#toast", mode="page", note="내 위치에서 입질을 눌러 저장한 직후 아래에 잠깐 뜨는 알림(기록 보기 단추 포함)."),
+    dict(code="D2", name="기록 남기기 (사진 창)", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#photoPanel').classList.add('show')")], root="#photoPanel", mode="panel", note="기록 탭·지도의 사진 넣기 단추(#photoAdd·#photoAdd2)로 여는 창. 사진 없이 넣기(A안) 단추 포함."),
+    dict(code="B11", name="길 안내 앱 선택", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#navDlg').showModal()")], root="#navDlg", mode="page", note="자리 카드의 길 안내 단추로 여는 대화상자."),
+    dict(code="B12", name="포인트(낚시 자리) 창", fc=True, pre=[TAB("map"), ("js", "document.querySelector('#pointDlg').showModal()")], root="#pointDlg", mode="page", note="지도에서 포인트를 추가·고칠 때 여는 대화상자. 값은 비어 있는 상태."),
     dict(code="B1", name="지도", fc=True, pre=[TAB("map")], root=".app", mode="page"),
     dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
     dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
@@ -175,7 +178,7 @@ CONFIRMED = json.loads((OUT / "confirmed.json").read_text(encoding="utf-8")) if 
 FORM = {"A1": "Full screen(탭)", "A2": "Full screen(탭)", "A4": "모달 시트", "A5": "모달 시트", "A6": "모달 시트", "A7": "모달 시트 + 윗 탭",
         "B6": "모달 시트 + 윗 탭", "B1": "Full screen + 도구 모음 + FAB", "B3": "모달 시트(레이어)", "B4": "논모달 하단 카드(Peek)",
         "B5": "Expanded 시트", "B9": "모달 시트", "B10": "모달 시트", "C1": "Full screen", "C2": "Full screen(밤낚시 테마)",
-        "C4": "Modal dialog(경고)", "C5": "Banner", "E1": "Modal dialog(온보딩)", "F29": "선택 대화상자", "F17": "Toast/Snackbar", "D1": "Full screen(탭)"}
+        "C4": "Modal dialog(경고)", "C5": "Banner", "E1": "Modal dialog(온보딩)", "F29": "선택 대화상자", "F17": "Toast/Snackbar", "D1": "Full screen(탭)", "D2": "모달 시트", "B11": "선택 대화상자", "B12": "모달 대화상자"}
 GUIDE_INPUT = {"체크 상자": "Checkbox", "선택 상자": "Dropdown", "조절 막대": "Slider", "입력칸": "Text field", "접는 제목": "Accordion"}
 
 
