@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12. 지도 위 30초 퀴즈 초안</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--line:#d8d8d4;--tx:#1f1f1d;--tx2:#5e5e5a;--tx3:#66665f;--acc:#185fa5;--accbg:#e6f1fb;--warnbg:#faeeda;--warntx:#854f0b;--okbg:#eaf3de;--oktx:#3b6d11}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:14px/1.5 "Malgun Gothic",system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 20px;color:var(--tx2)}
+.wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.ph{width:330px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.cap{font-size:12px;color:var(--tx3);padding:8px 14px;border-bottom:1px solid var(--line)}
+.sheet{padding:14px}.nm{font-weight:700;font-size:15px}.sub{color:var(--tx2);font-size:12px}
+svg{display:block;width:100%;height:auto;margin-top:10px;border-radius:12px;border:1px solid var(--line)}
+.q{margin-top:12px;font-weight:700;font-size:15px}
+.opt{margin-top:8px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:#fff}
+.opt.ok{border:2px solid #3b6d11;background:var(--okbg);color:var(--oktx);font-weight:700}
+.opt.no{border-color:#c0bfb8;color:var(--tx2)}
+.card{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line)}
+.tag{font-size:11px;padding:3px 9px;border-radius:8px;display:inline-block}
+.big{font-weight:700;font-size:15px}.why{font-size:12px;color:var(--tx3);margin-top:6px}
+.btn{font-size:13px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:center;margin-top:10px}
+.btn.main{border-color:var(--acc);color:var(--acc);background:var(--accbg);font-weight:700}
+.note{font-size:12px;color:var(--tx3);margin-top:10px}
+.leg{display:flex;gap:12px;font-size:11px;color:var(--tx2);margin-top:6px;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style></head><body>
+<h1>12. 지도 위 30초 퀴즈 — 초안</h1>
+<p class="lead">지도 그림을 보고 한 가지 질문에 답하면, 정답을 지도 위에 그림으로 보여 줍니다. 물때가 자리에 따라 어떻게 다르게 작용하는지 30초 안에 몸으로 익히는 학습 기능입니다. 근거는 물때·조류 공통 자료의 "조금엔 홈통 입구만, 사리엔 안쪽까지"입니다. (지형 그림은 예시)</p>
+<div class="wrap">
+
+<div class="ph"><div class="cap">화면 ① 문제</div>
+<div class="sheet"><div class="nm">오늘의 한 문제</div><div class="sub">30초 · 물때 읽기</div>
+<svg viewBox="0 0 300 190" role="img" aria-label="바다에서 육지 쪽으로 파고든 좁은 홈통 지형 지도">
+<rect width="300" height="190" fill="#cfe0e8"/>
+<path d="M0 70H150V150H190V70H300V0H0Z" fill="#e6e2d3" stroke="#bdb8a2"/>
+<text x="28" y="44" font-size="12" fill="#5e5e5a">육지</text>
+<text x="206" y="146" font-size="12" fill="#1f1f1d">홈통 입구</text>
+<text x="146" y="62" font-size="11" fill="#5e5e5a" text-anchor="end">안쪽 끝</text>
+<text x="28" y="166" font-size="12" fill="#5e5e5a">바다</text>
+<circle cx="170" cy="100" r="6" fill="#185fa5" stroke="#fff" stroke-width="2"/><text x="180" y="98" font-size="11" fill="#1f1f1d">내 자리</text>
+</svg>
+<div class="q">사리 때 물은 이 홈통 안으로 어디까지 들어올까요?</div>
+<div class="opt">가. 입구까지만</div>
+<div class="opt">나. 중간까지</div>
+<div class="opt">다. 안쪽 끝까지</div>
+<div class="note">틀려도 괜찮아요. 답을 고르면 그림으로 보여 드려요.</div>
+</div></div>
+
+<div class="ph"><div class="cap">화면 ② 정답과 그림</div>
+<div class="sheet"><div class="nm">정답은 다. 안쪽 끝까지</div><div class="sub">조금과 사리를 나란히 봐요</div>
+<svg viewBox="0 0 300 160" role="img" aria-label="조금에는 홈통 입구만, 사리에는 안쪽 끝까지 흐름이 닿는 비교 그림">
+<rect width="300" height="160" fill="#cfe0e8"/>
+<g fill="#e6e2d3" stroke="#bdb8a2"><rect x="5" y="0" width="135" height="40"/><rect x="5" y="40" width="45" height="65"/><rect x="95" y="40" width="45" height="65"/>
+<rect x="160" y="0" width="135" height="40"/><rect x="160" y="40" width="45" height="65"/><rect x="250" y="40" width="45" height="65"/></g>
+<rect x="50" y="84" width="45" height="21" fill="#97c459"/>
+<rect x="205" y="40" width="45" height="65" fill="#97c459"/>
+<text x="72" y="130" font-size="12" fill="#1f1f1d" text-anchor="middle">조금: 입구만</text>
+<text x="227" y="130" font-size="12" fill="#1f1f1d" text-anchor="middle">사리: 안쪽까지</text>
+</svg>
+<div class="leg"><span><i style="background:#97c459"></i>흐름이 닿는 곳</span></div>
+<div class="card"><span class="tag" style="background:var(--okbg);color:var(--oktx)">같은 자리, 다른 물때</span>
+<div class="big" style="margin-top:6px">사리엔 안쪽까지, 조금엔 입구만 닿아요</div>
+<div class="why">조금에는 흐름이 홈통 입구만 스치고, 사리에는 안쪽까지 들어와서 좋은 자리가 바뀌어요.</div></div>
+<div class="btn main">오늘 물때로 내 자리 보기</div>
+<div class="note">출처: 물때·조류·포인트 공통 자료. 실제 흐름은 지형과 바람에 따라 달라요.</div>
+</div></div>
+
+</div></body></html>

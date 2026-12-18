@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9. 옆 바다로 한 칸 초안</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fff;--line:#d8d8d4;--tx:#1f1f1d;--tx2:#5e5e5a;--tx3:#66665f;--acc:#185fa5;--accbg:#e6f1fb;--warnbg:#faeeda;--warntx:#854f0b;--okbg:#eaf3de;--oktx:#3b6d11}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:var(--bg);color:var(--tx);font:14px/1.5 "Malgun Gothic",system-ui,sans-serif}
+h1{font-size:18px;margin:0 0 4px}p.lead{margin:0 0 20px;color:var(--tx2)}
+.wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.ph{width:330px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.cap{font-size:12px;color:var(--tx3);padding:8px 14px;border-bottom:1px solid var(--line)}
+.sheet{padding:14px}.nm{font-weight:700;font-size:15px}.sub{color:var(--tx2);font-size:12px}
+.map{height:190px;border-radius:12px;background:#cfe0e8;position:relative;margin-top:10px;border:1px solid var(--line);overflow:hidden}
+.land{position:absolute;left:34%;top:-10%;width:36%;height:120%;background:#e6e2d3;border-radius:40% 30% 45% 35%}
+.zone{position:absolute;padding:5px 10px;font-size:12px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--tx2)}
+.zone.on{border:2px solid var(--acc);background:var(--accbg);color:var(--acc);font-weight:700}
+.month{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}
+.m{font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;color:var(--tx2);background:#fff;min-width:34px;text-align:center}
+.m.on{border-color:var(--acc);background:var(--accbg);color:var(--acc);font-weight:700}
+.lbl{font-size:12px;font-weight:700;color:var(--tx2);margin-top:14px}
+.fish{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.fish:last-child{border:0}.fish small{color:var(--tx2)}
+.tag{font-size:11px;padding:3px 9px;border-radius:8px;display:inline-block}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cmp>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cmp h2{margin:0 0 6px;font-size:13px;font-weight:700}.cmp p{margin:0;font-size:12px;color:var(--tx2);padding:4px 0}
+.cmp p b{color:var(--tx);font-weight:700}
+.card{margin-top:12px;padding:12px;border-radius:10px;border:1px solid var(--line)}
+.big{font-weight:700;font-size:15px}.why{font-size:12px;color:var(--tx3);margin-top:6px}
+.btn{font-size:13px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:center;margin-top:10px}
+.btn.main{border-color:var(--acc);color:var(--acc);background:var(--accbg);font-weight:700}
+.note{font-size:12px;color:var(--tx3);margin-top:10px}
+</style></head><body>
+<h1>9. 옆 바다로 한 칸 — 초안</h1>
+<p class="lead">지도에서 바다 구역을 고르고 달을 넘기면, 그 구역에서 그 달에 많이 잡히는 어종이 나옵니다. 구역 두 곳을 나란히 비교해서 "이번 주말은 어디로 갈까"를 정할 수 있습니다. 근거는 구역별·시즌별 어종 분포 자료입니다(영상 속 차트를 읽은 것).</p>
+<div class="wrap">
+
+<div class="ph"><div class="cap">화면 ① 구역과 달을 고르기</div>
+<div class="sheet"><div class="nm">이 달 이 바다에서 잡히는 고기</div><div class="sub">그림은 구역 위치를 단순하게 나타낸 것</div>
+<div class="map"><div class="land"></div>
+<span class="zone" style="left:6%;top:12%">서해 북부</span><span class="zone" style="left:6%;top:44%">서해 남부</span>
+<span class="zone on" style="left:38%;top:80%">남해 서부</span><span class="zone" style="left:68%;top:80%">남해 동부</span>
+<span class="zone" style="left:74%;top:34%">동해 남부</span><span class="zone" style="left:8%;top:78%">제주</span></div>
+<div class="month"><span class="m">9월</span><span class="m">10월</span><span class="m">11월</span><span class="m on">12월</span><span class="m">1월</span><span class="m">2월</span></div>
+<div class="lbl">남해 서부 · 12월</div>
+<div class="fish"><span>감성돔</span><small>9~12월</small></div>
+<div class="fish"><span>망상어, 볼락</span><small>10~5월</small></div>
+<div class="fish"><span>갈치, 학꽁치</span><small>12월 중순까지</small></div>
+<div class="btn main">옆 구역과 비교하기</div>
+</div></div>
+
+<div class="ph"><div class="cap">화면 ② 두 구역 나란히 비교</div>
+<div class="sheet"><div class="nm">12월 · 어디로 갈까</div><div class="sub">남해 서부(여수 주변) 와 남해 동부</div>
+<div class="cmp">
+<div><h2>남해 서부</h2><p><b>감성돔</b> 9~12월</p><p><b>망상어·볼락</b> 10~5월</p><p><b>갈치·학꽁치</b> 12월 중순까지</p></div>
+<div><h2>남해 동부</h2><p><b>벵에돔</b> 12~4월</p><p><b>감성돔</b> 9월 중순~4월</p><p><b>학꽁치·호래기</b> 11~1월</p></div>
+</div>
+<div class="card"><span class="tag" style="background:var(--okbg);color:var(--oktx)">두 구역 모두 감성돔</span>
+<div class="big" style="margin-top:6px">벵에돔은 동부에서 막 시작해요</div>
+<div class="why">12월부터 벵에돔이 시작되는 곳은 남해 동부예요. 갈치는 서부에서 12월 중순이면 끝나가요.</div></div>
+<div class="btn main">이 구역 포인트 보기</div>
+<div class="note">출처: 구역별·시즌별 어종 분포 영상 1편의 차트를 읽은 내용이에요. 한 영상 기준이라 해마다, 지역마다 달라질 수 있어요.</div>
+</div></div>
+
+</div></body></html>
