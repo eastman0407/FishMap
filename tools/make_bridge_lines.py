@@ -12,6 +12,8 @@ ap.add_argument('--out', default='app/src/main/assets/bridge-lines.json')
 ap.add_argument('--step', type=float, default=0.15)
 ap.add_argument('--coastal', default='', help='coastal-points.json 경로를 주면 항 위치가 든 조각(+이웃)만 받는다(전국용). 이미 --out 에 있는 조각은 건너뛴다')
 ap.add_argument('--neighbors', action='store_true', help='항 조각의 이웃 8조각도 받는다(기본은 항이 든 조각만)')
+ap.add_argument('--host', default='', help='이 서버 하나만 쓴다(서버별로 나눠 동시에 받을 때)')
+ap.add_argument('--shard', default='', help='i/n — 남은 조각 중 i번째 몫만(0부터)')
 ap.add_argument('--budget', type=float, default=0, help='전체 시간 한도(초). 0=무제한. 넘으면 저장하고 끝(다시 돌리면 이어서)')
 ap.add_argument('--min-len', type=float, default=25, help='이보다 짧은 다리는 뺀다(m)')
 a = ap.parse_args()
@@ -59,6 +61,10 @@ else:
         y += a.step
     tiles = sorted(set(tiles))
 todo = [t for t in tiles if t not in done]
+if a.shard:
+    si, sn = map(int, a.shard.split('/')); todo = todo[si::sn]
+if os.environ.get('BL_REVERSE'): todo = todo[::-1]
+if a.host: HOSTS[:] = [a.host]
 print(f'조각 {len(tiles)}개 중 남은 것 {len(todo)}개', flush=True)
 for (y, x) in todo:
     if a.budget and time.time() - T0 > a.budget: print('시간 한도 — 저장하고 끝(다시 돌리면 이어서)'); break

@@ -39,8 +39,9 @@ print(f"선 {len(lines)}개 읽음 ({time.time()-t0:.0f}s)", flush=True)
 # 선 → 타일 색인
 tiles_with = {}
 for i, (cat, ar) in enumerate(lines):
-    for bx in range(int(ar[:, 0].min() // TILE), int(ar[:, 0].max() // TILE) + 1):
-        for by in range(int(ar[:, 1].min() // TILE), int(ar[:, 1].max() // TILE) + 1):
+    # 여백(MARGIN)까지 겹치는 선을 모두 그 타일에 넣는다. 안 그러면 타일 경계 근처 선이 빠져 바다·육지 영역이 여백으로 이어진다(실안 본토가 물이 된 원인)
+    for bx in range(int((ar[:, 0].min() - MARGIN) // TILE), int((ar[:, 0].max() + MARGIN) // TILE) + 1):
+        for by in range(int((ar[:, 1].min() - MARGIN) // TILE), int((ar[:, 1].max() + MARGIN) // TILE) + 1):
             tiles_with.setdefault((bx, by), []).append(i)
 x0, y0 = px(W, N); x1, y1 = px(E, S)
 want = {k: v for k, v in tiles_with.items() if x0 / CELL_PX / TILE - 1 <= k[0] <= x1 / CELL_PX / TILE and y0 / CELL_PX / TILE - 1 <= k[1] <= y1 / CELL_PX / TILE}

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
 const start = html.indexOf('function currentTileAt(');
 const end = html.indexOf('function flowDraw(', start);
-const SC = 12, DOM = 171 * SC, STRIDE = DOM - 24 * SC, FS = 3, FIELD_LEVEL = 15;
+const SC = 12, DOM = 171 * SC, STRIDE = DOM - 24 * SC, FS = 3, FIELD_LEVEL = 15, lvNow = () => 15;
 const SIM = {tiles: new Map()}, CONF = {realData: true}, ROMS = {run: 1}, sT = () => 620;
 const baseAt = () => ({vE: 1, vN: 0});
 const sample = eval(html.slice(start, end) + '\ncurrentAtWorld');

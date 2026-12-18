@@ -18,5 +18,7 @@ for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','banzones.js
     if (A / f).exists(): shutil.copy(A / f,OUT)
 if (A / 'depth').is_dir():  # 번들 수심 타일 (있으면)
     d=OUT / 'depth'; shutil.rmtree(d,ignore_errors=True); shutil.copytree(A / 'depth',d)
+if (A / 'coast12').is_dir():  # 12m 해안선 마스크 타일 (있으면)
+    d=OUT / 'coast12'; shutil.rmtree(d,ignore_errors=True); shutil.copytree(A / 'coast12',d)
 shutil.copy(T / 'leaflet_stub.js',OUT / 'stub.js')
 print('시험 페이지 준비:',OUT)

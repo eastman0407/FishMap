@@ -104,6 +104,22 @@ for (bx, by), li in sorted(want.items()):
     st[line & nb & ~water] = 0
     st[wall & nb] = 2
     st[bodyfill] = 2
+    # 모서리 열기: 벽 칸 둘이 대각선으로만 맞닿아 서로 다른 물 영역(항 안쪽 / 바깥)을 갈라놓으면 한쪽 벽 칸을 물로 연다.
+    # 칸(11.7m)이 실제 방파제·부두 폭보다 굵어 20~30m 입구가 0폭이 되는 것을 푼다(석병항 2026-12-18). 벽(2)만, 육지(1)는 안 건드림.
+    for _ in range(4):
+        wl, _n = ndimage.label(st == 0); chg = 0
+        qa = st[:-1, :-1] == 2; qd = st[1:, 1:] == 2; qb = st[:-1, 1:] == 0; qc = st[1:, :-1] == 0
+        m1 = qa & qd & qb & qc & (wl[:-1, 1:] != wl[1:, :-1])
+        ys, xs = np.nonzero(m1)
+        for y0, x0 in zip(ys, xs):
+            if st[y0, x0] == 2: st[y0, x0] = 0; chg += 1
+        qa = st[:-1, 1:] == 2; qd = st[1:, :-1] == 2; qb = st[:-1, :-1] == 0; qc = st[1:, 1:] == 0
+        wl, _n = ndimage.label(st == 0)
+        m2 = qa & qd & qb & qc & (wl[:-1, :-1] != wl[1:, 1:])
+        ys, xs = np.nonzero(m2)
+        for y0, x0 in zip(ys, xs):
+            if st[y0, x0 + 1] == 2: st[y0, x0 + 1] = 0; chg += 1
+        if not chg: break
     st = st[MARGIN:MARGIN + TILE, MARGIN:MARGIN + TILE]
     z = zlib.compress(st.tobytes(), 9); open(os.path.join(a.out, f"{bx}_{by}.bin"), 'wb').write(z); tot += len(z)
     idx["tiles"].append({"bx": bx, "by": by, "bytes": len(z), "water": int((st == 0).sum()), "land": int((st == 1).sum()), "wall": int((st == 2).sum())})

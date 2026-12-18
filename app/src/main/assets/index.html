@@ -3133,7 +3133,7 @@ function baseAt(lat,lon,th){
 }
 function flowAt(lat,lon,th){
   if(!simLevel()||Math.abs(th-tH())>1e-6)return baseAt(lat,lon,th);
-  const p=map.project([lat,lon],FIELD_LEVEL);
+  const p=map.project([lat,lon],lvNow());
   return currentAtWorld(p.x,p.y,lat,lon,th);
 }
 const tideAt=(m,th)=>m.tamp*sn(th)*Math.cos(OMEGA*th-PH-m.lag);
@@ -3318,7 +3318,62 @@ function simTrapped(solid,gx,gy){
 // 항내 추정은 지도 확대와 무관하게 같은 지리 격자에서 계산.
 const FIELD_LEVEL=15; // 고정 지리 격자. 남해에서 한 칸 약 47m
 const SIMMODE={on:false, MIN:REAL_MIN_ZOOM};
-function simLevel(){return simWorker&&SIMMODE.on&&map.getZoom()>=SIMMODE.MIN?FIELD_LEVEL:0;}
+// 12m 정밀 칸(2026-12-18 사용자 지시): 줌 17 이상이고 화면 가운데가 12m 해안선 타일이 있는 곳이면 단계 17(칸 약 12m)로 계산한다.
+// 마스크는 정밀 해안선(assets/coast12, 칸=줌17 픽셀÷12, 0 물·1 육지·2 방파제 벽), 경계값은 단계 15(47m) 구역 결과를 이어받는다(nestAt).
+// 타일이 없거나 못 읽으면 예전 그대로 단계 15·OSM 마스크. 계산식(WORKER_SRC)은 그대로.
+const FINE_LV=17, FINE_MIN=17;
+const FINE={on:true,index:undefined,loading:null,tiles:new Map(),loadingT:new Map(),order:[],memo:{t:-1e9,v:false}};
+function fineReady(){
+  if(FINE.index!==undefined)return Promise.resolve(FINE.index);
+  if(!FINE.loading)FINE.loading=(async()=>{
+    try{ if(typeof DecompressionStream!=='function')throw 0;
+      const r=await fetch('coast12/index.json'); if(!r.ok)throw 0; const j=await r.json();
+      FINE.index=(j&&j.tiles)?new Set(j.tiles.map(t=>t.bx+'_'+t.by)):false;
+    }catch(e){FINE.index=false;}
+    if(FINE.index&&SIMMODE.on)simEnsureSoon();
+    return FINE.index;})();
+  return FINE.loading;
+}
+// 화면 가운데가 12m 타일이 있는 칸인가 (50ms 기억 — 흐름선이 프레임마다 부름)
+function fineHere(){
+  if(!FINE.on||!(FINE.index instanceof Set))return false;
+  const now=performance.now(); if(now-FINE.memo.t<50)return FINE.memo.v;
+  let v=false;
+  if(map.getZoom()>=FINE_MIN){const P=map.project(map.getCenter(),FINE_LV), cx=Math.floor(P.x/SC), cy=Math.floor(P.y/SC);
+    v=FINE.index.has(Math.floor(cx/512)+'_'+Math.floor(cy/512));}
+  FINE.memo={t:now,v}; return v;
+}
+function simLevel(){return simWorker&&SIMMODE.on&&map.getZoom()>=SIMMODE.MIN?(fineHere()?FINE_LV:FIELD_LEVEL):0;}
+const lvNow=()=>simLevel()||FIELD_LEVEL;
+fineReady(); // 12m 타일 목록 미리 받기(없으면 조용히 47m로)
+// 12m 타일 한 장(512×512칸) 읽기. 없는 타일 null(해안선 없음=먼바다), 읽기 실패 false
+async function fineTile(bx,by){
+  const k=bx+'_'+by;
+  if(FINE.tiles.has(k))return FINE.tiles.get(k);
+  if(!FINE.index||!FINE.index.has(k)){FINE.tiles.set(k,null);return null;}
+  if(FINE.loadingT.has(k))return FINE.loadingT.get(k);
+  const pr=(async()=>{
+    try{const r=await fetch('coast12/'+k+'.bin'); if(!r.ok)throw 0;
+      const buf=await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+      const a=new Uint8Array(buf); if(a.length!==512*512)throw 0;
+      FINE.tiles.set(k,a); FINE.order.push(k);
+      while(FINE.order.length>16)FINE.tiles.delete(FINE.order.shift());
+      return a;
+    }catch(e){return false;} finally{FINE.loadingT.delete(k);}
+  })();
+  FINE.loadingT.set(k,pr); return pr;
+}
+// 이 구역(단계 17) 칸마다 벽 여부. 타일이 없는 칸은 miss=1(먼바다로 보고 번들 수심 육지 표시로만 보강)
+async function fineMask(T){
+  const {ox,oy,gx,gy}=T, c0=Math.floor(ox/SC), r0=Math.floor(oy/SC), N=gx*gy;
+  const tl=new Map();
+  for(let bx=Math.floor(c0/512);bx<=Math.floor((c0+gx-1)/512);bx++)for(let by=Math.floor(r0/512);by<=Math.floor((r0+gy-1)/512);by++){
+    const t=await fineTile(bx,by); if(t===false)return null; tl.set(bx+'_'+by,t);}
+  const solid=new Uint8Array(N), miss=new Uint8Array(N);
+  for(let y=0;y<gy;y++)for(let x=0;x<gx;x++){const cx=c0+x, cy=r0+y, t=tl.get(Math.floor(cx/512)+'_'+Math.floor(cy/512)), i=y*gx+x;
+    if(!t){miss[i]=1;continue;} solid[i]=t[(cy&511)*512+(cx&511)]?1:0;}
+  T._miss=miss; return solid;
+}
 const NEST_LV=16, NEST_PARENT=14;
 const SIM={par:[],focus:[],sz:16,on:false,ready:false,done:false,wantT:-1,pendingAt:0,lastSend:0,tiles:new Map(),view:[],fb:[],queue:[],job:null,u:null,pre:[],preGen:-1};
 // (B) 다음 시각 미리 계산: 쉬는 동안 지금 구역을 앞 시각들로 계산해 저장 → 시간 막대 밀면 즉시. 물리 계산은 그대로, 시각만 바꿔 더 돌림
@@ -3349,7 +3404,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const simKey=(T,t,h)=>`v68|${T.key}|${t0.getTime()+t*60000}|${h}`;
+const simKey=(T,t,h)=>`v68${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.
 const PROV_MAX_MIN=10;
@@ -3437,8 +3492,15 @@ function simTilesInBounds(lv,a,b){
   return out;
 }
 function simRegions(lv){
-  const tiles=simViewTiles(lv);
-  return {view:new Map(tiles.map(t=>[t.key,t])),focus:[],parents:new Map()};
+  const tiles=simViewTiles(lv).slice(0,lv===FINE_LV?6:36), parents=new Map();
+  if(lv===FINE_LV){ // 12m 구역은 경계값을 47m(단계 15) 구역 결과에서 이어받는다
+    for(const t of tiles){
+      const pa=map.project(map.unproject([t.ox,t.oy],lv),FIELD_LEVEL), pb=map.project(map.unproject([t.ox+DOM,t.oy+DOM],lv),FIELD_LEVEL);
+      const ps=simTilesInBounds(FIELD_LEVEL,{x:pa.x-SC,y:pa.y-SC},{x:pb.x+SC,y:pb.y+SC});
+      t.parents=ps.map(q=>q.key); for(const q of ps)parents.set(q.key,q);
+    }
+  }
+  return {view:new Map(tiles.map(t=>[t.key,t])),focus:[],parents};
 }
 function simExtent(){
   const lv=simLevel(); if(!lv)return null;
@@ -3469,7 +3531,7 @@ function simStatus(){const V=SIM.view.map(k=>SIM.tiles.get(k)).filter(t=>t&&t.st
 // 확대·이동이 멈추고 0.8초 그대로일 때만 계산 시작 (두 손가락 확대 중간 단계 헛계산 방지)
 let simEnsureTimer=null, simMaskWorkers=0;
 function simBuildNext(){
-  for(const key of SIM.view){
+  for(const key of SIM.par.concat(SIM.view)){
     if(simMaskWorkers>=3)return;
     const T=SIM.tiles.get(key);
     if(T?.state!=='new')continue;
@@ -3492,28 +3554,20 @@ function simEnsure(){
     SIM.tiles.set(t.key,T);
   }
   // 오래 안 본 구역은 메모리에서 내림 (계산 결과는 simCache에 남아 다시 오면 바로 씀)
-  if(SIM.tiles.size>48)for(const k of [...SIM.tiles.keys()])if(!SIM.view.includes(k)&&SIM.tiles.size>48)SIM.tiles.delete(k);
+  if(SIM.tiles.size>48)for(const k of [...SIM.tiles.keys()])if(!SIM.view.includes(k)&&!SIM.par.includes(k)&&SIM.tiles.size>48)SIM.tiles.delete(k);
   SIM.wantT=-1; simTimeChanged(true);
   simBuildNext();
 }
-async function simBuildTile(T){
-  const {key,lv,ox,oy,gx,gy}=T; T.state='mask';
-  if(simDomCache.has(key)){
-    const g=simDomCache.get(key);
-    // D-10: 건너뛴 구역은 **까닭**을 같이 적어 둔다(open=장애물 없는 먼바다 · dry=거의 육지 · nobc=경계 칸 없음).
-    //   F02가 '먼바다는 예보, 장애물 있는 구역은 추정'이므로 시험이 구역마다 어느 쪽인지 가려야 한다.
-    if(g&&typeof g==='object'){Object.assign(T,g);await simDepthWait(T);T.state='ready';}
-    else {T.state='skip'; T.skipWhy=(typeof g==='string'?g:'');}
-    simTimeChanged(true);return;
-  }
+async function osmMask(T){
+  const {key,lv,ox,oy,gx,gy}=T;
   // 구역 지도(OpenStreetMap, 계산 단계-1)를 받아 물/구조물 판별
   const z=lv-1, f=0.5, cv=document.createElement('canvas'); cv.width=DOM*f; cv.height=DOM*f; const cx=cv.getContext('2d');
   const jobs=[];
   for(let tx=Math.floor(ox*f/256);tx<=Math.floor((ox+DOM)*f/256);tx++)for(let ty=Math.floor(oy*f/256);ty<=Math.floor((oy+DOM)*f/256);ty++)
     jobs.push(tileImg(`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`).then(im=>{if(im)cx.drawImage(im,tx*256-ox*f,ty*256-oy*f);return !!im;}));
   const ok=await Promise.all(jobs);
-  if(!ok.every(Boolean)){T.state='failed';simStatus();updateBadge();return;}
-  let d8; try{d8=cx.getImageData(0,0,cv.width,cv.height).data;}catch(e){SIM.tiles.delete(key);simTimeChanged(true);return;}
+  if(!ok.every(Boolean)){T.state='failed';simStatus();updateBadge();return false;}
+  let d8; try{d8=cx.getImageData(0,0,cv.width,cv.height).data;}catch(e){SIM.tiles.delete(key);simTimeChanged(true);return false;}
   const cs=SC*f, N=gx*gy, solid=new Uint8Array(N), W8=cv.width;
   for(let y=0;y<gy;y++)for(let x=0;x<gx;x++){let bl=0,n=0;
     for(let yy=Math.floor(y*cs);yy<Math.floor((y+1)*cs);yy++)for(let xx=Math.floor(x*cs);xx<Math.floor((x+1)*cs);xx++){const o=(yy*W8+xx)*4;n++;if(blockedRGB(d8[o],d8[o+1],d8[o+2]))bl++;}
@@ -3525,10 +3579,27 @@ async function simBuildTile(T){
       if(X>0&&solid[c-1]&&!seen[c-1]){seen[c-1]=1;st.push(c-1);} if(X<gx-1&&solid[c+1]&&!seen[c+1]){seen[c+1]=1;st.push(c+1);}
       if(Y>0&&solid[c-gx]&&!seen[c-gx]){seen[c-gx]=1;st.push(c-gx);} if(Y<gy-1&&solid[c+gx]&&!seen[c+gx]){seen[c+gx]=1;st.push(c+gx);}}
     if(!edge&&comp.length<6)for(const c of comp)solid[c]=0;}
+  return solid;
+}
+async function simBuildTile(T){
+  const {key,lv,ox,oy,gx,gy}=T; T.state='mask';
+  if(simDomCache.has(key)){
+    const g=simDomCache.get(key);
+    // D-10: 건너뛴 구역은 **까닭**을 같이 적어 둔다(open=장애물 없는 먼바다 · dry=거의 육지 · nobc=경계 칸 없음).
+    //   F02가 '먼바다는 예보, 장애물 있는 구역은 추정'이므로 시험이 구역마다 어느 쪽인지 가려야 한다.
+    if(g&&typeof g==='object'){Object.assign(T,g);await simDepthWait(T);T.state='ready';}
+    else {T.state='skip'; T.skipWhy=(typeof g==='string'?g:'');}
+    simTimeChanged(true);return;
+  }
+  const N=gx*gy; let solid;
+  if(lv===FINE_LV){ // 12m: 정밀 해안선 타일(OSM 그림 판별 대신). 못 읽으면 이 구역은 실패로 두고 47m가 대신한다
+    solid=await fineMask(T); if(!solid){T.state='failed';simStatus();updateBadge();simTimeChanged(true);return;}
+  } else { solid=await osmMask(T); if(solid===false)return; }
   // 육지 보강: 번들 격자가 육지(-9999)로 표시한 칸을 벽으로 (OSM이 놓친 해안선·간출지 메움)
   if(DGRID.landMask){const GR=await depthGridReady(); if(GR&&simTileInGrid(GR,T)){await simDepthEnsureBlocks(GR,T);
-    for(let i=0;i<N;i++){if(solid[i])continue; const X=i%gx,Y=(i/gx)|0, ll=map.unproject([ox+(X+0.5)*SC,oy+(Y+0.5)*SC],lv);
+    for(let i=0;i<N;i++){if(solid[i])continue; if(lv===FINE_LV&&!T._miss?.[i])continue; const X=i%gx,Y=(i/gx)|0, ll=map.unproject([ox+(X+0.5)*SC,oy+(Y+0.5)*SC],lv);
       if(depthGridIsLand(GR,ll.lat,ll.lng))solid[i]=1;}}}
+  delete T._miss;
   // A-01(build-121): 바깥 바다와 길이 끊긴 물칸을 찾아 표시한다.
   //   왜: 항내 격자가 칸 47m라, 삼천포항 안쪽 좁은 물목이 이 해상도에서 '사방이 벽인 한두 칸짜리
   //   물주머니'가 된다. 물이 드나들 수 없으니 풀개가 속도를 정확히 0으로 수렴시킨다 —
@@ -3607,10 +3678,10 @@ function simDepthFromGrid(T,G){
   for(let i=0;i<N;i++){if(T.solid[i])continue; const h=isNaN(hh[i])?hmed:hh[i]; kz[i]=0.0015*Math.min(6,Math.max(0,hmed/h-0.7)); sum+=kz[i];}
   const c={kz,kzSum:sum,hmed}; DEPTH.cache.set(T.key,c); if(DEPTH.cache.size>40)DEPTH.cache.delete(DEPTH.cache.keys().next().value);
   T.kz=kz;T.kzSum=sum;T.hmed=hmed; DEPTH.last='격자'; DEPTH.gridCells=(DEPTH.gridCells||0)+hs.length;}
-async function simDepthWait(T){if(!DEPTH.on||!CONF.realData||T.lv!==FIELD_LEVEL)return;
+async function simDepthWait(T){if(!DEPTH.on||!CONF.realData||(T.lv!==FIELD_LEVEL&&T.lv!==FINE_LV))return;
   await simDepth(T);} // 8초 넘으면 수심 없이 먼저 계산
 async function simDepth(T){
-  if(!DEPTH.on||!CONF.realData||T.lv!==FIELD_LEVEL)return;
+  if(!DEPTH.on||!CONF.realData||(T.lv!==FIELD_LEVEL&&T.lv!==FINE_LV))return;
   if(DEPTH.cache.has(T.key)){const c=DEPTH.cache.get(T.key);if(c){T.kz=c.kz;T.kzSum=c.kzSum;T.hmed=c.hmed;}return;}
   // 번들 격자(타일)가 덮는 구역이면 격자로(오프라인). 블록 로드 뒤 계산. 아니면 기존 API
   const GR=await depthGridReady();
@@ -3763,7 +3834,7 @@ function simTimeChanged(first){
   const th=tS/60; let missing=false; SIM.queue=[]; SIM.pre=[]; // 시각 바뀜 → 미리 계산 목록 버리고 사용자 먼저
   const parDone=k=>{
     const T=SIM.tiles.get(k);
-    return !T||T.state==='skip'||T.nodata||
+    return !T||T.state==='skip'||T.state==='failed'||T.nodata||
       (T.state==='ready'&&T.cur?.done&&T.cur.t===tS&&T.cur.h===T.wantedHash);
   };
   const keys=new Set(SIM.par.concat(SIM.view)); SIM.nestWait=false;
@@ -3892,12 +3963,12 @@ function simPrefetchBuild(){
 // 겹친 구역은 가장자리에서 멀수록 큰 비중으로 섞고, 바깥 가장자리는 예보와 섞어 이어지게
 let simFrame={k:1,x0:0,y0:0};
 function simFramePrep(){
-  const z=map.getZoom(), p=map.project(map.containerPointToLatLng([0,0]),FIELD_LEVEL);
-  simFrame={k:map.getZoomScale(FIELD_LEVEL,z),x0:p.x,y0:p.y};
+  const z=map.getZoom(), L=lvNow(), p=map.project(map.containerPointToLatLng([0,0]),L);
+  simFrame={k:map.getZoomScale(L,z),x0:p.x,y0:p.y,lv:L};
 }
 function simAt(){return performance.now();}
 function currentTileAt(ix,iy){
-  return SIM.tiles.get(FIELD_LEVEL+':'+ix+','+iy);
+  return SIM.tiles.get(lvNow()+':'+ix+','+iy);
 }
 function currentTileReady(T,t){
   return T?.cur?.done&&T.cur.t===t&&T.cur.h===T.wantedHash&&!T.loadingForcing
@@ -6350,7 +6421,7 @@ function diagCurrentLine(label,p,th,reference){
   return [label+' (흐름 방향 기준, 값 없으면 남북):',...[-250,0,250].map(m=>{
     const lat=p.lat+m*north/111195;
     const lon=p.lng+m*east/(111195*Math.cos(p.lat*Math.PI/180));
-    const world=map.project([lat,lon],FIELD_LEVEL);
+    const world=map.project([lat,lon],lvNow());
     const est=simLevel()?currentAtWorld(world.x,world.y,lat,lon,th):null;
     const owner=currentTileAt(Math.floor((world.x-(DOM-STRIDE)/2)/STRIDE),Math.floor((world.y-(DOM-STRIDE)/2)/STRIDE));
     const cell=owner?.solid&&owner.solid[Math.floor((world.y-owner.oy)/SC)*owner.gx+Math.floor((world.x-owner.ox)/SC)];
