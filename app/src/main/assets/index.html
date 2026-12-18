@@ -4183,7 +4183,7 @@ function resizeFlow(view=flowCamera()){
       if(p.x<0||p.y<0||p.x>=W||p.y>=H||(k<1&&Math.random()>k*k))spawn(p);
     }
     // 확대할수록 점이 나뉘며 촘촘해진다: 넓게 볼 땐 기본, 확대할수록 더 많은 점으로 세밀한 물길을 드러낸다(성능 상한 3600).
-    const z=map.getZoom(), zf=Math.max(1,Math.min(1.8,1+(z-11)*0.2));
+    const z=map.getZoom(), zf=Math.max(1,Math.min(FLOWVIS.zmax,1+(z-11)*FLOWVIS.zs));
     const n=Math.round(Math.min(3600,W*H/FLOWVIS.dens*zf));
     if(parts.length>n)parts.length=n;
     while(parts.length<n){const p={};spawn(p);p.age=Math.random()*p.max;parts.push(p);}
@@ -4214,7 +4214,7 @@ const spCls=(sp,f)=>isSlack(sp)?'s':f>=1?'f':sp<0.3?'s':'e';
 // dt 기준이라 60fps에서 build-65와 같고 120Hz에서도 같은 속도. PXK*3 = build-65의 계수.
 const PXK=0.55;
 // 흐름선 시인성 값(2026-12-18 사용자 피드백 '지도가 안 보일 정도'): dens=입자 1개당 화면 넓이(px²), lw=선 굵기, a=전체 투명도 배율, tau=꼬리 감쇠(초)
-const FLOWVIS={dens:180,lw:2.2,a:1,tau:0.16};
+const FLOWVIS={dens:300,lw:1.6,a:0.75,tau:0.12,zs:0.10,zmax:1.4}; // GPT 의견(T-S09) 안 A: 입자 ≈40%↓·가늘게·꼬리 짧게·옅게 → 지도가 보이게 (이전 180/2.2/1/0.16, 줌 보정 0.2·1.8)
 function flowStep(vE,vN,sp,dt){const g=sp>1e-6?1.2*Math.sqrt(sp)/sp:0, s=PXK*3*g*dt*60; return [vE*s, vN*s];}
 const flowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let flowFrameAt=null, stillFlowAt=-Infinity, wasStillFlow=false;
@@ -4289,9 +4289,9 @@ function stepFlow(now){
   // r39: hi 바로 아래에서 .3→1로 뛰던 밝기를 w에 비례해 이어 줌 (alpha = .3+.7w, 세 칸)
   xF.globalAlpha=(SLACK.alpha+(1-SLACK.alpha)*0.5)*FLOWVIS.a; SP2.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
   xF.globalAlpha=(SLACK.alpha+(1-SLACK.alpha)*0.83)*FLOWVIS.a; SP3.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
-  xF.globalAlpha=0.35; DP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);}); // 자료 부족(추정만)
+  xF.globalAlpha=0.35*FLOWVIS.a; DP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);}); // 자료 부족(추정만)
   // 항내 계산 중: 예보 방향을 흰 선으로(밝은 바탕 지도면 어둡게). 계산이 끝나면 색으로 바뀜.
-  xF.globalAlpha=0.7; xF.strokeStyle=(mode==='street'?'#2b3742':'#ffffff'); xF.stroke(WP);
+  xF.globalAlpha=0.7*Math.min(1,FLOWVIS.a/0.75); xF.strokeStyle=(mode==='street'?'#2b3742':'#ffffff'); xF.stroke(WP);
   xF.globalAlpha=1;
 }
 
