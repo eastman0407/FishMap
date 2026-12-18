@@ -264,7 +264,7 @@ def main():
 
         page = open_map(browser, errors)
         held = []
-        page.route('**/species.json', held.append)
+        page.route('**/species.json', lambda route: held.append(route))
         with page.expect_request('**/species.json'):
             page.locator('#q').click()
         search(page, '풀치')
