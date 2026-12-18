@@ -9,6 +9,8 @@
   1. 화면 파일(index.html)이 바뀌었는데 형상관리.md가 안 바뀌었나
   2. 화면 파일이 바뀌었는데 docs/명세/ 가 안 바뀌었나(명세는 시험판의 화면 이름 원본 — CLAUDE.md)
   3. 명세 카드가 가리키는 요소 id가 코드에 아직 있나(없애거나 이름을 바꾼 요소를 명세가 모르는 경우)
+  3-1. 새로 들어간 단추(id)·창(panel·dialog)이 명세에 있나 — 새 화면·창은 make_spec.py 의 화면 목록(root)에, 단추는 카드에.
+       명세에 못 넣는 까닭이 있으면 docs/명세/명세제외.txt 에 `id  까닭` 한 줄. 이미 있던 단추 중 명세에 없는 것은 개수만 경고.
   4. 알림 문구·진동 규칙 정적 검사(test/qa_msg.js)
   5. 유속 계산 함수가 바뀌었나(flowAt·baseAt·currentAtWorld·realAt·forecastPatch·interpAt·stationForcing·anchorCells·WORKER_SRC)
      — 계산은 사용자가 명시적으로 지시할 때만 손댄다(CLAUDE.md). 바뀌었으면 ❌로 알린다. 지시가 있었으면 무시해도 된다.
@@ -42,6 +44,21 @@ for md in sorted((ROOT / 'docs/명세').glob('*.md')):
     for i in set(re.findall(r'id `([A-Za-z0-9_-]+)`', md.read_text(encoding='utf-8'))):
         if i not in ids and ("'" + i + "'") not in html and ('#' + i) not in html: stale.append(f'{md.name}: #{i}')
 if stale: bad.append('명세가 가리키는데 코드에 없는 요소 id(명세가 옛것): ' + ', '.join(stale[:10]) + (f' 외 {len(stale)-10}' if len(stale) > 10 else ''))
+# 3-1) 새 화면·단추가 명세에 들어갔나 (2026-12-18 사용자 지시: 업데이트마다 명세 갱신 — 새 화면·창을 놓쳐 빠졌던 일)
+spec_txt = ''.join(m.read_text(encoding='utf-8') for m in (ROOT / 'docs/명세').glob('*.md'))
+spec_py = (ROOT / 'docs/명세/make_spec.py').read_text(encoding='utf-8')
+ex_p = ROOT / 'docs/명세/명세제외.txt'
+exempt = {l.split()[0] for l in ex_p.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')} if ex_p.exists() else set()
+btn_all = list(dict.fromkeys(re.findall(r'<button[^>]*?\bid="([^"]+)"', html)))
+if ui_changed:
+    diff = git('diff', a.base, '--', UI)
+    added = '\n'.join(l[1:] for l in diff.splitlines() if l.startswith('+') and not l.startswith('+++'))
+    new_btn = [i for i in dict.fromkeys(re.findall(r'<button[^>]*?\bid="([^"]+)"', added)) if i not in exempt and i not in spec_txt]
+    new_win = [i for i in dict.fromkeys(re.findall(r'<(?:dialog|div|section)[^>]*?\bid="([^"]+)"[^>]*?(?:role="dialog"|class="panel[ "])', added)) if i not in exempt and ('#' + i) not in spec_py and i not in spec_txt]
+    if new_btn: bad.append('새 단추가 명세에 없음(make_spec.py → html_to_md.py, 또는 명세제외.txt): ' + ', '.join(new_btn[:12]))
+    if new_win: bad.append('새 창·화면이 명세 화면 목록(make_spec.py root)에 없음: ' + ', '.join(new_win[:12]))
+old_miss = [i for i in btn_all if i not in spec_txt and i not in exempt]
+if old_miss: warn.append(f'명세에 없는 단추 {len(old_miss)}개(전에 있던 것·상태에 따라 숨는 것 포함, 점차 채울 것): ' + ', '.join(old_miss[:8]) + ' …')
 # 5) 유속 계산 함수 불변 검사 — 기준 커밋의 함수 본문과 지금 본문을 글자 그대로 비교
 CALC = ['flowAt', 'baseAt', 'currentAtWorld', 'realAt', 'forecastPatch', 'interpAt', 'stationForcing', 'anchorCells', 'WORKER_SRC']
 def extract(src, name):
@@ -79,6 +96,7 @@ if a.touch:
     if t.returncode or c.returncode: bad.append('터치 영역 검사 실패: ' + (c.stdout + c.stderr).strip().splitlines()[-1][:120])
 print('— 자동 점검 —')
 print('\n'.join('❌ ' + b for b in bad) if bad else '✅ 모두 통과')
+if warn: print('\n'.join('⚠ ' + w for w in warn))
 print('\n— 사람이 확인(해당하면) —')
 for s in ['디자인 표준 점검표(docs/앱개발표준.md §8): 대비 4.5:1·터치 48·글자 130% 확대에서 한 줄 원칙',
           '시각 변경은 시안 그림 승인 후 구현했나 — 시안이 실제 화면과 다르면 다르다고 밝혔나',
