@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 CELL_PX = 12; SUB = 4; TILE = 512; MARGIN = 16        # 칸 단위
+REACH = 40                                            # 씨앗에서 번질 수 있는 세밀 칸 수(11.7m×40 ≈ 470m)
 Z15 = 256 * 2 ** 15
 def px(lon, lat):
     x = (lon + 180) / 360 * Z15
@@ -82,7 +83,11 @@ for (bx, by), li in sorted(want.items()):
     m = (seeds[:, 0] >= cx0) & (seeds[:, 0] < cx0 + n) & (seeds[:, 1] >= cy0) & (seeds[:, 1] < cy0 + n)
     sxx = ((seeds[m, 0] - cx0) * SUB).astype(int); syy = ((seeds[m, 1] - cy0) * SUB).astype(int)
     ids = np.unique(lab[syy, sxx]); ids = ids[ids > 0]
-    water = np.isin(lab, ids)
+    region = np.isin(lab, ids)
+    # 해안선이 끊긴 곳(강 하구 등)으로 바다 영역이 육지까지 번지는 것을 막는다: 씨앗에서 열린 칸을 따라 REACH칸(≈470m) 안만 물
+    seedmask = np.zeros(region.shape, bool); seedmask[syy, sxx] = True; seedmask &= region
+    water = seedmask.copy(); cross = ndimage.generate_binary_structure(2, 1)
+    for _ in range(REACH): water = ndimage.binary_dilation(water, structure=cross, mask=region)
     frac = water.reshape(n, SUB, n, SUB).mean(axis=(1, 3)); wc = wall.reshape(n, SUB, n, SUB).any(axis=(1, 3))
     st = np.where(frac >= 0.5, np.where(wc, 2, 0), 1).astype(np.uint8)[MARGIN:MARGIN + TILE, MARGIN:MARGIN + TILE]
     sc = ((seeds[m, 0] - bx * TILE)).astype(int); sr = ((seeds[m, 1] - by * TILE)).astype(int)

@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 CELL_PX = 3; TILE = 512; MARGIN = 48; Z15 = 256 * 2 ** 15
+REACH = 40                           # 씨앗에서 번질 수 있는 칸 수(≈470m)
 COARSE_TILE = 512; RATIO = 4          # 47m 칸 1개 = 12m 칸 4×4
 def px(lon, lat):
     x = (lon + 180) / 360 * Z15; y = (1 - np.log(np.tan(np.radians(lat)) + 1 / np.cos(np.radians(lat))) / math.pi) / 2 * Z15
@@ -81,7 +82,19 @@ for (bx, by), li in sorted(want.items()):
             px_, py_ = cx * RATIO + 2 - fx0, cy * RATIO + 2 - fy0
             if 0 <= px_ < n and 0 <= py_ < n and lab[py_, px_] > 0: seedlab.add(int(lab[py_, px_]))
     seedlab.discard(0)
-    water = np.isin(lab, list(seedlab))
+    region = np.isin(lab, list(seedlab))
+    # 해안선이 끊긴 곳으로 번지는 것 방지: 씨앗(BADA + 47m 물 칸 점)에서 REACH칸 안만 물
+    seedmask = np.zeros(region.shape, bool)
+    sxx = (seeds[m, 0] - fx0).astype(int); syy = (seeds[m, 1] - fy0).astype(int); seedmask[syy, sxx] = True
+    for cy in range(cy_lo, cy_hi + 1):
+        for cx in range(cx_lo, cx_hi + 1):
+            if coarse_state(cx, cy) == 0:
+                for ddy in range(RATIO):
+                    for ddx in range(RATIO):
+                        qx, qy = cx * RATIO + ddx - fx0, cy * RATIO + ddy - fy0
+                        if 0 <= qx < n and 0 <= qy < n: seedmask[qy, qx] = True
+    seedmask &= region; water = seedmask.copy(); cross = ndimage.generate_binary_structure(2, 1)
+    for _ in range(REACH): water = ndimage.binary_dilation(water, structure=cross, mask=region)
     # 선 칸: 물 영역과 4방향으로 이웃하면 (방파제 선이면 2, 아니면 물), 아니면 육지. (선 폭 1칸이라 가장자리 기준으로 충분)
     nb = ndimage.binary_dilation(water, structure=ndimage.generate_binary_structure(2, 1))
     st = np.ones((n, n), np.uint8); st[water] = 0
