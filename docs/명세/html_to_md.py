@@ -24,6 +24,8 @@ def convert(f):
     if flow:
         links = re.findall(r'<a href="([^"]+)\.html">(.*?)</a>', flow.group(1), re.S)
         out += ["동작 흐름 보기 → " + " · ".join(f"[{txt(label)}]({target}.md)" for target, label in links), ""]
+    for wh in re.finditer(r'<p class="where">(.*?)</p>', s, re.S):
+        out += [f"> {txt(wh.group(1))}", ""]
     for note in re.finditer(r'<p class="note">(.*?)</p>', s, re.S):
         out += [f"> ⚠️ {txt(note.group(1))}", ""]
     figs = re.findall(r'<img src="(.*?)" alt=".*?"><figcaption>(.*?)</figcaption>', s, re.S)
@@ -52,10 +54,29 @@ def main():
             continue
         convert(f)
         pages.append(f)
-    idx = ["# 화면 명세 목록", "", "화면마다 폰 화면 그림(분홍 번호표 = 요소 번호)과 요소 목록이 있다. 작성 규칙은 [README](README.md), 요구 번호는 [요구 목록](../요구목록.md).", ""]
+    import sys; sys.path.insert(0, str(D)); import tree as T
+    files = {}
     for f in pages:
         h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
-        idx.append(f"- [{txt(h1)}]({f.stem}.md)")
+        files[f.stem.split("_")[0]] = (txt(h1), f.stem)
+    for extra, nm in (("P2", "P2_설정"), ("E7", "E7_시작권한"), ("N1", "N1_폰안전알림")):
+        if (D / (nm + ".md")).exists() and extra not in files:
+            files[extra] = (re.sub(r"^# ", "", (D / (nm + ".md")).read_text(encoding="utf-8").splitlines()[0]), nm)
+    idx = ["# 화면 명세 목록 (탭별 묶음 · 위에서 아래로 = 큰 화면 → 안에서 여는 창)", "", "화면마다 폰 화면 그림(분홍 번호표 = 요소 번호)과 요소 목록이 있다. 각 카드 맨 위 '📍 위치' 줄은 이 트리와 같다(원본: [tree.py](tree.py)). 작성 규칙은 [README](README.md), 요구 번호는 [요구 목록](../요구목록.md).", ""]
+    def line(code, via, depth):
+        nm, stem = files.get(code, (code + " (카드 없음)", ""))
+        link = f"[{nm}]({stem}.md)" if stem else nm
+        also = T.ALSO.get(code)
+        return "  " * depth + f"- {link} — {via}" + (f" _(도: {also})_" if also else "")
+    def emit(kids, depth):
+        for code, via, sub in kids:
+            idx.append(line(code, via, depth)); emit(sub, depth + 1)
+    for g, gnote, kids in T.TREE:
+        idx += [f"### {g}", f"_{gnote}_", ""]; emit(kids, 0); idx.append("")
+    placed = {c for c, *_ in T.walk()}
+    rest = [c for c in files if c not in placed]
+    if rest:
+        idx += ["### 위치 미정 (tree.py에 없음)", ""] + [f"- [{files[c][0]}]({files[c][1]}.md)" for c in rest]
     idx += ["", "## 동작 흐름", ""]
     for f in sorted(D.glob("흐름_*.html")):
         h1 = re.search(r"<h1>(.*?)</h1>", f.read_text(encoding="utf-8")).group(1)
