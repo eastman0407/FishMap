@@ -14,7 +14,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 import os
 SRC = (pathlib.Path(os.environ["QA_INDEX"]) if os.environ.get("QA_INDEX") else ROOT / "app/src/main/assets/index.html").read_text(encoding="utf-8").replace(
     "function isWater(x,y){", "window.__mk=()=>({mask,mW,mH,BRIDGE:typeof BRIDGE!=='undefined'?BRIDGE:{}});window.__carve=()=>typeof bridgeCarve==='function'&&bridgeCarve(mask,mW,mH,window.__bridgeView);function isWater(x,y){", 1).replace(
-    "const map=L.map(", "const map=window.__map=L.map(", 1)
+    "const map=L.map(", "const map=window.__map=L.map(", 1).replace("const FINE={on:true,", "const FINE={on:false,", 1)  # OSM 타일 읽기만 시험(12m 해안선 덮어쓰기 끔)
 import math
 LAT, LON, Z = 34.9262, 128.0425, 16
 n = 2 ** Z; TX = int((LON + 180) / 360 * n); TY = int((1 - math.asinh(math.tan(math.radians(LAT))) / math.pi) / 2 * n)

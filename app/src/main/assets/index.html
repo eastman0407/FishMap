@@ -3219,6 +3219,23 @@ function tileImg(url){
   return pr;
 }
 let maskTimer=null, MASKSTAT={};
+// 화면 바다 판정(흐름선 그리기용)을 12m 해안선 타일로 덮어쓴다. 확대 12 이상, 타일 25장 이하일 때만. 돌려주는 값=덮어쓴 칸 수.
+async function coast12Override(m,cw,ch,size,id){
+  if(!FINE.on||map.getZoom()<12)return 0;
+  const idx=await fineReady(); if(!(idx instanceof Set)||id!==maskId)return 0;
+  const P0=map.project(map.containerPointToLatLng([0,0]),15), P1=map.project(map.containerPointToLatLng([size.x,size.y]),15);
+  const kx=(P1.x-P0.x)/size.x, ky=(P1.y-P0.y)/size.y, keys=new Set();
+  const bx0=Math.floor(P0.x/3/512), bx1=Math.floor(P1.x/3/512), by0=Math.floor(P0.y/3/512), by1=Math.floor(P1.y/3/512);
+  if((bx1-bx0+1)*(by1-by0+1)>25)return 0;
+  const tl=new Map(); let any=false;
+  for(let bx=bx0;bx<=bx1;bx++)for(let by=by0;by<=by1;by++){ if(!idx.has(bx+'_'+by))continue; const t=await fineTile(bx,by); if(t&&t.length){tl.set(bx+'_'+by,t);any=true;} }
+  if(!any||id!==maskId)return 0;
+  let n=0;
+  for(let j=0;j<ch;j++){const py=P0.y+((j+.5)*MS)*ky; const cy=Math.floor(py/3), by=Math.floor(cy/512);
+    for(let i=0;i<cw;i++){const px=P0.x+((i+.5)*MS)*kx; const cx=Math.floor(px/3), t=tl.get(Math.floor(cx/512)+'_'+by); if(!t)continue;
+      m[j*cw+i]=t[(cy&511)*512+(cx&511)]===0?1:0; n++;}}
+  return n;
+}
 function buildMask(){
   clearTimeout(maskTimer);
   const id=++maskId;
@@ -3238,7 +3255,7 @@ function buildMaskNow(id){
     jobs.push(tileImg(`https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png`).then(im=>{
       if(!im)return 0; cx.drawImage(im,(tx*256-nw.x)*f/MS,(ty*256-nw.y)*f/MS,256*f/MS+0.5,256*f/MS+0.5); return 1;}));
   }
-  Promise.all(jobs).then(ok=>{
+  Promise.all(jobs).then(async ok=>{
     if(id!==maskId)return;
     MASKSTAT={z,ok:ok.filter(Boolean).length,total:ok.length};
     if(!ok.some(Boolean)){maskState='fail';return;}
@@ -3253,6 +3270,9 @@ function buildMaskNow(id){
     const both=(x,y,dx,dy)=>{let a=false,c=false;for(let k=1;k<=3;k++){if(tw(x+dx*k,y+dy*k))a=true;if(tw(x-dx*k,y-dy*k))c=true;}return a&&c;};
     const fix=[]; for(const i of tl){const x=i%cw,y=(i/cw)|0; if(both(x,y,1,0)||both(x,y,0,1)||both(x,y,1,1)||both(x,y,1,-1))fix.push(i);}
     for(const i of fix){m[i]=1;water++;} MASKSTAT.teal=fix.length;
+    // 해안선만 12m 정밀 타일 기준으로(2026-12-18, 영종도 갯벌이 육지로 읽히던 문제): 타일이 있는 칸은 타일의 바다/육지로 덮어쓰고, 없는 칸은 위 지도 색 그대로.
+    try{ MASKSTAT.c12=await coast12Override(m,cw,ch,size,id); }catch(e){MASKSTAT.c12=-1;}
+    if(id!==maskId)return;
     mask=m; mW=cw; mH=ch; window.__bridgeView={z,f,nw}; bridgeLoad(); if(BRIDGE.rows)bridgeCarve(m,cw,ch,window.__bridgeView);
     maskState='ready'; updateCenterName(); simEnsureSoon(); updateBadge();
   });
@@ -4054,6 +4074,8 @@ function flowDraw(x,y,th){
     // 항내 계산 중: 빈 바다로 두지 않고 '예보 방향'을 흰 선으로 보여준다(build-65 방식).
     // 예보 방향(baseAt)은 고정 블록·회차라 확대·이동해도 안 흔들려 뒤집힘 문제를 일으키지 않는다.
     if(v&&v.pend){const b=baseAt(ll.lat,ll.lng,th); return b?{...b,c:1,computing:true}:null;}
+    // 화면 바다(12m 해안선)인데 구역 계산 칸(47m)은 육지인 갯벌·해안 가장자리: 비워 두지 않고 예보 방향을 흐리게(2026-12-18). 계산 값은 아님.
+    if(!v){const b=baseAt(ll.lat,ll.lng,th); return b&&!b.pend?{...b,c:1,low:true}:null;}
     return null;
   }
   const v=baseAt(ll.lat,ll.lng,th);
@@ -4162,7 +4184,7 @@ function resizeFlow(view=flowCamera()){
     }
     // 확대할수록 점이 나뉘며 촘촘해진다: 넓게 볼 땐 기본, 확대할수록 더 많은 점으로 세밀한 물길을 드러낸다(성능 상한 3600).
     const z=map.getZoom(), zf=Math.max(1,Math.min(1.8,1+(z-11)*0.2));
-    const n=Math.round(Math.min(3600,W*H/180*zf));
+    const n=Math.round(Math.min(3600,W*H/FLOWVIS.dens*zf));
     if(parts.length>n)parts.length=n;
     while(parts.length<n){const p={};spawn(p);p.age=Math.random()*p.max;parts.push(p);}
     flowView=view;
@@ -4191,6 +4213,8 @@ const spCls=(sp,f)=>isSlack(sp)?'s':f>=1?'f':sp<0.3?'s':'e';
 // 화면 표시용 이동(build-65 방식): 약한 물살도 움직임이 보이도록 √속도로 보정해 길게 흐르게 한다(색·예보값은 그대로).
 // dt 기준이라 60fps에서 build-65와 같고 120Hz에서도 같은 속도. PXK*3 = build-65의 계수.
 const PXK=0.55;
+// 흐름선 시인성 값(2026-12-18 사용자 피드백 '지도가 안 보일 정도'): dens=입자 1개당 화면 넓이(px²), lw=선 굵기, a=전체 투명도 배율, tau=꼬리 감쇠(초)
+const FLOWVIS={dens:180,lw:2.2,a:1,tau:0.16};
 function flowStep(vE,vN,sp,dt){const g=sp>1e-6?1.2*Math.sqrt(sp)/sp:0, s=PXK*3*g*dt*60; return [vE*s, vN*s];}
 const flowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let flowFrameAt=null, stillFlowAt=-Infinity, wasStillFlow=false;
@@ -4201,7 +4225,7 @@ function drawStillFlow(now){
   simFramePrep();
   const th=tH();
   divfMaybe(th);
-  xF.lineWidth=2.2;
+  xF.lineWidth=FLOWVIS.lw;
   for(let y=12;y<H;y+=24)for(let x=12;x<W;x+=24){
     if(!isWater(x,y))continue;
     const v=flowDrawViz(x,y,th);
@@ -4239,7 +4263,7 @@ function stepFlow(now){
   //   옅은 꼬리가 반올림으로 안 줄어 찌꺼기로 남았다(60Hz 4~5/255, 120Hz 9/255 → 바다 위 네모난 보랏빛 얼룩).
   //   한 번에 크게 곱하면 멈추는 값이 1/255로 내려간다. 감쇠 속도(τ)는 그대로다.
   flowFadeAcc+=dt;
-  if(flowFadeAcc>=1/30-1e-4){xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-flowFadeAcc/0.16)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over'; flowFadeAcc=0;}
+  if(flowFadeAcc>=1/30-1e-4){xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-flowFadeAcc/FLOWVIS.tau)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over'; flowFadeAcc=0;}
   simFramePrep();
   const th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), SP2=COLORS.map(()=>new Path2D()), SP3=COLORS.map(()=>new Path2D()), WP=new Path2D();
   divfMaybe(th);
@@ -4259,12 +4283,12 @@ function stepFlow(now){
     path.moveTo(p.x,p.y); path.lineTo(nx,ny);
     p.x=nx; p.y=ny;
   }
-  xF.lineWidth=2.2; xF.lineCap='round';
-  xF.globalAlpha=1; CP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
-  xF.globalAlpha=SLACK.alpha; SP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);}); // ③ 흐리게 (정조 근처)
+  xF.lineWidth=FLOWVIS.lw; xF.lineCap='round';
+  xF.globalAlpha=FLOWVIS.a; CP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
+  xF.globalAlpha=SLACK.alpha*FLOWVIS.a; SP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);}); // ③ 흐리게 (정조 근처)
   // r39: hi 바로 아래에서 .3→1로 뛰던 밝기를 w에 비례해 이어 줌 (alpha = .3+.7w, 세 칸)
-  xF.globalAlpha=SLACK.alpha+(1-SLACK.alpha)*0.5; SP2.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
-  xF.globalAlpha=SLACK.alpha+(1-SLACK.alpha)*0.83; SP3.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
+  xF.globalAlpha=(SLACK.alpha+(1-SLACK.alpha)*0.5)*FLOWVIS.a; SP2.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
+  xF.globalAlpha=(SLACK.alpha+(1-SLACK.alpha)*0.83)*FLOWVIS.a; SP3.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);});
   xF.globalAlpha=0.35; DP.forEach((path,k)=>{xF.strokeStyle=COLORS[k];xF.stroke(path);}); // 자료 부족(추정만)
   // 항내 계산 중: 예보 방향을 흰 선으로(밝은 바탕 지도면 어둡게). 계산이 끝나면 색으로 바뀜.
   xF.globalAlpha=0.7; xF.strokeStyle=(mode==='street'?'#2b3742':'#ffffff'); xF.stroke(WP);

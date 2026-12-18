@@ -42,6 +42,13 @@ exec(src+'''
     check('F12 12m 타일을 못 읽으면 12m를 끄고 47m(15)로 되돌아감', t is not None, [E("__QA.FINE.on"),E("__QA.simLevel()")])
     t2=until("__QA.SIM.view.length>0&&__QA.SIM.view.every(k=>{const T=__QA.SIM.tiles.get(k);return T&&T.lv==15})",60)
     check('F13 되돌아간 뒤 47m 구역이 구성됨', t2 is not None, E("__QA.SIM.view"))
+    pg.unroute('**/coast12/*.bin'); E("__QA.FINE.tiles.clear();__QA.FINE.loadingT.clear();__QA.FINE.on=true"); go(13,37.42,126.47,500)
+    t=until("__QA.FINE.tiles.size>0",40); pg.wait_for_timeout(1500)
+    r=E("""(()=>{const S=_map.getSize();let tot=0,bad=0,wat=0;const P=_map.project(_map.containerPointToLatLng([0,0]),15),Q=_map.project(_map.containerPointToLatLng([S.x,S.y]),15);
+      for(let k=0;k<400;k++){const x=1+Math.random()*(S.x-2),y=1+Math.random()*(S.y-2);const px=P.x+(x/S.x)*(Q.x-P.x),py=P.y+(y/S.y)*(Q.y-P.y);const cx=Math.floor(px/3),cy=Math.floor(py/3);
+        const t=__QA.FINE.tiles.get(Math.floor(cx/512)+'_'+Math.floor(cy/512)); if(!t)continue; tot++; const w=__QA.isWater(x,y); if(w)wat++; if(w!==(t[(cy&511)*512+(cx&511)]===0))bad++;}
+      return [tot,bad,wat];})()""")
+    check('F14 화면 바다 판정이 12m 타일과 같음(영종도, 줌 13)', t is not None and r and r[0]>100 and r[1]<=r[0]*0.03 and r[2]>20, r)
     check('F11 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
