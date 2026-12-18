@@ -264,6 +264,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .results small{display:block;color:var(--text-muted);font-size:max(12px,calc(var(--fs-caption)*var(--fs)));margin-top:var(--space-hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .results .hd{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);padding:var(--space-2) var(--space-4);cursor:default;background:var(--panel-search)}
 .results .speciesResult{display:block;width:100%;height:auto;min-height:var(--preview-touch);text-align:left;padding:var(--space-3) var(--space-4)}
+.results .speciesDirectoryChips{display:flex;flex-wrap:wrap;gap:var(--space-2);cursor:default}
 /* Buttons share the default size and interaction states. */
 .btn{background:var(--panel-control);border:1px solid var(--line);color:var(--text);border-radius:var(--radius-md);height:var(--ctrl-h-md);min-width:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
 .btn.on{color:var(--accent);border-color:var(--accent)}
@@ -7426,7 +7427,7 @@ function item(name,sub,lat,lng,spot=''){
   return `<div data-lat="${Number(lat)}" data-lng="${Number(lng)}" data-name="${attr(name)}" data-spot="${attr(spot)}">${escH(name)}${sub?`<small>${escH(sub)}</small>`:''}</div>`;
 }
 res.addEventListener('click',e=>{
-  const card=e.target.closest('.speciesResult');
+  const card=e.target.closest('button[data-species]');
   if(card){speciesOpen(card.dataset.species,card);return;}
   const d=e.target.closest('div[data-lat]');if(!d)return;
   const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; showResults(''); $('#q').blur();
@@ -7444,8 +7445,21 @@ res.addEventListener('click',e=>{
 // M1 합치기 (build-114): 누르면 '무엇을 찾을 수 있는지', 손을 떼면 다시 '지금 화면 가운데'
 $('#q').addEventListener('focus',applyQHint);
 $('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
-$('#q').addEventListener('focus',()=>{if(!$('#q').value.trim()){const favs=loadFavs();
-  showResults((favs.length?'<div class="hd">저장한 자리</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 자리</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));}});
+$('#q').addEventListener('focus',async e=>{
+  const input=e.currentTarget;
+  if(input.value.trim())return;
+  const favs=loadFavs();
+  showResults((favs.length?'<div class="hd">저장한 자리</div>'+favs.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join(''):'')+'<div class="hd">주요 낚시 자리</div>'+SPOTS.slice(0,8).map(s=>item(s[0],'',s[1],s[2])).join(''));
+  const firstResult=res.firstElementChild;
+  await speciesData();
+  // 기다리는 사이 검색 결과가 바뀌거나 목록이 닫혔으면 이전 화면을 그리지 않는다.
+  if(!firstResult.isConnected||res.style.display==='none'||input.value||!SPECIES.cards?.size)return;
+  const chips=[...SPECIES.cards.values()].map(card=>
+    `<button type="button" class="btn speciesChip" data-species="${attrH(card.id)}" aria-haspopup="dialog">${escH(card.name)}</button>`).join('');
+  firstResult.insertAdjacentHTML('beforebegin',
+    `<section class="speciesDirectory" aria-labelledby="speciesDirectoryTitle"><div class="hd" id="speciesDirectoryTitle" role="heading" aria-level="2">어종 도감</div><div class="speciesDirectoryChips">${chips}</div></section>`);
+});
+$('#q').addEventListener('input',()=>res.querySelector('.speciesDirectory')?.remove());
 document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesSheet')){++searchSeq;showResults('');}});
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{

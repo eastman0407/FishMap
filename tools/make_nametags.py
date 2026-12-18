@@ -1162,6 +1162,10 @@ def fishing_screens(page):
 
 def species_screens(page):
     click(page, '[data-main-tab=map]')
+    page.locator('#q').click()
+    page.locator('.speciesDirectory .speciesChip').last.wait_for()
+    capture(page, 'B16_어종도감입구', '#results',
+            {1:'#speciesDirectoryTitle', 2:'.speciesDirectory .speciesChip'})
     page.locator('#q').fill('풀치')
     page.locator('#q').press('Enter')
     page.locator('.speciesResult').wait_for()

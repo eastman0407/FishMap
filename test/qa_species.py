@@ -1,4 +1,4 @@
-"""어종 카드의 낚시 안내·검색·오프라인 경로와 화면 크기를 확인한다."""
+"""어종 카드의 도감·낚시 안내·검색·오프라인 경로와 화면 크기를 확인한다."""
 import json
 import subprocess
 import sys
@@ -58,6 +58,62 @@ def focused(locator):
     return locator.evaluate('el => el === document.activeElement')
 
 
+def check_directory(page):
+    query = page.locator('#q')
+    directory = page.locator('#results .speciesDirectory')
+    chips = directory.get_by_role('button')
+    query.click()
+    heading = directory.get_by_role('heading', name='어종 도감', exact=True)
+    heading.wait_for()
+    check('빈 검색창 첫 화면 맨 위에 도감 머리글과 자료 순서대로 칩 9개',
+          directory.evaluate('el => el === el.parentElement.firstElementChild')
+          and len(CATALOG['species']) == 9 and chips.all_text_contents() == [
+              card['name'] for card in CATALOG['species']])
+    for width in (360, 390, 411):
+        for scale in (1, 1.6):
+            page.set_viewport_size({'width': width, 'height': 800})
+            page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
+            overflow, touch, wraps = chips.evaluate_all("""chips => {
+              const results = document.querySelector('#results');
+              const range = document.createRange();
+              return [
+                results.scrollWidth - results.clientWidth,
+                Math.min(...chips.map(chip => Math.min(chip.offsetWidth, chip.offsetHeight))),
+                chips.filter(chip => {
+                  range.selectNodeContents(chip);
+                  return range.getClientRects().length !== 1 ||
+                      range.getBoundingClientRect().width > chip.clientWidth;
+                }).length
+              ];
+            }""")
+            check(f'도감 {width}px / {scale:.0%} 크기·한 줄·가로 넘침',
+                  chips.count() == 9 and touch >= 44 and wraps == 0 and overflow == 0,
+                  f'터치 {touch}px, 꺾임·잘림 {wraps}개, 넘침 {overflow}px')
+            if width == 360 and scale == 1.6:
+                for theme in ('dark', 'light'):
+                    page.evaluate("theme=>document.documentElement.dataset.theme=theme", theme)
+                    contrast = page.evaluate(CONTRAST, '.speciesDirectory .speciesChip')
+                    check(f'도감 {theme} 모드 칩 글자 대비 4.5:1 이상',
+                          contrast >= 4.5, f'{contrast:.2f}:1')
+                    directory.screenshot(path=SHOTS / f'species-directory-360-160-{theme}.png')
+    page.set_viewport_size({'width': 360, 'height': 800})
+    page.evaluate("""() => {
+      document.documentElement.style.removeProperty('--fs');
+      document.documentElement.dataset.theme = 'dark';
+    }""")
+    galchi = directory.get_by_role('button', name='갈치', exact=True)
+    galchi.click()
+    sheet = page.locator('#speciesSheet')
+    check('도감 갈치 칩으로 같은 시트 열기',
+          sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
+    page.locator('#speciesClose').click()
+    check('도감 카드 닫기 뒤 갈치 칩으로 초점 돌아옴', sheet.is_hidden() and focused(galchi))
+    query.fill('풀치')
+    check('글자 입력 즉시 도감 숨김', directory.count() == 0)
+    query.press('Enter')
+    check('도감에서 이름 검색으로 전환', page.locator('#results .speciesResult').inner_text() == '갈치')
+
+
 MEASURE = """() => {
   const sheet = document.querySelector('#speciesSheet .pbox');
   const blocks = [...sheet.querySelectorAll('#speciesLines > div')];
@@ -83,7 +139,7 @@ MEASURE = """() => {
   };
 }"""
 
-CONTRAST = """() => {
+CONTRAST = """(selector) => {
   const lum = color => color.match(/[0-9.]+/g).slice(0,3).map(value => {
     const x = Number(value)/255;
     return x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4;
@@ -97,7 +153,7 @@ CONTRAST = """() => {
       return (Math.max(text,fill)+.05)/(Math.min(text,fill)+.05);
     }
   };
-  return Math.min(...[...document.querySelectorAll(
+  return Math.min(...[...document.querySelectorAll(selector ??
     '#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p,#speciesSourcesToggle,#speciesSources a,#speciesSources small,#speciesUpdated'
   )].map(contrast));
 }"""
@@ -111,6 +167,7 @@ def main():
         sheet = page.locator('#speciesSheet')
         toggle = sheet.locator('#speciesSourcesToggle')
         sources = sheet.locator('#speciesSources')
+        check_directory(page)
         open_spot(page, '구미동방파제', 'namhae-gumidong')
         chip = page.locator('#fishingTargets').get_by_role('button', name='갈치', exact=True)
         chip_size = chip.bounding_box()
@@ -205,7 +262,26 @@ def main():
                       not line['clipped'] and (line['rows'] == 1 or not line['fits']) for line in lines), detail)
         page.close()
 
+        page = open_map(browser, errors)
+        held = []
+        page.route('**/species.json', held.append)
+        with page.expect_request('**/species.json'):
+            page.locator('#q').click()
+        search(page, '풀치')
+        held[0].fulfill(json=CATALOG)
+        page.locator('#results .speciesResult').wait_for()
+        check('자료를 기다리는 동안 검색하면 도감이 뒤늦게 나타나지 않음',
+              page.locator('#results .speciesDirectory').count() == 0)
+        page.close()
+
         page = open_map(browser, errors, mode='missing')
+        initial_toast = page.locator('#toast').inner_text()
+        with page.expect_event('requestfailed', predicate=lambda request: request.url.endswith('/species.json')):
+            page.locator('#q').click()
+        check('도감 자료 읽기 실패 시 주요 자리만 보이고 오류 안내 없음',
+              page.locator('#results .speciesDirectory').count() == 0
+              and page.locator('#results .hd').all_text_contents() == ['주요 낚시 자리']
+              and page.locator('#toast').inner_text() == initial_toast)
         with page.expect_event('requestfailed', predicate=lambda request: request.url.endswith('/species.json')):
             open_spot(page, '구미동방파제', 'namhae-gumidong')
         check('자료 요청 실패 시 갈치는 글자 칩이고 오류 안내 없음',
@@ -228,6 +304,12 @@ def main():
         page.locator('[data-main-tab=map]').click()
         if page.locator('#onbX').is_visible():
             page.locator('#onbX').click()
+        page.locator('#q').click()
+        page.locator('.speciesDirectory').get_by_role('button', name='갈치', exact=True).click()
+        check('오프라인 단일 HTML의 검색 첫 화면에서 도감 열기',
+              page.locator('#speciesName').inner_text() == '갈치'
+              and page.locator('#speciesSheet').is_visible() and not requests)
+        page.locator('#speciesClose').click()
         open_spot(page, '구미동방파제', 'namhae-gumidong')
         page.locator('#fishingTargets').get_by_role('button', name='갈치').click()
         check('임베드 자료로 어종 파일 통신 없이 열림', page.locator('#speciesSheet').is_visible() and not requests)
