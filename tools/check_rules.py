@@ -81,7 +81,7 @@ if _miss_tree: bad.append('명세 화면이 위치 트리(docs/명세/tree.py)�
 _no_card = sorted(c for c in _placed if not list((ROOT / 'docs/명세').glob(c + '_*.md')))
 if _no_card: warn.append('위치 트리에는 있는데 카드(.md)가 없음: ' + ', '.join(_no_card))
 # 3-4) 앱 전체 대조 (2026-12-18): 눌러 쓰는 요소의 id가 명세에 얼마나 있나 + id 없는 단추의 글자가 명세에 있나
-_body = html[:html.index('<script')]
+_body = re.sub(r'<script\b.*?</script>', '', html, flags=re.S)  # 정적 마크업만(스크립트 안 템플릿 제외)
 _noid = []
 for _m in re.finditer(r'<button\b([^>]*)>(.*?)</button>', _body, re.S):
     _a, _in = _m.groups()
