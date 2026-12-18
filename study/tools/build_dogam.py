@@ -204,7 +204,8 @@ L = ["# 어종도감", "", f"> {NOTE}", "", f"27어종 · 마지막 갱신 {toda
 B = ['<p class="nav"><a href="../../index.html">← 공부 자료</a></p><h1>어종도감</h1>', f"<p class=note>{e(NOTE)}</p>",
      f'<p class=meta>27어종 · 마지막 갱신 {e(today)} · <a href="rules.html">정리 규칙</a> · <a href="data.html">공공 데이터 출처</a> · <a href="../catch/index.html">조과 현황</a></p>']
 COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
-          "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량"}
+          "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
+          "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료"}
 com = rules_meta.get("common", {})
 if com:
     L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
