@@ -31,8 +31,9 @@ for ft in gj['features']:
 del gj; print(f"선 {len(lines)}개 ({time.time()-t0:.0f}s)", flush=True)
 tiles_with = {}
 for i, (cat, ar) in enumerate(lines):
-    for bx in range(int(ar[:, 0].min() // TILE), int(ar[:, 0].max() // TILE) + 1):
-        for by in range(int(ar[:, 1].min() // TILE), int(ar[:, 1].max() // TILE) + 1): tiles_with.setdefault((bx, by), []).append(i)
+    # 여백(MARGIN)까지 겹치는 선을 모두 그 타일에 넣는다(안 그러면 경계 근처 선이 빠져 바다·육지 영역이 여백으로 이어진다)
+    for bx in range(int((ar[:, 0].min() - MARGIN) // TILE), int((ar[:, 0].max() + MARGIN) // TILE) + 1):
+        for by in range(int((ar[:, 1].min() - MARGIN) // TILE), int((ar[:, 1].max() + MARGIN) // TILE) + 1): tiles_with.setdefault((bx, by), []).append(i)
 x0, y0 = px(W, N); x1, y1 = px(E, S)
 want = {k: v for k, v in tiles_with.items() if x0 / CELL_PX / TILE - 1 <= k[0] <= x1 / CELL_PX / TILE and y0 / CELL_PX / TILE - 1 <= k[1] <= y1 / CELL_PX / TILE}
 if a.only: want = {k: v for k, v in want.items() if f"{k[0]},{k[1]}" in a.only}
@@ -65,11 +66,14 @@ def coarse_state(cx, cy):               # 47m 전역 칸 → 값(0/1/2), 없으�
 idx = {"cell_px": CELL_PX, "tile": TILE, "z": 17, "states": {"0": "물", "1": "육지", "2": "방파제·방사제 벽"}, "tiles": []}; tot = 0
 for (bx, by), li in sorted(want.items()):
     t1 = time.time(); fx0, fy0 = bx * TILE - MARGIN, by * TILE - MARGIN; n = TILE + 2 * MARGIN
-    lim = Image.new('L', (n, n), 0); wim = Image.new('L', (n, n), 0); dl = ImageDraw.Draw(lim); dw = ImageDraw.Draw(wim)
+    lim = Image.new('L', (n, n), 0); wim = Image.new('L', (n, n), 0); fim = Image.new('L', (n, n), 0); dl = ImageDraw.Draw(lim); dw = ImageDraw.Draw(wim); df = ImageDraw.Draw(fim)
     for i in li:
         cat, ar = lines[i]; pts = [(u - fx0, v - fy0) for u, v in ar]; dl.line(pts, fill=255, width=1)
-        if cat in (11, 12): dw.line(pts, fill=255, width=1)
-    line = np.asarray(lim) > 0; wall = np.asarray(wim) > 0
+        if cat in (11, 12):
+            dw.line(pts, fill=255, width=1)
+            # 닫힌 윤곽선(폭 좁은 방파제 몸통)은 안쪽까지 벽으로 채운다 — 안쪽이 물·육지 점으로 남는 것을 막는다(2026-12-18 전국 점검)
+            if len(pts) >= 4 and abs(pts[0][0] - pts[-1][0]) < 0.5 and abs(pts[0][1] - pts[-1][1]) < 0.5: df.polygon(pts, fill=255)
+    line = np.asarray(lim) > 0; wall = np.asarray(wim) > 0; bodyfill = np.asarray(fim) > 0
     lab, _ = ndimage.label(~line)
     m = (seeds[:, 0] >= fx0) & (seeds[:, 0] < fx0 + n) & (seeds[:, 1] >= fy0) & (seeds[:, 1] < fy0 + n)
     seedlab = set(lab[(seeds[m, 1] - fy0).astype(int), (seeds[m, 0] - fx0).astype(int)].tolist())
@@ -88,11 +92,10 @@ for (bx, by), li in sorted(want.items()):
     sxx = (seeds[m, 0] - fx0).astype(int); syy = (seeds[m, 1] - fy0).astype(int); seedmask[syy, sxx] = True
     for cy in range(cy_lo, cy_hi + 1):
         for cx in range(cx_lo, cx_hi + 1):
-            if coarse_state(cx, cy) == 0:
-                for ddy in range(RATIO):
-                    for ddx in range(RATIO):
-                        qx, qy = cx * RATIO + ddx - fx0, cy * RATIO + ddy - fy0
-                        if 0 <= qx < n and 0 <= qy < n: seedmask[qy, qx] = True
+            # 씨앗 조건을 위의 영역 선택과 같게(이웃 8칸이 모두 물인 47m 칸만). 해안 칸의 물 표시가 12m로 번지는 것을 막는다(T-S06 지적)
+            if coarse_state(cx, cy) == 0 and all(coarse_state(cx + dx, cy + dy) == 0 for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                qx, qy = cx * RATIO + 2 - fx0, cy * RATIO + 2 - fy0
+                if 0 <= qx < n and 0 <= qy < n: seedmask[qy, qx] = True
     seedmask &= region; water = seedmask.copy(); cross = ndimage.generate_binary_structure(2, 1)
     for _ in range(REACH): water = ndimage.binary_dilation(water, structure=cross, mask=region)
     # 선 칸: 물 영역과 4방향으로 이웃하면 (방파제 선이면 2, 아니면 물), 아니면 육지. (선 폭 1칸이라 가장자리 기준으로 충분)
@@ -100,6 +103,7 @@ for (bx, by), li in sorted(want.items()):
     st = np.ones((n, n), np.uint8); st[water] = 0
     st[line & nb & ~water] = 0
     st[wall & nb] = 2
+    st[bodyfill] = 2
     st = st[MARGIN:MARGIN + TILE, MARGIN:MARGIN + TILE]
     z = zlib.compress(st.tobytes(), 9); open(os.path.join(a.out, f"{bx}_{by}.bin"), 'wb').write(z); tot += len(z)
     idx["tiles"].append({"bx": bx, "by": by, "bytes": len(z), "water": int((st == 0).sum()), "land": int((st == 1).sum()), "wall": int((st == 2).sum())})
