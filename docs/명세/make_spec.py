@@ -86,7 +86,7 @@ SCREENS = [
     dict(code="B3", name="지도 보기", fc=True, pre=[TAB("map"), ("click", "#layersBtn")], root="#layerPanel", mode="panel"),
     dict(code="B4", name="자리 카드", fc=True, pre=[TAB("map"), MAPTAP], root="#fCard", mode="page"),
     dict(code="B5", name="자리 상세", fc=True, pre=[TAB("map"), MAPTAP, ("click", "#fcGraph")], root="#info", mode="page"),
-    dict(code="B10", name="저장한 자리", fc=True, pre=[TAB("map"), ("click", "#mapFavBtn")], root="#favPanel", mode="panel"),
+    dict(code="B10", name="저장한 자리", fc=True, pre=[TAB("map"), ("click", "#mapFavBtn"), ("js", "(()=>{const b=document.querySelector('#favImportBox');if(b)b.style.display='block'})()")], root="#favPanel", mode="panel"),
     dict(code="B6", name="자리 추천", fc=True, pre=[TAB("map"), ("click", "#planBtn"), ("js", "(()=>{const e=document.querySelector('#recShow');if(e)e.style.display=''})()")], root="#planPanel", mode="panel"),
     dict(code="D1", name="기록", pre=[TAB("record")], root="#recordPage", mode="page"),
 ]

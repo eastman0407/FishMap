@@ -49,11 +49,20 @@ spec_txt = ''.join(m.read_text(encoding='utf-8') for m in (ROOT / 'docs/명세')
 spec_py = (ROOT / 'docs/명세/make_spec.py').read_text(encoding='utf-8')
 ex_p = ROOT / 'docs/명세/명세제외.txt'
 exempt = {l.split()[0] for l in ex_p.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')} if ex_p.exists() else set()
-btn_all = list(dict.fromkeys(re.findall(r'<button[^>]*?\bid="([^"]+)"', html)))
+# 눌러 쓰는 요소(단추·입력칸·선택 상자·접는 제목·링크·역할 단추)의 id — 코드가 만드는 템플릿(${…}) id는 뺀다
+def _ui_ids(text):
+    out = []
+    for m in re.finditer(r'<(button|input|select|textarea|summary|a|div|span|label)\b([^>]*)>', text):
+        t, a = m.groups(); im = re.search(r'\bid="([^"]+)"', a)
+        if not im or '${' in im.group(1): continue
+        if t in ('button', 'select', 'textarea', 'summary') or re.search(r'role="(button|tab|switch|checkbox)"|onclick=|href=', a) or (t == 'input' and not re.search(r'type="hidden"', a)):
+            out.append(im.group(1))
+    return list(dict.fromkeys(out))
+btn_all = _ui_ids(html)
 if ui_changed:
     diff = git('diff', a.base, '--', UI)
     added = '\n'.join(l[1:] for l in diff.splitlines() if l.startswith('+') and not l.startswith('+++'))
-    new_btn = [i for i in dict.fromkeys(re.findall(r'<button[^>]*?\bid="([^"]+)"', added)) if i not in exempt and i not in spec_txt]
+    new_btn = [i for i in _ui_ids(added) if i not in exempt and i not in spec_txt]
     new_win = [i for i in dict.fromkeys(re.findall(r'<(?:dialog|div|section)[^>]*?\bid="([^"]+)"[^>]*?(?:role="dialog"|class="panel[ "])', added)) if i not in exempt and ('#' + i) not in spec_py and i not in spec_txt]
     if new_btn: bad.append('새 단추가 명세에 없음(make_spec.py → html_to_md.py, 또는 명세제외.txt): ' + ', '.join(new_btn[:12]))
     if new_win: bad.append('새 창·화면이 명세 화면 목록(make_spec.py root)에 없음: ' + ', '.join(new_win[:12]))
@@ -71,8 +80,20 @@ _miss_tree = sorted(_codes - _placed)
 if _miss_tree: bad.append('명세 화면이 위치 트리(docs/명세/tree.py)에 없음: ' + ', '.join(_miss_tree))
 _no_card = sorted(c for c in _placed if not list((ROOT / 'docs/명세').glob(c + '_*.md')))
 if _no_card: warn.append('위치 트리에는 있는데 카드(.md)가 없음: ' + ', '.join(_no_card))
+# 3-4) 앱 전체 대조 (2026-12-18): 눌러 쓰는 요소의 id가 명세에 얼마나 있나 + id 없는 단추의 글자가 명세에 있나
+_body = html[:html.index('<script')]
+_noid = []
+for _m in re.finditer(r'<button\b([^>]*)>(.*?)</button>', _body, re.S):
+    _a, _in = _m.groups()
+    if re.search(r'\bid="', _a): continue
+    _lab = (re.search(r'aria-label="([^"]+)"', _a) or [None, None])[1] or re.sub(r'<[^>]+>', '', _in).strip()
+    _lab = re.sub(r'\s+', ' ', _lab)
+    if _lab and _lab not in spec_txt: _noid.append(_lab)
+if _noid: warn.append(f'명세에 글자가 없는 id 없는 단추 {len(_noid)}개: ' + ', '.join(_noid[:8]))
+_cov = [i for i in btn_all if i in spec_txt or i in exempt]
+COVERAGE = f'명세 대조: 눌러 쓰는 요소(id 있음) {len(btn_all)}개 중 명세에 있음 {len(_cov)}개 · 카드 {len(list((ROOT / "docs/명세").glob("[A-Z]*_*.md")))}장'
 old_miss = [i for i in btn_all if i not in spec_txt and i not in exempt]
-if old_miss: warn.append(f'명세에 없는 단추 {len(old_miss)}개(전에 있던 것·상태에 따라 숨는 것 포함, 점차 채울 것): ' + ', '.join(old_miss[:8]) + ' …')
+if old_miss: warn.append(f'명세에 없는 요소 {len(old_miss)}개(전에 있던 것·상태에 따라 숨는 것 포함, 점차 채울 것): ' + ', '.join(old_miss[:8]) + ' …')
 # 5) 유속 계산 함수 불변 검사 — 기준 커밋의 함수 본문과 지금 본문을 글자 그대로 비교
 CALC = ['flowAt', 'baseAt', 'currentAtWorld', 'realAt', 'forecastPatch', 'interpAt', 'stationForcing', 'anchorCells', 'WORKER_SRC']
 def extract(src, name):
@@ -110,6 +131,7 @@ if a.touch:
     if t.returncode or c.returncode: bad.append('터치 영역 검사 실패: ' + (c.stdout + c.stderr).strip().splitlines()[-1][:120])
 print('— 자동 점검 —')
 print('\n'.join('❌ ' + b for b in bad) if bad else '✅ 모두 통과')
+print('ℹ ' + COVERAGE)
 if warn: print('\n'.join('⚠ ' + w for w in warn))
 print('\n— 사람이 확인(해당하면) —')
 for s in ['디자인 표준 점검표(docs/앱개발표준.md §8): 대비 4.5:1·터치 48·글자 130% 확대에서 한 줄 원칙',
