@@ -121,7 +121,7 @@ for idx, name in enumerate(ORDER, 1):
             L.append(f"- **{k}:** {T(v) or NONE}"); B.append(f"<p><b>{k}:</b> {e(v) or NONE}</p>")
         for c in rl.get("changes", []):
             L.append(f"- **바뀐 규정 {T(c.get('when',''))}:** {T(c['text'])}"); B.append(f"<p><b>바뀐 규정 {e(c.get('when',''))}:</b> {e(c['text'])}</p>")
-        for k in ("anglers", "measure", "local"):
+        for k in ["anglers", "measure", "local"] + [k for k in com if k not in ("anglers", "measure", "local")]:
             if com.get(k):
                 L.append(f"- {T(com[k])}"); B.append(f"<p class=meta>{e(com[k])}</p>")
         L += ["", "근거:"]; B.append("<p class=meta>근거:</p><ul>")
@@ -139,8 +139,8 @@ for idx, name in enumerate(ORDER, 1):
     L += ["## 4. 채비·미끼", ""]; B.append("<h2>4. 채비·미끼</h2>")
     if not tk:
         L.append(NONE); B.append(f"<p class=none>{NONE}</p>")
-    for mode in ("워킹", "선상"):
-        its = [i for i in tk if i.get("mode") == mode]
+    for mode in ("워킹", "선상", "워킹/선상 모름"):
+        its = [i for i in tk if (i.get("mode") or "워킹/선상 모름") == mode]
         if not its:
             continue
         L += [f"### {mode}", "", "| 철 | 방법 | 채비 | 미끼·루어 | 요령 | 근거 |", "|---|---|---|---|---|---|"]
@@ -200,9 +200,25 @@ open(os.path.join(hdir, "data.html"), "w", encoding="utf-8").write(page("낚시�
 
 # 목록(명세 총괄표)
 L = ["# 어종도감", "", f"> {NOTE}", "", f"27어종 · 마지막 갱신 {today} · [정리 규칙](rules.md) · [공공 데이터 출처](data.md) · [조과 현황](../catch/README.md)", "",
-     "## 명세 총괄표", "", "| 번호 | 어종 | 금어기 | 금지체장 | 조과 글이 많은 달 | 조과 글 |", "|---|---|---|---|---|---|"]
+]
 B = ['<p class="nav"><a href="../../index.html">← 공부 자료</a></p><h1>어종도감</h1>', f"<p class=note>{e(NOTE)}</p>",
      f'<p class=meta>27어종 · 마지막 갱신 {e(today)} · <a href="rules.html">정리 규칙</a> · <a href="data.html">공공 데이터 출처</a> · <a href="../catch/index.html">조과 현황</a></p>']
+COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
+          "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량"}
+com = rules_meta.get("common", {})
+if com:
+    L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
+    for k, v in com.items():
+        L.append(f"- **{COMLAB.get(k, k)}:** {T(v)}"); B.append(f"<li><b>{e(COMLAB.get(k, k))}:</b> {e(v)}</li>")
+    B.append("</ul>")
+    if rules_meta.get("common_refs"):
+        L += ["", "근거:"]; B.append("<p class=meta>근거:</p><ul>")
+        for r in rules_meta["common_refs"]:
+            L.append(f"- [{T(r['title'])}]({r['url']})"); B.append(f'<li><a href="{e(r["url"], quote=True)}" target="_blank" rel="noopener">{e(r["title"])}</a></li>')
+        B.append("</ul>")
+    L.append("")
+L += ["## 명세 총괄표", "", "| 번호 | 어종 | 금어기 | 금지체장 | 조과 글이 많은 달 | 조과 글 |", "|---|---|---|---|---|---|"]
+B.append("<h2>명세 총괄표</h2>")
 byname = {r[1]: r for r in index_rows}
 for g, names in GROUPS:
     B.append(f"<h2>{e(g)}</h2><table><tr><th>어종</th><th>금어기 · 금지체장</th></tr>")
