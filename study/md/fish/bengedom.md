@@ -123,6 +123,11 @@ YouTube · 추가 2026-12-18 1회차 · 검색 결과 제목만 보고 적음
 양용림, 수산해양기술연구 25(2), 1989 · 추가 2026-12-18 2회차  
 벵에돔이 인공 불빛 세기에 따라 어떻게 모이는지 실험했다. 밤에는 낮보다 훨씬 밝은 빛(약 300럭스)에서 가장 많이 모였다.
 
+<a id="자료-34"></a>
+**34. [벵에돔 Girella punctata와 긴꼬리 벵에돔 Girella melanichthys의 난 발생에 미치는 수온의 영향](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001463323)**  
+KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
+벵에돔·긴꼬리벵에돔 알이 어떤 수온에서 잘 자라는지 비교한 연구다(검색 결과 제목 기준).
+
 ### 잡지·신문 기사
 
 <a id="자료-9"></a>

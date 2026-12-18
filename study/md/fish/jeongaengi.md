@@ -127,6 +127,16 @@ Cha 외 (수산해양기술연구) · 추가 2026-12-18 1회차
 김맹진 외 · 한국수산기술학회지 50(3), 2014 · 추가 2026-12-19  
 제주 귀덕 정치망에서 전갱이가 우점했고, 수온이 오르는 봄부터 전갱이·고등어 같은 회유성 어종이 먹이를 따라 연안으로 들어온다는 결과.
 
+<a id="자료-33"></a>
+**33. [한국 제주 인근해역에 서식하는 전갱이, Trachurus japonicus의 재생산 연구: 성숙과 산란](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001392070)**  
+KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
+제주 인근 전갱이의 성숙과 산란을 다룬 연구다(검색 결과 제목 기준).
+
+<a id="자료-34"></a>
+**34. [한국 남해에 출현하는 전갱이(Trachurus japonicus)의 위내용물 조성과 영양단계](https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002722117)**  
+KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
+남해 전갱이가 무엇을 먹는지 분석한 연구다(검색 결과 제목 기준).
+
 ### 잡지·신문 기사
 
 <a id="자료-9"></a>

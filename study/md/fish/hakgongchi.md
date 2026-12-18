@@ -102,6 +102,11 @@ YouTube (채널명 확인 못함) · 추가 2026-12-18 1회차 · 검색 결과 
 이승주·한경호·김용억, 한국어류학회지 13(1), 2001 · 추가 2026-12-18 4회차  
 5월 포항 앞바다에서 얻은 학공치 알을 17.6\~23.2℃에서 키우며, 갓 깬 새끼(약 7.8mm)가 37일 뒤 약 35mm 치어로 자라는 과정을 기록한 논문입니다.
 
+<a id="자료-33"></a>
+**33. [Low Genetic Diversity and Shallow Population Structure of the Japanese Halfbeak Hyporhamphus sajori Revealed from Mitochondrial DNA in the Northeast Asia](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002545168)**  
+KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
+동북아 학공치 무리가 유전적으로 크게 나뉘지 않는다는 연구다(검색 결과 제목 기준) — 넓게 오가는 어종임을 짐작하게 한다.
+
 ### 잡지·신문 기사
 
 <a id="자료-8"></a>
