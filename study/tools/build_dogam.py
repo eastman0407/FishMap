@@ -206,7 +206,8 @@ B = ['<p class="nav"><a href="../../index.html">← 공부 자료</a></p><h1>어
 COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
           "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
           "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
-          "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인"}
+          "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
+          "fishing_port_safety_official": "어항 안전 공식 자료"}
 com = rules_meta.get("common", {})
 if com:
     L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
