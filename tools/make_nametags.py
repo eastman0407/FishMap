@@ -380,6 +380,8 @@ def route_request(r):
             return r.fulfill(path=Path(LEAFLET) / Path(url.path).name, content_type=mime)
         if re.fullmatch(r'/[\w-]+\.json', url.path) and (ASSETS / url.path[1:]).is_file():
             return r.fulfill(path=ASSETS / url.path[1:], content_type='application/json')
+        if re.fullmatch(r'/species/[\w-]+\.jpg', url.path) and (ASSETS / url.path[1:]).is_file():
+            return r.fulfill(path=ASSETS / url.path[1:], content_type='image/jpeg')
         return r.fulfill(status=404)
     if url.hostname == 'nominatim.openstreetmap.org':
         if 'nt-search-error' in url.query:
@@ -1171,10 +1173,16 @@ def species_screens(page):
     page.locator('.speciesResult').wait_for()
     capture(page, 'B15_어종검색결과', '#results', {1:'.speciesResult'})
     click(page, '.speciesResult')
+    page.wait_for_function("document.querySelector('#speciesPhoto img')?.naturalWidth > 0")
     capture(page, 'B14_어종카드', '#speciesSheet .pbox',
-            {2:'#speciesLines', 3:'#speciesSourcesToggle', 4:'#speciesClose'})
+            {2:'#speciesLines', 3:'#speciesSourcesToggle', 4:'#speciesClose', 6:'#speciesPhoto img', 7:'#speciesPhotoInfo'})
+    click(page, '#speciesPhotoInfo')
+    capture(page, 'B14_사진출처띠', '#speciesPhoto', {9:'#speciesPhotoCredit'})
+    page.locator('#speciesPhotoCredit').wait_for(state='hidden')
     click(page, '#speciesSourcesToggle')
-    capture(page, 'B14_근거자료', '#speciesSheet .pbox', {5:'#speciesSources a'})
+    page.locator('#speciesAttribution').scroll_into_view_if_needed()
+    capture(page, 'B14_근거자료', '#speciesSheet .pbox',
+            {3:'#speciesSourcesToggle', 5:'#speciesSources a', 8:'#speciesAttribution'})
 
 
 def safety_map_screens(page):

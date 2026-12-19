@@ -132,7 +132,9 @@ MEASURE = """() => {
       clipped: rects.some(rect => rect.right > bounds.right + 1)
     };
   }));
-  const targets = [...sheet.querySelectorAll('button,a')].filter(el=>el.getClientRects().length);
+  // 사진 출처 문장 안의 인라인 링크는 문장과 함께 줄을 바꾼다.
+  const targets = [...sheet.querySelectorAll('button,#speciesSources a,#speciesPhotoCredit')]
+    .filter(el=>el.getClientRects().length);
   return {
     lines, overflow: sheet.scrollWidth - sheet.clientWidth,
     touch: Math.min(...targets.map(el=>Math.min(el.offsetWidth,el.offsetHeight)))
@@ -159,6 +161,86 @@ CONTRAST = """(selector) => {
 }"""
 
 
+PHOTO_MEASURE = r"""() => {
+  const photo = document.querySelector('#speciesPhoto');
+  const image = photo.querySelector('img');
+  const {width,height} = photo.getBoundingClientRect();
+  const strip = document.querySelector('#speciesPhotoCredit');
+  const range = document.createRange();
+  range.selectNodeContents(strip);
+  const rows = new Set([...range.getClientRects()].map(rect=>rect.top)).size;
+  // 두 배경을 흰 사진 픽셀 위에 합성해 가장 낮은 글자 대비를 잰다.
+  const style = getComputedStyle(strip);
+  const colors = [style.backgroundColor, ...style.backgroundImage.match(/rgba?\([^)]+\)/g).slice(0,1)];
+  const bg = colors.reduce((under,css)=> {
+    const [r,g,b,a=1] = css.match(/[0-9.]+/g).map(Number);
+    return [r,g,b].map((c,i)=>c*a+under[i]*(1-a));
+  }, [255,255,255]);
+  const luminance = rgb=>rgb.map(c=>c/255)
+    .map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
+    .reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+  return {ratioError:Math.abs(height-width*Math.min(.75,image.naturalHeight/image.naturalWidth)),
+          rows, overflow:Math.max(strip.scrollWidth-strip.clientWidth,photo.closest('.pbox').scrollWidth-photo.closest('.pbox').clientWidth),
+          contrast:(luminance(style.color.match(/[0-9.]+/g).map(Number))+.05)/(luminance(bg)+.05)};
+}"""
+
+
+def wait_photo(page):
+    page.wait_for_function("document.querySelector('#speciesPhoto img')?.naturalWidth > 0")
+    return page.locator('#speciesPhoto img')
+
+
+def check_photo_interaction(page):
+    image = wait_photo(page)
+    info = page.locator('#speciesPhotoInfo')
+    strip = page.locator('#speciesPhotoCredit')
+    credit = GALCHI['credit']
+    check('갈치 사진 표시와 대체 글자', image.is_visible() and image.get_attribute('alt') == '갈치 사진')
+    check('사진에서만 기본 메뉴·드래그·선택 차단', image.evaluate("""img => {
+      const allowed = node => node.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+      return !allowed(img) && allowed(document.querySelector('#speciesLines p')) &&
+        !img.draggable && getComputedStyle(img.parentElement).userSelect === 'none' &&
+        getComputedStyle(document.querySelector('#speciesLines p')).userSelect !== 'none';
+    }"""))
+    box = image.bounding_box()
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    mouse = page.mouse
+    mouse.move(x, y)
+    mouse.down()
+    mouse.move(x+9, y)
+    page.wait_for_timeout(520)
+    check('9px 움직인 누름 취소', strip.is_hidden())
+    mouse.up()
+    mouse.move(x, y)
+    mouse.down()
+    mouse.up()
+    page.wait_for_timeout(520)
+    check('500ms 전에 떼면 취소', strip.is_hidden())
+    haptics = page.evaluate('window.__hap || 0')
+    mouse.down()
+    strip.wait_for(state='visible', timeout=1500)
+    check('500ms 길게 누르면 저자·라이선스 표시 및 진동 한 번',
+          strip.inner_text() == f"사진: {credit['author']} · {credit['license']} · Wikimedia Commons"
+          and page.evaluate('window.__hapLast') == 'tick'
+          and page.evaluate('window.__hap || 0') == haptics + 1)
+    mouse.up()
+    page.wait_for_timeout(2750)
+    check('손을 뗀 뒤 3초 가까이 출처 유지', strip.is_visible())
+    strip.wait_for(state='hidden', timeout=750)
+    check('손을 뗀 뒤 3초에 숨음', strip.is_hidden())
+    info.click()
+    check('ⓘ 짧은 탭과 원본 링크', strip.is_visible() and strip.get_attribute('href') == credit['page'])
+    size = info.bounding_box()
+    mark = info.locator('span').bounding_box()
+    check('ⓘ 터치 44px, 표시 24px', (size['width'],size['height'],mark['width'],mark['height']) == (44,44,24,24))
+    footer = page.locator('#speciesAttribution')
+    check('근거가 접혀도 사진 출처·라이선스·원본·크기 변경 표시',
+          footer.is_visible() and page.locator('#speciesSources').is_hidden()
+          and all(text in footer.inner_text() for text in
+                  ('사진 출처', credit['author'], credit['license'], '크기를 줄여 사용했어요'))
+          and footer.get_by_role('link', name='원본').get_attribute('href') == credit['page'])
+
+
 def main():
     errors = []
     with sync_playwright() as playwright:
@@ -180,6 +262,7 @@ def main():
         check('별칭과 자료 갱신일', sheet.locator('#speciesAliases').inner_text() == '다른 이름: 칼치, 풀치'
               and sheet.locator('#speciesUpdated').inner_text() == f"자료 갱신 {CATALOG['updated']} · 오프라인에서도 열려요")
         check('근거 자료는 처음 접힘', sources.is_hidden() and toggle.get_attribute('aria-expanded') == 'false')
+        check_photo_interaction(page)
         toggle.click()
         links = sources.locator('a').evaluate_all(
             "links=>links.map(a=>[a.firstChild.textContent,a.getAttribute('href'),a.querySelector('small').textContent,a.target])")
@@ -195,9 +278,9 @@ def main():
         sheet.locator('.pbox').screenshot(path=SHOTS / 'species-360-light.png')
         toggle.click()
         page.evaluate("document.documentElement.dataset.theme='dark'")
-        sheet.locator('#speciesClose').focus()
+        sheet.locator('#speciesPhotoInfo').focus()
         page.keyboard.press('Shift+Tab')
-        check('시트 안에서 키보드 포커스 순환', focused(sources.locator('a').last))
+        check('시트 안에서 키보드 포커스 순환', focused(sheet.locator('#speciesAttribution a').last))
         page.keyboard.press('Tab')
         sheet.locator('#speciesClose').click()
         check('닫기 단추가 갈치 칩으로 포커스 복귀', sheet.is_hidden() and focused(chip))
@@ -233,15 +316,26 @@ def main():
         check('포인트 자료의 어종 표기가 카드와 일치', card.inner_text() == '노래미·쥐노래미')
 
         geometry = {(width, scale): [] for width in (360, 390, 411) for scale in (1, 1.6)}
+        photo_samples = []
+        license_links = []
         for entry in CATALOG['species']:
             search(page, entry['name'])
             page.locator(f'#results button[data-species="{entry["id"]}"]').click()
+            wait_photo(page)
+            credit = entry['credit']
+            license_links.append(sheet.locator('#speciesAttribution a').evaluate_all(
+                'links=>links.map(a=>a.getAttribute("href"))') ==
+                [url for url in (credit['licenseUrl'], credit['page']) if url])
             for (width, scale), samples in geometry.items():
                 page.set_viewport_size({'width': width, 'height': 800})
                 page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
                 measured = page.evaluate(MEASURE)
                 samples.append(measured)
                 if width == 360:
+                    if scale == 1.6:
+                        info = sheet.locator('#speciesPhotoInfo')
+                        info.click()
+                        photo_samples.append(page.evaluate(PHOTO_MEASURE))
                     for line in measured['lines']:
                         if line['rows'] > 1:
                             print(f"꺾임 {width}px/{scale:.0%} {entry['name']} · {line['label']} · {line['sentence']}")
@@ -260,6 +354,26 @@ def main():
             check(f'{width}px / {scale:.0%} 짧은 문장 한 줄·잘림 없음·터치',
                   lines and touch >= 44 and overflow == 0 and all(
                       not line['clipped'] and (line['rows'] == 1 or not line['fits']) for line in lines), detail)
+        overflow = max(sample['overflow'] for sample in photo_samples)
+        contrast = min(sample['contrast'] for sample in photo_samples)
+        rows = max(sample['rows'] for sample in photo_samples)
+        ratio_error = max(sample['ratioError'] for sample in photo_samples)
+        check('360px/160% 사진 9장과 출처 띠 크기·대비', len(photo_samples) == 9
+              and overflow == 0 and contrast >= 4.5 and rows <= 2 and ratio_error < 1,
+              f'넘침 {overflow}px, 대비 {contrast:.2f}:1, 최대 {rows}줄, 사진 비율 오차 {ratio_error:.2f}px')
+        check('어종 9종 출처 원본 및 라이선스 링크', len(license_links) == 9 and all(license_links))
+        page.close()
+
+        page = open_map(browser, errors)
+        page.route('**/species/galchi.jpg', lambda route: route.abort())
+        error_count = len(errors)
+        initial_toast = page.locator('#toast').inner_text()
+        search(page, '풀치')
+        with page.expect_event('requestfailed', predicate=lambda request: request.url.endswith('/galchi.jpg')):
+            page.locator('#results .speciesResult').click()
+        page.locator('#speciesPhoto').wait_for(state='hidden')
+        check('사진 실패 시 사진 칸 숨김·오류 0건', page.locator('#speciesName').is_visible()
+              and len(errors) == error_count and page.locator('#toast').inner_text() == initial_toast)
         page.close()
 
         page = open_map(browser, errors)
@@ -309,6 +423,9 @@ def main():
         check('오프라인 단일 HTML의 검색 첫 화면에서 도감 열기',
               page.locator('#speciesName').inner_text() == '갈치'
               and page.locator('#speciesSheet').is_visible() and not requests)
+        image = wait_photo(page)
+        check('오프라인 단일 HTML file://에서 내장 사진 디코딩', image.is_visible()
+              and image.get_attribute('src').startswith('data:image/jpeg;base64,'))
         page.locator('#speciesClose').click()
         open_spot(page, '구미동방파제', 'namhae-gumidong')
         page.locator('#fishingTargets').get_by_role('button', name='갈치').click()

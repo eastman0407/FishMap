@@ -1060,6 +1060,16 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .speciesChip{min-width:var(--preview-touch);min-height:var(--preview-touch)}
 #speciesSheet .pbox{max-height:85vh;overscroll-behavior:contain}
 #speciesSheet #speciesClose{width:var(--preview-touch);height:var(--preview-touch)}
+#speciesPhoto{position:relative;aspect-ratio:var(--species-photo-ratio);margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+#speciesPhoto img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+#speciesPhotoControls{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+#speciesPhotoInfo{width:44px;height:44px;border:0;padding:0;background:none;color:var(--white);display:grid;place-items:center;cursor:pointer;pointer-events:auto}
+#speciesPhotoInfo span{width:24px;height:24px;display:grid;place-items:center;border-radius:var(--radius-circle);background:var(--scrim);font-size:18px}
+#speciesPhotoCredit{align-self:stretch;display:block;min-height:44px;padding:var(--space-2);background:linear-gradient(var(--scrim),var(--scrim)),rgba(0,0,0,.45);color:var(--white);font-size:calc(13px * max(1,var(--fs)));line-height:1.25;text-wrap:pretty;overflow-wrap:anywhere;pointer-events:auto}
+#speciesPhotoCredit[hidden],#speciesPhotoInfo[hidden]{display:none}
+#speciesPhotoInfo:focus-visible,#speciesPhotoCredit:focus-visible{outline-offset:-3px}
+#speciesAttribution{margin:var(--space-2) 0 0;color:var(--text-muted);font-size:calc(12px * var(--fs));line-height:1.5;overflow-wrap:anywhere}
+#speciesAttribution a{color:inherit}
 #speciesLines{margin:0 0 var(--space-3);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
 #speciesLines>div{border-top:1px solid var(--line);padding:var(--space-2) 0}
 #speciesLines dt{font-weight:700}
@@ -1960,12 +1970,19 @@ html[data-theme=night] #pointDlg{
 </div>
 <div class="panel" id="speciesSheet" role="dialog" aria-modal="true" aria-labelledby="speciesName">
   <section class="pbox fishingSheet">
+    <div id="speciesPhoto" hidden>
+      <div id="speciesPhotoControls">
+        <button type="button" id="speciesPhotoInfo" aria-label="사진 출처 보기" aria-controls="speciesPhotoCredit" aria-expanded="false"><span aria-hidden="true">ⓘ</span></button>
+        <a id="speciesPhotoCredit" hidden></a>
+      </div>
+    </div>
     <h3><span id="speciesName"></span><button type="button" class="x" id="speciesClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <p class="fishingNote" id="speciesAliases"></p>
     <dl id="speciesLines"></dl>
     <button type="button" class="btn" id="speciesSourcesToggle" aria-expanded="false" aria-controls="speciesSources">근거 자료 보기</button>
     <ul id="speciesSources" hidden></ul>
     <p class="fishingNote2" id="speciesUpdated"></p>
+    <p id="speciesAttribution" hidden></p>
   </section>
 </div>
 <div class="panel" id="setPanel" role="dialog" aria-modal="true" aria-label="설정">
@@ -7921,6 +7938,93 @@ if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',
 const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',port:pref('portSpotsOn','1')==='1',safe:pref('safeSpotsOn','1')==='1',all:null,data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
 const SPECIES={request:null,cards:null,names:null,updated:'',returnFocus:null};
 const SPECIES_LINES=[['season','철·시간'],['tide','물때'],['spot','포인트'],['gear','채비'],['reg','규제']];
+// 720px 너비 기준 높이. 540px을 넘는 사진은 4:3 자리에서 잘라 보여 준다.
+const SPECIES_PHOTO_HEIGHT={dodari:481,galchi:435,munuiojingeo:506,ureok:405};
+const speciesPhoto=$('#speciesPhoto'), speciesPhotoInfo=$('#speciesPhotoInfo');
+const speciesPhotoCredit=$('#speciesPhotoCredit'), speciesAttribution=$('#speciesAttribution');
+let speciesPhotoPress=null, speciesCreditTimer;
+function speciesExternalLink(link,url){
+  link.href=url;
+  if(!NATIVE)link.target='_blank'; // 앱은 WebView가 외부 링크를 브라우저로 보낸다.
+  link.rel='noopener noreferrer';
+  return link;
+}
+function speciesHidePhotoCredit(){
+  clearTimeout(speciesCreditTimer);
+  if(document.activeElement===speciesPhotoCredit)speciesPhotoInfo.focus({preventScroll:true});
+  speciesPhotoCredit.hidden=true;
+  speciesPhotoInfo.setAttribute('aria-expanded','false');
+}
+function speciesShowPhotoCredit(){
+  clearTimeout(speciesCreditTimer);
+  speciesPhotoCredit.hidden=false;
+  speciesPhotoInfo.setAttribute('aria-expanded','true');
+}
+function speciesEndPhotoPress(){
+  if(!speciesPhotoPress)return;
+  clearTimeout(speciesPhotoPress.timer);
+  if(speciesPhotoPress.shown)speciesCreditTimer=setTimeout(speciesHidePhotoCredit,3000);
+  speciesPhotoPress=null;
+}
+function speciesRenderPhoto(card){
+  speciesEndPhotoPress();
+  speciesHidePhotoCredit();
+  speciesPhoto.querySelector('img')?.remove();
+  speciesPhoto.hidden=!card.photo;
+  const credit=card.credit;
+  speciesAttribution.hidden=!credit;
+  speciesPhotoInfo.hidden=!credit;
+  if(credit){
+    const license=credit.licenseUrl
+      ? speciesExternalLink(document.createElement('a'),credit.licenseUrl)
+      : document.createTextNode(credit.license);
+    license.textContent=credit.license;
+    const original=speciesExternalLink(document.createElement('a'),credit.page);
+    original.textContent='원본';
+    speciesAttribution.replaceChildren('사진 출처: '+credit.author+' · ',license,' · ',original);
+    if(credit.resized)speciesAttribution.append(' · 크기를 줄여 사용했어요');
+    speciesExternalLink(speciesPhotoCredit,credit.page);
+    speciesPhotoCredit.textContent='사진: '+credit.author+' · '+credit.license+' · Wikimedia Commons';
+  }
+  if(!card.photo)return;
+  speciesPhoto.style.setProperty('--species-photo-ratio','720 / '+(SPECIES_PHOTO_HEIGHT[card.id]||540));
+  const image=document.createElement('img');
+  image.alt=card.name+' 사진';
+  image.draggable=false;
+  image.onerror=()=>{
+    if(!image.isConnected)return;
+    speciesEndPhotoPress();
+    speciesHidePhotoCredit();
+    if(document.activeElement===speciesPhotoInfo)$('#speciesClose').focus({preventScroll:true});
+    speciesPhoto.hidden=true;
+  };
+  speciesPhoto.prepend(image);
+  image.src=card.photo;
+}
+speciesPhoto.oncontextmenu=e=>e.preventDefault();
+speciesPhoto.onpointerdown=e=>{
+  if(e.target.tagName!=='IMG'||speciesPhotoInfo.hidden||!e.isPrimary||e.button!==0)return;
+  speciesEndPhotoPress();
+  const press={id:e.pointerId,x:e.clientX,y:e.clientY,shown:false};
+  speciesPhotoPress=press;
+  e.target.setPointerCapture(e.pointerId);
+  press.timer=setTimeout(()=>{
+    speciesShowPhotoCredit();
+    press.shown=true;
+    haptic('tick');
+  },500);
+};
+speciesPhoto.onpointermove=e=>{
+  const press=speciesPhotoPress;
+  if(press?.id===e.pointerId&&!press.shown&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)speciesEndPhotoPress();
+};
+speciesPhoto.onpointerup=speciesPhoto.onpointercancel=speciesPhoto.onlostpointercapture=e=>{
+  if(speciesPhotoPress?.id===e.pointerId)speciesEndPhotoPress();
+};
+speciesPhotoInfo.onclick=()=>{
+  speciesShowPhotoCredit();
+  speciesCreditTimer=setTimeout(speciesHidePhotoCredit,3000);
+};
 function speciesKey(text){
   return text.normalize('NFC').replace(/[\s·()（）]/g,'');
 }
@@ -7943,6 +8047,7 @@ function speciesOpen(id,trigger){
   const card=SPECIES.cards?.get(id);
   if(!card)return;
   SPECIES.returnFocus=trigger;
+  speciesRenderPhoto(card);
   $('#speciesName').textContent=card.name;
   $('#speciesAliases').textContent=card.aliases.length?'다른 이름: '+card.aliases.join(', '):'';
   $('#speciesAliases').hidden=!card.aliases.length;
@@ -7959,9 +8064,7 @@ function speciesOpen(id,trigger){
   }));
   $('#speciesSources').replaceChildren(...card.sources.map(source=>{
     const li=document.createElement('li'), link=document.createElement('a'), meta=document.createElement('small');
-    link.href=source.url;
-    if(!NATIVE)link.target='_blank'; // 앱은 WebView가 외부 링크를 브라우저로 보낸다.
-    link.rel='noopener noreferrer';
+    speciesExternalLink(link,source.url);
     meta.textContent=source.kind+' · '+source.outlet;
     link.append(source.title,meta);
     li.append(link);
@@ -7973,9 +8076,11 @@ function speciesOpen(id,trigger){
   $('#fishingPanel').inert=true;
   $('#speciesSheet').classList.add('show');
   $('#speciesSheet .pbox').scrollTop=0;
-  $('#speciesClose').focus();
+  $('#speciesClose').focus({preventScroll:true});
 }
 function speciesClose(){
+  speciesEndPhotoPress();
+  speciesHidePhotoCredit();
   $('#speciesSheet').classList.remove('show');
   $('#fishingPanel').inert=false;
   const trigger=SPECIES.returnFocus;

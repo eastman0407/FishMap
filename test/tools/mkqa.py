@@ -16,6 +16,8 @@ L.insert(i,"window.__QA={"+base+extra+"};")
 (OUT / 'index.html').write_text('\n'.join(L),encoding='utf-8')
 for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','species.json','banzones.json','official-rock-spots.json','coastal-points.json','lifesaving-points.json'):
     if (A / f).exists(): shutil.copy(A / f,OUT)
+if (A / 'species').is_dir():
+    shutil.copytree(A / 'species',OUT / 'species',dirs_exist_ok=True)
 if (A / 'depth').is_dir():  # 번들 수심 타일 (있으면)
     d=OUT / 'depth'; shutil.rmtree(d,ignore_errors=True); shutil.copytree(A / 'depth',d)
 if (A / 'coast12').is_dir():  # 12m 해안선 마스크 타일 (있으면)
