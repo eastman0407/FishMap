@@ -2,7 +2,7 @@
 사용: python3 -I build_dogam.py <study_dir(/mnt/project-files/fishmap-study)> <repo_root> <round_label>
 읽는 것: sources.json(어종별 자료·팁) · catch.json(조과 기록) · dogam/research/{rules,tackle,data}.json
 매 회차 자료가 늘면 다시 돌리면 된다. 바뀐 칸은 dogam/history.json에 회차별로 남는다."""
-import json, sys, os, html, collections, hashlib
+import re, json, sys, os, html, collections, hashlib
 
 sd, repo, today = sys.argv[1:4]
 here = os.path.dirname(os.path.abspath(__file__))
@@ -44,6 +44,13 @@ def rule_txt(items):
     return " / ".join(x for x in out if x.strip(": "))
 def tack_txt(items):
     return " / ".join(" · ".join(x for x in (i.get("season"), i.get("method"), i.get("rig"), i.get("bait")) if x) for i in items)
+
+COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
+          "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
+          "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
+          "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
+          "fishing_port_safety_official": "어항 안전 공식 자료",
+          "angling_act_2027": "낚시 관리법 개정(2027 시행)", "angling_license_plan": "낚시면허제 논의", "fishing_boat_roster_bill": "낚시어선 승선자 명부 법안", "inland_angling_laws_2026": "민물 관련 법 개정(참고)", "angling_act_2027_detail": "2027.3.23 시행 개정 내용", "angling_act_alt_bill_status": "낚시관리법 위원회 대안 진행", "coastal_access_control": "해경 출입통제구역", "inland_river_decree_2027": "하천 낚시 금지구역(참고, 바다 아님)", "coastal_access_local_example": "출입통제구역 지역 사례", "non_angler_law_effective": "비어업인 기준 법 시행일", "fishing_port_ban_news_summary": "어항 낚시 제한 정리 기사(주의)", "jeju_non_angler_ordinance": "제주 비어업인 조례 준비", "jeonnam_non_angler_ordinance": "전남 비어업인 조례안"}
 
 def spec_rows(name, idx):
     sid = f"D{idx:02d}"
@@ -121,13 +128,20 @@ for idx, name in enumerate(ORDER, 1):
             L.append(f"- **{k}:** {T(v) or NONE}"); B.append(f"<p><b>{k}:</b> {e(v) or NONE}</p>")
         for c in rl.get("changes", []):
             L.append(f"- **바뀐 규정 {T(c.get('when',''))}:** {T(c['text'])}"); B.append(f"<p><b>바뀐 규정 {e(c.get('when',''))}:</b> {e(c['text'])}</p>")
-        for k in ["anglers", "measure", "local"] + [k for k in com if k not in ("anglers", "measure", "local")]:
+        for k in ["anglers", "measure", "local"]:
             if com.get(k):
                 L.append(f"- {T(com[k])}"); B.append(f"<p class=meta>{e(com[k])}</p>")
+        rest = [COMLAB.get(k, k) for k in com if k not in ("anglers", "measure", "local") and com.get(k)]
+        if rest:  # 공통 규정 전문은 목록 쪽에 한 번만 둔다(어종 쪽이 너무 길어져서, 2026-12-20)
+            L.append(f"- 모든 어종에 해당하는 규정 {len(rest)}가지({', '.join(rest)})는 [어종도감 목록](README.md)에 있어요.")
+            B.append(f'<p class=meta>모든 어종에 해당하는 규정 {len(rest)}가지({e(", ".join(rest))})는 <a href="index.html">어종도감 목록</a>에 있어요.</p>')
         L += ["", "근거:"]; B.append("<p class=meta>근거:</p><ul>")
         for r in rl.get("refs", []):
             L.append(f"- [{T(r['title'])}]({r['url']})"); B.append(f'<li><a href="{e(r["url"], quote=True)}" target="_blank" rel="noopener">{e(r["title"])}</a></li>')
-        L.append(f"\n(확인한 날 {rules_meta.get('checked_on','')}: {T(rules_meta.get('basis',''))})"); B.append(f"</ul><p class=meta>확인한 날 {e(rules_meta.get('checked_on',''))}: {e(rules_meta.get('basis',''))}</p>")
+        bparts = [x for x in re.split(r"\n(?=\()", rules_meta.get("basis", "")) if x.strip()]
+        blast = bparts[-1] if bparts else ""
+        bmore = f" (그 전 확인 기록 {len(bparts)-1}번은 원본 rules.json에 그대로 있어요)" if len(bparts) > 1 else ""
+        L.append(f"\n(마지막 확인: {T(blast)}{bmore})"); B.append(f"</ul><p class=meta>마지막 확인: {e(blast)}{e(bmore)}</p>")
     else:
         L.append(NONE); B.append(f"<p class=none>{NONE}</p>")
     L.append("")
@@ -203,12 +217,6 @@ L = ["# 어종도감", "", f"> {NOTE}", "", f"27어종 · 마지막 갱신 {toda
 ]
 B = ['<p class="nav"><a href="../../index.html">← 공부 자료</a></p><h1>어종도감</h1>', f"<p class=note>{e(NOTE)}</p>",
      f'<p class=meta>27어종 · 마지막 갱신 {e(today)} · <a href="rules.html">정리 규칙</a> · <a href="data.html">공공 데이터 출처</a> · <a href="../catch/index.html">조과 현황</a></p>']
-COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
-          "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
-          "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
-          "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
-          "fishing_port_safety_official": "어항 안전 공식 자료",
-          "angling_act_2027": "낚시 관리법 개정(2027 시행)", "angling_license_plan": "낚시면허제 논의", "fishing_boat_roster_bill": "낚시어선 승선자 명부 법안", "inland_angling_laws_2026": "민물 관련 법 개정(참고)", "angling_act_2027_detail": "2027.3.23 시행 개정 내용", "angling_act_alt_bill_status": "낚시관리법 위원회 대안 진행", "coastal_access_control": "해경 출입통제구역", "inland_river_decree_2027": "하천 낚시 금지구역(참고, 바다 아님)", "coastal_access_local_example": "출입통제구역 지역 사례", "non_angler_law_effective": "비어업인 기준 법 시행일", "fishing_port_ban_news_summary": "어항 낚시 제한 정리 기사(주의)", "jeju_non_angler_ordinance": "제주 비어업인 조례 준비"}
 com = rules_meta.get("common", {})
 if com:
     L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
