@@ -1,6 +1,6 @@
 # 벵에돔
 
-다른 이름: 뱅에돔, 깍다구(작은 개체), 흑벵에돔, 긴꼬리벵에돔, 벵어돔, 흑벵에, 구로, 벵에
+다른 이름: 뱅에돔, 깍다구(작은 개체), 흑벵에돔, 긴꼬리벵에돔, 벵어돔, 흑벵에, 구로, 벵에, Girella punctata, メジナ
 
 [← 어종 목록](README.md)
 
@@ -36,6 +36,9 @@
 - 동해 포인트: 삼척 후진항·비화항 테트라포드와 갯바위, 울진 거일방파제 외항 콧부리, 영덕 축산항·경정1리방파제(6월부터). (근거 [40](#자료-40), [41](#자료-41))
 - 거제 남부 다포·대포방파제와 홍포선착장(가까이 7\~8m, 멀리 13m 이상)에서 벵에돔이 낚인다. 홍포는 콧부리와 이어진 갯바위가 좋다. (근거 [42](#자료-42))
 - 포항 월포는 큰 방파제와 이어진 갯바위 주변, 조사리는 방석방파제에서 벵에돔을 노린다. (근거 [43](#자료-43))
+- 산란은 봄(4월 중심)이다. (근거 [44](#자료-44))
+- 5\~6월이면 갯바위 조간대와 떠다니는 해조 밑에 새끼 벵에돔이 많이 보인다. (근거 [45](#자료-45))
+- 자라는 속도가 느린 편이라 큰 개체는 나이가 많은 물고기다. (근거 [44](#자료-44))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -139,6 +142,16 @@ YouTube · 추가 2026-12-18 1회차 · 검색 결과 제목만 보고 적음
 **34. [벵에돔 Girella punctata와 긴꼬리 벵에돔 Girella melanichthys의 난 발생에 미치는 수온의 영향](https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART001463323)**  
 KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
 벵에돔·긴꼬리벵에돔 알이 어떤 수온에서 잘 자라는지 비교한 연구다(검색 결과 제목 기준).
+
+<a id="자료-44"></a>
+**44. [Age and growth of Girella punctata in Kushimoto, Wakayama Prefecture, Japan](https://www.jstage.jst.go.jp/article/suisan1932/68/6/68_6_859/_article/-char/en)**  
+Maeda·Kimura·Nakabo, 日本水産学会誌 68(6), 2002 · 추가 2026-12-19 10회차  
+일본 와카야마 벵에돔의 나이와 성장. 산란은 주로 4월이고, 비늘 나이테는 2\~4월에 한 번 생기며, 이론상 최대 가랑이 길이는 약 38cm로 계산됐다.
+
+<a id="자료-45"></a>
+**45. [Distribution patterns of settlement-stage juveniles of Girella punctata and Girella leonina on the rocky coast of the Kanto–Izu region, Japan](https://link.springer.com/article/10.1007/s12562-018-1206-5)**  
+Ito 외, Fisheries Science 84, 2018 · 추가 2026-12-19 10회차  
+벵에돔 새끼는 4\~8월(5\~6월 최다) 갯바위 조간대에 정착했고, 9\~2월에는 잡히지 않았다. 떠다니는 해조 밑에서도 발견됐다.
 
 ### 잡지·신문 기사
 

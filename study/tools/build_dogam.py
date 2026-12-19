@@ -208,7 +208,7 @@ COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지�
           "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
           "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
           "fishing_port_safety_official": "어항 안전 공식 자료",
-          "angling_act_2027": "낚시 관리법 개정(2027 시행)", "angling_license_plan": "낚시면허제 논의", "fishing_boat_roster_bill": "낚시어선 승선자 명부 법안", "inland_angling_laws_2026": "민물 관련 법 개정(참고)", "angling_act_2027_detail": "2027.3.23 시행 개정 내용", "angling_act_alt_bill_status": "낚시관리법 위원회 대안 진행", "coastal_access_control": "해경 출입통제구역", "inland_river_decree_2027": "하천 낚시 금지구역(참고, 바다 아님)", "coastal_access_local_example": "출입통제구역 지역 사례"}
+          "angling_act_2027": "낚시 관리법 개정(2027 시행)", "angling_license_plan": "낚시면허제 논의", "fishing_boat_roster_bill": "낚시어선 승선자 명부 법안", "inland_angling_laws_2026": "민물 관련 법 개정(참고)", "angling_act_2027_detail": "2027.3.23 시행 개정 내용", "angling_act_alt_bill_status": "낚시관리법 위원회 대안 진행", "coastal_access_control": "해경 출입통제구역", "inland_river_decree_2027": "하천 낚시 금지구역(참고, 바다 아님)", "coastal_access_local_example": "출입통제구역 지역 사례", "non_angler_law_effective": "비어업인 기준 법 시행일", "fishing_port_ban_news_summary": "어항 낚시 제한 정리 기사(주의)"}
 com = rules_meta.get("common", {})
 if com:
     L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
