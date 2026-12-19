@@ -68,7 +68,7 @@ def main():
         for k, v in ls.items():
             assert isinstance(v, list) and 1 <= len(v) <= 2 and all(isinstance(x, str) and x for x in v), (sp['id'], k)
         out.append({'id': sp['id'], 'name': sp['name'], 'group': sp['group'],
-                    'aliases': sp['aliases'], 'lines': ls,
+                    'aliases': sp['aliases'], 'lines': ls, 'photo': sp.get('photo'), 'credit': sp.get('credit'),
                     'sources': [{'title': s['title'], 'url': s['url'], 'kind': s['kind'], 'outlet': s['outlet']} for s in srcs]})
     doc = {'version': 1, 'updated': datetime.date.today().isoformat(), 'species': out}
     with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
