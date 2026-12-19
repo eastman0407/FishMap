@@ -207,7 +207,8 @@ COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지�
           "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
           "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
           "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
-          "fishing_port_safety_official": "어항 안전 공식 자료"}
+          "fishing_port_safety_official": "어항 안전 공식 자료",
+          "angling_act_2027": "낚시 관리법 개정(2027 시행)", "angling_license_plan": "낚시면허제 논의", "fishing_boat_roster_bill": "낚시어선 승선자 명부 법안", "inland_angling_laws_2026": "민물 관련 법 개정(참고)"}
 com = rules_meta.get("common", {})
 if com:
     L += ["## 모든 어종에 해당하는 규정", ""]; B.append("<h2>모든 어종에 해당하는 규정</h2><ul>")
