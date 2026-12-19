@@ -1,0 +1,92 @@
+# 원본 보관 (study/raw)
+
+[← 정리 규칙](../md/dogam/rules.md)
+
+> 회차마다 조사한 결과를 **그대로** 보관하는 곳이에요. 여기 파일은 한 번 넣으면 고치거나 지우지 않아요.
+> 정리본(study/md, study/html)은 아래 **합본(master)** 으로 다시 만들어요. 정리하면서 뺀 줄이 있어도 원본에는 남아 있어요.
+
+## 지금까지 모은 것 (합본 기준)
+
+| 묶음 | 개수 | 나눔 |
+|---|---|---|
+| 어종별 자료 | 1067개 | 잡지·신문 기사 428, 유튜브 영상 334, 논문 166, 커뮤니티 글 86, 기관 자료 53 |
+| 어종별 팁 | 709줄 | 27어종 + 공통 |
+| 조과 기록 (2022~2026) | 524건 | 선상 286, 워킹 196, 모름 42 |
+| 채비·미끼 | 191항목 | 워킹 128, 선상 62 |
+| 금어기·금지체장 | 27어종 | 공통 규정 11가지, 근거 114개 |
+| 공공 데이터 출처 | 123개 | |
+| 어종도감 쪽 | 27쪽 | 명세 표 + 규정 + 채비 + 팁 |
+
+## 원본 목록
+
+| 폴더·파일 | 회차 | 내용 | 개수 |
+|---|---|---|---|
+| catch/c1/A.json | 2026-12-18 1회차 | 조과 기록 | 52 |
+| catch/c1/B.json | 2026-12-18 1회차 | 조과 기록 | 57 |
+| catch/c1/C.json | 2026-12-18 1회차 | 조과 기록 | 66 |
+| catch/c1/D.json | 2026-12-18 1회차 | 조과 기록 | 28 |
+| catch/c2/A.json | 2026-12-18 2회차 | 조과 기록 | 57 |
+| catch/c3/A.json | 2026-12-19 | 조과 기록 | 53 |
+| catch/c4/A.json | 2026-12-19 2회차 | 조과 기록 | 57 |
+| catch/c5/A.json | 2026-12-19 3회차 | 조과 기록 | 47 |
+| catch/c6/A.json | 2026-12-19 4회차 | 조과 기록 | 42 |
+| catch/c7/A.json | 2026-12-19 5회차 | 조과 기록 | 35 |
+| catch/c8/A.json | 2026-12-19 6회차 | 조과 기록 | 36 |
+| catch/enrich/in_0.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/in_1.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/in_2.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/in_3.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 50 |
+| catch/enrich/out_0.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/out_1.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/out_2.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 51 |
+| catch/enrich/out_3.json | 2026-12-18 2회차(기존 글 다시 읽기) | 다시 읽은 글 | 50 |
+| dogam/data_add_r2.json | 2026-12-19 | 공공 데이터 출처 | 16 |
+| dogam/data_add_r3.json | 2026-12-19 2회차 | 공공 데이터 출처 | 10 |
+| dogam/data_add_r4.json | 2026-12-19 3회차 | 공공 데이터 출처 | 12 |
+| dogam/data_add_r5.json | 2026-12-19 4회차 | 공공 데이터 출처 | 15 |
+| dogam/data_add_r6.json | 2026-12-19 5회차 | 공공 데이터 출처 | 26 |
+| dogam/data_add_r7.json | 2026-12-19 6회차 | 공공 데이터 출처 | 12 |
+| dogam/data_r1.json | 2026-12-18 2회차 | 공공 데이터 출처 | 32 |
+| dogam/rules_add_r2.json | 2026-12-19 | 규정 어종 | 2 |
+| dogam/rules_add_r3.json | 2026-12-19 2회차 | 규정 어종 | 1 |
+| dogam/rules_add_r4.json | 2026-12-19 3회차 | 규정 어종 | 1 |
+| dogam/rules_add_r5.json | 2026-12-19 4회차 | 규정 어종 | 6 |
+| dogam/rules_add_r6.json | 2026-12-19 5회차 | 규정 어종 | 3 |
+| dogam/rules_add_r7.json | 2026-12-19 6회차 | 규정 어종 | 0 |
+| dogam/rules_r1.json | 2026-12-18 2회차 | 규정 어종 | 27 |
+| dogam/tackle_add_r2.json | 2026-12-19 | 채비 항목 | 27 |
+| dogam/tackle_add_r3.json | 2026-12-19 2회차 | 채비 항목 | 25 |
+| dogam/tackle_add_r4.json | 2026-12-19 3회차 | 채비 항목 | 20 |
+| dogam/tackle_add_r5.json | 2026-12-19 4회차 | 채비 항목 | 15 |
+| dogam/tackle_add_r6.json | 2026-12-19 5회차 | 채비 항목 | 22 |
+| dogam/tackle_add_r7.json | 2026-12-19 6회차 | 채비 항목 | 16 |
+| dogam/tackle_r1.json | 2026-12-18 2회차 | 채비 항목 | 66 |
+| early/catch_master_before_enrich.json | 초기 합본 | 조과 기록 | 203 |
+| early/sources_master_r1.json | 초기 합본 |  | 0 |
+| sources/r01/A.json | 2026-12-18 1회차 | 자료 | 81 |
+| sources/r01/B.json | 2026-12-18 1회차 | 자료 | 59 |
+| sources/r01/C.json | 2026-12-18 1회차 | 자료 | 67 |
+| sources/r01/D.json | 2026-12-18 1회차 | 자료 | 74 |
+| sources/r02/A.json | 2026-12-18 2회차 | 자료 | 36 |
+| sources/r02/B.json | 2026-12-18 2회차 | 자료 | 30 |
+| sources/r02/C.json | 2026-12-18 2회차 | 자료 | 40 |
+| sources/r02/D.json | 2026-12-18 2회차 | 자료 | 45 |
+| sources/r03/A.json | 2026-12-18 3회차 | 자료 | 35 |
+| sources/r03/B.json | 2026-12-18 3회차 | 자료 | 36 |
+| sources/r03/C.json | 2026-12-18 3회차 | 자료 | 35 |
+| sources/r03/D.json | 2026-12-18 3회차 | 자료 | 42 |
+| sources/r04/AB.json | 2026-12-18 4회차 | 자료 | 47 |
+| sources/r04/CD.json | 2026-12-18 4회차 | 자료 | 57 |
+| sources/r05/A.json | 2026-12-19 | 자료 | 82 |
+| sources/r06/A.json | 2026-12-19 2회차 | 자료 | 41 |
+| sources/r07/A.json | 2026-12-19 3회차 | 자료 | 98 |
+| sources/r08/A.json | 2026-12-19 4회차 | 자료 | 72 |
+| sources/r09/A.json | 2026-12-19 5회차 | 자료 | 30 |
+| sources/r10/A.json | 2026-12-19 6회차 | 자료 | 60 |
+
+## 합본 (master)
+
+원본을 모두 합친 지금 상태예요. 매 회차 새로 덮어써요(원본에서 다시 만들 수 있어요).
+
+- master/sources.json · catch.json · rules.json · tackle.json · data.json · dogam_history.json
+

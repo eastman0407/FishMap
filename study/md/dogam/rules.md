@@ -45,4 +45,14 @@
 
 1. 조사 결과를 원본 JSON으로 모은다 (`fishmap-study/` 작업 폴더: `sources.json`, `catch.json`, `dogam/research/*.json`).
 2. `study/tools/`의 `build_study.py`(어종별 자료) → `build_catch.py`(조과 현황·지역별 보기) → `build_dogam.py`(어종도감·공공 데이터) 순서로 돌린다. 세 스크립트 모두 같은 회차 이름을 받는다 (예: `2026-12-19`).
-3. FishMap `main`에 `[skip ci]`로 올리고, `study/`를 `fishmap-web`에 복사해 올린 뒤 웹에서 열리는지 본다.
+3. `save_raw.py`로 이번 회차 원본을 `study/raw/`에 넣고(이미 있는 원본은 덮어쓰지 않음, 다르면 멈춤), `raw_index.py`로 원본 목록과 수집 현황을 다시 만든다.
+4. FishMap `main`에 `[skip ci]`로 올리고, `study/`를 `fishmap-web`에 복사해 올린 뒤 웹에서 열리는지 본다(원본 `study/raw`와 스크립트 `study/tools`는 웹에 올리지 않는다).
+
+## 6. 원본과 정리본 (2026-12-19 사용자 지시)
+
+정리하면서 내용이 지워지지 않게 둘을 나눠 보관해요.
+
+- **원본:** `study/raw/` — 회차마다 조사한 결과 그대로예요. 한 번 넣으면 고치거나 지우지 않아요. 정리본에서 뺀 줄(예: 근거가 없어 뺀 규정)도 원본에는 남아요.
+- **합본:** `study/raw/master/` — 원본을 모두 합친 지금 상태예요. 합칠 때는 더하기만 하고, 같은 글은 건너뛰어요.
+- **정리본:** `study/md/`, `study/html/` — 합본으로 만든 읽기용 쪽이에요. 언제든 원본·합본에서 다시 만들 수 있어요.
+- 원본 목록과 지금까지 모은 개수는 [원본 보관](../../raw/README.md)에 있어요.
