@@ -1,6 +1,6 @@
 # 주꾸미
 
-다른 이름: 쭈꾸미, Amphioctopus fangsiao, 왕주꾸미
+다른 이름: 쭈꾸미, Amphioctopus fangsiao, 왕주꾸미, イイダコ
 
 [← 어종 목록](README.md)
 
@@ -43,6 +43,9 @@
 - 서해 방파제에서는 7\~12월(가을)이 주꾸미 철이다. (근거 [49](#자료-49), [50](#자료-50))
 - 얕은 뻘밭 연안(태안 영목항 남동쪽 슬로프)에서 조황이 앞선다. (근거 [49](#자료-49))
 - 영종도 을왕리 산책로 갯바위는 수심 3m 안팎으로 물때를 크게 안 탄다. (근거 [51](#자료-51))
+- 금어기는 5월 11일\~8월 31일이다(2023년 FSIS 안내 기준). (근거 [52](#자료-52))
+- 봄에 알을 낳는다: 일본 사육 실험에서 3월 25일\~5월 30일에 산란했다. (근거 [53](#자료-53))
+- 중국 황해 연구에서 겨울엔 먼바다에서 월동하고 산란은 연안에서 한다. (근거 [54](#자료-54))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -161,6 +164,16 @@ Pang 외, Journal of Ocean University of China 19(5) (2020) · 추가 2026-12-18
 **41. [한국 주변해역에서의 주꾸미(Amphioctopus fangsiao) 어획 현황](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE07183035)**  
 한국수산과학회 양식분과 학술대회(DBpia) · 추가 2026-12-19 4회차 · 검색 결과 제목만 보고 적음  
 우리나라 주변 바다의 주꾸미 어획 현황을 다룬 발표 논문이다(검색 결과 제목 기준).
+
+<a id="자료-53"></a>
+**53. [Egg size and fecundity in relation to body weight and water temperature in Amphioctopus fangsiao](https://www.jstage.jst.go.jp/article/aquaculturesci/72/2/72_151/_article/-char/en)**  
+Yamamoto, 水産増殖(Aquaculture Science) 72(2), 2024 · 추가 2026-12-19 11회차  
+일본에서 알 밴 주꾸미 11마리를 길러 보니 3월 25일\~5월 30일에 알을 낳았고, 한 마리가 42\~262개를 낳았다. 몸이 클수록 알이 크고, 수온이 높을수록 알이 작았다.
+
+<a id="자료-54"></a>
+**54. [Growth and Distribution of Amphioctopus fangsiao in Haizhou Bay, Yellow Sea](https://link.springer.com/article/10.1007/s11802-020-4322-7)**  
+Pang Y. 외, Journal of Ocean University of China 19, 2020 · 추가 2026-12-19 11회차  
+중국 황해 하이저우만 4년치 트롤 자료로 본 주꾸미는 겨울에 먼바다에서 겨울을 나고 연안으로 와서 알을 낳으며, 작은 개체가 1년 내내 보여 산란기가 길 수 있다. 수온이 해마다 개체수 변동에 영향을 줬다.
 
 ### 잡지·신문 기사
 
@@ -312,4 +325,9 @@ SBS 8뉴스 (조기호 기자) · 추가 2026-12-18 3회차
 **38. [5월부터는 삼치, 감성돔, 주꾸미 잡으면 안돼요 (보도자료, 2022.4.28)](https://www.mof.go.kr/doc/ko/selectDoc.do?bbsSeq=10&docSeq=45789&menuSeq=971)**  
 해양수산부 · 추가 2026-12-19 4회차  
 2022년 금어기 안내: 삼치·감성돔 5월 1일\~31일, 주꾸미 5월 11일\~8월 31일, 전어·참문어 등도 5월에 금어기가 시작된다. 낚시인이 어기면 과태료 80만 원.
+
+<a id="자료-52"></a>
+**52. [수산자원관리법에 따라 5월부터 금어기 제도](https://www.fsis.go.kr/front/contents/cmsView.do?cate_id=0404&cnts_id=33545&select_list_no=2)**  
+수산물안전정보(FSIS), 2023-05-23 · 추가 2026-12-19 11회차  
+2023년 FSIS 금어기 표에서 주꾸미 금어기를 5월 11일\~8월 31일로 안내한다.
 

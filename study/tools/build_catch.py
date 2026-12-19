@@ -32,7 +32,7 @@ def guess_mode(r):
 
 master = json.load(open(master_path, encoding="utf-8")) if os.path.exists(master_path) else {"records": [], "log": []}
 NAME_FIX = {"도다리·가자미": "도다리·가자미·참가자미", "도다리": "도다리·가자미·참가자미", "가자미": "도다리·가자미·참가자미", "우럭": "우럭(조피볼락)", "망둥어": "망둥어(문절망둑)", "숭어": "숭어·가숭어", "노래미": "노래미·쥐노래미"}  # 원본 이름이 조금 다를 때 맞춤(원본 파일은 그대로 둠)
-have = {(r["species"], r["url"]) for r in master["records"]}
+have = {(r["species"], r["url"], r.get("region", ""), r.get("spot", "")) for r in master["records"]}  # 한 기사에 여러 지역이 있으면 지역마다 따로 둠
 added = collections.Counter()
 for f in sorted(glob.glob(os.path.join(catch_dir, "*.json"))):
     data = json.load(open(f, encoding="utf-8"))
@@ -46,7 +46,7 @@ for f in sorted(glob.glob(os.path.join(catch_dir, "*.json"))):
             continue
         if r["date"][:4] < "2022":
             continue
-        k = (r["species"], r["url"])
+        k = (r["species"], r["url"], r.get("region", ""), r.get("spot", ""))
         if k in have:
             continue
         have.add(k)
