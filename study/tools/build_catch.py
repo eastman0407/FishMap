@@ -31,6 +31,7 @@ def guess_mode(r):
     return ""
 
 master = json.load(open(master_path, encoding="utf-8")) if os.path.exists(master_path) else {"records": [], "log": []}
+NAME_FIX = {"도다리·가자미": "도다리·가자미·참가자미", "도다리": "도다리·가자미·참가자미", "가자미": "도다리·가자미·참가자미", "우럭": "우럭(조피볼락)", "망둥어": "망둥어(문절망둑)", "숭어": "숭어·가숭어", "노래미": "노래미·쥐노래미"}  # 원본 이름이 조금 다를 때 맞춤(원본 파일은 그대로 둠)
 have = {(r["species"], r["url"]) for r in master["records"]}
 added = collections.Counter()
 for f in sorted(glob.glob(os.path.join(catch_dir, "*.json"))):
@@ -38,6 +39,7 @@ for f in sorted(glob.glob(os.path.join(catch_dir, "*.json"))):
     if "records" not in data:
         continue
     for r in data["records"]:
+        r["species"] = NAME_FIX.get(r["species"], r["species"])
         if r["species"] not in ORDER:
             raise SystemExit("알 수 없는 어종 이름: " + r["species"])
         if not r.get("url", "").startswith("http") or not r.get("date", "")[:4].isdigit():
