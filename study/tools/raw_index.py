@@ -8,6 +8,7 @@ def count(f):
     if "records" in d: return len(d["records"]), "조과 기록"
     if "sources" in d and isinstance(d["sources"], list): return len(d["sources"]), "공공 데이터 출처"
     sp = d.get("species", [])
+    if isinstance(sp, dict): return sum(len(v.get("sources", [])) for v in sp.values()), "자료(합본)"
     if isinstance(sp, list) and sp and "items" in sp[0]: return sum(len(s["items"]) for s in sp), "채비 항목"
     if isinstance(sp, list) and sp and "sources" in sp[0]: return sum(len(s["sources"]) for s in sp), "자료"
     if isinstance(sp, list): return len(sp), "규정 어종"

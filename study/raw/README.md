@@ -62,7 +62,7 @@
 | dogam/tackle_add_r7.json | 2026-12-19 6회차 | 채비 항목 | 16 |
 | dogam/tackle_r1.json | 2026-12-18 2회차 | 채비 항목 | 66 |
 | early/catch_master_before_enrich.json | 초기 합본 | 조과 기록 | 203 |
-| early/sources_master_r1.json | 초기 합본 |  | 0 |
+| early/sources_master_r1.json | 초기 합본 | 자료(합본) | 281 |
 | sources/r01/A.json | 2026-12-18 1회차 | 자료 | 81 |
 | sources/r01/B.json | 2026-12-18 1회차 | 자료 | 59 |
 | sources/r01/C.json | 2026-12-18 1회차 | 자료 | 67 |
