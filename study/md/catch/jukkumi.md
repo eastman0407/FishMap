@@ -63,7 +63,7 @@
 | 서해 | [충남](region/chungnam.md) 서천 | 홍원항 앞바다, 마량포 내만·먼바다 | 선상 2 | 2 |
 | 남해 | [경남](region/gyeongnam.md) 거제 | 위치 기록 없음 | 선상 1 | 1 |
 | 남해 | [경남](region/gyeongnam.md) 창원 진해 | 진해 출항 | 선상 1 | 1 |
-|  | [기타](region/etc.md) 지역 모름 | 위치 기록 없음 | 선상 1 | 1 |
+|  | [기타](region/etc.md) 시군 모름 | 위치 기록 없음 | 선상 1 | 1 |
 | 남해 | [전남](region/jeonnam.md) 고흥 | 녹동 출항 | 선상 1 | 1 |
 | 남해 | [전남](region/jeonnam.md) 무안 | 위치 기록 없음 | 선상 1 | 1 |
 | 서해 | [충남](region/chungnam.md) 태안 | 보령 대천해수욕장 앞바다→천수만 내만(영목항 출항) | 선상 1 | 1 |

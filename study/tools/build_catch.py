@@ -68,9 +68,11 @@ SEA = {"부산":"남해","울산":"동해","경남":"남해","경북":"동해","
 def prov(r):
     p = r["region"].split()[0] if r["region"] else ""
     return p if p in PROV else "기타"
+CITY_FIX = {("제주", "제주"): "제주시", ("제주", "추자도"): "제주시", ("제주", "추자"): "제주시"}
 def city(r):
     parts = r["region"].split()
-    return " ".join(parts[1:]) if len(parts) > 1 else (parts[0] if parts else "지역 모름")
+    c = " ".join(parts[1:]) if len(parts) > 1 else "시군 모름"
+    return CITY_FIX.get((parts[0] if parts else "", c), c)
 
 mdir = os.path.join(repo, "study", "md", "catch"); hdir = os.path.join(repo, "study", "html", "catch")
 for d in (mdir, hdir, os.path.join(mdir, "region"), os.path.join(hdir, "region")):
