@@ -49,6 +49,7 @@
 - 고등어는 수온 약 7\~25℃에 머물며 물이 식으면 남쪽으로 내려간다. (근거 [56](#자료-56))
 - 2\~3월 제주로 들어온 무리 일부는 동해, 일부는 서해로 올라가고, 8월 이후 서해엔 멸치떼를 따라 먹이 활동이 활발해진다. (근거 [56](#자료-56))
 - 제주·쓰시마 부근에서 태어난 어린 고등어는 쓰시마난류를 타고 동해로 갔다가 겨울엔 남하한다. (근거 [55](#자료-55))
+- 봄에 찬물 전선이 남하하면 여름·가을 고등어 어장도 남쪽으로, 북상하면 북쪽으로 옮겼다. 어기 시작 전 수온이 어장 예측에 좋은 지표다. (근거 [58](#자료-58))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -192,6 +193,11 @@ Park 외, Water(2025) · 추가 2026-12-20 6회차
 **57. [Projected changes in seasonal potential distribution of chub mackerel Scomber japonicus under continued ocean warming in Korean waters](https://www.int-res.com/articles/meps_oa/m751p133.pdf)**  
 Marine Ecology Progress Series(Inter-Research) · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
 해양 온난화가 이어질 때 한국 바다에서 고등어가 계절별로 살 수 있는 곳이 어떻게 바뀔지 예측한 논문이다(페이지는 열리지 않아 제목만 확인).
+
+<a id="자료-58"></a>
+**58. [Relationship between sea temperature variation and fishing ground formations of chub mackerel in the Pacific Ocean off Tohoku (2020)](https://www.jstage.jst.go.jp/article/jsfo/84/4/84_271/_article/-char/en)**  
+水産海洋研究 84(4), Okunishi 외 · 추가 2026-12-20 8회차  
+1995\~2015년 일본 도호쿠 앞바다 고등어 어장과 수온 관계 연구. 봄에 찬물 전선이 남쪽으로 내려오면 여름·가을 어장도 남쪽으로 옮겨, 어기 전 수온으로 어장을 미리 짐작할 수 있다는 것을 배운다.
 
 ### 잡지·신문 기사
 

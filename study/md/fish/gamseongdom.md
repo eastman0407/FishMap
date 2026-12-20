@@ -77,6 +77,7 @@
 - 방파제 조황은 대부분 들물 때 좋고, 해 뜰 무렵·해 질 무렵 2\~3시간이 피크다. (근거 [86](#자료-86))
 - 테트라포드 끝에서 5\~15m 안쪽을 노린다. 그 밖은 모래·펄이라 큰 고기가 적다. (근거 [86](#자료-86))
 - 외항은 조류가 잘 흘러 릴찌낚시에, 조류가 약한 콧부리 내항은 민장대·원투에 맞는다. (근거 [87](#자료-87))
+- 감성돔 성어는 주로 수심 12m 미만 조간대·바로 아래 지역, 해안선 170m 안에 머물고 바닥 위 1\~4m를 헤엄쳤다. 하루 평균 이동은 약 190m였다. (근거 [91](#자료-91))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -220,6 +221,11 @@ Kawai K. 외, Fisheries Science 86, 2020 · 추가 2026-12-19 11회차
 **71. [Seasonal changes in the distribution of black sea bream Acanthopagrus schlegelii estimated by environmental DNA](https://link.springer.com/article/10.1007/s12562-021-01572-z)**  
 Sasano S. 외, Fisheries Science 88, 2022 · 추가 2026-12-19 11회차  
 일본 탄고만에서 물속 DNA(eDNA)로 감성돔 분포를 1년간 조사했다. 하구 가까운 만 안쪽 연안에 1년 내내 많았고, 7\~4월에는 해안선 3km 안에서만 잡혔으며 5\~6월에만 먼바다(19km)에서도 나왔다(알·새끼로 추정).
+
+<a id="자료-91"></a>
+**91. [Horizontal movements and home range of black sea bream Acanthopagrus schlegelii in the natural coast of Hiroshima Bay, Japan (2024)](https://link.springer.com/article/10.1007/s12562-024-01748-3)**  
+Fisheries Science 90, Tsuyuki·Umino · 추가 2026-12-20 8회차  
+히로시마만 자연 해안 감성돔 6마리를 음향 추적한 연구. 수심 12m 미만, 해안선 170m 안에 머물고 바닥 위 1\~4m를 헤엄친다는 것을 배운다.
 
 ### 잡지·신문 기사
 
