@@ -1,6 +1,6 @@
 # 삼치
 
-다른 이름: 대삼치, 고시(작은 삼치), 고시, 야나기, 사와라, 고시(어린 삼치), Scomberomorus niphonius, サワラ
+다른 이름: 대삼치, 고시(작은 삼치), 고시, 야나기, 사와라, 고시(어린 삼치), Scomberomorus niphonius, サワラ, 사라
 
 [← 어종 목록](README.md)
 
@@ -52,6 +52,7 @@
 - 해수부는 2019년 삼치 산란기 보호를 위해 5월 1일\~6월 30일 금어기 신설을 입법예고했다(지금 적용 기준은 최신 법령 확인). — 옛 보도자료 기준이라 지금 규정은 어종도감 2장(법령 별표)을 따름 (근거 [49](#자료-49))
 - 해수부는 삼치를 10월 수산물로 꼽았다(가을 제철). (근거 [48](#자료-48))
 - 방파제 삼치 루어는 물때를 크게 따지지 않아도 되고, 오후에 보일링이 많아 입질 확률이 높다고 한다. 조류 소통이 좋은 내항은 난바다와 다를 게 없다고 소개한다. (근거 [50](#자료-50))
+- 남해안 삼치는 가을(10\~11월)에 많이 잡히고, 수온이 오른 뒤 약 한 달 늦게 어획이 최고가 된다. (근거 [51](#자료-51))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -165,6 +166,16 @@ KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보
 **43. [Age Structure and Growth of the Japanese Spanish Mackerel (Scomberomorus niphonius) in Korean Waters](https://www.mdpi.com/2410-3888/11/8/468)**  
 Kim H.J. 외, Fishes 11(8) 468, 2026 · 추가 2026-12-19 11회차  
 한국 연근해(황해·남해·제주) 삼치 530마리의 이석으로 나이를 셌다. 주 산란기는 5\~6월이고, 암컷은 1살 약 64cm, 2살 약 83cm까지 자라 수컷보다 크다.
+
+<a id="자료-51"></a>
+**51. [Correlation between water temperature and catch at a set net in Yeosu Bay, Korea](https://www.e-fas.org/archive/view_article?pid=fas-24-1-41)**  
+Choo 외, Fisheries and Aquatic Sciences(2021) · 추가 2026-12-20 6회차  
+여수만 정치망 어획의 절반쯤이 삼치이고, 표층수온이 오른 뒤 약 한 달 뒤에 어획이 최고가 되며, 가을(10\~11월) 어획 증가는 삼치 때문이라는 결과다.
+
+<a id="자료-52"></a>
+**52. [Understanding the Migration Path of Spanish Mackerel Scomberomorus niphonius using Catch Distributions](https://www.researchgate.net/publication/305677778_Understanding_the_Migration_Path_of_Spanish_Mackerel_Scomberomorus_niphonius_using_Catch_Distributions)**  
+한국수산과학회지(ResearchGate 등록본) · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+어획 분포 자료로 한국 주변 삼치의 회유 경로를 추정한 논문이다.
 
 ### 잡지·신문 기사
 

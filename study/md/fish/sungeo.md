@@ -47,6 +47,7 @@
 - 서해 좌대(당암리·삼길포·도비도) 숭어 떡밥낚시는 보통 바닥층, 한여름엔 중층이 낫고, 숭어가 소음에 민감해 발소리를 줄인다. (근거 [49](#자료-49))
 - 겨울 고흥 소록대교 밑 방파제는 안쪽 조선소 앞에 숭어 떼가 모여 찌낚시와 훌치기로 노린다. (근거 [53](#자료-53))
 - 숭어는 조류 소통이 좋은 곳이 입질 확률이 높고, 조류가 흐르는 곳에서 밑밥을 조금씩 뿌리면 마릿수를 기대할 수 있다고 한다. (근거 [56](#자료-56))
+- 숭어는 어릴 때 강하구를 키움터로 쓰고 하구와 바다를 오가는 무리가 가장 흔하다. (근거 [57](#자료-57))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -175,6 +176,16 @@ YouTube · 추가 2026-12-20 3회차 · 검색 결과 제목만 보고 적음
 **47. [Age and growth of redlip mullet (Chelon haematocheilus) in the Han River Estuary, Korea](https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE07164283)**  
 Kim M.G. 외(인하대), 한국수산과학회 양식분과 학술대회, 2014 · 추가 2026-12-19 11회차  
 한강 하구 갯벌의 가숭어를 2013년 6월\~2014년 3월 매달 잡아 나이와 산란기를 조사한 발표다. 공개 초록이 잘려 결과 숫자는 확인하지 못했다.
+
+<a id="자료-57"></a>
+**57. [Otolith microchemistry reveals the migration patterns of the flathead grey mullet Mugil cephalus in Korean waters](https://link.springer.com/article/10.1186/s41610-020-00164-9)**  
+Bae 외, Journal of Ecology and Environment(2020) · 추가 2026-12-20 6회차  
+귀돌 성분(Sr:Ca)으로 보면 한국 숭어는 대부분 어릴 때 강하구를 키움터로 쓰고 바다와 하구를 오가며, 지역마다 이동 유형(하구 정주·바다 회유 등)이 다르다는 연구다.
+
+<a id="자료-58"></a>
+**58. [Age and growth of the flathead grey mullet (Mugil cephalus) in the coastal water of Yeosu](https://www.researchgate.net/publication/291225030_Age_and_growth_of_the_flathead_grey_mullet_Mugil_cephalus_in_the_coastal_water_of_Yeosu)**  
+한국수산해양기술학회지(ResearchGate 등록본) · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+여수 연안 숭어의 나이와 성장을 다룬 논문이다.
 
 ### 잡지·신문 기사
 

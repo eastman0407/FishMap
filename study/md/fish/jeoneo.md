@@ -36,6 +36,7 @@
 - 채비는 야광 카드채비(3\~4호 바늘)에 비자립 막대찌 2\~3호를 쓰고, 곤쟁이와 빵가루를 섞은 밑밥으로 모은다. (근거 [44](#자료-44))
 - 안쪽 포인트가 유리하고, 조류가 흐르는 반대쪽에 밑밥을 던져 채비 쪽으로 흘린다. (근거 [44](#자료-44))
 - 전어는 9월에 제철을 맞아 지방이 많이 오른다(해수부 9월 수산물). (근거 [47](#자료-47))
+- 한국 전어는 동해 무리와 서해·남해서부 무리로 나뉘며, 서·남해 쪽이 더 크게 자란다. (근거 [48](#자료-48))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -159,6 +160,11 @@ Kong L. 외, Fisheries Science 70(1), 2004 · 추가 2026-12-19 11회차
 **43. [Spatio-temporal distribution of Konosirus punctatus spawning and nursing ground in the South Yellow Sea](https://link.springer.com/article/10.1007/s13131-021-1790-6)**  
 Long X. 외, Acta Oceanologica Sinica 40(8), 2021 · 추가 2026-12-19 11회차  
 중국 쪽 남황해에서 전어 알은 수온 19\~26℃, 염분 25\~30, 수심 9\~23m에서 많았다. 새끼가 자라는 곳은 산란장보다 남쪽 연안에 있었다.
+
+<a id="자료-48"></a>
+**48. [Identification of Konosirus punctatus stocks in Korean waters via otolith shape analysis and comparison of growth parameters](https://www.sciencedirect.com/science/article/abs/pii/S2352485524002147)**  
+Yu 외, Regional Studies in Marine Science(2024) · 추가 2026-12-20 6회차  
+귀돌(이석) 모양으로 보면 한국 전어는 동해 무리와 서해·남해서부 무리 두 갈래로 나뉘고, 먹이가 많은 서·남해 무리가 더 크게 자란다는 연구다.
 
 ### 잡지·신문 기사
 

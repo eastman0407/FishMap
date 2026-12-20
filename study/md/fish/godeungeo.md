@@ -46,6 +46,9 @@
 - 고등어는 가을부터 서해·제주 해역으로 남하 회유한다(2015년 어황 전망). (근거 [52](#자료-52))
 - 고등어 찌낚시는 카드채비에 소세지찌를 다는 채비가 쓰인다. (근거 [50](#자료-50))
 - 해상좌대는 유속이 느린 섬과 섬 사이 내해에 있고, 외해 포인트는 조류를 타고 들어온 고기가 많지만 물때 영향을 받으므로 한동안 입질이 없으면 자리를 옮기라고 한다. (근거 [53](#자료-53))
+- 고등어는 수온 약 7\~25℃에 머물며 물이 식으면 남쪽으로 내려간다. (근거 [56](#자료-56))
+- 2\~3월 제주로 들어온 무리 일부는 동해, 일부는 서해로 올라가고, 8월 이후 서해엔 멸치떼를 따라 먹이 활동이 활발해진다. (근거 [56](#자료-56))
+- 제주·쓰시마 부근에서 태어난 어린 고등어는 쓰시마난류를 타고 동해로 갔다가 겨울엔 남하한다. (근거 [55](#자료-55))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -175,6 +178,21 @@ Yukami R. 외, Fisheries Science 75, 2009 · 추가 2026-12-19 11회차
 Lee D. 외, Remote Sensing 10(6) 938, 2018 · 추가 2026-12-19 11회차  
 위성 자료로 고등어 살기 좋은 곳을 계산했다. 겨울\~이른 봄엔 남해, 늦봄\~가을엔 동해가 좋았고, 어획의 80% 이상이 표층 수온 14.7\~25.7℃에서 나왔다.
 
+<a id="자료-55"></a>
+**55. [A fishing-ground shift concentrates the chub mackerel (Scomber japonicus) catch on small fish](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2026.1945408/pdf)**  
+Yoo 외, Frontiers in Marine Science(2026) · 추가 2026-12-20 6회차  
+제주·쓰시마 부근에서 태어난 고등어가 쓰시마난류를 타고 동해로 들어갔다가 겨울나기 위해 남하하며, 2025년 겨울엔 어선이 동해 남부에 몰려 작은 고등어 비중이 커졌다는 연구다. 가을 수온이 늦게 식는 경향도 다룬다.
+
+<a id="자료-56"></a>
+**56. [Comparison of the Feeding Characteristics of Chub Mackerel Scomber japonicus in Jeju Island and the Yellow Sea of Korea](https://www.mdpi.com/2073-4441/17/12/1804)**  
+Park 외, Water(2025) · 추가 2026-12-20 6회차  
+고등어는 주로 멸치를 먹고, 수온 약 7\~25℃ 안에 머물며 물이 식으면 남하한다. 2\~3월 제주로 들어와 일부는 동해, 일부는 서해로 올라간다.
+
+<a id="자료-57"></a>
+**57. [Projected changes in seasonal potential distribution of chub mackerel Scomber japonicus under continued ocean warming in Korean waters](https://www.int-res.com/articles/meps_oa/m751p133.pdf)**  
+Marine Ecology Progress Series(Inter-Research) · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+해양 온난화가 이어질 때 한국 바다에서 고등어가 계절별로 살 수 있는 곳이 어떻게 바뀔지 예측한 논문이다(페이지는 열리지 않아 제목만 확인).
+
 ### 잡지·신문 기사
 
 <a id="자료-11"></a>
@@ -288,6 +306,11 @@ Lee D. 외, Remote Sensing 10(6) 938, 2018 · 추가 2026-12-19 11회차
 **39. [고등어 낚시 채비](https://www.badatime.com/view_gear.jsp?gear=23)**  
 바다타임 · 추가 2026-12-19 9회차  
 고등어용 민장대·릴찌·카드채비(바늘 8\~10개, 3호 이상 원투대) 세 가지의 장단점과, 떼가 붙었을 때 집중 공략하는 운용법을 정리했다.
+
+<a id="자료-54"></a>
+**54. [고등어낚시채비, 카드채비](http://mw.klfishing.com/talk_new/bbs/board.php?bo_table=fishing_lecture_3&wr_id=178)**  
+klfishing.com 바다낚시 강좌 게시판 · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+고등어 카드채비 구성을 다룬 강좌 글이다(페이지는 열리지 않아 제목만 확인).
 
 ### 기관·법령 자료
 

@@ -60,6 +60,8 @@
 - 가을엔 반유동 릴찌 채비로도 노리고, 민장대 찌낚시와 함께 하는 경우가 많다. (근거 [52](#자료-52))
 - 전갱이는 대부분의 포인트에서 만조 전후에 잘 낚이지만, 자리에 따라 중썰물 이후가 물때인 곳도 있다. (근거 [54](#자료-54))
 - 조류가 잘 흐를 때 입질이 왕성하고, 앞이 외해로 트여 깊고 조류 소통이 좋은 연안이 포인트다. (근거 [54](#자료-54))
+- 전갱이는 1\~3월 동중국해 북부에서 겨울을 나고 4\~5월 제주\~쓰시마 사이로 올라와 산란한다. (근거 [56](#자료-56))
+- 주 산란장은 동중국해 남부이며 산란기는 1\~5월, 성기는 2\~4월이다. (근거 [55](#자료-55))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -178,6 +180,16 @@ KCI 등재 학술지 · 추가 2026-12-19 4회차 · 검색 결과 제목만 보
 **48. [Annual reproductive cycle and spawning ground formation in Japanese jack mackerel Trachurus japonicus in the Uwa Sea, Japan](https://link.springer.com/article/10.1007/s12562-018-1276-4)**  
 Hashida D. 외, Fisheries Science 85(2), 2019 · 추가 2026-12-19 11회차  
 일본 에히메현 우와해에서 전갱이는 4월 말\~7월 초에 알을 낳았고, 알을 낳기 알맞은 수온은 16\~21℃로 추정됐다. 이곳 전갱이 일부는 동중국해 등 다른 바다에서 들어온다.
+
+<a id="자료-55"></a>
+**55. [Interannual variations in distribution and abundance of Japanese jack mackerel Trachurus japonicus larvae in the East China Sea](https://academic.oup.com/icesjms/article/73/4/1170/2458926)**  
+Sassa 외, ICES Journal of Marine Science(2016) · 추가 2026-12-20 6회차  
+전갱이의 주 산란장은 동중국해 남부이고 산란기는 대략 1\~5월(성기 2\~4월)이며, 어린 시기의 생존이 자원 크기를 좌우한다는 연구다.
+
+<a id="자료-56"></a>
+**56. [Stock assessment and management implications of horse mackerel (Trachurus japonicus) in Korean waters, based on the relationships between recruitment and the ocean environment](https://www.sciencedirect.com/science/article/abs/pii/S0079661101000386)**  
+Zhang·Lee, Progress in Oceanography(2001) · 추가 2026-12-20 6회차  
+한국 전갱이 자원을 해양환경과 묶어 평가한 논문으로, 1\~3월엔 동중국해 북부에서 겨울을 나고 4\~5월엔 제주\~쓰시마 사이와 규슈 서쪽 산란장으로 옮겨간다고 설명한다.
 
 ### 잡지·신문 기사
 

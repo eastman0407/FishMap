@@ -58,6 +58,10 @@
 - 갈치는 계절 이동에 따라 서해 남부와 제주 주변에 어장이 형성된다(2015년 어황 전망). (근거 [55](#자료-55))
 - 갈치는 조류가 흐르지 않으면 입을 닫는다고 하며, 입질이 이어지다가도 물돌이 시간이 다가오면 끊길 수 있다. (근거 [56](#자료-56))
 - 수심이 어느 정도 나오거나 조류가 강한 곳에서는 멀리 던지고 액션을 크게 주는 편이 유리하다. (근거 [56](#자료-56))
+- 선상 갈치는 텐야(미끼를 묶는 머리추)와 텐빈 채비를 많이 쓰고, 꽁치 꼬리를 통으로 꿰면 미끼 교체가 줄어든다. (근거 [57](#자료-57), [58](#자료-58), [59](#자료-59))
+- 동중국해 갈치 산란 성기는 4\~10월이고, 어린 갈치는 바닥수온 19\~23℃에서 가장 많다. (근거 [60](#자료-60))
+- 갈치는 바닥수온 22\~24℃, 수심 70m 안팎을 좋아하며 수온이 오르면 북쪽·먼바다 쪽으로 몰린다. (근거 [61](#자료-61))
+- 남해 연안에선 수온 17℃가 넘는 여름·가을에 갈치 회유가 늘어난다는 보고가 있다. (근거 [62](#자료-62))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -135,6 +139,21 @@ YouTube · 추가 2026-12-20 3회차 · 검색 결과 제목만 보고 적음
 어영차바다야+ · 추가 2026-12-20 3회차 · 검색 결과 제목만 보고 적음  
 목포 선상 갈치낚시의 채비·미끼·배 이용을 소개하는 어영차바다야+ 영상(제목 기준).
 
+<a id="자료-57"></a>
+**57. [갈치텐야낚시 액션법//갈치텐야채비법](https://www.youtube.com/watch?v=jXAsNZlrPQc)**  
+유튜브 · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+갈치 텐야 채비 만드는 법과 액션 주는 법을 설명하는 영상이다.
+
+<a id="자료-58"></a>
+**58. [갈치텐야 꽁치꼬리 통꿰기 - 한 번 꿰면 7\~8마리까지 가능 [디낚TV 대박! 현장 꿀팁]](https://www.youtube.com/watch?v=z1PHHecMoQE)**  
+디낚TV · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+텐야에 꽁치 꼬리를 통으로 꿰어 미끼 갈아끼우는 시간을 줄이는 요령을 보여준다.
+
+<a id="자료-59"></a>
+**59. [갈치 텐빈 채비 1타강사 등장](https://www.youtube.com/watch?v=FqiXNTVpBdM)**  
+유튜브 · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
+선상 갈치 텐빈 채비 만드는 법을 설명하는 영상이다.
+
 ### 논문·연구
 
 <a id="자료-3"></a>
@@ -176,6 +195,21 @@ Shin S.R. 외, Fishes 8(4) 194, 2023 · 추가 2026-12-19 11회차
 **48. [Ecological and Anthropogenic Drivers of Hairtail Catch Distribution: A Spatial Analysis of the Southern Coastal Waters of South Korea](https://www.mdpi.com/2076-2615/15/17/2472)**  
 Nam J. 외, Animals 15(17) 2472, 2025 · 추가 2026-12-19 11회차  
 2020\~2022년 남해안 갈치 어획 자료를 분석해 염분이 높을수록, 엽록소가 많을수록 많이 잡히고 용존산소와는 반대였다. 수온의 직접 효과는 작았다.
+
+<a id="자료-60"></a>
+**60. [Identifying Priority Conservation Areas of Largehead Hairtail (Trichiurus japonicus) Nursery Grounds in the East China Sea](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2021.779144/full)**  
+Liu 외, Frontiers in Marine Science(2022) · 추가 2026-12-20 6회차  
+동중국해 갈치는 거의 1년 내내 산란하고(성기 4\~10월), 어린 갈치는 바닥수온 19\~23℃에서 가장 많으며 대만난류를 따라 봄엔 북쪽, 가을엔 남쪽으로 움직인다는 내용이다. 제주 남쪽 해역도 출현 확률이 높았다.
+
+<a id="자료-61"></a>
+**61. [Distribution Characteristics of Trichiurus japonicus and Their Relationships with Environmental Factors in the East China Sea and South-Central Yellow Sea](https://www.mdpi.com/2410-3888/9/11/439)**  
+Shi 외, Fishes(2024) · 추가 2026-12-20 6회차  
+갈치 분포를 가장 크게 좌우하는 것은 수심·바닥수온·표층염분이며, 바닥수온 22.2\~24.2℃와 수심 70m 안팎에서 많고 수온이 오르면 몰리는 곳이 북쪽·바깥바다로 옮겨간다.
+
+<a id="자료-62"></a>
+**62. [Correlation between water temperature and catch at a set net in Yeosu Bay, Korea](https://www.e-fas.org/archive/view_article?pid=fas-24-1-41)**  
+Choo 외, Fisheries and Aquatic Sciences(2021) · 추가 2026-12-20 6회차  
+여수만 정치망 자료로 수온과 어획의 관계를 본 논문으로, 서론에서 수온 17℃ 이상인 여름·가을에 삼치와 갈치의 회유가 늘어난다는 선행 연구를 소개한다.
 
 ### 잡지·신문 기사
 
