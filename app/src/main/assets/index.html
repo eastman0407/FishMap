@@ -1070,11 +1070,25 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #speciesPhotoInfo:focus-visible,#speciesPhotoCredit:focus-visible{outline-offset:-3px}
 #speciesAttribution{margin:var(--space-2) 0 0;color:var(--text-muted);font-size:calc(12px * var(--fs));line-height:1.5;overflow-wrap:anywhere}
 #speciesAttribution a{color:inherit}
-#speciesLines{margin:0 0 var(--space-3);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
-#speciesLines>div{border-top:1px solid var(--line);padding:var(--space-2) 0}
-#speciesLines dt{font-weight:700}
-#speciesLines dd{margin:0}
+#speciesName{font-size:max(12px,calc(24px * var(--fs)));word-break:keep-all;overflow-wrap:anywhere}
+#speciesAliases,#speciesLines{font-size:max(12px,calc(var(--fs-caption) * var(--fs)))}
+#speciesAliases{word-break:keep-all;overflow-wrap:anywhere}
+#speciesLines{margin:0 0 var(--space-3);line-height:1.5}
+#speciesLines>div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:var(--space-2);border-top:1px solid var(--line);padding:var(--space-2) 0}
+#speciesLines.stacked>div{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+#speciesLines dt{padding-top:var(--space-hair);color:var(--accent);font-weight:700}
+#speciesLines.stacked dt{padding-top:0}
+#speciesLines dd{margin:0;color:var(--text-muted)}
 #speciesLines p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
+#speciesLines p:first-child{font-size:max(12px,calc(16px * var(--fs)));font-weight:700;color:var(--text)}
+#speciesLines p+p{margin-top:var(--space-1)}
+/* 좁은 화면에서 긴 벵에돔 문장에 폭을 더 준다. */
+@media(max-width:375px){
+  #speciesLines:not(.stacked){margin-inline:calc(-1 * var(--space-2))}
+  #speciesLines:not(.stacked)>div{column-gap:var(--space-1)}
+  #speciesLines:not(.stacked) p:first-child{letter-spacing:-.02em}
+}
+#speciesSheet :is(#speciesSourcesToggle,#speciesSources,#speciesUpdated)[hidden]{display:none}
 #speciesSourcesToggle{min-height:var(--preview-touch);width:100%;text-align:left}
 #speciesSources{margin:var(--space-1) 0 var(--space-3);padding:0;list-style:none}
 #speciesSources li{border-bottom:1px solid var(--line)}
@@ -1979,9 +1993,9 @@ html[data-theme=night] #pointDlg{
     <h3><span id="speciesName"></span><button type="button" class="x" id="speciesClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <p class="fishingNote" id="speciesAliases"></p>
     <dl id="speciesLines"></dl>
-    <button type="button" class="btn" id="speciesSourcesToggle" aria-expanded="false" aria-controls="speciesSources">근거 자료 보기</button>
+    <button type="button" class="btn" id="speciesSourcesToggle" aria-expanded="false" aria-controls="speciesSources" hidden>근거 자료 보기</button>
     <ul id="speciesSources" hidden></ul>
-    <p class="fishingNote2" id="speciesUpdated"></p>
+    <p class="fishingNote2" id="speciesUpdated" hidden></p>
     <p id="speciesAttribution" hidden></p>
   </section>
 </div>
@@ -7937,7 +7951,7 @@ if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',
 // 낚시 자리와 월별 과거 조과
 const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',port:pref('portSpotsOn','1')==='1',safe:pref('safeSpotsOn','1')==='1',all:null,data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
 const SPECIES={request:null,cards:null,names:null,updated:'',returnFocus:null};
-const SPECIES_LINES=[['season','철·시간'],['tide','물때'],['spot','포인트'],['gear','채비'],['reg','규제']];
+const SPECIES_LINES=[['season','제철'],['tide','입질'],['spot','자리'],['gear','채비']];
 // 720px 너비 기준 높이. 540px을 넘는 사진은 4:3 자리에서 잘라 보여 준다.
 const SPECIES_PHOTO_HEIGHT={dodari:481,noraemi:330,ureok:482};
 const speciesPhoto=$('#speciesPhoto'), speciesPhotoInfo=$('#speciesPhotoInfo');
@@ -8043,13 +8057,17 @@ function speciesData(){
   }).catch(()=>{SPECIES.request=null;});
   return SPECIES.request;
 }
+function speciesLayout(){
+  const scale=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'));
+  $('#speciesLines').classList.toggle('stacked',scale>=1.3);
+}
 function speciesOpen(id,trigger){
   const card=SPECIES.cards?.get(id);
   if(!card)return;
   SPECIES.returnFocus=trigger;
   speciesRenderPhoto(card);
   $('#speciesName').textContent=card.name;
-  $('#speciesAliases').textContent=card.aliases.length?'다른 이름: '+card.aliases.join(', '):'';
+  $('#speciesAliases').textContent=card.aliases.length?'다른 이름 · '+card.aliases.join(', '):'';
   $('#speciesAliases').hidden=!card.aliases.length;
   $('#speciesLines').replaceChildren(...SPECIES_LINES.map(([key,label])=>{
     const row=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
@@ -8073,6 +8091,7 @@ function speciesOpen(id,trigger){
   $('#speciesSources').hidden=true;
   $('#speciesSourcesToggle').setAttribute('aria-expanded','false');
   $('#speciesUpdated').textContent='자료 갱신 '+SPECIES.updated+' · 오프라인에서도 열려요';
+  speciesLayout();
   $('#fishingPanel').inert=true;
   $('#speciesSheet').classList.add('show');
   $('#speciesSheet .pbox').scrollTop=0;
@@ -8528,7 +8547,7 @@ $('#mulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; MULSY
 const FS_MAP={s:0.9,m:1.0,l:1.3};
 // C-06-11(build-118): 고른 글자 크기를 CSS가 알아야 하는 곳이 생겼다(화면 모드 칸 배치) → data-fs로 알린다.
 //   --fs는 숫자라 CSS 규칙의 조건으로는 못 쓴다(custom property는 선택자에 못 들어간다).
-function applyFont(){const saved=pref('fontScale','m'); const v=(saved==='xl'||saved==='xxl')?'l':(FS_MAP[saved]?saved:'m'); if(saved!==v)setPref('fontScale',v); document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v));}
+function applyFont(){const saved=pref('fontScale','m'); const v=(saved==='xl'||saved==='xxl')?'l':(FS_MAP[saved]?saved:'m'); if(saved!==v)setPref('fontScale',v); document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v)); speciesLayout();}
 $('#fontSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; setPref('fontScale',b.dataset.fs); applyFont(); placeSide(); slDeco(); scheduleForecastLabels();};
 applyFont();
 

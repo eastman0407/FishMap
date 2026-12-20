@@ -1175,14 +1175,12 @@ def species_screens(page):
     click(page, '.speciesResult')
     page.wait_for_function("document.querySelector('#speciesPhoto img')?.naturalWidth > 0")
     capture(page, 'B14_어종카드', '#speciesSheet .pbox',
-            {2:'#speciesLines', 3:'#speciesSourcesToggle', 4:'#speciesClose', 6:'#speciesPhoto img', 7:'#speciesPhotoInfo'})
+            {2:'#speciesLines', 4:'#speciesClose', 6:'#speciesPhoto img', 7:'#speciesPhotoInfo'})
     click(page, '#speciesPhotoInfo')
     capture(page, 'B14_사진출처띠', '#speciesPhoto', {9:'#speciesPhotoCredit'})
     page.locator('#speciesPhotoCredit').wait_for(state='hidden')
-    click(page, '#speciesSourcesToggle')
     page.locator('#speciesAttribution').scroll_into_view_if_needed()
-    capture(page, 'B14_근거자료', '#speciesSheet .pbox',
-            {3:'#speciesSourcesToggle', 5:'#speciesSources a', 8:'#speciesAttribution'})
+    capture(page, 'B14_사진출처', '#speciesSheet .pbox', {8:'#speciesAttribution'})
 
 
 def safety_map_screens(page):

@@ -11,7 +11,7 @@ from qa_paths import APP_URL, QA_DIR, ROOT
 
 CATALOG = json.loads((QA_DIR / 'species.json').read_text(encoding='utf-8'))
 GALCHI = next(card for card in CATALOG['species'] if card['id'] == 'galchi')
-LABELS = dict(season='철·시간', tide='물때', spot='포인트', gear='채비', reg='규제')
+LABELS = dict(season='제철', tide='입질', spot='자리', gear='채비')
 SHOTS = QA_DIR / 'shots'
 SHOTS.mkdir(exist_ok=True)
 RESULTS = []
@@ -129,14 +129,21 @@ MEASURE = """() => {
       label: row.querySelector('dt').textContent, sentence: p.textContent,
       rows: new Set(rects.map(rect => rect.top)).size,
       fits: singleLine <= bounds.width,
+      singleLine, available: bounds.width,
       clipped: rects.some(rect => rect.right > bounds.right + 1)
     };
   }));
   // 사진 출처 문장 안의 인라인 링크는 문장과 함께 줄을 바꾼다.
-  const targets = [...sheet.querySelectorAll('button,#speciesSources a,#speciesPhotoCredit')]
+  const targets = [...sheet.querySelectorAll('button,#speciesPhotoCredit')]
     .filter(el=>el.getClientRects().length);
+  const layout = blocks.map(row => {
+    const label = row.querySelector('dt').getBoundingClientRect();
+    const body = row.querySelector('dd').getBoundingClientRect();
+    return {stacked: label.bottom <= body.top && label.left === body.left,
+            columns: label.top === body.top && label.right < body.left};
+  });
   return {
-    lines, overflow: sheet.scrollWidth - sheet.clientWidth,
+    lines, layout, overflow: sheet.scrollWidth - sheet.clientWidth,
     touch: Math.min(...targets.map(el=>Math.min(el.offsetWidth,el.offsetHeight)))
   };
 }"""
@@ -156,7 +163,7 @@ CONTRAST = """(selector) => {
     }
   };
   return Math.min(...[...document.querySelectorAll(selector ??
-    '#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p,#speciesSourcesToggle,#speciesSources a,#speciesSources small,#speciesUpdated'
+    '#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p'
   )].map(contrast));
 }"""
 
@@ -234,8 +241,8 @@ def check_photo_interaction(page):
     mark = info.locator('span').bounding_box()
     check('ⓘ 터치 44px, 표시 24px', (size['width'],size['height'],mark['width'],mark['height']) == (44,44,24,24))
     footer = page.locator('#speciesAttribution')
-    check('근거가 접혀도 사진 출처·라이선스·원본·크기 변경 표시',
-          footer.is_visible() and page.locator('#speciesSources').is_hidden()
+    check('카드에 사진 출처·라이선스·원본·크기 변경 표시',
+          footer.is_visible()
           and all(text in footer.inner_text() for text in
                   ('사진 출처', credit['author'], credit['license'], '크기를 줄여 사용했어요'))
           and footer.get_by_role('link', name='원본').get_attribute('href') == credit['page'])
@@ -257,26 +264,41 @@ def main():
         check('갈치 칩으로 시트 열기', sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
         rows = sheet.locator('#speciesLines > div').evaluate_all(
             "rows=>rows.map(r=>[r.querySelector('dt').textContent,[...r.querySelectorAll('dd p')].map(p=>p.textContent)])")
-        check('요령 다섯 라벨과 문장이 자료와 일치',
+        check('제철·입질·자리·채비 네 라벨과 문장이 자료와 일치',
               rows == [[label, GALCHI['lines'][key]] for key, label in LABELS.items()])
-        check('별칭과 자료 갱신일', sheet.locator('#speciesAliases').inner_text() == '다른 이름: 칼치, 풀치'
-              and sheet.locator('#speciesUpdated').inner_text() == f"자료 갱신 {CATALOG['updated']} · 오프라인에서도 열려요")
-        check('근거 자료는 처음 접힘', sources.is_hidden() and toggle.get_attribute('aria-expanded') == 'false')
+        check('별칭에 다른 이름과 가운뎃점 표시', sheet.locator('#speciesAliases').inner_text() == '다른 이름 · 칼치, 풀치')
+        check('규제 문장과 근거 단추·목록·자료 갱신 줄은 그려지지 않음',
+              all(sentence not in sheet.inner_text() for sentence in GALCHI['lines']['reg'])
+              and toggle.is_hidden() and sources.is_hidden() and sheet.locator('#speciesUpdated').is_hidden())
+        sizes = sheet.locator('#speciesLines dd').evaluate_all("""blocks => blocks.map(dd =>
+          [...dd.querySelectorAll('p')].map(p => {
+            const style = getComputedStyle(p);
+            return [parseFloat(style.fontSize), Number(style.fontWeight), parseFloat(style.marginTop)];
+          }))""")
+        check('첫 문장 16px 이상·굵게, 둘째 문장 12~14px·간격 4px',
+              len(sizes) == 4 and all(lead[0] >= 16 and lead[1] >= 700 and 12 <= note[0] <= 14
+                                      and note[2] == 4 for lead, note in sizes), sizes)
+        for scale, stacked in ((0.9, False), (1.29, False), (1.3, True)):
+            sheet.locator('#speciesClose').click()
+            page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
+            chip.click()
+            layout = page.evaluate(MEASURE)['layout']
+            sizes = sheet.locator('#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p').evaluate_all(
+                "nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize))")
+            check(f'{scale:.0%}에서 설명 글자 12px 이상과 라벨 배치',
+                  len(layout) == 4 and all(row['stacked' if stacked else 'columns'] for row in layout)
+                  and min(sizes) >= 12, f'최소 {min(sizes):g}px')
+        sheet.locator('#speciesClose').click()
+        page.evaluate("document.documentElement.style.removeProperty('--fs')")
+        chip.click()
         check_photo_interaction(page)
-        toggle.click()
-        links = sources.locator('a').evaluate_all(
-            "links=>links.map(a=>[a.firstChild.textContent,a.getAttribute('href'),a.querySelector('small').textContent,a.target])")
-        check('근거 자료 펼침과 새 창 링크', sources.is_visible() and toggle.get_attribute('aria-expanded') == 'true'
-              and links == [[s['title'], s['url'], f"{s['kind']} · {s['outlet']}", '_blank'] for s in GALCHI['sources']])
-        check('칩·카드·출처 터치 크기 44px 이상',
+        check('칩·닫기·사진 출처 터치 크기 44px 이상',
               min(chip_size['width'], chip_size['height'], page.evaluate(MEASURE)['touch']) >= 44)
         for theme in ('dark', 'light'):
             page.evaluate("theme=>document.documentElement.dataset.theme=theme", theme)
             contrast = page.evaluate(CONTRAST)
             check(f'{theme} 모드 글자 대비 4.5:1 이상', contrast >= 4.5, f'{contrast:.2f}:1')
-        toggle.click()
         sheet.locator('.pbox').screenshot(path=SHOTS / 'species-360-light.png')
-        toggle.click()
         page.evaluate("document.documentElement.dataset.theme='dark'")
         sheet.locator('#speciesPhotoInfo').focus()
         page.keyboard.press('Shift+Tab')
@@ -320,15 +342,17 @@ def main():
         license_links = []
         for entry in CATALOG['species']:
             search(page, entry['name'])
-            page.locator(f'#results button[data-species="{entry["id"]}"]').click()
-            wait_photo(page)
+            card = page.locator(f'#results button[data-species="{entry["id"]}"]')
             credit = entry['credit']
-            license_links.append(sheet.locator('#speciesAttribution a').evaluate_all(
-                'links=>links.map(a=>a.getAttribute("href"))') ==
-                [url for url in (credit['licenseUrl'], credit['page']) if url])
             for (width, scale), samples in geometry.items():
                 page.set_viewport_size({'width': width, 'height': 800})
                 page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
+                card.click()
+                if (width, scale) == (360, 1):
+                    license_links.append(sheet.locator('#speciesAttribution a').evaluate_all(
+                        'links=>links.map(a=>a.getAttribute("href"))') ==
+                        [url for url in (credit['licenseUrl'], credit['page']) if url])
+                wait_photo(page)
                 measured = page.evaluate(MEASURE)
                 samples.append(measured)
                 if width == 360:
@@ -338,22 +362,27 @@ def main():
                         photo_samples.append(page.evaluate(PHOTO_MEASURE))
                     for line in measured['lines']:
                         if line['rows'] > 1:
-                            print(f"꺾임 {width}px/{scale:.0%} {entry['name']} · {line['label']} · {line['sentence']}")
+                            print(f"꺾임 {width}px/{scale:.0%} {entry['name']} · {line['label']} · {line['sentence']} "
+                                  f"({line['singleLine']:.1f}px / {line['available']:.1f}px)")
                     if entry == GALCHI:
                         sheet.locator('.pbox').screenshot(path=SHOTS / f'species-360-{scale:.0%}.png')
                         if scale == 1.6:
-                            sheet.locator('#speciesUpdated').scroll_into_view_if_needed()
+                            sheet.locator('#speciesAttribution').scroll_into_view_if_needed()
                             sheet.locator('.pbox').screenshot(path=SHOTS / 'species-360-160-bottom.png')
-            sheet.locator('#speciesClose').click()
+                sheet.locator('#speciesClose').click()
         for (width, scale), samples in geometry.items():
             lines = [line for sample in samples for line in sample['lines']]
             wraps = sum(line['rows'] > 1 for line in lines)
             touch = min(sample['touch'] for sample in samples)
             overflow = max(sample['overflow'] for sample in samples)
             detail = f'한 줄 {len(lines)-wraps}/{len(lines)}, 터치 {touch}px, 가로 넘침 {overflow}px'
-            check(f'{width}px / {scale:.0%} 짧은 문장 한 줄·잘림 없음·터치',
-                  lines and touch >= 44 and overflow == 0 and all(
-                      not line['clipped'] and (line['rows'] == 1 or not line['fits']) for line in lines), detail)
+            layout = [row for sample in samples for row in sample['layout']]
+            check(f'{width}px / {scale:.0%} 라벨 배치·문장 줄 수·잘림 없음·터치',
+                  len(layout) == 36 and all(row['stacked' if scale == 1.6 else 'columns'] for row in layout)
+                  and len(lines) == 72 and touch >= 44 and overflow == 0 and all(
+                      not line['clipped'] and (line['rows'] == 1 or
+                                              (scale == 1.6 and line['rows'] == 2 and not line['fits']))
+                      for line in lines), detail)
         overflow = max(sample['overflow'] for sample in photo_samples)
         contrast = min(sample['contrast'] for sample in photo_samples)
         rows = max(sample['rows'] for sample in photo_samples)
