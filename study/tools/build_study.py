@@ -90,7 +90,10 @@ def md_species(name, m):
         L += [f"### {label}", ""]
         for i, x in items:
             L.append(f'<a id="자료-{i+1}"></a>')
-            L.append(f"**{i+1}. [{T(x['title'])}]({x['url']})**  ")
+            if x.get("excluded"):
+                L.append(f"**{i+1}. {T(x['title'])}** (링크 뺌: {x['excluded']})  ")
+            else:
+                L.append(f"**{i+1}. [{T(x['title'])}]({x['url']})**  ")
             extra = f" · {SNIP}" if x.get("checked") == "snippet" else ""
             L.append(f"{T(x['maker'])} · 추가 {x['added']}{extra}  ")
             L.append(T(x["summary"]))
@@ -130,7 +133,9 @@ def h_species(name, m):
         for i, x in items:
             extra = f" · {SNIP}" if x.get("checked") == "snippet" else ""
             new = ' <span class="tag">새로 추가</span>' if x["added"] == today else ""
-            B.append(f'<div class="src" id="s{i+1}"><b>{i+1}. <a href="{e(x["url"], quote=True)}" target="_blank" rel="noopener">{e(x["title"])}</a></b>{new}'
+            head = (f'{e(x["title"])} <span class="meta">(링크 뺌: {e(x["excluded"])})</span>' if x.get("excluded")
+                    else f'<a href="{e(x["url"], quote=True)}" target="_blank" rel="noopener">{e(x["title"])}</a>')
+            B.append(f'<div class="src" id="s{i+1}"><b>{i+1}. {head}</b>{new}'
                      f'<div class="meta">{e(x["maker"])} · 추가 {e(x["added"])}{e(extra)}</div><div>{e(x["summary"])}</div></div>')
     return page(name, "".join(B))
 
