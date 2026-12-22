@@ -1311,9 +1311,11 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #compareResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:var(--space-2)}
 #compareResults>p{grid-column:1/-1}
 #compareResults .pointMetric p{margin:var(--space-1) 0}
-.cmpTable{display:grid;grid-template-columns:minmax(4.5em,auto) minmax(0,1fr) minmax(0,1fr);gap:var(--space-1) var(--space-2);align-items:center}
+.cmpRow{display:contents}
+.cmpTable{display:grid;grid-template-columns:minmax(4.5em,30%) minmax(0,1fr) minmax(0,1fr);gap:var(--space-1) var(--space-2);align-items:center}
 .cmpTable .cmpL{color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
-.cmpTable .cmpV{text-align:center;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.cmpTable .cmpV{text-align:center;font-weight:650;min-width:0;overflow-wrap:break-word}
+.cmpTable .cmpV.lvl{white-space:nowrap}
 .cmpTable .cmpH{text-align:center;font-weight:800;min-width:0;overflow-wrap:anywhere;border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);background:var(--panel-highlight)}
 .cmpTable .cmpScore{font-size:calc(20px * var(--fs));font-variant-numeric:tabular-nums}
 .cmpTable .cmpNa{grid-column:2/-1;font-weight:400;color:var(--text-muted)}
@@ -1400,7 +1402,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .scoreRow .pt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .scoreRow .why{grid-column:1/-1;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs));overflow-wrap:anywhere}
 .lvl{border-radius:var(--radius-pill);padding:0 var(--space-2);font-weight:700}
-.lvl4,.lvl3{color:var(--status-good)}.lvl2{color:var(--status-warn)}.lvl1{color:var(--status-weather)}.lvl0{color:var(--lvl-bad)}
+.lvl4,.lvl3{color:var(--status-good)}.lvl2{color:var(--status-warn)}.lvl1{color:var(--status-weather)}.lvl0{color:var(--lvl-bad)}.lvlNa{color:var(--text-muted)}
 .wxLine{display:flex;justify-content:space-between;gap:var(--space-2);align-items:baseline;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}.wxLine b{font-weight:650}.wxLine span{white-space:nowrap}
 .officialSpot b{font-weight:700}.officialSpot small{display:block;margin-top:2px;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 .scoreNote{margin:0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
@@ -5378,16 +5380,16 @@ function biteScore(lat,lng,th,v){try{
   const rocks=rockCount(lat,lng).rocks;
   const dT=tempChange(lat,lng,th), w=wxAt(th), r48=rain48(); let tc=0.5; if(dT!=null&&Math.abs(dT)>=1)tc=0;
   const pen=wxPen(w?w.wav:null,w?w.wsp:null,r48);
-  const s=Math.max(0,0.35*fitScore(Math.hypot(v.vE,v.vN))+0.2*Math.min(rocks,4)/4+0.15*0.3+0.2*0.6+0.1*tc-pen);
+  const f0=fitScore(Math.hypot(v.vE,v.vN)), s=Math.max(0,(facilityAt(lat,lng)?(0.35*f0+0.15*0.3+0.2*0.6+0.1*tc)/0.8:0.35*f0+0.2*Math.min(rocks,4)/4+0.15*0.3+0.2*0.6+0.1*tc)-pen);
   return {sc:shownScore(s),scs:'계산',scVer:SCORE_VER};}catch(e){return {sc:null,scs:''};}}
 // ⚙️ 점수 점검 (REQ-63): 입질 기록을 점수대별로 나눠 봄. 높은 점수 칸에 기록이 몰리면 점수가 잘 맞는 것
 function scoreCheck(log){
   // 기록마다 '그때의 기준'으로 등급을 나눈다(예전 ×125 기록은 80/65/50, 새 기록은 75/60/45). 100점에서 잘린 예전 값을 억지로 환산하면 한쪽으로 쏠리기 때문이다.
   const has=log.filter(r=>r.sc!=null), K=['좋음','괜찮음','보통','약함'], cnt=new Map(K.map(k=>[k,0]));
-  for(const r of has){const g=scoreGrade(r.sc,r.scVer===2?2:1).t; cnt.set(g,cnt.get(g)+1);}
+  for(const r of has){const g=scoreGrade(r.sc,r.scVer>=2?r.scVer:1).t; cnt.set(g,cnt.get(g)+1);}
   const cut=(i)=>`새 ${GRADE_CUT[2][i]}점 이상 · 예전 ${GRADE_CUT[1][i]}점 이상`, label=[`좋음 (${cut(0)})`,`괜찮음 (${cut(1)})`,`보통 (${cut(2)})`,`약함 (그 아래)`];
   const rows=K.map((k,i)=>({t:label[i],n:cnt.get(k),pct:has.length?Math.round(cnt.get(k)*100/has.length):0}));
-  const nw=has.filter(r=>r.scVer===2), od=has.filter(r=>r.scVer!==2), mean=a=>a.length?Math.round(a.reduce((x,r)=>x+r.sc,0)/a.length):null;
+  const nw=has.filter(r=>r.scVer>=2), od=has.filter(r=>!(r.scVer>=2)), mean=a=>a.length?Math.round(a.reduce((x,r)=>x+r.sc,0)/a.length):null;
   return {rows,n:has.length,old:log.length-has.length,nNew:nw.length,nOldScale:od.length,avg:mean(nw),avgOldScale:mean(od),enough:has.length>=10};}
 function renderScoreCheck(){const o=$('#scOut'), R=scoreCheck(loadLog()); o.style.display='block';
   o.innerHTML=`<table class="sctab"><tr><th>기록할 때 점수</th><th>입질</th><th>비율</th></tr>${R.rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}번</td><td><span class="scbar" style="width:${Math.max(2,r.pct*0.6)}px"></span> ${r.pct}%</td></tr>`).join('')}</table>`
@@ -5929,6 +5931,17 @@ function alertRocks(lat,lng){
 }
 // r30: 300m 안 암초를 '자리' 수로 센다. 해도 자료는 같은 바위를 간출암·노출암 두 줄로 적은 곳이 있어(전국 2,560곳)
 //   줄 수로 세면 한 바위가 둘로 셈해져 만점이 부풀었다. 좌표(소수 5자리)가 같으면 1곳. 점수 세는 곳 전용 — 안전 알림(alertRocks)은 그대로다.
+// 시설 자리(항구·어항·방파제): 전국 해안 점 자료(coastal-points.json)의 항구·방파제 점이 200m 안에 있으면 시설 자리.
+// 해도 암초는 갯바위 구조를 재는 항목이라 시설 자리엔 맞지 않아, 이 자리는 암초 항목을 '해당 없음'으로 빼고 나머지 80%를 100%로 환산한다(2026-12-22 사용자 승인, 점수 버전 3).
+// 자료가 아직 안 읽혔으면 시설로 보지 않는다(읽으면 오늘·추천이 다시 계산됨).
+const FAC_M=200, FAC_CACHE=new Map();
+function facilityAt(la,lo){
+  const rows=COAST.rows; if(!rows||!rows.length)return false;
+  const k=la.toFixed(4)+','+lo.toFixed(4); if(FAC_CACHE.has(k))return FAC_CACHE.get(k);
+  let hit=false;
+  for(const r of rows){ if(Math.abs(r[0]-la)>0.003||Math.abs(r[1]-lo)>0.004)continue; if(distM(la,lo,r[0],r[1])<=FAC_M){hit=true;break;} }
+  FAC_CACHE.set(k,hit); return hit;
+}
 function rockCount(la,lo){
   let rocks=0,gan=0; const seen=new Map();
   if(ROCK.data)for(const r of ROCK.data){
@@ -6145,7 +6158,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(c.dT!=null&&Math.abs(c.dT)>=1){tc=Math.max(0,tc-0.5);c.tnote='급변 '+(c.dT>0?'+':'')+c.dT.toFixed(1)+'℃';}
     const pen=wxPen(c.wav,c.wsp,r48);
     c.tc=tc; c.pen=pen; c.r48=r48;
-    c.pb=c.fav?0:patBias(c,PAT); c.rawScore=Math.max(0,0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc-pen+c.pb);
+    c.pb=c.fav?0:patBias(c,PAT); c.fac=facilityAt(c.la,c.lo); c.rawScore=Math.max(0,(c.fac?(0.35*(c.best?c.best.f:0)+0.15*c.ch+0.2*rule+0.1*tc)/0.8:0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc)-pen+c.pb);
     // 위험 날씨 상한(2026-12-22 사용자 승인): 파고 2.5m 이상·풍속 10m/s 이상(wxWarn 경고 기준과 같음)이면 점수를 WX_CAP(44, '약함') 이하로 제한. 자료가 없으면(null) 제한 안 함. 계산식·가중치는 그대로, 마지막에 한 번만 제한.
     c.wxCap=((c.wav!=null&&c.wav>=2.5)||(c.wsp!=null&&c.wsp>=10))&&c.rawScore*SCORE_SCALE>WX_CAP; c.score=c.wxCap?WX_CAP/SCORE_SCALE:c.rawScore;}
   // target.parts: 점수만이 아니라 그 후보를 통째로 돌려준다(점수 근거 펼치기용, 2026-12-10). 계산은 그대로다.
@@ -6280,7 +6293,7 @@ async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg
     for(let k=0;k<240&&(RD.loading||tideBusy);k++)await new Promise(r=>setTimeout(r,250));
   }
   if(wxP)await Promise.race([wxP,new Promise(r=>setTimeout(r,8000))]);
-  await rockEnsure();}
+  await rockEnsure(); await coastalLoad();}
   const favs=o.favs||favsIn(sg), pts=[]; for(let i=0;i<sg.p.length;i+=2)pts.push([sg.p[i],sg.p[i+1]]); favs.forEach(f=>pts.push([f.lat,f.lng]));
   const sts=new Map(), SW=new Map();
   for(let pass=0;pass<2;pass++){sts.clear();SW.clear();
@@ -6301,11 +6314,11 @@ async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg
 }
 // 보이는 점수 (REQ-58, r27 개편): 원점수 × 110, 100에서 멈춤. 전에는 ×125라 유속·바위·물때만 맞아도(원점수 0.8) 100점이 되어 물골(0.15)·내 패턴(+0.08)이 안 보였다.
 // 이제 0.8 = 88점, 물골·패턴까지 모두 맞아야(약 0.91 이상) 100점. 한 곳에서만 바꾼다(shownScore·scoreParts·biteScore 공통). 이 값을 바꾸면 SCORE_VER도 올린다.
-const SCORE_SCALE=110, SCORE_VER=2, WX_CAP=44;
+const SCORE_SCALE=110, SCORE_VER=3, WX_CAP=44;
 const shownScore=s=>Math.min(100,Math.round(s*SCORE_SCALE));
 // 등급 경계: 새 기준(SCORE_VER 2)은 75/60/45, 예전 기준(×125 시절, scVer 없음)은 80/65/50. 기록 통계는 기록이 만들어질 때의 기준으로 등급을 나눈다.
-const GRADE_CUT={1:[80,65,50],2:[75,60,45]};
-const scoreGrade=(v,ver=SCORE_VER)=>{const [a,b,c]=GRADE_CUT[ver]||GRADE_CUT[2]; return v>=a?{k:3,t:'좋음'}:v>=b?{k:2,t:'괜찮음'}:v>=c?{k:1,t:'보통'}:{k:0,t:'약함'};};
+const GRADE_CUT={1:[80,65,50],2:[75,60,45],3:[75,60,45]};   // 3: 시설 자리 암초 '해당 없음'(2026-12-22) — 경계는 2와 같고 점수 분포만 바뀌어 버전만 올림
+const scoreGrade=(v,ver=SCORE_VER)=>{const [a,b,c]=GRADE_CUT[ver]||GRADE_CUT[3]; return v>=a?{k:3,t:'좋음'}:v>=b?{k:2,t:'괜찮음'}:v>=c?{k:1,t:'보통'}:{k:0,t:'약함'};};
 const recName=(c,sg,withIcon=true)=>c.fav?`${withIcon?'★ ':''}${c.fav}`:`${withIcon&&KIND_ICON[c.isl]?KIND_ICON[c.isl]+' ':''}${c.dong||c.sgN||sg.n}${c.isl&&c.isl!=='l'?' 섬':''} 해안${c.ri?' · '+c.ri:''}`;
 function recNameMarkup(c,sg){
   const name=escH(recName(c,sg,false)), icon={l:'car',b:'bridge',f:'ferry'}[c.isl];
@@ -7791,7 +7804,7 @@ async function compareScore(p){
   try{
     if(!p.win)return null;
     const area=sggOf(p.lat,p.lng); if(!area)return null;
-    await rockEnsure();
+    await rockEnsure(); await coastalLoad();
     const near=recParts({type:'radius',la:p.lat,lo:p.lng,km:5});
     const coast=near.length>1?sgMerge(near).sg:sgSub(area,near.find(([sg])=>sg===area)?.[1]||[]);
     const day0=new Date(p.at).setHours(0,0,0,0);
@@ -7801,11 +7814,13 @@ async function compareScore(p){
 }
 function compareView(rows,at){
   const [A,B]=rows, same=distM(A.lat,A.lng,B.lat,B.lng)<=CMP_SAME_KM*1000;
-  const el=document.createElement('div');el.className='cmpTable';
-  const cell=(t,cls)=>{const e=document.createElement('span');e.className=cls||'';e.textContent=t;return e;};
-  const line=(label,a,b,cls)=>{el.append(cell(label,'cmpL'),cell(a,'cmpV '+(cls||'')),cell(b,'cmpV '+(cls||'')));};
-  const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; const k=scoreLevel(r.v/r.max); return {k,t:SCORE_LEVELS[k]};};
-  el.append(cell('', 'cmpL'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB'));
+  const el=document.createElement('div');el.className='cmpTable';el.setAttribute('role','table');el.setAttribute('aria-label','두 자리 비교');
+  const cell=(t,cls,role)=>{const e=document.createElement('span');e.className=cls||'';e.textContent=t;e.setAttribute('role',role||'cell');return e;};
+  const addRow=(...cs)=>{const r=document.createElement('div');r.className='cmpRow';r.setAttribute('role','row');r.append(...cs);el.append(r);};   // 줄 묶음: 읽어 주는 순서는 '줄 이름, A, B'
+  const lab=t=>cell(t,'cmpL','rowheader');
+  const line=(label,a,b,cls)=>{addRow(lab(label),cell(a,'cmpV '+(cls||'')),cell(b,'cmpV '+(cls||'')));};
+  const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return {k,t:SCORE_LEVELS[k]};};
+  addRow(cell('','cmpL','columnheader'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
   line('유속',A.speed==null?'값 없음':spdText(A.speed)+' · '+A.dir+'쪽',B.speed==null?'값 없음':spdText(B.speed)+' · '+B.dir+'쪽');
   line('조석',A.tide,B.tide);
@@ -7813,16 +7828,16 @@ function compareView(rows,at){
   const scored=same&&A.sc&&B.sc;
   if(scored){
     line('추천 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
-    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); el.append(cell(r.name,'cmpL'),cell(a?a.t:'—','cmpV'+(a?' lvl lvl'+a.k:'')),cell(b?b.t:'—','cmpV'+(b?' lvl lvl'+b.k:'')));});
+    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),cell(a?a.t:'—','cmpV'+(a?' lvl lvl'+a.k:'')),cell(b?b.t:'—','cmpV'+(b?' lvl lvl'+b.k:'')));});
   }
   const note=document.createElement('p');note.className='cmpNote';
   if(scored){
     const d=B.sc.score-A.sc.score, ahead=d>=5?'B':d<=-5?'A':'';
-    const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&a.k!==b.k&&(b.k>a.k)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
+    const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&!a.na&&!b.na&&a.k!==b.k&&(b.k>a.k)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
     note.textContent=ahead?`${ahead}가 더 좋아요${why.length?' (다른 점: '+why.join('·')+')':''}`:'두 자리 점수가 비슷해요';
   }else if(!same){
-    el.append(cell('물때·물골','cmpL'),cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'));
-    note.textContent='점수로는 견줄 수 없어요 — 위의 실제 값을 보세요';
+    addRow(lab('물때·물골'),cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'));
+    note.textContent='점수로는 견줄 수 없어요 — 위의 실제 값을 확인해 주세요';
   }else note.textContent='점수 자료가 부족해서 실제 값만 보여 드려요';
   const wrap=document.createElement('div');wrap.append(el,note);
   for(const x of [A,B])for(const t of x.safety){const q=document.createElement('p');q.className='cmpSafe';q.textContent=(x===A?'A ':'B ')+t;wrap.append(q);}
@@ -9472,13 +9487,14 @@ function todayPlot(ser,d0,ex,win,rock){
 //   비중은 recScore 안의 0.35·0.2·0.15·0.2·0.1·감점·내 기록 보정과 같다. 여기서 새로 계산하는 것은 없다.
 function scoreParts(c){
   const S=SCORE_SCALE, str={strong:'사리 쪽',weak:'조금 쪽',mid:'중간 물때'}[c.str]||'';
+  const K=c.fac?1/0.8:1;   // 시설 자리는 암초를 빼고 남은 80%를 100%로 환산(화면엔 환산 방식을 안 보임)
   const rows=[
-    ['유속이 알맞음',0.35*(c.best?c.best.f:0),0.35,c.best?spdText(c.best.sp):'유속 예보 없음'],
-    ['주변 암초',0.2*Math.min(c.rocks,4)/4,0.2,`300m 안 ${c.rocks}곳`],   // r30: 이름만 교정(해도 암초 자료 행 수 — 낚시 자리가 아님). 점수 계산은 그대로
-    ['오늘 물때와 맞음',0.2*c.rule,0.2,[str,c.kind].filter(Boolean).join(' · ')],
-    ['물골',0.15*c.ch,0.15,c.ch>=0.05?'주변보다 셈':'주변과 비슷'],
-    ['수온',0.1*c.tc,0.1,c.tnote||'이 지역 평균과 비슷']
-  ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why}));
+    ['유속이 알맞음',0.35*(c.best?c.best.f:0)*K,0.35*K,c.best?spdText(c.best.sp):'유속 예보 없음'],
+    ['주변 암초',c.fac?0:0.2*Math.min(c.rocks,4)/4,c.fac?0:0.2,c.fac?'방파제·항구 자리예요':`300m 안 ${c.rocks}곳`],   // r30: 이름만 교정(해도 암초 자료 행 수 — 낚시 자리가 아님). 점수 계산은 그대로
+    ['오늘 물때와 맞음',0.2*c.rule*K,0.2*K,[str,c.kind].filter(Boolean).join(' · ')],
+    ['물골',0.15*c.ch*K,0.15*K,c.ch>=0.05?'주변보다 셈':'주변과 비슷'],
+    ['수온',0.1*c.tc*K,0.1*K,c.tnote||'이 지역 평균과 비슷']
+  ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why,na:c.fac&&name==='주변 암초'}));
   const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파고 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:''].filter(Boolean).join(' · ')}:null;
   const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건'}:null;
   // r28: 감점이 없을 때도 날씨를 봤는지 알 수 있게 — 자료가 있으면 '양호', 없으면 '자료 없음'(자료 없는데 양호라고 하면 거짓)
@@ -9507,7 +9523,7 @@ function scoreBoxHTML(p){
   const wxLine=p.wxState==='ok'?`<div class="wxLine"><b>파도·바람·비</b><span>양호</span></div>`:p.wxState==='none'?`<div class="wxLine"><b>날씨 자료 없음</b><span>감점 안 함</span></div>`:'';
   const penLv=p.pen?chip(p.wxCap?0:-p.pen.v>=0.25*SCORE_SCALE*0.5?1:2):'';
   const pbLv=p.pb?(p.pb.v>0?chip(4,'도움'):chip(1)):'';
-  return p.rows.map(x=>row(x,chip(scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
+  return p.rows.map(x=>row(x,x.na?`<span class="pt lvl lvlNa">해당 없음</span>`:chip(scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
     +`<p class="scoreNote">${p.wxCap?'위험한 날씨라 점수를 낮게 제한했어요. ':''}${p.capped?'점수는 100점까지만 보여 드려요. ':''}점수는 참고용이에요.</p>`;
 }
 $('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};
@@ -9876,6 +9892,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshFishAlerts();
 });
 rockEnsure().then(()=>{todayQueue();if(fishSession)renderFish();});
+coastalLoad().then(()=>{FAC_CACHE.clear();todayQueue();});   // 시설 자리 판정 자료(항구·방파제 점)를 읽으면 오늘 점수를 다시 계산
 const savedFish=jparse(pref(FISH_SESSION_KEY,''),null);
 if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Number.isFinite(savedFish.started)
   &&typeof savedFish.name==='string'){

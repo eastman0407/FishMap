@@ -173,6 +173,20 @@ exec(src+'''
       const dl=km=>km/111.32, t=km=>__QA.compareView([mk(34.9,128.0),mk(34.9+dl(km),128.0)],Date.now()).textContent;
       return [/추천 점수/.test(t(4.9)), /추천 점수/.test(t(5.1)), /구역이 달라/.test(t(5.1))];})()""")
     check('W9l 같은 구역 경계 5km: 4.9km는 점수 비교, 5.1km는 견줄 수 없음', bd==[True,False,True], bd)
+    # 2026-12-22 시설 자리(다): 항구·방파제 점이 200m 안이면 암초 항목을 '해당 없음'으로 빼고 나머지를 ÷0.8로 환산. 일반 해안 점은 그대로. 점수 버전 3.
+    fac = E("""(()=>{const R=__QA.REC.res, c=R.pick.find(c=>!c.fav);
+      const run=()=>__QA.recScore(R.sg,()=>({wins:[c.best.w]}),R.day0,[],null,null,{lat:c.la,lng:c.lo,weather:false,parts:true});
+      const keep=__QA.COAST.rows; __QA.COAST.rows=[]; __QA.FAC_CACHE.clear(); const a=run();
+      __QA.COAST.rows=[[c.la+0.0005,c.lo,'방파제',0,4,0,0,0]]; __QA.FAC_CACHE.clear(); const b=run();
+      __QA.COAST.rows=[[c.la+0.01,c.lo,'먼 방파제',0,4,0,0,0]]; __QA.FAC_CACHE.clear(); const d=run();
+      __QA.COAST.rows=keep; __QA.FAC_CACHE.clear();
+      const pb=__QA.scoreParts(b), pa=__QA.scoreParts(a), html=__QA.scoreBoxHTML(pb);
+      return {a:[!!a.fac,a.rawScore], b:[!!b.fac,b.rawScore], d:[!!d.fac,d.rawScore], rocks:a.rocks, na:pb.rows[1].na===true, naA:!!pa.rows[1].na,
+        sumB:pb.rows.reduce((s,r)=>s+r.v,0)/__QA.SCORE_SCALE, html:/해당 없음/.test(html), ver:__QA.SCORE_VER, grade:__QA.scoreGrade(80,3).t};})()""")
+    exp = (fac['a'][1]-0.2*min(fac['rocks'],4)/4)/0.8
+    check('W9m 시설 자리: 200m 안 항구·방파제 점이면 암초 줄 해당 없음 + 점수=(암초 뺀 점수)÷0.8, 먼 방파제·자료 없음은 그대로, 합계 일치, 버전 3',
+          fac['b'][0] and not fac['a'][0] and not fac['d'][0] and abs(fac['b'][1]-exp)<1e-6 and abs(fac['d'][1]-fac['a'][1])<1e-9
+          and fac['na'] and not fac['naA'] and fac['html'] and abs(fac['sumB']-fac['b'][1])<1e-6 and fac['ver']==3 and fac['grade']=='좋음', fac)
     ww = E("""(()=>{const th=(Date.now()-new Date().setHours(0,0,0,0))/3600e3, D=n=>({times:[Date.now()],wav:[0.5],pcp:[null],sky:[1],pty:[0],wsp:[n]}); return [__QA.wxWarn(th,34.9,128.1,true,D(11),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(9.9),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(null),0).filter(x=>x.includes('바람'))]})()""")
     check('W9e 풍속 10m/s 이상이면 바람 경고(캐스팅 어려움), 9.9m/s·자료 없음은 경고 없음', len(ww[0])==1 and '11m/s' in ww[0][0] and not ww[1] and not ww[2], ww)
     E("window.__wav=0.5; window.__uuu='2.0'; window.__vvv='-1.0'; __QA.WIND.key=''")
