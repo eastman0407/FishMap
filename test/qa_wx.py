@@ -136,6 +136,24 @@ exec(src+'''
       const st=o=>__QA.scoreParts({...base,...o}).wxState;
       return [st({wav:0.5,wsp:3}), st({wav:null,wsp:null}), st({pen:0.15,wav:3}), st({wav:null,wsp:4})];})()""")
     check('W9f 날씨 줄: 자료 있고 감점 없으면 ok(양호), 자료 없으면 none(자료 없음), 감점 있으면 pen', wxs == ['ok','none','pen','ok'], wxs)
+    # 2026-12-22 위험 날씨 상한(가): 파고 2.5m+/풍속 10m/s+ 이면 점수를 44(약함) 이하로 제한. 자료 없으면 제한 안 함. 점수 근거는 숫자 없이 5단계 말.
+    R25, _ = rec_pens("window.__wav=2.5; window.__uuu='5'; window.__vvv='0'")
+    R24, _ = rec_pens("window.__wav=2.4; window.__uuu='9.9'; window.__vvv='0'")
+    sh=lambda c: __import__('math').floor(c['score']*110+0.5)
+    cap = [(bool(c.get('wxCap')), sh(c), c['rawScore']) for c in R25['pick'] if not c.get('fav')]
+    cap24 = [(bool(c.get('wxCap')), sh(c), c['rawScore']) for c in R24['pick'] if not c.get('fav')]
+    check('W9g 파고 2.5m(바람 5m/s): 원점수가 44를 넘는 자리는 44로 제한(최소 1곳 실제로 걸림), 44 이하는 그대로. 파고 2.4m·바람 9.9m/s는 제한 없음',
+          cap and any(w for w,_,_ in cap) and all((w and sc<=44 and raw*110>44) or ((not w) and raw*110<=44.5) for w,sc,raw in cap)
+          and cap24 and not any(w for w,_,_ in cap24), [cap[:3], cap24[:3]])
+    gw = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.4,pb:0,pen:0.15,wav:3,wsp:11};
+      const lim=o=>{const c={...base,...o}; return [__QA.scoreParts(c).wxCap, __QA.scoreGrade(__QA.shownScore(c.score)).t];};
+      const html=__QA.scoreBoxHTML(__QA.scoreParts({...base,wxCap:true}));
+      const pt=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('.pt')].map(e=>e.textContent);
+      return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮게 제한/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파고 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
+    check('W9h 위험 날씨 상한 표시: wxCap 표시·약함, 점수 근거는 숫자 없이 5단계 말만, 제한 안내 문구', gw['capped'][0] is True and gw['capped'][1]=='약함' and gw['notcapped'][0] is False
+          and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움') for t in gw['pt']), gw)
+    lv = E("[1,0.8,0.79,0.6,0.59,0.4,0.39,0.2,0.19,0].map(r=>__QA.SCORE_LEVELS[__QA.scoreLevel(r)])")
+    check('W9i 5단계 경계: 80/60/40/20% 이상이 아주 좋음/좋음/보통/아쉬움, 그 아래는 나쁨', lv==['아주 좋음','아주 좋음','좋음','좋음','보통','보통','아쉬움','아쉬움','나쁨','나쁨'], lv)
     ww = E("""(()=>{const th=(Date.now()-new Date().setHours(0,0,0,0))/3600e3, D=n=>({times:[Date.now()],wav:[0.5],pcp:[null],sky:[1],pty:[0],wsp:[n]}); return [__QA.wxWarn(th,34.9,128.1,true,D(11),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(9.9),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(null),0).filter(x=>x.includes('바람'))]})()""")
     check('W9e 풍속 10m/s 이상이면 바람 경고(캐스팅 어려움), 9.9m/s·자료 없음은 경고 없음', len(ww[0])==1 and '11m/s' in ww[0][0] and not ww[1] and not ww[2], ww)
     E("window.__wav=0.5; window.__uuu='2.0'; window.__vvv='-1.0'; __QA.WIND.key=''")

@@ -206,16 +206,17 @@ with sync_playwright() as playwright:
     parts = page.evaluate("""() => {
       const box=document.querySelector('#todayScoreBox'), btn=document.querySelector('#todayWinScore');
       const rows=[...box.querySelectorAll('.scoreRow')].map(r=>[r.querySelector('b').textContent,
-        parseFloat(r.querySelector('.pt').textContent.replace('−','-'))]);
+        r.querySelector('.pt').textContent.trim()]);
       const r=btn.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       return {rows, expanded:btn.getAttribute('aria-expanded'), text:btn.textContent,
         overflow:box.scrollWidth-box.clientWidth, hit:btn.contains(hit)};
     }""")
     names=[n for n,_ in parts['rows']]
-    total=sum(v for _,v in parts['rows'])
-    check('A4c2 점수 딱지를 누르면 항목별 근거, 합이 점수와 맞음(반올림 ±3)',
+    words=[v for _,v in parts['rows']]
+    check('A4c2 점수 딱지를 누르면 항목별 근거가 숫자 없이 5단계 말(나쁨~아주 좋음)로 보임, 합계는 점수 딱지에 그대로',
           names[:5]==['유속이 알맞음','주변 암초','오늘 물때와 맞음','물골','수온'] and '파도·바람·비 감점' in names
-          and abs(total-27)<=3 and parts['expanded']=='true' and '추천 점수 27점' in parts['text']
+          and all(w in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움') for w in words)
+          and parts['expanded']=='true' and '추천 점수 27점' in parts['text']
           and parts['overflow']==0 and parts['hit'], parts)
     score_badge.click()
     expect(box).to_be_hidden()
