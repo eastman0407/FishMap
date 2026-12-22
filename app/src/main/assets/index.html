@@ -1311,6 +1311,15 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #compareResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:var(--space-2)}
 #compareResults>p{grid-column:1/-1}
 #compareResults .pointMetric p{margin:var(--space-1) 0}
+.cmpTable{display:grid;grid-template-columns:minmax(4.5em,auto) minmax(0,1fr) minmax(0,1fr);gap:var(--space-1) var(--space-2);align-items:center}
+.cmpTable .cmpL{color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
+.cmpTable .cmpV{text-align:center;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.cmpTable .cmpH{text-align:center;font-weight:800;min-width:0;overflow-wrap:anywhere;border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);background:var(--panel-highlight)}
+.cmpTable .cmpScore{font-size:calc(20px * var(--fs));font-variant-numeric:tabular-nums}
+.cmpTable .cmpNa{grid-column:2/-1;font-weight:400;color:var(--text-muted)}
+.cmpTable .lvl{padding:var(--space-1) 0;background:var(--panel-highlight)}
+.cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
+.cmpSafe{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 /* 오늘과 기록은 같은 아래 탭을 쓰고, 지도는 기존 화면을 유지한다. */
 body{--main-nav-h:calc(61px + env(safe-area-inset-bottom))}
 .app{bottom:var(--main-nav-h)}
@@ -7768,18 +7777,57 @@ async function pointSnapshot(p,at){
   ]);
   const phase=tide?tidePhaseFrom(tide.ex,at):null;
   const safety=banMatches(p.lat,p.lng);
-  return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
+  // 승부 시간: 비교 시각에 가장 가까운 만조·간조 앞뒤 1시간 반 (추천과 같은 창). 조석 자료가 없으면 null
+  const ex=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at))[0]:null;
+  const win=ex?{ms:ex.ms,hi:ex.hi,s:ex.ms-90*60000,t:ex.ms+90*60000}:null;
+  return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,win,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
     tide:phase&&tide.st?`${tide.st.n} 기준 · ${phase.name}`:'이 자리 조석 자료 없음',
     safety:safety.map(z=>banStatusText(z)+(z.b?' · '+z.b:''))};   // 2026-12-06: 없으면 빈 목록
 }
-function snapshotCard(p,at){
-  const el=document.createElement('article');el.className='pointMetric';
-  const title=document.createElement('strong');title.textContent=p.name||'고른 자리';el.append(title);
-  const lines=['예보 대상 '+timeText(at),
-    (p.speed==null?'유속 값 없음':spdText(p.speed)+' · '+p.dir+'쪽')+' · '+p.source,p.tide,
-    ...p.safety,'안전 정보는 현장 안내와 최신 고시를 확인하세요.'];
-  for(const line of lines){if(!line)continue;const item=document.createElement('p');item.textContent=line;el.append(item);}
-  return el;
+// 두 자리 비교 (2026-12-22 승인 시안 '나'): 같은 구역(5km 안)이면 추천 점수 + 항목별 5단계 말(숫자·가중치는 안 보임), 구역이 다르면 점수를 견주지 않고 실제 값만.
+// 물때 맞음·물골은 '같은 구역 안에서의 상대 비교'라 구역이 다른 두 자리의 값은 같은 기준이 아니다.
+const CMP_SAME_KM=5, cmpShort=n=>n.replace('오늘 ','').replace('이 알맞음','').replace('와 맞음','');
+async function compareScore(p){
+  try{
+    if(!p.win)return null;
+    const area=sggOf(p.lat,p.lng); if(!area)return null;
+    await rockEnsure();
+    const near=recParts({type:'radius',la:p.lat,lo:p.lng,km:5});
+    const coast=near.length>1?sgMerge(near).sg:sgSub(area,near.find(([sg])=>sg===area)?.[1]||[]);
+    const day0=new Date(p.at).setHours(0,0,0,0);
+    const c=recScore(coast,()=>({wins:[p.win]}),day0,[],null,null,{lat:p.lat,lng:p.lng,weather:!!(WX.data&&WX.data.wav),parts:true});
+    return c?.score==null?null:{score:shownScore(c.score),parts:scoreParts(c)};
+  }catch(e){return null;}
+}
+function compareView(rows,at){
+  const [A,B]=rows, same=distM(A.lat,A.lng,B.lat,B.lng)<=CMP_SAME_KM*1000;
+  const el=document.createElement('div');el.className='cmpTable';
+  const cell=(t,cls)=>{const e=document.createElement('span');e.className=cls||'';e.textContent=t;return e;};
+  const line=(label,a,b,cls)=>{el.append(cell(label,'cmpL'),cell(a,'cmpV '+(cls||'')),cell(b,'cmpV '+(cls||'')));};
+  const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; const k=scoreLevel(r.v/r.max); return {k,t:SCORE_LEVELS[k]};};
+  el.append(cell('', 'cmpL'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB'));
+  line('예보 시각',timeText(at),timeText(at));
+  line('유속',A.speed==null?'값 없음':spdText(A.speed)+' · '+A.dir+'쪽',B.speed==null?'값 없음':spdText(B.speed)+' · '+B.dir+'쪽');
+  line('조석',A.tide,B.tide);
+  line('승부 시간',A.win?hhmm(A.win.s)+'~'+hhmm(A.win.t):'자료 없음',B.win?hhmm(B.win.s)+'~'+hhmm(B.win.t):'자료 없음');
+  const scored=same&&A.sc&&B.sc;
+  if(scored){
+    line('추천 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
+    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); el.append(cell(r.name,'cmpL'),cell(a?a.t:'—','cmpV'+(a?' lvl lvl'+a.k:'')),cell(b?b.t:'—','cmpV'+(b?' lvl lvl'+b.k:'')));});
+  }
+  const note=document.createElement('p');note.className='cmpNote';
+  if(scored){
+    const d=B.sc.score-A.sc.score, ahead=d>=5?'B':d<=-5?'A':'';
+    const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&a.k!==b.k&&(b.k>a.k)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
+    note.textContent=ahead?`${ahead}가 더 좋아요${why.length?' (다른 점: '+why.join('·')+')':''}`:'두 자리 점수가 비슷해요';
+  }else if(!same){
+    el.append(cell('물때·물골','cmpL'),cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'));
+    note.textContent='점수로는 견줄 수 없어요 — 위의 실제 값을 보세요';
+  }else note.textContent='점수 자료가 부족해서 실제 값만 보여 드려요';
+  const wrap=document.createElement('div');wrap.append(el,note);
+  for(const x of [A,B])for(const t of x.safety){const q=document.createElement('p');q.className='cmpSafe';q.textContent=(x===A?'A ':'B ')+t;wrap.append(q);}
+  const foot=document.createElement('p');foot.className='cmpNote';foot.textContent='안전 정보는 현장 안내와 최신 고시를 확인하세요.';wrap.append(foot);
+  return wrap;
 }
 // 비교: 담기와 열기를 나눴다. 단추 글자가 지금 누르면 무슨 일이 일어나는지 말한다.
 function compareLabel(){
@@ -7803,7 +7851,8 @@ async function openComparison(){
   box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot(p,at)));
-    if(run===compareRun&&panel.classList.contains('show'))box.replaceChildren(...rows.map(p=>snapshotCard(p,at)));
+    if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000)for(const r of rows)r.sc=await compareScore(r);
+    if(run===compareRun&&panel.classList.contains('show'))box.replaceChildren(compareView(rows,at));
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');

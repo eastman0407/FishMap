@@ -154,6 +154,25 @@ exec(src+'''
           and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움') for t in gw['pt']), gw)
     lv = E("[1,0.8,0.79,0.6,0.59,0.4,0.39,0.2,0.19,0].map(r=>__QA.SCORE_LEVELS[__QA.scoreLevel(r)])")
     check('W9i 5단계 경계: 80/60/40/20% 이상이 아주 좋음/좋음/보통/아쉬움, 그 아래는 나쁨', lv==['아주 좋음','아주 좋음','좋음','좋음','보통','보통','아쉬움','아쉬움','나쁨','나쁨'], lv)
+    # 2026-12-22 비교창(나): 같은 구역(5km 안)이면 추천 점수 + 항목별 5단계 말, 구역이 다르면 점수 없이 실제 값만
+    E("__QA.comparePoints.length=0; __QA.comparePoints.push({lat:34.92,lng:128.07,name:'가까운A'},{lat:34.93,lng:128.08,name:'가까운B'}); document.querySelector('#comparePanel').classList.remove('show'); __QA.openComparison()")
+    for _ in range(60):
+        if E("!!document.querySelector('#compareResults .cmpTable')"): break
+        pg.wait_for_timeout(250)
+    near = E("document.querySelector('#compareResults').innerText")
+    E("__QA.comparePoints.length=0; __QA.comparePoints.push({lat:34.92,lng:128.07,name:'먼A'},{lat:35.10,lng:128.40,name:'먼B'}); __QA.openComparison()")
+    for _ in range(60):
+        if E("/먼A/.test(document.querySelector('#compareResults').innerText)"): break
+        pg.wait_for_timeout(250)
+    far = E("document.querySelector('#compareResults').innerText")
+    check('W9j 비교창 가까운 두 자리: 추천 점수와 5단계 말이 보이고 숫자 배점(+n/n)은 없음',
+          '추천 점수' in near and any(w in near for w in ('아주 좋음','좋음','보통','아쉬움','나쁨')) and not __import__('re').search(r'[+−]\d+\s*/\s*\d+', near), near[:400])
+    check('W9k 비교창 먼 두 자리(5km 넘음): 점수·5단계 없이 "구역이 달라 견줄 수 없어요"와 실제 값(유속·조석)', '구역이 달라 견줄 수 없어요' in far and '점수로는 견줄 수 없어요' in far and '추천 점수' not in far and '유속' in far, far[:400])
+    bd = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.5,pb:0,pen:0,wav:0.5,wsp:3};
+      const mk=(la,lo)=>({lat:la,lng:lo,name:'x',at:Date.now(),speed:0.4,dir:'동',tide:'t',win:null,safety:[],sc:{score:55,parts:__QA.scoreParts(base)}});
+      const dl=km=>km/111.32, t=km=>__QA.compareView([mk(34.9,128.0),mk(34.9+dl(km),128.0)],Date.now()).textContent;
+      return [/추천 점수/.test(t(4.9)), /추천 점수/.test(t(5.1)), /구역이 달라/.test(t(5.1))];})()""")
+    check('W9l 같은 구역 경계 5km: 4.9km는 점수 비교, 5.1km는 견줄 수 없음', bd==[True,False,True], bd)
     ww = E("""(()=>{const th=(Date.now()-new Date().setHours(0,0,0,0))/3600e3, D=n=>({times:[Date.now()],wav:[0.5],pcp:[null],sky:[1],pty:[0],wsp:[n]}); return [__QA.wxWarn(th,34.9,128.1,true,D(11),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(9.9),0).filter(x=>x.includes('바람')), __QA.wxWarn(th,34.9,128.1,true,D(null),0).filter(x=>x.includes('바람'))]})()""")
     check('W9e 풍속 10m/s 이상이면 바람 경고(캐스팅 어려움), 9.9m/s·자료 없음은 경고 없음', len(ww[0])==1 and '11m/s' in ww[0][0] and not ww[1] and not ww[2], ww)
     E("window.__wav=0.5; window.__uuu='2.0'; window.__vvv='-1.0'; __QA.WIND.key=''")
