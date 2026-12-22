@@ -1315,7 +1315,6 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpTable{display:grid;grid-template-columns:minmax(4.5em,30%) minmax(0,1fr) minmax(0,1fr);gap:var(--space-1) var(--space-2);align-items:center}
 .cmpTable .cmpL{color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 .cmpTable .cmpV{text-align:center;font-weight:650;min-width:0;overflow-wrap:break-word}
-.cmpTable .cmpV.lvl{white-space:nowrap}
 .cmpTable .cmpH{text-align:center;font-weight:800;min-width:0;overflow-wrap:anywhere;border-radius:var(--radius-md);padding:var(--space-1) var(--space-2);background:var(--panel-highlight)}
 .cmpTable .cmpScore{font-size:calc(20px * var(--fs));font-variant-numeric:tabular-nums}
 .cmpTable .cmpNa{grid-column:2/-1;font-weight:400;color:var(--text-muted)}
@@ -7817,10 +7816,11 @@ function compareView(rows,at){
   const el=document.createElement('div');el.className='cmpTable';el.setAttribute('role','table');el.setAttribute('aria-label','두 자리 비교');
   const cell=(t,cls,role)=>{const e=document.createElement('span');e.className=cls||'';e.textContent=t;e.setAttribute('role',role||'cell');return e;};
   const addRow=(...cs)=>{const r=document.createElement('div');r.className='cmpRow';r.setAttribute('role','row');r.append(...cs);el.append(r);};   // 줄 묶음: 읽어 주는 순서는 '줄 이름, A, B'
+  const attr=(e,k,v)=>{e.setAttribute(k,v);return e;};
   const lab=t=>cell(t,'cmpL','rowheader');
   const line=(label,a,b,cls)=>{addRow(lab(label),cell(a,'cmpV '+(cls||'')),cell(b,'cmpV '+(cls||'')));};
   const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return {k,t:SCORE_LEVELS[k]};};
-  addRow(cell('','cmpL','columnheader'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
+  addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
   line('유속',A.speed==null?'값 없음':spdText(A.speed)+' · '+A.dir+'쪽',B.speed==null?'값 없음':spdText(B.speed)+' · '+B.dir+'쪽');
   line('조석',A.tide,B.tide);
@@ -7836,7 +7836,7 @@ function compareView(rows,at){
     const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&!a.na&&!b.na&&a.k!==b.k&&(b.k>a.k)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
     note.textContent=ahead?`${ahead}가 더 좋아요${why.length?' (다른 점: '+why.join('·')+')':''}`:'두 자리 점수가 비슷해요';
   }else if(!same){
-    addRow(lab('물때·물골'),cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'));
+    addRow(lab('물때·물골'),attr(cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'),'aria-colspan','2'));
     note.textContent='점수로는 견줄 수 없어요 — 위의 실제 값을 확인해 주세요';
   }else note.textContent='점수 자료가 부족해서 실제 값만 보여 드려요';
   const wrap=document.createElement('div');wrap.append(el,note);
