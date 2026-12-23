@@ -2173,7 +2173,7 @@ html[data-theme=night] #pointDlg{
       </div>
       <div id="tideCastStatus" role="status"></div>
     </section>
-    <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 보고 있는 화면 가운데에서 가장 가까운 조위 관측소(지도에 <span data-chart-icon="gauge"></span> 표시) · 실제 지금 시각 기준</div>
+    <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 이 자리에서 가장 가까운 조위 관측소(지도에 <span data-chart-icon="gauge"></span> 표시)</div>
   </div>
 </div>
 <div class="panel" id="weekPanel" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
@@ -4448,7 +4448,7 @@ function shoreNormal(x,y,r){let nx=0,ny=0;   // 가까운 육지 쪽 방향(화�
 function alongShore(v,x,y){const n=shoreNormal(x,y,8); if(!n)return v; const into=v.vE*n[0]-v.vN*n[1];
   return into>0?{...v,vE:v.vE-into*n[0],vN:v.vN+into*n[1]}:v;}
 // 두 점 사이가 내내 바다인가 — 얇은 방파제를 건너뛰지 않게
-function waterLine(x0,y0,x1,y1){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/(MS*0.5));
+function waterLine(x0,y0,x1,y1){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/(MS*0.25));
   for(let i=1;i<n;i++)if(!isWater(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n))return false; return true;}
 function awayFromShore(x,y){const r=SHORE.spawn; return isWater(x-r,y)&&isWater(x+r,y)&&isWater(x,y-r)&&isWater(x,y+r);}
 function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y)&&(k>7||awayFromShore(p.x,p.y)))break;}p.age=0;p.slide=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
@@ -5122,7 +5122,10 @@ function renderTideCast(ser,value){
   if(tideAtMs(ser,at)==null){status.textContent='예보 범위 밖이에요';return;}
   const ex=tideExtremes(ser,at-14*3600e3,at+14*3600e3).filter(e=>e.ms>=ser.t[0]&&e.ms<=ser.t.at(-1));
   const i=ex.findIndex(e=>e.ms>at), prev=ex[i-1], next=ex[i];
-  const curve=prev&&next?tideGraphCurve(ser,ex[i+1]?prev.ms:(ex[i-2]||prev).ms,(ex[i+1]||next).ms):null;
+  // 가운데 날 자료가 빠지면 곡선을 지어내지 않는다: 표본이 1시간 넘게 끊기거나 물돌이 간격이 9시간을 넘는 구간
+  const holed=prev&&next&&(ser.ex?ser.ex.some((e,j)=>j&&e.ms-ser.ex[j-1].ms>9*3600e3&&e.ms>prev.ms&&ser.ex[j-1].ms<next.ms)
+    :ser.t.some((t,j)=>j&&t-ser.t[j-1]>3600e3&&t>prev.ms&&ser.t[j-1]<next.ms));
+  const curve=prev&&next&&!holed?tideGraphCurve(ser,ex[i+1]?prev.ms:(ex[i-2]||prev).ms,(ex[i+1]||next).ms):null;
   if(!curve){status.textContent='앞뒤 조석을 볼 수 없어요';return;}
   const x=curve.X(at).toFixed(1), line=$('#tideCastLine');
   $('#tideCastCurve').setAttribute('d','M'+curve.P(curve.pts));
@@ -5643,7 +5646,7 @@ function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg')
 }
 $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteAsk();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
-function biteSave(lat,lng,name,conditions,extra){const a=loadLog(); a.unshift(Object.assign(biteRecord(lat,lng,name,conditions),extra));
+function biteSave(lat,lng,name,conditions,extra){const a=loadLog(); a.unshift(Object.assign(biteRecord(lat,lng,name,conditions),fishSession?{ses:fishSession.started}:{},extra));
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
@@ -8175,6 +8178,7 @@ function bakApply(data,mode,keys=false){
     const previous=JSON.parse(localStorage.getItem(k)||'[]');
     const id=r=>[r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':');
     const unique=new Map(previous.map(r=>[id(r),r]));
+    for(const r of items){const q=unique.get(id(r)); if(q&&k==='fishmap.log.v1')for(const f of ['dz','fl'])if(q[f]==null&&Number.isFinite(r[f]))q[f]=r[f];}
     for(const r of items)if(!unique.has(id(r))&&!(k==='fishmap.favs.v1'&&[...unique.values()].some(q=>Math.abs(q.lat-r.lat)<1e-4&&Math.abs(q.lng-r.lng)<1e-4)))unique.set(id(r),r);
     const combined=[...unique.values()];
     if(k!=='fishmap.favs.v1')combined.sort((a,b)=>(b.t??b.saved)-(a.t??a.saved));
@@ -8836,7 +8840,10 @@ function riseCheck(la,lo,force){const now=Date.now(); if(!force&&now-RISE.lastCh
   const e=riseFind(la,lo,now); const was=RISE.ev; if(!e){RISE.ev=null; riseHide(); return;}
   e.shore=riseShore(la,lo); RISE.ev=e;
   const warnNow=RISE.ack!==e.key&&!(RISE.snoozeKey===e.key&&now<RISE.snooze), warnBefore=was&&!$('#riseWarn').hidden;
-  riseShow(); if(warnNow&&!warnBefore){riseBuzz(); window.__riseWarns=(window.__riseWarns||0)+1;}}
+  riseShow(); if(warnNow&&!warnBefore){$('#riseOk').focus({preventScroll:true}); riseBuzz(); window.__riseWarns=(window.__riseWarns||0)+1;}}
+document.addEventListener('keydown',e=>{const w=$('#riseWarn'); if(w.hidden||(w.contains(e.target)&&e.key!=='Tab'))return;
+  e.preventDefault(); e.stopPropagation(); const b=[...w.querySelectorAll('button')].filter(x=>x.offsetParent!==null||x.getClientRects().length);
+  const i=b.indexOf(document.activeElement); (b[e.key==='Tab'?(i+(e.shiftKey?b.length-1:1))%b.length:0]||$('#riseOk')).focus();},true);
 $('#riseOk').onclick=()=>{if(RISE.ev)RISE.ack=RISE.ev.key; RISE.mini=false; riseShow(); haptic('done');};
 $('#riseLater').onclick=()=>{RISE.snoozeKey=RISE.ev?.key; RISE.snooze=Date.now()+10*60000; RISE.mini=false; riseShow(); haptic('tick');};
 $('#riseFold').onclick=()=>{RISE.mini=true; riseShow();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow();};
@@ -9748,9 +9755,9 @@ function depthShow(){
 const depthKeep=()=>{setPref(FISH_SESSION_KEY,JSON.stringify(fishSession)); depthShow();};
 $('#depthBox').addEventListener('click',e=>{const b=e.target.closest('[data-step]'); if(!b||!fishSession)return;
   fishSession.dz=Math.min(300,Math.max(0,(fishSession.dz||0)+ +b.dataset.step)); haptic('selection'); depthKeep();});
-$('#depthBottom').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;} fishSession.fl=fishSession.dz; haptic('tick'); depthKeep();};
+$('#depthBottom').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;} fishSession.fl=fishSession.dz; const at=FOLLOW.fix||fishSession; fishSession.flAt=[at.lat,at.lng]; haptic('tick'); depthKeep();};
 $('#depthBite').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;}
-  fishBiteHere({dz:fishSession.dz,...(fishSession.fl!=null?{fl:fishSession.fl}:{}),fish:'갈치'});};
+  fishBiteHere({dz:fishSession.dz,...(fishSession.fl!=null?{fl:fishSession.fl,flAt:fishSession.flAt}:{})});};
 $('#fishTargetSel').onchange=()=>{setPref('fishTarget',$('#fishTargetSel').value); haptic('selection'); fishTargetShow();};
 $('#fishTargetCard').onclick=()=>speciesOpen($('#fishTargetSel').value,$('#fishTargetCard'));
 function startFish(place,requestPermission=false){
@@ -9786,7 +9793,7 @@ const RESTK='fishmap.rest.v1', REST_MIN_MS=10*60000;   // 10분이 안 되면 �
 const REST_WHY=['물이 안 갔어요','바람이 셌어요','미끼 반응 없음','물이 탁했어요','모르겠어요'];
 const loadRest=()=>{const v=jparse(localStorage.getItem(RESTK),[]); return Array.isArray(v)?v.filter(r=>r&&Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.t)):[];};
 const saveRest=a=>{try{localStorage.setItem(RESTK,JSON.stringify(a)); return true;}catch(e){return false;}};
-const restBites=p=>loadLog().filter(r=>r.t>=p.started&&r.src!=='photo').length;
+const restBites=p=>loadLog().filter(r=>r.ses===p.started).length;
 async function restOpen(){
   const p=fishSession, now=Date.now(), span=ms=>`${dstr(ms)} ${hhmm(ms)}`;
   $('#restSub').textContent=`${p.name||'이름 없는 자리'} · ${span(p.started)} ~ ${hhmm(now)}`;
@@ -9819,7 +9826,7 @@ function renderRest(){
   const log=loadLog();
   const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>r.wt==null?'':r.wt+'℃'],['바람',r=>r.wind==null?'':`${r.wdir} ${r.wind}m/s`]];
   $('#restList').innerHTML=a.map((r,i)=>{
-    const near=log.filter(x=>distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t))[0];
+    const near=log.filter(x=>x.src!=='photo'&&distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t))[0];
     const head=near?`<tr><th></th><th>이날</th><th>${escH(dstr(near.t))} 입질</th></tr>`:'';
     const body=rows.map(([k,f])=>{const v=f(r)||'', w=near?f(near)||'':''; if(!v&&!w)return '';
       return `<tr><th>${k}</th><td>${escH(v||'-')}</td>${near?`<td>${escH(w||'-')}</td>`:''}</tr>`;}).join('');
@@ -9828,9 +9835,11 @@ function renderRest(){
       +(why?`<p class="restWhyLn">${escH(why)}</p>`:'')+(body?`<table>${head}${body}</table>`:'')
       +`<button type="button" class="btn" data-rest-del="${i}">지우기</button></li>`;}).join('');
 }
+const restGone={at:0,list:[]};
 $('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest-del]'); if(!b)return;
   const a=loadRest(), gone=a.splice(+b.dataset.restDel,1)[0]; if(!gone||!saveRest(a))return;
-  renderRest(); toastUndo('지웠어요',()=>{const c=loadRest(); c.push(gone); c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();});});
+  renderRest(); if(Date.now()-restGone.at>TOAST_MS['되돌리기'])restGone.list=[]; restGone.at=Date.now(); restGone.list.push(gone);
+  toastUndo('지웠어요',()=>{const c=loadRest().concat(restGone.list); restGone.list=[]; c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();});});
 $('#fishEnd').onclick=()=>{
   if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
   fishFinish();
@@ -9854,7 +9863,8 @@ function fishBiteHere(extra){
   const p=fishSession, me=FOLLOW.fix, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
-    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},extra);
+    const x=extra&&{...extra}; if(x){ if(x.flAt&&distM(lat,lng,x.flAt[0],x.flAt[1])>100)delete x.fl; delete x.flAt; }   // 100 m 넘게 떨어지면 다른 바닥
+    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},x);
   };
   if(d>BITE_NEAR_M)biteAsk(p,me,d,save);
   else save(p.lat,p.lng,p.name);
