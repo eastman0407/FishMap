@@ -8632,6 +8632,13 @@ function updateLayers(records){
     if(has)LAYERS.push(el); else el.style.removeProperty('z-index');
   }
   LAYERS.forEach((el,i)=>{el.style.zIndex=`calc(var(--z-sheet) + ${i})`;});
+  // 창 위에 띄운 알림은 창이 다 닫히면 제자리로: 남겨 두면 아래 탭과 단추를 덮는다.
+  const t=$('#toast');
+  if(t.hasAttribute('data-over-panel')&&!document.querySelector('.panel.show')){
+    t.removeAttribute('data-over-panel');
+    const home=document.body.dataset.main==='map'?toastHome:document.body;
+    if(t.parentElement!==home&&!t.hasAttribute('data-fav-undo'))home.appendChild(t);
+  }
 }
 const layerObserver=new MutationObserver(updateLayers);
 document.querySelectorAll('.panel, #fishingPanel').forEach(el=>{
