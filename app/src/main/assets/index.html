@@ -6159,10 +6159,13 @@ $('#movePanel').addEventListener('click',e=>{if(e.target.id==='movePanel')$('#mo
 $('#logToToday').onclick=()=>showMain('today',true);
 
 $('#logList').addEventListener('change',async e=>{const inp=e.target.closest('[data-phfile]'); if(!inp)return; const li=inp.closest('#logList>li'), f=inp.files&&inp.files[0]; inp.value=''; if(!f||!li)return;
-  const r=loadLog()[+li.dataset.i], err=li.querySelector('.eErr'); if(!r)return; const d=await makeThumb(f);
+  const r=loadLog()[+li.dataset.i], err=li.querySelector('.eErr'); if(!r)return;
+  const save=li.querySelector('[data-esave]'), n=li._phN=(li._phN||0)+1; if(save)save.disabled=true;
+  const d=await makeThumb(f); if(n!==li._phN)return; if(save)save.disabled=false;
   if(!d){err.textContent='사진을 저장하지 못했어요 · 사진이 너무 많거나 폰 저장 공간이 부족해요'; err.hidden=false; return;}
   err.hidden=true; li._ph=d; li.querySelector('[data-phpick]').textContent='사진 바꾸기';});
 $('#phViewClose').onclick=()=>$('#phView').classList.remove('show'); $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')$('#phView').classList.remove('show');});
+const logGone={list:[],btn:null};
 $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>li'); if(!li)return; const i=+li.dataset.i;
   if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r)){$('#phViewImg').src=phGet(m,r); $('#phView').classList.add('show');} return;}
   if(e.target.closest('[data-phpick]')){li.querySelector('[data-phfile]').click(); return;}
@@ -6171,7 +6174,10 @@ $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>l
   if(e.target.closest('[data-ecancel]')){logEditClose(li);return;}
   if(e.target.closest('[data-edit]')){if(li.classList.contains('editing'))logEditClose(li); else logEditOpen(li); return;}
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); if(!saveLog(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;} renderLog();drawLogPins();
-    toastUndo('입질 기록을 지웠어요',()=>{const b=loadLog(); b.splice(Math.min(i,b.length),0,r); if(!saveLog(b))throw new Error('저장 실패'); renderLog(); drawLogPins();}); return;}
+    if(!(logGone.btn&&logGone.btn.isConnected&&$('#toast').style.display!=='none'))logGone.list=[];
+    logGone.list.push({i,r});
+    toastUndo('입질 기록을 지웠어요',()=>{const b=loadLog(); for(const g of [...logGone.list].reverse())b.splice(Math.min(g.i,b.length),0,g.r);
+      if(!saveLog(b))throw new Error('저장 실패'); logGone.list=[]; renderLog(); drawLogPins();}); logGone.btn=$('#toast .undo'); return;}
   if(e.target.closest('[data-go]')){const r=loadLog()[i];$('#planPanel').classList.remove('show');showMain('map');map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
   if(e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
   logToggleOpen(li);});
@@ -6704,7 +6710,9 @@ function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.rem
   for(const e of mc.querySelectorAll('.recpin'))if(e.textContent.trim()===String(P.i+1)){e.classList.add('sel');}}
 function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
-  showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
+  showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
+  const at=c.best&&c.best.w&&c.best.w.ms; if(at&&new Date(at).setHours(0,0,0,0)>new Date().setHours(0,0,0,0)){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
+  map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'사리 쪽 (물살 셈) → 잔잔한 곳 유리',weak:'조금 쪽 (물살 약함) → 물살 센 곳 유리',mid:'중간 물때 → 물때 영향 적음'};
 async function recRun(Qin,day0In){
   if(REC.busy){toast('계산 중이에요 · 끝나면 다시 눌러 주세요');return;} await recLoad();
@@ -7344,7 +7352,9 @@ async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.l
       if(m<=DEST_LAND_M&&(!best||m<best.m))best={la:ca,lo:co,m};}
     if(best&&r>=2)break;}   // 한 겹 더 보고 가장 가까운 칸을 고른다
   return best;}catch(e){return null;}}
-async function fcNavGo(k,la,lo,nm){const r=await destOnLand(la,lo);
+let navSeq=0;
+async function fcNavGo(k,la,lo,nm){const seq=++navSeq, r=await destOnLand(la,lo);
+  if(seq!==navSeq)return;
   if(r){toast('바다 위예요\n가까운 육지로 안내해요',3500); return navOpen(k,r.la,r.lo,nm);}
   return navOpen(k,la,lo,nm);}
 // r31: 길 안내는 카드 안에서 펼치던 줄 대신 작은 선택창(<dialog>)으로. 카드(#fcNav)와 추천 핀 창(#pinPop)이 함께 쓴다.
@@ -7805,7 +7815,10 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesShe
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{
   e.preventDefault(); const q=$('#q').value.trim(); if(!q)return;
-  const seq=++searchSeq;
+  const seq=++searchSeq; SHARE.seq++;
+  // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
+  const xy=/^\s*\d{2,3}\.\d+\s*[,\s]\s*\d{2,3}\.\d+\s*$/.test(q)&&coordsIn(q.trim().replace(/[\s,]+/,','));
+  if(xy){showResults(''); $('#q').blur(); $('#q').value=''; map.setView([xy.la,xy.lo],15,{animate:false}); select(xy.la,xy.lo,null); return;}
   if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
   const norm=s=>s.replace(/\s/g,'');
   const term=norm(q);
@@ -8054,7 +8067,10 @@ function renderFavList(){
     return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b>${memo}<small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">${uiI('dots')}</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
     :'<div class="empty">아직 저장한 자리가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
 }
-$('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
+let favFromPlan=false;
+new MutationObserver(()=>{if(favFromPlan&&!$('#favPanel').classList.contains('show')){favFromPlan=false; $('#planPanel').classList.add('show');}}).observe($('#favPanel'),{attributes:true,attributeFilter:['class']});
+$('#favList').addEventListener('click',e=>{if(e.target.closest('.fav')&&!e.target.closest('.favMore,[data-del]'))favFromPlan=false;},true);
+$('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{favFromPlan=$('#planPanel').classList.contains('show'); renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
 // ── 백업 내보내기·가져오기 (REQ-50): 안드로이드 앱 ↔ HTML 버전 사이 옮기기 ──
 const TRIP_KEY='fishmap.trips.v1';   // 출조 요약 기능은 없앴다(2026-12-17). 예전 백업에 든 값만 그대로 지나가게 키는 남김
@@ -8254,7 +8270,7 @@ $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').
   if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast('옮길 설정이 없어요\n키가 비었거나 안 골랐어요',3500);return;}
   const url=xferMake(o); window.__xfer=url; const msg=`바다흐름지도 설정 옮기기 링크예요 (${XFER_DAYS}일 동안만 쓸 수 있어요):\n${url}`;
   if(NATIVE&&NATIVE.shareText){NATIVE.shareText(msg);return;}
-  try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요\n카톡으로 그 사람에게만 보내 주세요',3500);}catch(e){$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사해 주세요',3500);}};
+  try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요\n카톡으로 그 사람에게만 보내 주세요',3500);}catch(e){resetBakPreview();$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사해 주세요',3500);}};
 // 링크로 열렸을 때: 주소의 #cfg… 부분은 바로 지우고(기록·즐겨찾기에 안 남게) 저장할지 물어봄
 function xferFromHash(){const h=location.hash; if(!/^#cfg-/.test(h))return; try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   try{const d=xferParse(h); setTimeout(()=>xferAsk(d),300);}catch(e){setTimeout(()=>toast(errText(e),'실패'),300);}}
@@ -8302,12 +8318,13 @@ function saveSettings(){
   $('#slackLbl').textContent='다음 정조'; updateBadge(); requestReal(); if(sel){computeEvents();updateUI();}
 }
 $('#keySave').onclick=()=>{saveSettings();$('#setPanel').classList.remove('show');toast(CONF.realData?'저장했어요. 9단계 이상 확대하면 실제 조류가 보여요':'키를 비워서 샘플 모드로 바꿨어요',3500);};
-$('#keyTest').onclick=async()=>{const o=$('#testOut');o.textContent='시험 중… (사천·삼천포 앞바다)';
+let keyTestSeq=0;
+$('#keyTest').onclick=async()=>{const o=$('#testOut'), no=++keyTestSeq;o.textContent='시험 중… (사천·삼천포 앞바다)';
   const k0=pref('dataKey',''), u0=pref('romsUrl','');
   setPref('dataKey',$('#keyIn').value.trim()); setPref('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
   const run=ROMS.test(); setPref('dataKey',k0); setPref('romsUrl',u0); // 시험은 입력값으로, 저장은 '저장'에서만
-  try{const r=await run;o.textContent=(r.n?`✅ 성공: ${r.n}건 받음 (전체 ${r.total??'?'}건)\n인식한 칸: 유향=${r.fields.dir}, 유속=${r.fields.speed}, 시간=${r.fields.time.join('+')}\n첫 자료: ${JSON.stringify(r.first)}`:'⚠️ 연결은 됐지만 자료가 0건이에요\n'+r.raw);}
-  catch(e){o.textContent='❌ '+errText(e);}};
+  try{const r=await run; if(no!==keyTestSeq)return; o.textContent=(r.n?`✅ 성공: ${r.n}건 받음 (전체 ${r.total??'?'}건)\n인식한 칸: 유향=${r.fields.dir}, 유속=${r.fields.speed}, 시간=${r.fields.time.join('+')}\n첫 자료: ${JSON.stringify(r.first)}`:'⚠️ 연결은 됐지만 자료가 0건이에요\n'+r.raw);}
+  catch(e){if(no===keyTestSeq)o.textContent='❌ '+errText(e);}};
 // 웹: 폰 뒤로가기 버튼 → 창 닫기 (앱의 __onBack과 같은 동작)
 if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',()=>{if(window.__onBack&&window.__onBack())history.pushState({fm:1},'');});}catch(e){}}
 // 낚시 자리와 월별 과거 조과
@@ -9014,7 +9031,7 @@ recLoad().then(()=>{
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';
-  const lb=pref('lastBak',''); $('#sumBak').textContent=lb?`마지막 백업 ${+lb.slice(5,7)}/${+lb.slice(8,10)}`:'백업 아직 없음';
+  const lb=pref('lastBak',''); $('#sumBak').textContent=lb?`${NATIVE?'백업 공유창 연 날':'마지막 백업'} ${+lb.slice(5,7)}/${+lb.slice(8,10)}`:'백업 아직 없음';
   // 검토 12: 조류예보 지점·갯벌 범위는 '지도 보기'로 옮겼으니 이 묶음에서 뺀다
   const ids=['tbChk','depthChk','preChk','divfChk']; $('#sumMap').textContent=`${ids.length}개 중 ${ids.filter(i=>$('#'+i).checked).length}개 켜짐`;}
 ['tbChk','cfChk','depthChk','preChk','tidalChk'].forEach(i=>$('#'+i).addEventListener('change',setSums));
@@ -9077,6 +9094,7 @@ function enterView(element,offset=0){
     {duration:160,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
 function showMain(tab,focus=false,swiping=false){
+  if(tab!=='map'&&tab!==document.body.dataset.main&&!swiping&&typeof SHARE==='object')SHARE.seq++;
   if(!swiping){
     mainSwipe=null;
     clearSwipeMotion();
