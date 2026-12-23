@@ -385,7 +385,12 @@ with sync_playwright() as playwright:
     check('A2b 같은 자리에 직접 켠 같은 시각 알림이 있으면 자동 알림을 겹쳐 걸지 않음',
           page.evaluate(manual) == same_place_manual and all(int(key) >= 0 for key in page.evaluate(alarms)))
     # 자동 예약의 실패·성공은 직접 켠 알림이 없는 상태에서 본다
-    page.evaluate("localStorage.setItem('qa:alertSet','null'); localStorage.setItem('qa:alarms','{}'); window.alarmFailure=true; window.__safetyNotificationsChanged()")
+    tab(page, 'today')
+    page.locator('#todayAlert').click()
+    check('A2c 직접 켠 알림을 끄면 그 예약만 사라짐', page.evaluate(manual) is None)
+    page.evaluate("window.alarmFailure=true; localStorage.setItem('qa:alarms','{}')")
+    page.locator('#fishResume').click()
+    page.evaluate("window.__safetyNotificationsChanged()")
     same_place_manual = None
     page.wait_for_function("document.querySelector('#fishAlertStatus').textContent.includes('예약하지 못했어요')")
     check('A3 예약 실패 이유를 표시하고 직접 예약을 보존', page.evaluate(manual) == same_place_manual)
@@ -438,9 +443,12 @@ with sync_playwright() as playwright:
     page.route('**/leaflet.min.js', lambda route: route.fulfill(path=QA_DIR / 'stub.js',
                                                                content_type='text/javascript'))
     page.goto(APP_URL)
+    page.locator('#todayPlace, #todayChoose').filter(visible=True).first.click()
+    page.get_by_text('주요 항구 20곳', exact=True).click()
+    page.locator('#todayPlacePanel').get_by_role('button', name='삼천포항').first.click()
     start_fishing(page)
     check('A10 웹에서 직접 알림 켜기 안내를 표시하고 일정 파일을 자동으로 받지 않음',
-          read(page, '#fishAlertStatus') == '알림은 직접 켜세요' and not downloads)
+          '예약할 수 없어요' in read(page, '#fishAlertStatus') and not downloads)
     page.close()
     check('Z 페이지 오류 없음', not errors, errors)
     browser.close()

@@ -4604,7 +4604,7 @@ function stepFlow(now){
     const mv=Math.hypot(nx-p.x,ny-p.y);
     if(!v.computing&&mv<STILLISH.move){
       if(sp>=STILLISH.min){const ux=v.vE/sp, uy=-v.vN/sp, tx=nx-ux*STILLISH.len, ty=ny-uy*STILLISH.len;
-        if(isWater(tx,ty)){TP[bucket(sp)].moveTo(tx,ty); TP[bucket(sp)].lineTo(nx,ny);}}
+        if(isWater(tx,ty)&&waterLine(tx,ty,nx,ny)){TP[bucket(sp)].moveTo(tx,ty); TP[bucket(sp)].lineTo(nx,ny);}}
       else{ZP.moveTo(nx,ny); ZP.lineTo(nx+0.01,ny);}
       p.x=nx; p.y=ny; continue;}
     const path=v.computing?WP:(v.low?DP:(w<1/3?SP:w<2/3?SP2:w<1?SP3:CP))[bucket(sp)];
@@ -5651,8 +5651,10 @@ function loadLog(){const v=jparse(localStorage.getItem(LOGK),[]);
   return Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[]);}
 const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return Array.isArray(v)?v:null;};
 // 기록은 시각(t)으로 서로를 구별한다(관측값 채우기·사진·편집·합치기). 같은 순간의 기록이 둘이면 1밀리초씩 밀어 언제나 다르게 한다(화면은 분까지만 보인다).
-const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(Number.isFinite(t))while(s.has(t))t++; return t;};
-const uniqT=(a,moved)=>{const s=new Set(); for(const r of [...a].reverse()){if(!Number.isFinite(r.t))continue; const was=r.t; while(s.has(r.t))r.t++; s.add(r.t); if(r.t!==was&&moved)moved(r,was);} return a;};
+const okT=t=>Number.isFinite(t)&&t>0&&t<41e11;   // 2099년까지. 더 큰 수는 1을 더해도 그대로라 아래 반복이 끝나지 않는다
+const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(okT(t))while(s.has(t))t++; return t;};
+const newT=t=>freeT(t,loadLog(),loadLogBak()||[],logGone.list.map(g=>g.r));   // 되돌리기를 기다리는 지운 기록과도 겹치지 않게
+const uniqT=(a,moved)=>{const s=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; const was=r.t; while(s.has(r.t))r.t++; s.add(r.t); if(r.t!==was&&moved)moved(r,was);} return a;};
 const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
@@ -5719,7 +5721,7 @@ function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg')
 }
 $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteAsk();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
-function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,name,conditions),fishSession?{ses:fishSession.started}:{},extra); rec.t=freeT(rec.t,a,loadLogBak()||[]); a.unshift(rec);
+function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,name,conditions),fishSession?{ses:fishSession.started}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
@@ -5851,9 +5853,12 @@ async function makeThumb(file){const url=URL.createObjectURL(file);
 function phCleanup(){const m=phLoad(), keep=new Set([...loadLog(),...(loadLogBak()||[])].flatMap(r=>[String(r.t),logKey(r)])); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)){delete m[k]; ch=true;}
   if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
 function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.scrollLeft/(tr.clientWidth||1)), p=tr.children[i], h=p?p.offsetHeight:0; tr.style.height=h>0?h+'px':'';}
+let keptDrafts=[];
+const logDrafts=()=>[...document.querySelectorAll('#logList>li.editing')].map(li=>{const f=[...li.querySelectorAll('.edt input[type=text]')]; return {t:li.dataset.t,ph:li._ph,v:f.map(x=>x.value),at:f.indexOf(document.activeElement)};});
+const logDraftsDrop=()=>{keptDrafts=[]; for(const li of document.querySelectorAll('#logList>li.editing'))li.classList.remove('editing');};
 function renderLog(){
   renderRest();
-  const drafts=[...document.querySelectorAll('#logList>li.editing')].map(li=>{const f=[...li.querySelectorAll('.edt input[type=text]')]; return {t:li.dataset.t,ph:li._ph,v:f.map(x=>x.value),at:f.indexOf(document.activeElement)};});
+  const drafts=[...logDrafts(),...keptDrafts]; keptDrafts=[];
   logMngSync(); const PHM=phLoad(); renderPat(); const all=loadLog(), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>(r.fish||'').trim()===sf):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!all.length;
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -6090,7 +6095,7 @@ function photoSave(more){const err=$('#photoErr'), fail=m=>{err.textContent=m; e
     if(same||near){PHOTO_ST.near=(same||near).t; $('#photoAttach').hidden=!!same||!PHOTO_ST.thumb||!!phGet(m,near); $('#photoDup').hidden=false;
       fail(same?`이미 넣은 사진이에요 (${dstr(same.t)} ${hhmm(same.t)})`:`${hhmm(near.t)}에 이미 기록이 있어요`); $('#photoDup').scrollIntoView({block:'nearest'}); return;}}
   const md=mulddae(t,isWestSea(lat,lng)), nm=($('#photoName').value||'').trim()||(/^p\d+$/.test(pv)?PHOTO_ST.places[+pv.slice(1)].name:'');
-  const rec={t:freeT(t,a,loadLogBak()||[]),lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:nm,ld:md.ld,mul:mulWord(md.name),phase:'',st:'',rg:null,sp:null,dir:'',wind:null,wdir:'',
+  const rec={t:newT(t),lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:nm,ld:md.ld,mul:mulWord(md.name),phase:'',st:'',rg:null,sp:null,dir:'',wind:null,wdir:'',
     fish:($('#photoFish').value||'').trim(),memo:($('#photoMemo').value||'').trim()||(PHOTO_ST.manual?'기록':'사진 기록'),wt:null,wav:null,sky:'',rain:null,sc:null,scs:'',src:PHOTO_ST.manual?'manual':'photo'};
   if(fishSession&&t>=Math.floor(fishSession.started/60000)*60000)rec.ses=fishSession.started;   // 낚시 중에 넣은 기록은 이번 낚시의 입질로 센다
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
@@ -6115,18 +6120,21 @@ $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environmen
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
   photoLoad();};
-async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; $('#photoSave').disabled=$('#photoBack').disabled=true; photoDupHide();
+async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoSave').disabled=true; photoDupHide(); photoCountShow();
+  try{
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(seq!==PHOTO_ST.seq)return;
   if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(x){}} PHOTO_ST.url=URL.createObjectURL(f); $('#photoThumb').src=PHOTO_ST.url;
-  const thumb=await makeThumb(f); if(seq!==PHOTO_ST.seq)return;
+  const thumb=await Promise.race([makeThumb(f),new Promise(ok=>setTimeout(()=>ok(null),20000))]); if(seq!==PHOTO_ST.seq)return;
   PHOTO_ST.thumb=thumb; PHOTO_ST.bad=!PHOTO_ST.thumb; PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';
   if(PHOTO_ST.bad){const err=$('#photoErr'); err.textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); err.hidden=false;}
-  $('#photoSave').disabled=$('#photoBack').disabled=false; photoCountShow(); $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
+  }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; photoBuildBody(null); $('#photoErr').textContent='이 사진은 읽지 못했어요'; $('#photoErr').hidden=false;}}
+  if(seq!==PHOTO_ST.seq)return;
+  $('#photoSave').disabled=false; $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
 $('#photoPlace').onchange=()=>{const v=$('#photoPlace').value; if(/^p\d+$/.test(v)&&PHOTO_ST.places[+v.slice(1)])$('#photoName').value=PHOTO_ST.places[+v.slice(1)].name;};
 $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[data-fish]'); if(b){$('#photoFish').value=b.dataset.fish;}});
 $('#photoSave').onclick=photoSave;
-$('#photoManual').onclick=()=>{$('#photoSave').disabled=$('#photoBack').disabled=false; PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=typeof meMarker!=='undefined'&&meMarker&&meMarker.getLatLng?meMarker.getLatLng():null; $('#photoPlace').value=me?'me':'map';};   // 2026-12-18: 사진 없이 기록만
+$('#photoManual').onclick=()=>{$('#photoSave').disabled=false; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=typeof meMarker!=='undefined'&&meMarker&&meMarker.getLatLng?meMarker.getLatLng():null; $('#photoPlace').value=me?'me':'map';};   // 2026-12-18: 사진 없이 기록만
 $('#photoBack').onclick=()=>{if(PHOTO_ST.queue.length>1)photoDone(false); else photoReset();};
 // ── 패턴/통계: 좌우로 밀어서 보기 (위쪽 탭 단추로도 갈 수 있다)
 {const tr=$('#insTrack'), tabs=[...document.querySelectorAll('.insTabs [role=tab]')], panes=[...tr.children]; let raf=0;
@@ -6138,8 +6146,16 @@ $('#photoBack').onclick=()=>{if(PHOTO_ST.queue.length>1)photoDone(false); else p
     b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const j=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length; tabs[j].focus(); tabs[j].click(); e.preventDefault();}};});}
 {const c=$('#patEstChk'); if(c){c.checked=patEstOn(); c.onchange=()=>{setPref('patEst',c.checked?'1':''); renderLog();};}}
 // 예전 판에서 같은 시각으로 남은 기록이 있으면 처음 켤 때 한 번 떼어 놓는다. 자리가 다르면 사진도 따라간다
-(()=>{const a=loadLog(), m=phLoad(), move=[]; let n=0; uniqT(a,(r,was)=>{n++; const k=logKey({...r,t:was}); if(k in m&&!a.some(q=>q!==r&&logKey(q)===k))move.push([k,logKey(r)]);});
-  if(!n||!saveLog(a))return; for(const [k,to] of move){m[to]=m[k]; delete m[k];} if(move.length)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}})();
+(()=>{const a=loadLog(), b=loadLogBak()||[], m=phLoad(), imp=jparse(localStorage.getItem(LOGIMP),null), to=new Map(); let n=0;
+  const count=(l,k)=>l.filter(r=>logKey(r)===k).length, once=new Map(a.map(r=>[logKey(r),count(a,logKey(r))===1]));
+  uniqT(a,(r,was)=>{n++; const k=logKey({...r,t:was}); if(once.get(k))to.set(k,r.t); if(Array.isArray(imp)&&imp.includes(k))imp.push(logKey(r));});
+  for(const r of b){const k=logKey(r); if(to.has(k)&&count(b,k)===1){r.t=to.get(k); n++;}}
+  uniqT(b,()=>{n++;}); if(!n)return;
+  const left=new Set([...a,...b].map(logKey)); for(const [k,t] of to){const old=k.slice(0,k.indexOf('|')), pic=k in m?m[k]:m[old];   // 시각만으로 붙인 아주 옛 사진도 함께
+    if(pic!==undefined){m[`${t}${k.slice(k.indexOf('|'))}`]=pic; if(!left.has(k))delete m[k];}}
+  const was=[LOGK,LOGBK,LOGIMP,PHK].map(k=>[k,localStorage.getItem(k)]);
+  try{localStorage.setItem(LOGK,JSON.stringify(a)); if(b.length)localStorage.setItem(LOGBK,JSON.stringify(b)); if(Array.isArray(imp))localStorage.setItem(LOGIMP,JSON.stringify(imp)); if(to.size)localStorage.setItem(PHK,JSON.stringify(m));}
+  catch(e){for(const [k,v] of was)try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}})();
 phCleanup();
 let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); mapFltDraw(); if(pref('logPins','0')!=='1')return; const fl=fltGet();
@@ -6204,7 +6220,7 @@ function logParse(text){const rows=csvParse(text);
      if(o.gear!==undefined){const g=normGear(o.gear); if(g)o.gear=g; else delete o.gear;}
      if(o.lure!==undefined){const n=normLure(o.lure); if(n!=null)o.lure=n; else delete o.lure;}
      if(o.bc!==undefined){const c=normColor(o.bc); if(c)o.bc=c; else delete o.bc;}}
-    if(!Number.isFinite(o.t))o.t=csvKst(r[di],r[ti]);
+    if(!okT(o.t))o.t=csvKst(r[di],r[ti]);
     if(!Number.isFinite(o.t)||!Number.isFinite(o.lat)||!Number.isFinite(o.lng)){skipped++; continue;}
     out.push(o);}
   if(!out.length)throw new Error('읽을 기록이 없음');
@@ -6221,13 +6237,13 @@ function logReplace(next){const prev=loadLog();
   const oldImp=localStorage.getItem(LOGIMP);
   try{localStorage.setItem(LOGK,JSON.stringify(next)); localStorage.removeItem(LOGIMP); localStorage.setItem(LOGIMP,JSON.stringify(next.map(logKey)));}
   catch(e){for(const [k,v] of [[LOGK,JSON.stringify(prev)],[LOGBK,oldBak],[LOGIMP,oldImp]])try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){} throw e;}
-  renderLog(); drawLogPins(); return prev.length;}
+  logDraftsDrop(); renderLog(); drawLogPins(); return prev.length;}
 function logUndoImport(){const b=loadLogBak(); if(!b)return false;
   const imp=jparse(localStorage.getItem(LOGIMP),null), seen=new Set([...(Array.isArray(imp)?imp:[]),...b.map(logKey)]);
   const added=loadLog().filter(r=>!seen.has(logKey(r))); // 가져온 목록 표시가 없으면 지우지 않고 모두 남긴다
   localStorage.setItem(LOGK,JSON.stringify(added.length?[...b,...added].sort((x,y)=>y.t-x.t):b));
   localStorage.removeItem(LOGBK); localStorage.removeItem(LOGIMP);
-  renderLog(); drawLogPins(); return true;}
+  logDraftsDrop(); renderLog(); drawLogPins(); return true;}
 function logMngSync(){const btn=$('#logUndoImp'); if(!btn)return; const b=loadLogBak();
   btn.style.display=b?'':'none';
   if(b)btn.textContent=`가져오기 되돌리기 · 이전 ${b.length}건으로`;}
@@ -7794,10 +7810,10 @@ addEventListener('pointerdown',()=>{lastTouch=performance.now();},true); addEven
 function dayRoll(back){
   if(tideDay()<=new Date(t0).setHours(0,0,0,0)||document.hidden)return false;
   const busy=playing||THEME.torch||REC.busy||(!NATIVE&&navigator.onLine===false)||$('#biteAsk').style.display==='flex'||$('#xferAsk').style.display==='flex'
-    ||!!document.querySelector('.panel.show,#logList .editing')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+    ||!!document.querySelector('.panel.show')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
   if(busy||(!back&&(performance.now()-lastTouch<30000||VDAY.k||!NOWF.on)))return false;
   const c=map.getCenter();
-  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now()}));}catch(e){}
+  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now(),drafts:logDrafts()}));}catch(e){}
   location.reload(); return true;
 }
 setInterval(()=>dayRoll(false),15000);
@@ -8323,7 +8339,7 @@ function bakRead(txt){
     if(!Object.hasOwn(o.ls||{},k))continue;
     const items=JSON.parse(o.ls[k]);
     if(!Array.isArray(items)||items.some(r=>!r||!Number.isFinite(r.lat)||!Number.isFinite(r.lng)||Math.abs(r.lat)>90||Math.abs(r.lng)>180))throw new Error('저장 위치 자료가 올바르지 않아요');
-    if(/\.(log|rest|floors)\./.test(k)){if(items.some(r=>!Number.isFinite(r.t)))throw new Error('기록 시각이 올바르지 않아요'); items.forEach(bakClean); uniqT(items);}
+    if(/\.(log|rest|floors)\./.test(k)){if(items.some(r=>!okT(r.t)))throw new Error('기록 시각이 올바르지 않아요'); items.forEach(bakClean); uniqT(items);}
     else for(const r of items)for(const f of ['name','memo'])if(r[f]!=null&&typeof r[f]!=='string')r[f]=String(r[f]);
     records.set(k,items);
   }
@@ -9871,7 +9887,7 @@ function renderFish(){
       time=`${Math.floor(min/60)}:${pad2(min%60)}`;
       info=`${fishWhen(next.ms)} ${next.hi?'만조':'간조'} · ${tide.st.n} 기준`;
     }else info=fresh?'다음 조석 시각을 확인할 수 없어요.':tideReason;
-    safety=!fresh?((place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now)?'먼저 예약한 잠김 알림만 울려요.':'잠김 알림이 없어요.'):ROCK.loading?'바위 자료를 확인 중이에요.':
+    safety=!fresh?(NATIVE?.notifyStatus?.()==='ok'&&(place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now)?'먼저 예약한 잠김 알림만 울려요.':'잠김 알림이 없어요.'):ROCK.loading?'바위 자료를 확인 중이에요.':
       !rocks.length?'':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';   // r42: 바위 자료가 없으면 없다는 문구를 띄우지 않는다
   }
   $('#fishTime').toggleAttribute('data-message',!!(passed||submerged));
@@ -9935,7 +9951,7 @@ function depthShow(){
   const on=$('#fishTargetSel').value==='galchi'&&!!fishSession; $('#depthBox').hidden=!on; if(!on)return;
   const dz=fishSession.dz||0, moved=floorMoved(), fl=moved?null:fishSession.fl;
   $('#depthNow').textContent=dz+' m';
-  $('#depthFloor').textContent=fl==null?(moved?'자리를 옮겨서 바닥을 다시 재야 해요':'바닥을 아직 재지 않았어요'):dz===fl?'줄이 바닥에 닿아 있어요':dz<fl?`바닥에서 ${fl-dz} m 위`:`잰 바닥(${fl} m)보다 길어요`;
+  $('#depthFloor').textContent=fl==null?(moved?'자리를 옮겨서 바닥을 다시 재야 해요':'바닥을 아직 재지 않았어요'):dz===fl?`${fishSession.fs===3?'지난번 바닥':'잰 바닥'}과 같은 길이예요`:dz<fl?`${fishSession.fs===3?'지난번 ':''}바닥에서 ${fl-dz} m 위`:`잰 바닥(${fl} m)보다 길어요`;
   $('#depthSrc').hidden=$('#depthClear').hidden=fl==null; if(fl!=null)$('#depthSrc').textContent=`바닥 ${fl} m · ${FLOOR_SRC[fishSession.fs]||FLOOR_SRC[1]}`;
   if(document.activeElement!==$('#depthSonar'))$('#depthSonar').value=fishSession.fs===2&&fl!=null?fl:'';
   // 이번 낚시의 입질 층
@@ -9955,7 +9971,7 @@ function floorSet(fl,fs){
   if(fs!==3){ // 직접 잰 값만 다음 낚시를 위해 남긴다. 같은 낚시의 100 m 안은 마지막 값으로 바꾼다
     const a=loadFloors().filter(r=>!(r.ses===fishSession.started&&distM(at.lat,at.lng,r.lat,r.lng)<=100));
     a.unshift({lat:+at.lat.toFixed(5),lng:+at.lng.toFixed(5),fl,fs,t:now,ses:fishSession.started});
-    try{localStorage.setItem(FLOORK,JSON.stringify(a.slice(0,200)));}catch(e){toast('바닥 값을 다음 낚시용으로 저장하지 못했어요');}
+    try{localStorage.setItem(FLOORK,JSON.stringify(a.slice(0,200)));}catch(e){toast('바닥 값을 저장하지 못했어요');}
   }
   haptic('tick'); depthKeep();
 }
@@ -10056,7 +10072,7 @@ function restDiff(r,near,log){
   if(p!=null)out.push(`기압이 ${Math.round(Math.abs(p))} hPa ${p<0?'낮았어요':'높았어요'}.`);
   const sp=log.map(x=>x.sp).filter(x=>x!=null);
   if(sp.length>=3)out.push(`이 자리 입질 ${sp.length}번의 유속은 ${spdText(Math.min(...sp))}~${spdText(Math.max(...sp))}였어요.`);
-  else out.push(`이 자리 입질 기록이 ${log.length}번뿐이라 참고만 하세요.`);
+  else out.push(sp.length?`유속이 남은 이 자리 입질은 ${sp.length}번뿐이라 참고만 하세요.`:'이 자리 입질에는 유속이 남은 기록이 없어요.');
   return `<p class="restDiff">${out.map(x=>`<span class="ts">${escH(x)}</span>`).join('')}</p>`;
 }
 // 같은 자리(600m)에서 입질이 났던 가장 가까운 때와 나란히 보여 준다. 원인 판단 문장은 쓰지 않는다.
@@ -10076,10 +10092,10 @@ function renderRest(){
 }
 const restGone={list:[],btn:null};
 $('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest-del]'); if(!b)return;
-  const a=loadRest(), gone=a.splice(+b.dataset.restDel,1)[0]; if(!gone||!saveRest(a))return;
+  const a=loadRest(), gone=a.splice(+b.dataset.restDel,1)[0]; if(!gone)return; if(!saveRest(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;}
   renderRest(); const b0=restGone.btn; if(!(b0&&b0.isConnected&&$('#toast').style.display!=='none'))restGone.list=[];   // 알림이 바뀌었으면 묶음 끝
   restGone.list.push(gone);
-  toastUndo('지웠어요',()=>{const c=loadRest().concat(restGone.list); restGone.list=[]; c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();}); restGone.btn=$('#toast .undo');});
+  toastUndo('지웠어요',()=>{const c=loadRest().concat(restGone.list); c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; restGone.list=[]; renderRest();}); restGone.btn=$('#toast .undo');});
 $('#fishEnd').onclick=()=>{
   if(!fishSession)return;
   if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
@@ -10581,7 +10597,8 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
 findTodayNearby();
 // 날이 바뀌어 새로 연 화면이면 보던 탭과 지도 자리로 돌아간다
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);
-  if(r&&Date.now()-r.at<120000){if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.z))map.setView([r.lat,r.lng],r.z,{animate:false});
+  if(r&&Date.now()-r.at<120000){if(Array.isArray(r.drafts))keptDrafts=r.drafts.map(d=>({...d,at:-1}));
+    if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.z))map.setView([r.lat,r.lng],r.z,{animate:false});
     if(['today','map','record'].includes(r.main)&&r.main!==document.body.dataset.main)showMain(r.main);}}catch(e){}
 
 // 시작 화면(r23): 실제 진행(암석 자료·첫 추천 계산)에 맞춰 1/4~4/4를 보여 주고, 끝나면 걷는다.
