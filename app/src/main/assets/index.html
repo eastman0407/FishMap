@@ -592,6 +592,13 @@ html[data-fs=l] #logList .l2.main .n i{text-align:right}
 #fishTargetLines dd{margin:0}
 #fishTargetLines .ts{display:block}
 #fishTargetCard{width:100%}
+#depthBox{margin-top:var(--space-3);border-top:1px solid var(--line);padding-top:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2)}
+#depthBox[hidden]{display:none}
+#depthBox h3{margin:0;font-size:calc(var(--fs-title)*var(--fs))}
+#depthBox p{margin:0;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
+#depthBox .depthNow b{display:block;font-size:calc(var(--fs-hero)*var(--fs));color:var(--text);font-variant-numeric:tabular-nums}
+#depthBox .depthSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2)}
+#depthBox .depthSteps button{min-height:48px;min-width:0}
 #restPanel .restSub{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 #restPanel .restWide{display:block;width:100%;height:auto;min-height:48px;margin:0 0 var(--space-2);white-space:normal}
 #restPanel .restLbl{margin:var(--space-3) 0 var(--space-2);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
@@ -1937,6 +1944,14 @@ html[data-theme=night] #pointDlg{
       <label class="fishTargetRow" for="fishTargetSel"><span id="fishTargetLbl">노리는 어종</span><select id="fishTargetSel"></select></label>
       <dl id="fishTargetLines" hidden></dl>
       <button type="button" class="todayButton" id="fishTargetCard" aria-haspopup="dialog" hidden>어종 카드 보기</button>
+      <div id="depthBox" hidden role="group" aria-labelledby="depthHead">
+        <h3 id="depthHead">수심 탐색</h3>
+        <p class="depthNow">내린 줄 <b id="depthNow">0 m</b></p>
+        <div class="depthSteps"><button type="button" class="todayButton" data-step="-5">−5</button><button type="button" class="todayButton" data-step="-1">−1</button><button type="button" class="todayButton" data-step="1">+1</button><button type="button" class="todayButton" data-step="5">+5</button></div>
+        <p class="depthFloor" id="depthFloor"></p>
+        <button type="button" class="todayButton" id="depthBottom">바닥에 닿았어요</button>
+        <button type="button" class="todayButton fishPrimary" id="depthBite">지금 층 입질!</button>
+      </div>
     </section>
     <section class="fishRecent" id="fishRecent" aria-labelledby="fishRecentTitle" hidden>
       <div class="frHead"><h2 id="fishRecentTitle">최근 입질</h2><button type="button" id="fishRecentAll">전체 기록 보기</button></div>
@@ -5575,7 +5590,7 @@ function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg')
 }
 $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteAsk();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
-function biteSave(lat,lng,name,conditions){const a=loadLog(); a.unshift(biteRecord(lat,lng,name,conditions));
+function biteSave(lat,lng,name,conditions,extra){const a=loadLog(); a.unshift(Object.assign(biteRecord(lat,lng,name,conditions),extra));
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
@@ -5673,6 +5688,7 @@ function logCells(r,part){const c=[];
   add('바람',r.wind!=null?`${r.wdir||''} ${r.wind}m/s`.trim():null);
   add('수온',r.wt!=null?`${r.wt}℃`:r.obsWt!=null?`${r.obsWt}℃`:null);
   addH('기압',paCell(r));
+  add('입질 층',r.dz!=null?`줄 ${r.dz}m${r.fl!=null&&r.fl>=r.dz?` · 바닥에서 ${r.fl-r.dz}m`:''}`:null);
   add('파고',r.wav!=null?`${r.wav}m`:null);
   add('이틀 비',r.rain?`${r.rain}mm`:null);
   const MAIN=['물때','들·날물','유속'], pick=part==='main'?c.filter(x=>MAIN.includes(x[0])):part==='more'?c.filter(x=>!MAIN.includes(x[0])):c;
@@ -5964,8 +5980,8 @@ function drawLogPins(){logPinLayer.clearLayers(); mapFltDraw(); if(pref('logPins
 $('#logPins').onchange=()=>{setPref('logPins',$('#logPins').checked?'1':'0');drawLogPins();mapFltDraw();};
 $('#logCsv').onclick=()=>{const a=loadLog(); if(!a.length){toast('보낼 기록이 없어요');return;}
   const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`, d=ms=>{const x=new Date(ms);return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;};
-  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목','사진 있음','점수 버전','기록 방식']]
-    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';'),phGet(phLoad(),r)||r.ph0?'있음':'',r.scVer,r.src]));
+  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목','사진 있음','점수 버전','기록 방식','줄 길이(m)','바닥 줄 길이(m)']]
+    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';'),phGet(phLoad(),r)||r.ph0?'있음':'',r.scVer,r.src,r.dz,r.fl]));
   const csv='﻿'+rows.map(x=>x.map(q).join(',')).join('\n');
   if(NATIVE&&NATIVE.shareText)NATIVE.shareText(csv); else {window.__shared=csv; if(!NATIVE)webShare(csv,`바다흐름지도_조과기록_${new Date().toISOString().slice(0,10)}.csv`,'text/csv'); else toast('표 파일을 만들었어요');}};
 // ================= 표에서 가져오기 (build-137) =================
@@ -5984,12 +6000,12 @@ function csvParse(text){const rows=[];let row=[],f='',q=false;
   if(f!==''||row.length){row.push(f);rows.push(row);}
   return rows.filter(r=>r.length>1||(r[0]||'').trim()!=='');}
 // 칸 이름으로 짝을 짓는다 — 칸 순서가 바뀌어도, 예전 26칸 파일이어도 읽힌다
-const CSVMAP={'장소':'name','위도':'lat','경도':'lng','음력':'ld','물때':'mul','들물/날물':'phase',
+const CSVMAP={'줄 길이(m)':'dz','바닥 줄 길이(m)':'fl','장소':'name','위도':'lat','경도':'lng','음력':'ld','물때':'mul','들물/날물':'phase',
   '조차(m)':'rg','유향':'dir','바람(m/s)':'wind','풍향':'wdir','어종':'fish','메모':'memo',
   '조위관측소':'st','수온 예보(\u2103)':'wt','관측 수온(\u2103)':'obsWt','기압(hPa)':'pa',
   '3시간 기압 변화':'dpa','파고(m)':'wav','이틀 비(mm)':'rain','하늘':'sky','관측소':'obsSt',
   '기록 점수':'sc','점수 출처':'scs','기록 열쇠':'t','낚시 방식':'gear','에기 호수(호)':'lure','에기·미끼 색':'bc','사진 있음':'ph0','점수 버전':'scVer','기록 방식':'src'};
-const CSVNUM=new Set(['ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t','scVer']);
+const CSVNUM=new Set(['dz','fl','ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t','scVer']);
 // 내보낼 때 화면 단위로 환산했으니 읽을 때 노트로 되돌린다
 const CSVUF={'m/s':1.852/3.6,'km/h':1.852,'노트':1,'kn':1};
 // 날짜·시각만 있는 예전 파일은 한국 시간으로 읽는다(초·밀리초 0)
@@ -9640,7 +9656,7 @@ function renderFish(){
 //    유속에 따른 '다음 행동' 권유는 근거 규칙이 없어 만들지 않았다.
 function fishTargetShow(){
   const card=SPECIES.cards?.get($('#fishTargetSel').value), dl=$('#fishTargetLines');
-  dl.hidden=$('#fishTargetCard').hidden=!card; if(!card){dl.innerHTML='';return;}
+  dl.hidden=$('#fishTargetCard').hidden=!card; depthShow(); if(!card){dl.innerHTML='';return;}
   dl.innerHTML=SPECIES_LINES.filter(([k])=>k==='tide'||k==='gear').map(([k,label])=>{const v=[].concat(card.lines?.[k]||[]); return v.length?`<dt>${label}</dt><dd>${v.map(x=>`<span class="ts">${escH(x)}</span>`).join('')}</dd>`:'';}).join('');
 }
 async function fishTargetInit(){
@@ -9650,6 +9666,19 @@ async function fishTargetInit(){
   const last=pref('fishTarget',''); sel.value=SPECIES.cards.has(last)?last:'';
   $('#fishTarget').hidden=false; fishTargetShow();
 }
+// ── 수심 탐색 (승인 기능 4의 첫걸음, 갈치를 골랐을 때): 줄 길이만 센다. 해도 수심·조위는 기준면이 확인되지 않아 쓰지 않는다.
+function depthShow(){
+  const on=$('#fishTargetSel').value==='galchi'&&!!fishSession; $('#depthBox').hidden=!on; if(!on)return;
+  const dz=fishSession.dz||0, fl=fishSession.fl;
+  $('#depthNow').textContent=dz+' m';
+  $('#depthFloor').textContent=fl==null?'바닥을 아직 재지 않았어요':dz<=fl?`바닥에서 ${fl-dz} m 위`:`잰 바닥(${fl} m)보다 길어요`;
+}
+const depthKeep=()=>{setPref(FISH_SESSION_KEY,JSON.stringify(fishSession)); depthShow();};
+$('#depthBox').addEventListener('click',e=>{const b=e.target.closest('[data-step]'); if(!b||!fishSession)return;
+  fishSession.dz=Math.min(300,Math.max(0,(fishSession.dz||0)+ +b.dataset.step)); haptic('selection'); depthKeep();});
+$('#depthBottom').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;} fishSession.fl=fishSession.dz; haptic('tick'); depthKeep();};
+$('#depthBite').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;}
+  fishBiteHere({dz:fishSession.dz,...(fishSession.fl!=null?{fl:fishSession.fl}:{}),fish:'갈치'});};
 $('#fishTargetSel').onchange=()=>{setPref('fishTarget',$('#fishTargetSel').value); haptic('selection'); fishTargetShow();};
 $('#fishTargetCard').onclick=()=>speciesOpen($('#fishTargetSel').value,$('#fishTargetCard'));
 function startFish(place,requestPermission=false){
@@ -9748,15 +9777,16 @@ function fishFinish(){
   showMain('today');
   $(coastPlace(todayLocation())?'#fishStart':'#todayChoose').focus();
 }
-$('#fishBite').onclick=()=>{
+$('#fishBite').onclick=()=>fishBiteHere();
+function fishBiteHere(extra){
   const p=fishSession, me=FOLLOW.fix, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
-    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)});
+    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},extra);
   };
   if(d>BITE_NEAR_M)biteAsk(p,me,d,save);
   else save(p.lat,p.lng,p.name);
-};
+}
 
 function todayQueue(){
   if(document.body.dataset.main!=='today'||todayQueue.frame)return;
