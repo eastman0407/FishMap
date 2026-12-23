@@ -1323,6 +1323,9 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpSafe{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 /* 오늘과 기록은 같은 아래 탭을 쓰고, 지도는 기존 화면을 유지한다. */
 body{--main-nav-h:calc(61px + env(safe-area-inset-bottom))}
+/* 문구는 단어 중간에서 꺾지 않는다. 띄어쓰기 없는 긴 글(주소·키)만 잘라 넘긴다. */
+body{word-break:keep-all;overflow-wrap:break-word}
+.toast:not(:has(button)){pointer-events:none}   /* 알림이 뒤의 단추 누름을 가로채지 않게 */
 .app{bottom:var(--main-nav-h)}
 body:not([data-main=map]) .app{visibility:hidden}
 body[data-main=map] .mapbox{visibility:visible}
@@ -5515,7 +5518,7 @@ function renderScoreCheck(){const o=$('#scOut'), R=scoreCheck(loadLog()); o.styl
 const BITE_NEAR_M=100;
 function biteDo(){const P=sel&&sel.name!=='내 위치'?sel:null, me=meMarker&&meMarker.getLatLng&&Date.now()-placeMe.at<=10*60e3?meMarker.getLatLng():null;
   if(!P){if(me)return biteSave(me.lat,me.lng,'내 위치'); if(sel&&sel.name!=='내 위치')return biteSave(sel.lat,sel.lng,sel.name);
-    toast(LOCQ.busy?'내 위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 낚시 자리를 누르거나 ◎ 내 위치를 켠 뒤 눌러 주세요',3000); return null;}
+    toast(LOCQ.busy?'내 위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 자리를 눌러 주세요 · 또는 ◎ 내 위치를 켜 주세요',3000); return null;}
   if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요\n찍은 자리로 기록해요','안내'); return biteSave(P.lat,P.lng,P.name);}
   const d=distM(P.lat,P.lng,me.lat,me.lng); if(d<=BITE_NEAR_M)return biteSave(P.lat,P.lng,P.name);
   biteAsk(P,me,d); return 'ask';}
@@ -9837,7 +9840,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   const locate=button(actions,'내 위치로',()=>{closeTodayPlaces(false);startTodayLocation(true);});
   button(actions,'지도에서 고르기',()=>{
     closeTodayPlaces(false); showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true};
-    toast('오늘 낚시 자리로 정할 자리를 눌러 주세요',4000);
+    toast('지도에서 자리를 눌러 주세요',4000);
   });
   const choose=(name,lat,lng)=>{
     closeTodayPlaces(false);
