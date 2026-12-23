@@ -864,6 +864,9 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #setPanel .sbody .btn{height:auto;min-height:44px;min-width:0;white-space:normal;word-break:keep-all;line-height:1.35}
 #setPanel .sbody .namebox:has(>button+button){flex-wrap:wrap}
 #bakOut,#bakIn{flex:1 1 min(10em,100%)}
+#setPanel .sbody .btn[data-eye]{min-width:44px}
+#setPanel details:not(.sgrp)>summary,#logPasteSum{min-height:44px;line-height:44px}
+#bakFile{min-height:44px}
 #currentDisplayUnit{border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)}
 .namebox input{flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
@@ -3392,6 +3395,7 @@ async function coast12Override(m,cw,ch,size,id){
       m[j*cw+i]=t[(cy&511)*512+(cx&511)]===0?1:0; n++;}}
   return n;
 }
+let maskPartial=false;   // 지도 그림 없이 해안선 자료만으로 만들어 모르는 칸이 있었다
 function buildMask(){
   clearTimeout(maskTimer);
   const id=++maskId;
@@ -3432,6 +3436,7 @@ function buildMaskNow(id){
     try{ MASKSTAT.c12=await coast12Override(m,cw,ch,size,id); }catch(e){MASKSTAT.c12=-1;}
     if(id!==maskId)return;
     if(!d&&!(MASKSTAT.c12>0)){maskState='fail';return;}
+    maskPartial=!d&&m.includes(2);
     if(!d)for(let i=0;i<m.length;i++)if(m[i]===2)m[i]=0; // 모르는 칸은 비운다
     rockCarve(m,cw,ch,view);
     mask=m; mW=cw; mH=ch; window.__bridgeView=view; bridgeLoad();
@@ -8804,7 +8809,7 @@ function riseFind(la,lo,now){
 // 가장 가까운 뭍: 화면 바다 판별로 16방향 10m씩 500m까지
 function riseShore(la,lo){
   // 바다 판별 자료가 없으면 방향을 말하지 않는다. isWater는 자료가 없을 때 false(=뭍)라 '10m 북쪽'이 나온다.
-  if(moving||maskState!=='ready'||!mask)return null;
+  if(moving||maskState!=='ready'||!mask||maskPartial)return null;
   let best=null; const k=Math.cos(la*Math.PI/180);
   for(let a=0;a<16;a++){const g=a*22.5*Math.PI/180;
     for(let m=10;m<=500;m+=10){if(best&&m>=best.m)break; const p=map.latLngToContainerPoint([la+m*Math.cos(g)/111320,lo+m*Math.sin(g)/(111320*k)]);
@@ -10303,6 +10308,10 @@ $('#todayOpenMap').onclick=()=>{
   map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
 };
 $('#mapWxWarning').onclick=()=>{
+  // 오늘 탭은 '오늘 자리·지금'의 경고다. 지도 가운데나 시간 막대가 다르면 지도에서 본 경고를 그대로 읽어 준다.
+  const c=map.getCenter(), th=tH(), p=todayLocation();
+  if(!p||distM(c.lat,c.lng,p.lat,p.lng)>2000||Math.abs(th-(Date.now()-t0.getTime())/3600000)>1){
+    const W=wxWarn(th,c.lat,c.lng,true); if(W.length){toast(W.join('\n'),'긴안내');return;} }
   showMain('today');
   const notice=$(!$('#todayWxWarning').hidden?'#todayWxWarning':todayLocation()?'#todayPlace':'#todayChoose');
   notice.scrollIntoView({block:'start'});
