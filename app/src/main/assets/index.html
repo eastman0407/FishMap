@@ -4329,7 +4329,26 @@ function resizeFlow(view=flowCamera()){
 }
 let parts=[];
 function okSpot(x,y){if(!isWater(x,y))return false;return !!flowDraw(x,y,tH());}
-function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y))break;}p.age=0;p.slide=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
+// ── 해안을 타고 흐르게 (흐름선 그리기만. 계산값·숫자는 그대로) ──
+const SHORE={spawn:5,min:8,max:40,hug:1.3,cell:8,cap:5};   // 새 점을 두지 않는 해안 폭(px), 해안으로 보는 폭의 한도(px), 해안에 붙어 흐르는 시간(초)
+// 해안으로 보는 폭: 계산 격자 한 칸 남짓. 그 안은 화면에선 바다여도 계산에선 육지일 수 있다
+function shoreReach(){const c=map.getCenter(), mpp=156543*Math.cos(c.lat*Math.PI/180)/2**map.getZoom();
+  return Math.min(SHORE.max,Math.max(SHORE.min,1.2*(simLevel()===FINE_LV?12:47)/mpp));}
+const SHORE_DIRS=[[1,0],[.707,.707],[0,1],[-.707,.707],[-1,0],[-.707,-.707],[0,-1],[.707,-.707]];
+function shoreNormal(x,y,r){let nx=0,ny=0;   // 가까운 육지 쪽 방향(화면 좌표). 없으면 null
+  for(const [ux,uy] of SHORE_DIRS){const qx=x+ux*r,qy=y+uy*r;
+    if(qx>=0&&qy>=0&&qx<W&&qy<H&&!isWater(qx,qy)){nx+=ux;ny+=uy;}}
+  const n=Math.hypot(nx,ny); return n>0.3?[nx/n,ny/n]:null;}
+// 해안 가까이: 한 칸 바깥 바다의 흐름을 가져오고, 육지로 들어가는 몫은 빼서 해안선을 따라가게 한다
+function flowShore(x,y,th,r){const n=shoreNormal(x,y,r); if(!n)return flowDrawViz(x,y,th);
+  let v=null; for(const k of [1,.5]){const qx=x-n[0]*r*k,qy=y-n[1]*r*k; if(isWater(qx,qy)){v=flowDrawViz(qx,qy,th); if(v)break;}}
+  v=v||flowDrawViz(x,y,th); if(!v)return v;
+  const sp=Math.hypot(v.vE,v.vN), into=v.vE*n[0]-v.vN*n[1]; if(into<=0||sp<1e-6)return v;
+  let vE=v.vE-into*n[0], vN=v.vN+into*n[1]; const t=Math.hypot(vE,vN);
+  if(t>0.15*sp){vE*=sp/t;vN*=sp/t;}
+  return {...v,vE,vN,hug:into>0.3*sp};}   // 살짝 스치는 흐름은 붙어 흐른 시간에 안 센다
+function awayFromShore(x,y){const r=SHORE.spawn; return isWater(x-r,y)&&isWater(x+r,y)&&isWater(x,y-r)&&isWater(x,y+r);}
+function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y)&&(k>7||awayFromShore(p.x,p.y)))break;}p.age=0;p.slide=0;p.hug=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
 // ── B-01 정조(만조·간조 근처) 표시 (build-117) ──
 // 실데이터로 확인한 것(2026-12-04, 사천만): 만조·간조 그 순간의 유속은 0.00~0.03 m/s다. 거의 멈춘 물이다.
 // 그런데 앱은 또렷한 흐름선을 그려서, 안 움직이는 물이 "어디론가 빠지는 것처럼" 보였다.
@@ -4401,13 +4420,15 @@ function stepFlow(now){
   flowFadeAcc+=dt;
   if(flowFadeAcc>=1/30-1e-4){xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-flowFadeAcc/FLOWVIS.tau)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over'; flowFadeAcc=0;}
   simFramePrep();
-  const th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), SP2=COLORS.map(()=>new Path2D()), SP3=COLORS.map(()=>new Path2D()), WP=new Path2D();
+  const reach=shoreReach(), th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), SP2=COLORS.map(()=>new Path2D()), SP3=COLORS.map(()=>new Path2D()), WP=new Path2D();
   divfMaybe(th);
+  const gw=Math.ceil(W/SHORE.cell), crowd=new Uint8Array(gw*Math.ceil(H/SHORE.cell));   // 한 칸에 점이 겹치지 않게
   for(const p of parts){
     p.age+=dt;
     if(p.age>p.max||!isWater(p.x,p.y)){spawn(p);continue;}
-    const v=flowDrawViz(p.x,p.y,th);
+    const v=flowShore(p.x,p.y,th,reach);
     if(!v){spawn(p);continue;}
+    if(v.hug&&(p.hug+=dt)>SHORE.hug){spawn(p);continue;}   // 해안 한 줄에 겹쳐 진해지지 않게
     const sp=Math.hypot(v.vE,v.vN);
     const w=slackW(sp);                                  // B-01: 약한 물일수록 0에 가까움
     const [dx,dy]=flowStep(v.vE,v.vN,sp,dt*(SLACK.step+(1-SLACK.step)*w));   // ② 느리게
@@ -4420,6 +4441,8 @@ function stepFlow(now){
       // 거의 못 움직이거나(벽을 마주 봄) 오래 붙어 있으면 새로 만든다 — 굴곡진 해안에 갇혀 뭉치지 않게
       p.slide+=dt;
       if(p.slide>SLIDE.max||Math.hypot(nx-p.x,ny-p.y)<SLIDE.keep*Math.hypot(dx,dy)){spawn(p);continue;}}
+    const c=Math.floor(ny/SHORE.cell)*gw+Math.floor(nx/SHORE.cell);
+    if(crowd[c]>=SHORE.cap){spawn(p);continue;} crowd[c]++;
     // ① 수를 줄이기: 입자마다 타고난 값 p.r(0~1)과 견준다. 프레임마다 뽑지 않으니 깜빡이지 않는다.
     if(w<1&&p.r>SLACK.keep+(1-SLACK.keep)*w){p.x=nx; p.y=ny; continue;}
     const path=v.computing?WP:(v.low?DP:(w<1/3?SP:w<2/3?SP2:w<1?SP3:CP))[bucket(sp)];

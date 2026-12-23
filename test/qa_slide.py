@@ -38,6 +38,18 @@ exec(src+'''
         pg.screenshot(path=os.environ['QA_DIR']+f'/slide_z{z}.png')
         check(f'S{z}a 화면 가장자리에 점이 쌓이지 않음', max(x['edge']/x['n'] for x in m)<0.05, [x['edge'] for x in m])
         check(f'S{z}b 한곳(8px 칸)에 점이 뭉치지 않음', max(x['crowd']/x['n'] for x in m)<0.03, [(x['max'],x['crowd']) for x in m])
+    go(15,34.9207,128.0338,6000)
+    pg.wait_for_timeout(1500); wait("__QA.SIM.on&&__QA.SIM.done",180)
+    E("const s=document.querySelector('#slider');s.value=1324;s.dispatchEvent(new Event('input'))")
+    pg.wait_for_timeout(2000); wait("__QA.SIM.done",180); pg.wait_for_timeout(8000)
+    CH="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts;const box=(x0,y0,x1,y1)=>{let w=0;for(let y=y0+2;y<y1;y+=4)for(let x=x0+2;x<x1;x+=4)if(__QA.isWater(x,y))w+=16;const q=P.filter(p=>p.x>=x0&&p.x<x1&&p.y>=y0&&p.y<y1);return [q.length,w,q.reduce((a,p)=>a+p.age,0)];};return [box(185,225,235,295),box(0,0,W,H)];})()"""
+    acc=[[0,0,0],[0,0,0]]
+    for i in range(30):
+        for j,v in enumerate(E(CH)): acc[j]=[a+b for a,b in zip(acc[j],v)]
+        pg.wait_for_timeout(300)
+    d=[n/max(w,1) for n,w,a in acc]; age=[a/max(n,1) for n,w,a in acc]
+    pg.screenshot(path=os.environ['QA_DIR']+'/slide_strait.png')
+    check('S15c 창선대교 좁은 물길에도 점이 지나감(화면 평균 밀도의 70% 이상)', d[0]>=0.7*d[1], [round(d[0]/d[1],2),'수명',round(age[0],2),round(age[1],2)])
     check('S9 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
