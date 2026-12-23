@@ -252,6 +252,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .flow-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:var(--z-map-overlay)}
 #flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay);transform-origin:0 0}
 /* 상단 검색 */
+.mapbox>.top{margin-top:var(--rise-h,0px)}
 .top{position:absolute;top:10px;left:10px;right:10px;z-index:var(--z-map-card);display:flex;gap:var(--space-2)}
 .search{flex:1;position:relative}
 .search input{width:100%;height:44px;border-radius:var(--radius-md);border:1px solid var(--line);background:rgba(var(--surf),.92);color:var(--text);padding:0 var(--ctrl-h-md) 0 var(--space-4);font-size:calc(var(--fs-title)*var(--fs));outline:none;text-overflow:ellipsis}
@@ -735,6 +736,9 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .igrid>div{background:var(--panel2);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2);font-size:calc(var(--fs-title)*var(--fs));color:var(--text-hi);line-height:1.4;min-width:0}  /* 검토 7 */
 .igrid>div>i{display:block;font-style:normal;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);margin-bottom:var(--space-hair)}.igrid>div small{color:var(--text-muted)}
 .mapbox.sheeton .legend,.mapbox.sheeton #biteFab{opacity:0;pointer-events:none}
+.mapbox.sheeton :is(.zoomb,#torchBtn,#backToday){visibility:hidden}   /* 상세 시트에 반쯤 걸치지 않게 */
+#offBar{pointer-events:none}
+.askov{overflow-y:auto;align-items:safe center}.askov>div{flex:none;max-height:100%;overflow-y:auto}
 .mapbox.sheeton #onb{visibility:hidden}
 .legend,#biteFab{transition:opacity var(--dFast),bottom .22s var(--ease)}
 #mapTime{transition:none} /* r42: 상태창을 닫을 때 재생바가 투명한 흰 판으로 먼저 보였다가 글씨가 차오르던 것 — 돌아올 땐 바로 보인다(나갈 때만 아래로 사라짐, 아래 .slideOut) */
@@ -6862,7 +6866,7 @@ let sel=null, selMarker=null;
 // 끄는 동안 높이가 손가락을 따라오고, 뗄 때 접는 거리의 1/4을 넘었거나 빠르게 튕겼으면 끝까지(0.2초), 아니면 원래대로.
 function sheetDrag(o){ // o: el, mini(), full(), isFold(), apply(fold), down(+1: 아래로 끌면 커짐, -1: 아래로 끌면 작아짐), grip
   const el=o.el; let st=null;
-  el.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('input,select,textarea'))return;
+  el.addEventListener('pointerdown',e=>{el._noClick=false; if(e.button>0||e.target.closest('input,select,textarea'))return;
     st={y0:e.clientY,h0:el.getBoundingClientRect().height,drag:false,id:e.pointerId,last:[[e.clientY,performance.now()]],onGrip:!!(o.grip&&e.target.closest('#'+o.grip))};});
   el.addEventListener('pointermove',e=>{if(!st)return; const dy=e.clientY-st.y0;
     if(!st.drag){if(Math.abs(dy)<8)return; st.drag=true; st.f0=o.isFold(); if(st.f0)o.apply(false,true); st.mn=o.mini(); st.fu=o.full(); el.classList.add('dragging'); try{el.setPointerCapture(st.id);}catch(_){}}
@@ -8142,7 +8146,8 @@ function xferApply(d){let k=0,f=0; if(d.f&&d.f.length){const a=loadFavs(); for(c
 function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n=>XFER_KEYS[n]), nf=d.f?d.f.length:0, left=Math.max(1,Math.ceil((d.exp-Date.now())/864e5));
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
   $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 저장한 자리는 더해져요 · 링크 남은 기간 ${left}일</span>`;
-  const box=$('#xferAsk'); box.style.display='flex'; window.__xferD=d;
+  const box=$('#xferAsk'); if(box.parentElement!==document.body)document.body.append(box);   // 지도 상자 안에 있으면 다른 탭·창 뒤에 숨는다
+  box.style.display='flex'; window.__xferD=d;
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요','안내');};
   $('#xferYes').onclick=()=>{box.style.display='none'; const r=xferApply(d); if(!r)return; haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferAsk').addEventListener('click',e=>{if(e.target.id==='xferAsk')$('#xferNo').click();});
@@ -8607,17 +8612,19 @@ window.__onBack=()=>{
   if(pointDlg.open){closePointDialog();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#xferAsk').style.display==='flex'){$('#xferNo').click();return true;}
-  if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
-  if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
   if(LAYERS.length){
     const el=LAYERS[LAYERS.length-1];
     if(el.id==='todayPlacePanel')closeTodayPlaces();
     else if(el.id==='fishingPanel')fishingClose();
     else if(el.id==='speciesSheet')speciesClose();
+    else if(el.id==='photoPanel')photoClose();
+    else if(el.id==='fishPick')fishPickClose();
     else el.classList.remove('show');
     updateLayers(layerObserver.takeRecords());
     return true;
   }
+  if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
+  if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
   if(document.body.dataset.main==='record'){showMain('today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
@@ -8709,7 +8716,12 @@ function riseBuzz(){ // build-117 결정: 물 차오름 경고는 '📳 짧은 �
   // 그 설정은 '기록·저장·시트 접기' 같은 손맛 진동을 끄는 것이고(설정 글에 그렇게 적혀 있다), 안전 경고를 끄는 스위치가 아니다.
   // 낚시 중에는 폰이 주머니에 있어 화면·띠가 안 보인다 — 잠기기 전에 닿을 수 있는 길이 진동뿐이다.
   try{if(NATIVE&&NATIVE.vibrate){NATIVE.vibrate('700,300,700,300,700');return;}}catch(e){} try{navigator.vibrate&&navigator.vibrate([700,300,700,300,700]);}catch(e){} window.__riseBuzz=(window.__riseBuzz||0)+1;}
-function riseHide(){$('#riseWarn').hidden=true; $('#riseBand').hidden=true; $('#risePill').hidden=true;}
+function riseHide(){$('#riseWarn').hidden=true; $('#riseBand').hidden=true; $('#risePill').hidden=true; riseSpace();}
+// 3 접은 경고(띠·알약)만큼 지도 검색줄을 내린다
+function riseSpace(){const box=document.querySelector('.app .mapbox'); if(!box)return;
+  const el=[$('#riseBand'),$('#risePill')].find(e=>!e.hidden&&box.contains(e));
+  const h=el&&el.offsetHeight?el.offsetHeight+8+'px':'0px';
+  if(box.style.getPropertyValue('--rise-h')!==h){box.style.setProperty('--rise-h',h); placeSide();}}
 function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   const min=Math.max(1,Math.ceil((e.ms-now)/60000)), ser=e.tide.ser, h=tideAtMs(ser,now), h2=tideAtMs(ser,now+600000), hi=tideExtremes(ser,now,now+12*3600e3).find(x=>x.hi);
   const sh=e.shore?`뭍까지 약 ${e.shore.m}m ${e.shore.dir}쪽`:'', hiT=hi?`만조 ${hhmm(hi.ms)}`:'';
@@ -8722,7 +8734,8 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   const warn=RISE.ack!==e.key&&!(RISE.snoozeKey===e.key&&now<RISE.snooze);
   $('#riseWarn').hidden=!warn; $('#riseBand').hidden=warn||RISE.mini; $('#risePill').hidden=warn||!RISE.mini;
   // 위층에 열린 모달이 화면 전체 안전 경고를 가리지 않게 한다.
-  if(warn&&pointDlg.open){closePointDialog();$('#riseOk').focus({preventScroll:true});}}
+  if(warn){ if(navDlg.open)navDlg.close(); if(pointDlg.open){closePointDialog();$('#riseOk').focus({preventScroll:true});} }
+  riseSpace();}
 function riseCheck(la,lo,force){const now=Date.now(); if(!force&&now-RISE.lastChk<15000&&RISE.pos&&distM(la,lo,RISE.pos[0],RISE.pos[1])<10)return; RISE.lastChk=now; RISE.pos=[la,lo];
   if(!FOLLOW.on){RISE.ev=null;riseHide();return;}
   if(fishSession&&!fishTideFresh(fishTideAt({lat:la,lng:lo},now),now))fishGpsTide(la,lo);
@@ -8903,7 +8916,8 @@ function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?
 // ================= 오늘 · 지도 · 기록 · 낚시 중 =================
 const mainMap=document.querySelector('.app'), mainMapBox=mainMap.querySelector('.mapbox');
 const recordLog=$('#tabLog'), recordHome=recordLog.parentElement;
-const floatingMapNotices=['toast','riseBand','risePill','riseWarn','biteAsk'].map(id=>$('#'+id));
+document.body.append($('#riseWarn'));   // 큰 경고는 어느 창보다 위에: 지도 상자 안에 두면 설정 창 뒤에 숨는다
+const floatingMapNotices=['toast','riseBand','risePill','biteAsk'].map(id=>$('#'+id));
 const mainTabs=[...document.querySelectorAll('[data-main-tab]')];
 const TODAY_PLACE_KEY='todayPlaceV1';
 const TODAY_RECENT_KEY='todayRecentPlacesV1', TODAY_NEARBY_DISMISS='todayNearbyDismissedV1';
@@ -8986,7 +9000,7 @@ function showMain(tab,focus=false,swiping=false){
     if(b.dataset.mainTab===tab){b.setAttribute('aria-current','page'); if(focus)b.focus();}
     else b.removeAttribute('aria-current');
   }
-  if(tab==='map'){map.invalidateSize({pan:false}); placeSide(); fcPlace();}
+  if(tab==='map'){map.invalidateSize({pan:false}); riseSpace(); placeSide(); fcPlace();}
   if(tab==='today'){
     renderToday();
     if(REC.pinSource==='today')showRecommendationSource('today');
