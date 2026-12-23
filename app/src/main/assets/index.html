@@ -1071,7 +1071,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #speciesPhotoCredit[hidden],#speciesPhotoInfo[hidden]{display:none}
 #speciesPhotoInfo:focus-visible,#speciesPhotoCredit:focus-visible{outline-offset:-3px}
 #speciesAttribution{margin:var(--space-2) 0 0;color:var(--text-muted);font-size:calc(12px * var(--fs));line-height:1.5;overflow-wrap:anywhere}
-#speciesAttribution a{color:inherit}
+#speciesAttribution a{color:inherit;display:inline-flex;align-items:center;justify-content:center;min-height:var(--preview-touch);min-width:var(--preview-touch)}
 #speciesName{font-size:max(12px,calc(24px * var(--fs)));word-break:keep-all;overflow-wrap:anywhere}
 #speciesAliases,#speciesLines{font-size:max(12px,calc(var(--fs-caption) * var(--fs)))}
 #speciesAliases{word-break:keep-all;overflow-wrap:anywhere}
@@ -8439,6 +8439,7 @@ window.__onBack=()=>{
   if(!$('#riseWarn').hidden)return true;
   if(pointDlg.open){closePointDialog();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
+  if($('#xferAsk').style.display==='flex'){$('#xferNo').click();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
   if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
   if(LAYERS.length){
@@ -9898,7 +9899,7 @@ $('#weekBody').addEventListener('click',e=>{
   const day=res.days[WEEK.sel], k=Math.round((day.d-tideDay())/DAY);
   if(e.target.closest('[data-wmap]')){
     const w=weekBest(res,day,Date.now())?.win, at=w?Math.round((w.s-t0.getTime())/600000)*10:k*1440+360;
-    $('#weekPanel').classList.remove('show'); showMain('map'); vdaySet(k,at); haptic('tick'); return;}
+    $('#weekPanel').classList.remove('show'); showMain('map'); map.flyTo([place.lat,place.lng],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(k,at); haptic('tick'); return;}
   if(e.target.closest('[data-wrec]')&&k<=6){
     $('#weekPanel').classList.remove('show'); openPlan('rec','today'); showTab('rec'); const sl=$('#recDay'); if(sl){recDayOpts(); sl.value=String(k);} recRun(); haptic('tick');}
 });
