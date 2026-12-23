@@ -160,6 +160,7 @@ public class MainActivity extends Activity {
                     Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     it.addCategory(Intent.CATEGORY_OPENABLE);
                     it.setType("*/*");   // 폰마다 CSV의 종류 이름이 달라(text/csv·ms-excel…) 다 보여 준다
+                    if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) it.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);   // 사진 여러 장
                     startActivityForResult(it, REQ_FILE);
                 } catch (Exception e) {
                     fileCb = null;
@@ -252,7 +253,15 @@ public class MainActivity extends Activity {
             fileCb = null; camUri = null; camFile = null; return;
         }
         if (code != REQ_FILE || fileCb == null) return;
-        Uri[] out = (result == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+        Uri[] out = null;
+        if (result == Activity.RESULT_OK && data != null) {
+            android.content.ClipData many = data.getClipData();   // 여러 개를 고르면 여기로 온다
+            if (many != null && many.getItemCount() > 0) {
+                java.util.ArrayList<Uri> got = new java.util.ArrayList<>();
+                for (int i = 0; i < many.getItemCount(); i++) if (many.getItemAt(i).getUri() != null) got.add(many.getItemAt(i).getUri());
+                if (!got.isEmpty()) out = got.toArray(new Uri[0]);
+            } else if (data.getData() != null) out = new Uri[]{data.getData()};
+        }
         fileCb.onReceiveValue(out);
         fileCb = null;
     }

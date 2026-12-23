@@ -128,8 +128,9 @@ def open_page(browser, rocks, errors):
     page.route('**/tile.openstreetmap.org/**', lambda route: route.abort())
     page.route('**/rocks.json', lambda route: route.fulfill(json=rocks))
     page.goto(APP_URL)
-    page.locator('#todayPlace').click()
-    page.get_by_role('button', name='삼천포항', exact=True).click()
+    page.locator('#todayPlace, #todayChoose').filter(visible=True).first.click()
+    page.get_by_text('주요 항구 20곳', exact=True).click()
+    page.locator('#todayPlacePanel').get_by_role('button', name='삼천포항').first.click()
     page.wait_for_selector('#todayCurve polyline')
     return page
 
@@ -192,8 +193,9 @@ with sync_playwright() as playwright:
     page.locator('#fishTorch').click()
 
     page.evaluate('gps.move(34.927,128.07)')
-    check('C7 100m 밖에서 고정 기준 장소 명시', '시작한 자리(삼천포항)' in read(page, '#fishLocation')
-          and read(page, '#fishTime') == '60분')
+    # r42: 작은 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내 글은 뺐다. 시각의 기준이 그대로인지와 글이 다시 생기지 않는지를 본다.
+    check('C7 100m 밖에서도 남은 시간은 시작한 자리 기준 그대로', '시작한 자리' not in read(page, '#fishLocation')
+          and read(page, '#fishPlace') == '삼천포항' and read(page, '#fishTime') == '60분')
     page.locator('#fishBite').click()
     check('C8 100m 밖에서 기록 위치를 물음', visible(page, '#biteAsk')
           and '223m' in read(page, '#biteAskMsg'), read(page, '#biteAskMsg'))
@@ -211,10 +213,10 @@ with sync_playwright() as playwright:
           and page.evaluate('__QA.FOLLOW.on'))
     tab(page, 'record')
     check('C12 기록 탭에서 저장한 입질과 돌아가기 띠를 사용', visible(page, '#fishResume')
-          and '입질 2번' in read(page, '#logSum'))
+          and '입질 2번' in read(page, '#logCount'))
     tab(page, 'today')
-    page.locator('#todayPlace').click()
-    page.get_by_role('button', name='부산 기장 대변항').click()
+    page.locator('#todayPlace, #todayChoose').filter(visible=True).first.click()
+    page.get_by_text('주요 항구 20곳', exact=True).click(); page.locator('#todayPlacePanel').get_by_role('button', name='부산 기장 대변항').first.click()
     page.wait_for_function("__QA.TIDE.cur?.st.c==='DT_0005'")
     page.locator('#fishResume').click()
     check('C12a 다른 관측소 지점으로 이동해도 고정 장소의 잠김 예보 유지',
@@ -258,8 +260,9 @@ with sync_playwright() as playwright:
           and page.evaluate("!__QA.FOLLOW.on && gps.active.size===0 && !flash && localStorage.getItem('qa:fishingSession')==='null'"))
     page.reload()
     check('C21 끝낸 뒤 다시 열면 오늘로 시작', visible(page, '#todayPage') and not visible(page, '#fishPage'))
-    page.locator('#todayPlace').click()
-    page.get_by_role('button', name='삼천포항', exact=True).click()
+    page.locator('#todayPlace, #todayChoose').filter(visible=True).first.click()
+    page.get_by_text('주요 항구 20곳', exact=True).click()
+    page.locator('#todayPlacePanel').get_by_role('button', name='삼천포항').first.click()
     page.wait_for_selector('#todayCurve polyline')
     page.wait_for_selector('#todayRock')
     start_fishing(page)
@@ -270,9 +273,9 @@ with sync_playwright() as playwright:
     page = open_page(browser, [], errors)
     start_fishing(page)
     page.evaluate('gps.deny()')
-    check('C22 바위 없음은 물돌이까지 4:30과 잠김 알림 없음 표시',
+    check('C22 바위 자료가 없으면 물돌이까지 4:30만, 없다는 글은 띄우지 않음(r42 결정)',
           read(page, '#fishTimingTitle') == '다음 물돌이까지' and read(page, '#fishTime') == '4:30'
-          and '잠김 알림이 없어요' in read(page, '#fishSafety'))
+          and not visible(page, '#fishSafety'))
     check('C23 위치 거부 이유와 경고가 안 뜨는 사실을 글로 표시',
           '위치 권한이 거부' in read(page, '#fishLocation') and '경고가 안 뜹니다' in read(page, '#fishLocation')
           and not page.evaluate('__QA.FOLLOW.on') and not visible(page, '#riseWarn'))
@@ -307,7 +310,7 @@ with sync_playwright() as playwright:
           and '바위 자료가 없어' not in read(page, '#fishSafety'))
     page.locator('#fishEnd').click()
     check('R05c 내륙 출조 종료가 저장·따라가기·자동 알림을 정리하고 수동 알림을 보존',
-          visible(page, '#todayChoose') and not visible(page, '#fishStart') and not visible(page, '#fishResume')
+          visible(page, '#fishStart') and '삼천포항' in read(page, '#todayPlace') and not visible(page, '#fishResume')
           and page.evaluate("""localStorage.getItem('qa:fishingSession')==='null' && !__QA.FOLLOW.on
             && Object.keys(JSON.parse(localStorage.getItem('qa:alarms'))).join()==='3'"""))
     page.reload()
@@ -375,9 +378,15 @@ with sync_playwright() as playwright:
     check('A2 시작 시 한 번 권한을 묻고 거부하면 이유와 알림 없음 표시',
           page.evaluate('permissionRequests') == 1
           and '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
-          and '안전 알림을 허용' in read(page, '#fishAlertStatus')
+          and '알림을 허용' in read(page, '#fishAlertStatus')
           and all(int(key) >= 0 for key in page.evaluate(alarms)))
-    page.evaluate("notificationPermission='ok'; window.alarmFailure=true; window.__safetyNotificationsChanged()")
+    page.evaluate("notificationPermission='ok'; window.__safetyNotificationsChanged()")
+    page.wait_for_function("!document.querySelector('#fishAlertStatus').textContent")
+    check('A2b 같은 자리에 직접 켠 같은 시각 알림이 있으면 자동 알림을 겹쳐 걸지 않음',
+          page.evaluate(manual) == same_place_manual and all(int(key) >= 0 for key in page.evaluate(alarms)))
+    # 자동 예약의 실패·성공은 직접 켠 알림이 없는 상태에서 본다
+    page.evaluate("localStorage.setItem('qa:alertSet','null'); localStorage.setItem('qa:alarms','{}'); window.alarmFailure=true; window.__safetyNotificationsChanged()")
+    same_place_manual = None
     page.wait_for_function("document.querySelector('#fishAlertStatus').textContent.includes('예약하지 못했어요')")
     check('A3 예약 실패 이유를 표시하고 직접 예약을 보존', page.evaluate(manual) == same_place_manual)
     page.evaluate("window.alarmFailure=false; window.__safetyNotificationsChanged()")
