@@ -2169,7 +2169,7 @@ html[data-theme=night] #pointDlg{
     </div>
   </div>
 </div>
-<div class="panel" id="comparePanel" role="dialog" aria-modal="true" aria-labelledby="compareTitle"><div class="pbox">
+<div class="panel" id="comparePanel"><div class="pbox">
   <h3 id="compareTitle">두 자리 비교 <button class="x" id="compareClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
   <div id="compareResults" aria-live="polite"></div>
 </div></div>
@@ -5211,7 +5211,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">${chartIcon('map')} 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const at=bw?Math.round((bw.s-t0.getTime())/600000)*10:k*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); vdaySet(k,at); haptic('tick');};
-  $('#pdRec').onclick=()=>{if(k>6)return; showTab('rec'); const s=$('#recDay'); if(s){s.value=String(k);} recRun(); haptic('tick');};
+  $('#pdRec').onclick=()=>{if(k>6)return; showTab('rec'); const s=$('#recDay'); if(s){recDayOpts(); s.value=String(k);} recRun(); haptic('tick');};
 }
 async function buildPlan(){
   if(PLAN.busy)return; const bases=planBases(), k=$('#planBase').value||'center', b=bases.find(x=>x.k===k)||bases[0];
@@ -6065,10 +6065,11 @@ function showRecommendationSource(source){
 // U-44: 읽을 때 한 곳에서 '창원시성산구' → '창원시 성산구' (시 아래 구가 붙은 이름만)
 const sggFixName=n=>n.replace(/^(.{1,6}시)(.{1,6}구)$/,'$1 $2');
 async function recLoad(){if(REC.data)return REC.data;try{REC.data=await loadAsset('sgg.json');for(const r of REC.data)r.n=sggFixName(r.n);}catch(e){REC.data=null;}return REC.data;}
+function recDayOpts(){const cur=$('#recDay').value, d0=tideDay(); // 오늘부터 7일 (유속 예보가 있는 기간)
+  $('#recDay').innerHTML=[...Array(7)].map((_,i)=>`<option value="${i}">${dstr(d0+i*DAY)}${i===0?' 오늘':i===1?' 내일':''}</option>`).join(''); $('#recDay').value=cur||'0';}
 async function recInit(){
   const d=await recLoad(); if(!d){$('#recSub').textContent='행정구역 자료를 못 읽었어요';return;}
-  { const cur=$('#recDay').value, d0=tideDay(); // 오늘부터 7일 (유속 예보가 있는 기간)
-    $('#recDay').innerHTML=[...Array(7)].map((_,i)=>`<option value="${i}">${dstr(d0+i*DAY)}${i===0?' 오늘':i===1?' 내일':''}</option>`).join(''); $('#recDay').value=cur||'0'; }
+  recDayOpts();
   if(!$('#recSido').options.length){const ss=[...new Set(d.map(r=>r.s))];
     $('#recSido').innerHTML=ss.map(x=>`<option>${x}</option>`).join('');
     const c=map.getCenter(); let best=null,bd=1e9; for(const r of d){const la=(r.b[0]+r.b[2])/2,lo=(r.b[1]+r.b[3])/2,dd=(la-c.lat)**2+(lo-c.lng)**2;if(dd<bd){bd=dd;best=r;}}
@@ -7202,7 +7203,7 @@ function splash(){if(RM())return; const fab=$('#biteFab'), mb=$('.mapbox'), src=
   let h='<b></b>'; for(let k=0;k<7;k++){const a=(-160+k*(140/6))*Math.PI/180, d=26+(k%3)*8; h+=`<i style="--dx:${(Math.cos(a)*d).toFixed(1)}px;--dy:${(Math.sin(a)*d).toFixed(1)}px;animation-delay:${k%2*30}ms"></i>`;}
   s.innerHTML=h; mb.appendChild(s); window.__splash=(window.__splash||0)+1; setTimeout(()=>s.remove(),520);}
 function offShow(off){$('#offBar').classList.toggle('show',!!off); if(!off&&offShow._was)toast('인터넷이 다시 연결됐어요 · 새 예보를 받을게요',2500); offShow._was=!!off;}
-window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{offShow(false); try{requestReal();}catch(e){}});
+window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); try{requestReal();}catch(e){}});
 if(navigator.onLine===false)setTimeout(()=>offShow(true),0);
 // 숫자가 바뀔 때만 굴러 올라감 (재생 중·움직임 줄이기면 바로 바꿈)
 function rollText(el,t){const old=el.textContent.replace(' ✓',''); el.textContent=t; if(old===t||(()=>{try{return playing;}catch(e){return false;}})()||RM()||!/\d/.test(t)||!/\d/.test(old)||el._k!==selKey()){el._k=selKey();return;}
@@ -7587,7 +7588,7 @@ $('#sform').addEventListener('submit',async e=>{
 // ================= U-26 지도 앱 공유로 위치 받기 =================
 // 공유 글 모양(11-21 확인): [앱 이름] / 장소 이름(선택) / 주소 / 짧은 링크. 글에 좌표가 없음.
 // 순서: ① (안드) 짧은 링크를 따라가 최종 주소·쪽 안의 좌표 ② 주소 → 브이월드 좌표(도로명 → 지번), 안 되면 OSM ③ 장소 이름 → 브이월드 장소 검색
-const SHARE={move:null,last:null};
+const SHARE={move:null,last:null,seq:0};
 const SIDO_RE='(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|충청|전북|전남|전라|경북|경남|경상|제주)';
 function shareParse(text){const t=String(text||'').replace(/\r/g,'');
   const url=(t.match(/https?:\/\/[^\s<>"']+/)||[])[0]||'', one=t.replace(/https?:\/\/[^\s<>"']+/g,' ').replace(/\s+/g,' ').trim();
@@ -7632,7 +7633,8 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
   return Object.assign(P,{fail:true});}
 async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
-  const R=await shareLocate(text); SHARE.last=R;
+  const seq=++SHARE.seq; SHARE.move=null;
+  const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.last=R;
   if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null; showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);
   toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);}
@@ -8438,6 +8440,7 @@ window.__onBack=()=>{
   if(pointDlg.open){closePointDialog();return true;}
   if($('#biteAsk').style.display==='flex'){closeBiteAsk();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
+  if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
   if(LAYERS.length){
     const el=LAYERS[LAYERS.length-1];
     if(el.id==='todayPlacePanel')closeTodayPlaces();
@@ -8450,7 +8453,7 @@ window.__onBack=()=>{
   if(document.body.dataset.main==='record'){showMain('today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
-  if(res.style.display==='block'){showResults('');return true;}
+  if(res.style.display==='block'){++searchSeq; showResults('');return true;}
   if(PV.mode==='sheet'){INFO_DRAG.animate(true);return true;} // U-10: 시트 → 상태창 → 닫기
   if(sel){pointView('none');return true;}
   showMain('today',true);return true;
@@ -9066,7 +9069,7 @@ function refreshTodayData(place){
       if(tile.wind)data.wind=tile.wind;
     })(),
     rainEnsure(lat,lng,data.rain)
-  ]).then(()=>{data.pending=false;if(todayData===data)todayQueue();});
+  ]).then(()=>{data.pending=false;if(todayData===data){todayQueue(); if(!data.tide)setTimeout(todayQueue,61000);}});
   wtEnsure(lat,lng,todayQueue);
 }
 
@@ -9722,7 +9725,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');
@@ -9791,7 +9794,7 @@ $('#todayTide').onclick=()=>{
   const place=todayLocation(), tide=todayTideAt(place);
   if(tide)openTidePanel(tide,place);
   else if(!CONF.realData)$('#todaySettings').click();
-  else toast($('#todayWhy').textContent,3000);
+  else{todayData.retryAt=0; todayQueue(); toast('조석 예보를 다시 받고 있어요');}
 };
 $('#todayAlert').onclick=()=>{
   const place=todayLocation(), tide=todayTideAt(place);
@@ -9897,7 +9900,7 @@ $('#weekBody').addEventListener('click',e=>{
     const w=weekBest(res,day,Date.now())?.win, at=w?Math.round((w.s-t0.getTime())/600000)*10:k*1440+360;
     $('#weekPanel').classList.remove('show'); showMain('map'); vdaySet(k,at); haptic('tick'); return;}
   if(e.target.closest('[data-wrec]')&&k<=6){
-    $('#weekPanel').classList.remove('show'); openPlan('rec','today'); showTab('rec'); const sl=$('#recDay'); if(sl)sl.value=String(k); recRun(); haptic('tick');}
+    $('#weekPanel').classList.remove('show'); openPlan('rec','today'); showTab('rec'); const sl=$('#recDay'); if(sl){recDayOpts(); sl.value=String(k);} recRun(); haptic('tick');}
 });
 
 $('#todayOpenMap').onclick=()=>{

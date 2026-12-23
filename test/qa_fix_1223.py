@@ -90,5 +90,20 @@ with sync_playwright() as playwright:
     check('F7 읽지 못한 사진은 바로 알린다', '읽지 못했어요' in msg, msg)
     page.close()
 
+    page, errors = open_app(browser)
+    page.click('[data-main-tab=map]'); page.wait_for_timeout(600)
+    page.evaluate("()=>{const s=document.querySelector('#recDay'); s.innerHTML=''; __QA.recDayOpts(); s.value='3'}")
+    day = page.evaluate("document.querySelector('#recDay').value")
+    check('F3 처음 여는 추천에서도 고른 날이 잡힌다', day == '3', day)
+    page.close()
+
+    page, errors = open_app(browser)
+    page.evaluate("()=>{document.querySelector('#comparePanel').classList.add('show')}"); page.wait_for_timeout(400)
+    inside = page.evaluate("document.querySelector('#comparePanel').contains(document.activeElement)")
+    page.keyboard.press('Escape'); page.wait_for_timeout(300)
+    check('F12 비교 창은 초점이 안에 들고 Esc로 닫힌다', inside and not page.locator('#comparePanel').is_visible(), inside)
+    check('스크립트 오류 없음', not errors, errors[:2])
+    page.close()
+
     print(f'결과: {sum(results)}/{len(results)}')
     raise SystemExit(0 if all(results) else 1)
