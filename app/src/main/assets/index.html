@@ -653,6 +653,16 @@ html[data-theme=night] #recBasis button.on{background:rgba(64,224,208,.09);box-s
 .logpin{font-size:calc(var(--fs-title)*var(--fs));filter:drop-shadow(0 0 2px var(--black))}
 .tidelist{list-style:none;margin:var(--space-2) 0 0;padding:0} .tidelist li{display:flex;justify-content:space-between;padding:var(--space-2) var(--space-1);border-bottom:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs))}
 .tidelist li.past{opacity:.45} .tidelist li.next{color:var(--accent);font-weight:700}
+.tideCast{margin-top:var(--space-4);font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
+.tideCast h4{margin:0 0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
+.tideCast label,.tideCast input{display:block}
+.tideCast input{box-sizing:border-box;width:100%;min-height:var(--ctrl-h-md);margin-top:var(--space-1);padding:0 var(--space-2);font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);color-scheme:dark}
+html[data-theme=light] .tideCast input{color-scheme:light}
+#tideCastSvg{display:block;width:100%;height:auto;margin-top:var(--space-2)}
+#tideCastCurve{fill:none;stroke:var(--text-accent-soft);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#tideCastLine{stroke:var(--text);stroke-width:2;stroke-dasharray:4 3}
+#tideCastStatus{margin-top:var(--space-2);color:var(--text)}
+#tideCastStatus p{margin:var(--space-1) 0 0}
 .samplebadge{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:var(--status-sample-bg);color:var(--status-sample);border:1px solid var(--line-sample)}
 /* 하단 시트 */
 .sheet{position:relative;background:var(--panel);border-top:1px solid var(--line);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));z-index:var(--z-map-tool)}
@@ -2150,6 +2160,17 @@ html[data-theme=night] #pointDlg{
     <h3 id="tideTitle">오늘 조석 <button class="x" id="tideClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <div class="empty" id="tideSub" style="padding:0"></div>
     <ul class="tidelist" id="tideList"></ul>
+    <section class="tideCast" aria-labelledby="tideCastTitle">
+      <h4 id="tideCastTitle">물돌이 전후표</h4>
+      <label for="tideCastTime">캐스팅 시각</label>
+      <input type="datetime-local" id="tideCastTime" lang="ko">
+      <div id="tideCastPlot" hidden>
+        <svg id="tideCastSvg" viewBox="0 8 366 106" role="img" aria-label="조위 곡선과 캐스팅 시각을 가리키는 세로 점선">
+          <path id="tideCastCurve"/><line id="tideCastLine" y1="14" y2="106"/>
+        </svg>
+      </div>
+      <div id="tideCastStatus" role="status"></div>
+    </section>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 보고 있는 화면 가운데에서 가장 가까운 조위 관측소(지도에 <span data-chart-icon="gauge"></span> 표시) · 실제 지금 시각 기준</div>
   </div>
 </div>
@@ -5082,7 +5103,37 @@ function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
   const ph=tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now);
   $('#tideSub').textContent=`음 ${md.ld}일 · ${mulWord(md.name)}`+(ph?` · 지금 ${ph.name}`:'')+(st.bed?` · 기준항 ${st.n}${st.josi?` (시간 ${st.josi}`+(isFinite(st.jogo)?`·높이 ×${st.jogo.toFixed(2)}`:'')+')':''} 보정`:st.km!=null?` · 관측소까지 약 ${st.km.toFixed(0)}km`:'');
   $('#tideList').innerHTML=ex.length?ex.map(e=>`<li class="${e.ms<now?'past':''}${nx&&Math.abs(e.ms-nx.ms)<60000?' next':''}"><span>${uiI(e.hi?'hi':'lo',' tideDir '+(e.hi?'hi':'lo'))}${e.hi?' 만조':' 간조'} ${hhmm(e.ms)}${nx&&Math.abs(e.ms-nx.ms)<60000?' · 다가오는 물때':''}</span><span>${e.h.toFixed(2)} m</span></li>`).join(''):'<li>이날 자료가 없어요</li>';
+  const input=$('#tideCastTime'), saved=pref('tideCastTime','');
+  input.value=Date.parse(saved)>=d0?saved:fmtLocal(now);
+  input.oninput=()=>{
+    if(input.value)setPref('tideCastTime',input.value);
+    renderTideCast(ser,input.value);
+  };
+  renderTideCast(ser,input.value);
   $('#tidePanel').classList.add('show');
+}
+function renderTideCast(ser,value){
+  const plot=$('#tideCastPlot'), status=$('#tideCastStatus'), at=Date.parse(value);
+  plot.hidden=true;
+  if(!value){status.textContent='캐스팅 시각을 골라 주세요';return;}
+  if(!ser.t?.length){status.textContent='조석 자료가 없어요';return;}
+  if(tideAtMs(ser,at)==null){status.textContent='예보 범위 밖이에요';return;}
+  const ex=tideExtremes(ser,at-14*3600e3,at+14*3600e3).filter(e=>e.ms>=ser.t[0]&&e.ms<=ser.t.at(-1));
+  const i=ex.findIndex(e=>e.ms>at), prev=ex[i-1], next=ex[i];
+  const curve=prev&&next?tideGraphCurve(ser,ex[i+1]?prev.ms:(ex[i-2]||prev).ms,(ex[i+1]||next).ms):null;
+  if(!curve){status.textContent='앞뒤 조석을 볼 수 없어요';return;}
+  const x=curve.X(at).toFixed(1), line=$('#tideCastLine');
+  $('#tideCastCurve').setAttribute('d','M'+curve.P(curve.pts));
+  line.setAttribute('x1',x);line.setAttribute('x2',x);
+  plot.hidden=false;
+  const row=(e,upcoming)=>{
+    const d=new Date(e.ms), day=d.toDateString()===new Date(at).toDateString()?'':`${d.getMonth()+1}/${d.getDate()} `;
+    const m=upcoming?Math.ceil((e.ms-at)/60000):Math.floor((at-e.ms)/60000);
+    const duration=m<60?`${m}분`:`${Math.floor(m/60)}시간`+(m%60?` ${m%60}분`:'');
+    const delta=upcoming?`${duration} 남았어요`:m?`${duration} 전`:e.ms===at?'지금':'1분 이내';
+    return `<p><b>${upcoming?'다음':'직전'} ${e.hi?'만조':'간조'} ${day}${hhmm(e.ms)}</b> · ${delta}</p>`;
+  };
+  status.innerHTML=row(prev,false)+row(next,true);
 }
 // 지금 쓰는 조위 관측소 위치를 지도에 표시 (누르면 조석표)
 let tideStMarker=null;
@@ -9544,7 +9595,16 @@ function renderFishLocation(){
   $('#fishLocationCard').hidden=!msg;
   $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable';
 }
-// 물때 그래프(2026-12-17 시안 ③): 직전·다음·그다음 물돌이 사이 한 주기를 높낮이 곡선으로 그리고, 칸마다 초·중·끝 들물/날물. 새 계산 없이 tideExtremes·tideAtMs만 쓴다.
+// 낚시 중 물때 그래프와 물돌이 전후표의 조위 표본 및 SVG 좌표.
+function tideGraphCurve(ser,t0,t1){
+  const W=366,Hh=150,pl=10,pr=10,top=22,bot=44, X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
+  const pts=[]; let lo=Infinity,hi=-Infinity;
+  for(let q=0;q<=120;q++){const t=t0+(t1-t0)*q/120, v=tideAtMs(ser,t); if(v==null)continue; pts.push([t,v]); lo=Math.min(lo,v);hi=Math.max(hi,v);}
+  if(pts.length<=60||!(hi>lo))return null;
+  const Y=v=>top+(1-(v-lo)/(hi-lo))*(Hh-top-bot), P=a=>a.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' L');
+  return {W,Hh,top,bot,X,Y,P,pts};
+}
+// 물때 그래프(2026-12-17 시안 ③): 직전·다음·그다음 물돌이 사이 한 주기를 높낮이 곡선으로 그리고, 칸마다 초·중·끝 들물/날물.
 function fishTideGraph(place,tide,fresh,now,allowed){
   const box=$('#fishTideBar'), svg=$('#fishTideSvg'); let ok=false;
   try{
@@ -9552,10 +9612,9 @@ function fishTideGraph(place,tide,fresh,now,allowed){
       const ex=tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3); let i=ex.findIndex(e=>e.ms>now);
       if(i>=1&&ex.length>=3){ const k=i+1<ex.length?i-1:i-2, w=[ex[k],ex[k+1],ex[k+2]];
         if(w[0]&&w[2]&&w[0].ms<=now&&now<=w[2].ms){
-          const W=366,Hh=150,pl=10,pr=10,top=22,bot=44, t0=w[0].ms,t1=w[2].ms, X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
-          const pts=[]; let lo=Infinity,hi=-Infinity; for(let q=0;q<=120;q++){const t=t0+(t1-t0)*q/120, v=tideAtMs(tide.ser,t); if(v==null)continue; pts.push([t,v]); lo=Math.min(lo,v);hi=Math.max(hi,v);}
-          if(pts.length>60&&hi>lo){
-            const Y=v=>top+(1-(v-lo)/(hi-lo))*(Hh-top-bot), P=a=>a.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' L');
+          const t0=w[0].ms,t1=w[2].ms, curve=tideGraphCurve(tide.ser,t0,t1);
+          if(curve){
+            const {W,Hh,top,bot,X,Y,P,pts}=curve;
             const done=pts.filter(([t])=>t<=now), edges=[w[0].ms,w[0].ms+(w[1].ms-w[0].ms)/3,w[0].ms+(w[1].ms-w[0].ms)*2/3,w[1].ms,w[1].ms+(w[2].ms-w[1].ms)/3,w[1].ms+(w[2].ms-w[1].ms)*2/3,w[2].ms];
             const names=(w[0].hi?['초날물','중날물','끝날물','초들물','중들물','끝들물']:['초들물','중들물','끝들물','초날물','중날물','끝날물']);
             const ci=Math.max(0,Math.min(5,edges.findIndex((e,j)=>j<6&&now>=e&&now<edges[j+1])));
@@ -10113,7 +10172,7 @@ $('#todayTide').onclick=()=>{
   const place=todayLocation(), tide=todayTideAt(place);
   if(tide)openTidePanel(tide,place);
   else if(!CONF.realData)$('#todaySettings').click();
-  else{todayData.retryAt=0; todayQueue(); toast('조석 예보를 다시 받고 있어요');}
+  else{todayData.retryAt=0; todayQueue(); toast('조석을 다시 받고 있어요');}
 };
 $('#todayAlert').onclick=()=>{
   const place=todayLocation(), tide=todayTideAt(place);
