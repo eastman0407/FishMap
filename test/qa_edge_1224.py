@@ -306,6 +306,26 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.locator('[data-main-tab=record]').click()
     page.wait_for_timeout(200)
     check('X31b 시각만으로 붙인 옛 사진도 시각을 옮긴 뒤 두 기록에 전처럼 보임', page.locator('#logList img[src*="9BB"]').count() == 2, pics(page))
+    # 가져온 뒤 새로 넣은 기록이 옛 사본의 옮긴 시각과 겹쳐도 되돌릴 때 남는다. 사본에만 있던 사진도 남는다
+    extra = rec(base + 1, name='새 기록', lat=34.9)
+    page.evaluate("([a,b,i,k])=>{localStorage.setItem('fishmap.log.v1',JSON.stringify(a));localStorage.setItem('fishmap.log.bak.v1',JSON.stringify(b));localStorage.setItem('fishmap.log.imp.v1',JSON.stringify(i));localStorage.setItem('fishmap.logph.v1',JSON.stringify({[k]:'data:image/jpeg;base64,/9CC'}))}",
+                  [[extra, rec(base + 9 * 3600000, name='가져온 것')], two, [f'{base + 9 * 3600000}|34.92500|128.07000'], keys[0]])
+    page.reload()
+    page.wait_for_timeout(700)
+    page.evaluate("document.querySelector('#logUndoImp').click()")
+    page.wait_for_timeout(400)
+    ph = pics(page)
+    gab = next((f"{r['t']}|{r['lat']:.5f}|{r['lng']:.5f}" for r in log(page) if r['name'] == '갑'), '')
+    check('X31c 되돌리기: 뒤에 넣은 기록은 남고, 사본에만 있던 사진도 그 기록에 남음', sorted(r['name'] for r in log(page)) == ['갑', '새 기록', '을'] and gab in ph, [[(r['name'], r['t']) for r in log(page)], list(ph)])
+    many = [rec(base - i * 60000, name='많음') for i in range(3000)]
+    page.evaluate("l=>localStorage.setItem('fishmap.log.v1',JSON.stringify(l))", many + [rec(base, name='겹침')])
+    page.evaluate("localStorage.removeItem('fishmap.log.bak.v1')")
+    import time as _t
+    t1 = _t.time(); page.reload(); page.wait_for_function("document.querySelector('#fishPage')"); dt = _t.time() - t1
+    check('X31d 기록이 3,000건이어도 켜는 데 오래 걸리지 않음(6초 안)', dt < 6 and len({r['t'] for r in log(page)}) == 3001, round(dt, 1))
+    page.evaluate("l=>localStorage.setItem('fishmap.log.v1',JSON.stringify(l))", two)
+    page.reload()
+    page.wait_for_timeout(700)
     bakt = page.evaluate("(()=>{window.AndroidBridge.shareText=()=>{};document.querySelector('#bakOut').click();return window.__backup})()")
     big = json.loads(bakt[bakt.index('{'):])
     big['ls'][KEY] = json.dumps([rec(9007199254740992), rec(9007199254740992, memo='또')])
@@ -333,9 +353,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.wait_for_selector('#photoBody:not([hidden])')
     page.wait_for_timeout(300)
     stuck = page.evaluate("[document.querySelector('#photoSave').disabled,document.querySelector('#photoBack').disabled]")
+    blank = [page.locator('#photoTime').input_value(), page.locator('#photoPlace').input_value()]
     page.evaluate("()=>{URL.createObjectURL=window.__oc}")
     page.locator('#photoBack').click()
     page.wait_for_timeout(400)
+    check('X34b 못 읽은 사진에 앞 사진의 시각·위치가 남지 않음', blank[0] == '' and blank[1] != 'gps', blank)
     check('X34 한 장을 읽다 틀어져도 건너뛰고 다음 장으로', stuck == [False, False] and '2번째' in page.locator('#photoCount').inner_text(), [stuck, page.locator('#photoCount').inner_text()])
     page.locator('#photoClose').click()
     page.close()

@@ -151,6 +151,16 @@ with sync_playwright() as pw:
     page.locator('#toast button').first.click()
     page.wait_for_timeout(500)
     check('F18 낚시 중에 위치를 받으면 화면을 바꾸지 않고, 누르면 지도에서 열림', held == 'fish' and page.evaluate('document.body.dataset.main') == 'map' and abs(page.evaluate('__QA.sel().lat') - 35.1) < 1e-3, [held, toast(page)])
+    page.evaluate("()=>{document.querySelector('#fishResume').click();__QA.shareIn('여기 https://maps.google.com/?q=35.2000,129.1000')}")
+    page.wait_for_timeout(400)
+    page.locator('#fishBite').click()
+    page.wait_for_timeout(300)
+    page.evaluate("document.querySelector('[data-main-tab=today]').click()")
+    page.wait_for_timeout(700)
+    again = toast(page)
+    page.locator('#toast button').first.click()
+    page.wait_for_timeout(500)
+    check('F22 낚시 중 받은 위치 알림이 덮여도 화면을 나갈 때 다시 물음', '받은 위치' in again and abs(page.evaluate('__QA.sel().lat') - 35.2) < 1e-3, again)
     page.close()
 
     # 6. 앞날을 보던 중 자정
@@ -165,6 +175,16 @@ with sync_playwright() as pw:
     page.wait_for_timeout(1500)
     check('F13 앞날을 보던 중 자정이 지나도 고른 날짜와 보던 자리 그대로', page.evaluate('window.__mark') is None and '그날' in tag and page.evaluate("document.querySelector('#vdayTag').hidden") is False and page.locator('#vdayTag').text_content() == tag
           and page.evaluate("__QA.sel()?.name") == '보던 자리', [tag, page.locator('#vdayTag').text_content(), page.evaluate('window.__mark'), page.evaluate("__QA.sel()?.name")])
+    page.close()
+
+    # 이미 지나간 시각을 보던 중이었다면 지금으로
+    page = opened(now=late)
+    page.locator('[data-main-tab=map]').click()
+    page.evaluate("()=>{const s=document.querySelector('#slider');s.value=1500;s.dispatchEvent(new Event('input'));document.activeElement?.blur()}")
+    page.clock.set_fixed_time(late + timedelta(hours=8))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(1500)
+    check('F21 다음 날 01시를 보다가 08시에 돌아오면 지금 시각으로', abs(int(page.locator('#slider').input_value()) - 478) < 12, page.locator('#slider').input_value())
     page.close()
 
     # 7. 밤낚시 중 자정

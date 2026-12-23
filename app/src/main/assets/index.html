@@ -5658,7 +5658,7 @@ const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return A
 const okT=t=>Number.isFinite(t)&&t>0&&t<41e11;   // 2099년까지. 더 큰 수는 1을 더해도 그대로라 아래 반복이 끝나지 않는다
 const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(okT(t))while(s.has(t))t++; return t;};
 const newT=t=>freeT(t,loadLog(),loadLogBak()||[],logGone.list.map(g=>g.r));   // 되돌리기를 기다리는 지운 기록과도 겹치지 않게
-const uniqT=(a,moved)=>{const s=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; const was=r.t; while(s.has(r.t))r.t++; s.add(r.t); if(r.t!==was&&moved)moved(r,was);} return a;};
+const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; if(seen.has(r.t)){let t=r.t; while(all.has(t))t++; all.add(t); r.t=t;} seen.add(r.t);} return a;};   // 겹친 것만 옮긴다
 const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
@@ -6125,7 +6125,7 @@ $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environmen
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
   photoLoad();};
-async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoSave').disabled=true; photoDupHide(); photoCountShow();
+async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; PHOTO_ST.manual=false; $('#photoSave').disabled=true; photoDupHide(); photoCountShow();
   try{
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(seq!==PHOTO_ST.seq)return;
@@ -6133,7 +6133,7 @@ async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; co
   const thumb=await Promise.race([makeThumb(f),new Promise(ok=>setTimeout(()=>ok(null),20000))]); if(seq!==PHOTO_ST.seq)return;
   PHOTO_ST.thumb=thumb; PHOTO_ST.bad=!PHOTO_ST.thumb; PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';
   if(PHOTO_ST.bad){const err=$('#photoErr'); err.textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); err.hidden=false;}
-  }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; photoBuildBody(null); $('#photoErr').textContent='이 사진은 읽지 못했어요'; $('#photoErr').hidden=false;}}
+  }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=''; $('#photoThumb').removeAttribute('src'); $('#photoErr').textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); $('#photoErr').hidden=false;}}
   if(seq!==PHOTO_ST.seq)return;
   $('#photoSave').disabled=false; $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
 $('#photoPlace').onchange=()=>{const v=$('#photoPlace').value; if(/^p\d+$/.test(v)&&PHOTO_ST.places[+v.slice(1)])$('#photoName').value=PHOTO_ST.places[+v.slice(1)].name;};
@@ -6151,15 +6151,21 @@ $('#photoBack').onclick=()=>{if(PHOTO_ST.queue.length>1)photoDone(false); else p
     b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const j=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length; tabs[j].focus(); tabs[j].click(); e.preventDefault();}};});}
 {const c=$('#patEstChk'); if(c){c.checked=patEstOn(); c.onchange=()=>{setPref('patEst',c.checked?'1':''); renderLog();};}}
 // 예전 판에서 같은 시각으로 남은 기록이 있으면 처음 켤 때 한 번 떼어 놓는다. 자리가 다르면 사진도 따라간다
-(()=>{const a=loadLog(), b=loadLogBak()||[], m=phLoad(), imp=jparse(localStorage.getItem(LOGIMP),null), to=new Map(); let n=0;
-  const count=(l,k)=>l.filter(r=>logKey(r)===k).length, once=new Map(a.map(r=>[logKey(r),count(a,logKey(r))===1]));
-  uniqT(a,(r,was)=>{n++; const k=logKey({...r,t:was}); if(once.get(k))to.set(k,r.t); if(Array.isArray(imp)&&imp.includes(k))imp.push(logKey(r));});
-  for(const r of b){const k=logKey(r); if(to.has(k)&&count(b,k)===1){r.t=to.get(k); n++;}}
-  uniqT(b,()=>{n++;}); if(!n)return;
-  const left=new Set([...a,...b].map(logKey)); for(const [k,t] of to){const old=k.slice(0,k.indexOf('|')), pic=k in m?m[k]:m[old];   // 시각만으로 붙인 아주 옛 사진도 함께
-    if(pic!==undefined){m[`${t}${k.slice(k.indexOf('|'))}`]=pic; if(!left.has(k))delete m[k];}}
+// 지금 목록과 가져오기 전 사본에 같이 든 기록은 같은 시각으로 옮긴다(되돌릴 때 늘거나 사라지지 않게)
+(()=>{const a=loadLog(), b=loadLogBak()||[], hit=new Set();
+  for(const l of [a,b]){const seen=new Set(); for(const r of l)if(okT(r.t)){if(seen.has(r.t))hit.add(r.t); seen.add(r.t);}}
+  if(!hit.size)return;
+  const m=phLoad(), imp=jparse(localStorage.getItem(LOGIMP),null), all=new Set([...a,...b].map(r=>r.t)), at=new Map(), kept=new Set(), pics=new Map();
+  for(const l of [a,b]){const nth=new Map();
+    for(const r of [...l].reverse()){const was=r.t; if(!hit.has(was))continue;
+      const k=logKey(r), n=(nth.get(k)||0)+1, id=k+'#'+n; nth.set(k,n);
+      if(!at.has(id)){let t=was; if(kept.has(t)){while(all.has(t))t++; all.add(t);} else kept.add(t); at.set(id,t);}
+      if(at.get(id)===was)continue;
+      r.t=at.get(id); const nk=logKey(r), pic=k in m?m[k]:m[String(was)]; if(pic!==undefined)pics.set(nk,pic);
+      if(Array.isArray(imp)&&imp.includes(k)&&!imp.includes(nk))imp.push(nk);}}
+  for(const [k,v] of pics)m[k]=v;
   const was=[LOGK,LOGBK,LOGIMP,PHK].map(k=>[k,localStorage.getItem(k)]);
-  try{localStorage.setItem(LOGK,JSON.stringify(a)); if(b.length)localStorage.setItem(LOGBK,JSON.stringify(b)); if(Array.isArray(imp))localStorage.setItem(LOGIMP,JSON.stringify(imp)); if(to.size)localStorage.setItem(PHK,JSON.stringify(m));}
+  try{localStorage.setItem(LOGK,JSON.stringify(a)); if(b.length)localStorage.setItem(LOGBK,JSON.stringify(b)); if(Array.isArray(imp))localStorage.setItem(LOGIMP,JSON.stringify(imp)); if(pics.size)localStorage.setItem(PHK,JSON.stringify(m));}
   catch(e){for(const [k,v] of was)try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){}}})();
 phCleanup();
 let logPinLayer=L.layerGroup().addTo(map);
@@ -8063,7 +8069,8 @@ async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);};
-  if(document.body.dataset.main==='fish'){toastAct('받은 위치를 찾았어요','지도에서 열기',open,12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
+  SHARE.hold=null;
+  if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open();
   toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);}
 window.__shareIn=()=>{try{const t=NATIVE&&NATIVE.takeShare&&NATIVE.takeShare(); if(t)shareIn(t);}catch(e){}};
@@ -9305,6 +9312,7 @@ function showMain(tab,focus=false,swiping=false){
     if(REC.pinSource==='today')showRecommendationSource('today');
     nowRecRender(true);
   }
+  if(previous==='fish'&&tab!=='fish'&&SHARE.hold){const go=SHARE.hold; SHARE.hold=null; setTimeout(()=>toastAct('낚시 중에 받은 위치가 있어요','지도에서 열기',go,12000),300);}
   if(tab==='fish'){
     renderFish();
     if(focus)$('#fishPlace').focus();
@@ -10615,7 +10623,7 @@ try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeIte
     if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.z))map.setView([r.lat,r.lng],r.z,{animate:false});
     if(['today','map','record'].includes(r.main)&&r.main!==document.body.dataset.main)showMain(r.main);
     // 고른 날짜·시각과 보던 자리는 그대로. 이미 지난 시각이면 지금으로 둔다
-    if(r.view>=t0.getTime()){const min=Math.round((r.view-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
+    if(r.view>Date.now()){const min=Math.round((r.view-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
     if(r.main==='map'&&r.sel&&Number.isFinite(r.sel.lat)&&Number.isFinite(r.sel.lng))select(r.sel.lat,r.sel.lng,r.sel.name);}}catch(e){}
 
 // 시작 화면(r23): 실제 진행(암석 자료·첫 추천 계산)에 맞춰 1/4~4/4를 보여 주고, 끝나면 걷는다.
