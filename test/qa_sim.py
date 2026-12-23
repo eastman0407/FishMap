@@ -19,6 +19,7 @@ exec(src+'''
             if E(js): return round(time.time()-t,1)
             pg.wait_for_timeout(200)
         return None
+    E("__QA.FINE.noCoast=true") # 가짜 지도 타일로 만든 세상: 계산 마스크도 그 타일에서 읽는다(실제 해안선 자료와 어긋난다)
     RATIO="""(()=>{const th=__QA.tH(),o=[];for(let yy=1;yy<20;yy++)for(let xx=1;xx<10;xx++){const x=xx*__QA.W()/10,y=yy*__QA.H()/20;
       if(!__QA.isWater(x,y))continue;const ll=_map.containerPointToLatLng([x,y]);const a=__QA.flowAt(ll.lat,ll.lng,th),b=__QA.baseAt(ll.lat,ll.lng,th);
       if(a&&b&&a.est&&Math.hypot(b.vE,b.vN)>0.05)o.push(Math.hypot(a.vE,a.vN)/Math.hypot(b.vE,b.vN));}return o;})()"""

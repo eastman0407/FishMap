@@ -100,8 +100,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         if (!ACT.equals(a)) return;
         int id = in.getIntExtra("id", 0);
-        if (!take(c, id)) return;
         ensureChannel(c);
+        NotificationManager nmc = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        // 알림이 꺼져 있으면 예약을 남겨 둔다 → 위험 시각 전에 켜고 앱에 돌아오면 다시 건다
+        if (!nmc.areNotificationsEnabled() || nmc.getNotificationChannel(CH).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        if (!take(c, id)) return;
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(c, CH)

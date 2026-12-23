@@ -344,7 +344,7 @@ public class MainActivity extends Activity {
                 startActivity(it); return "ok";
             } catch (android.content.ActivityNotFoundException e) {
                 try { Intent m = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)); m.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(m); }
-                catch (Exception e2) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+                catch (Exception e2) { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e3) { return "err:" + e3.getMessage(); } }
                 return "store";
             } catch (Exception e) { return "err:" + e.getMessage(); }
         }

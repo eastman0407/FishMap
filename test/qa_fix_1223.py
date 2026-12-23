@@ -22,6 +22,16 @@ with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
 
     page, errors = open_app(browser)
+    got = page.evaluate("""async()=>{ const SC=12, D=171*SC, ST=147*SC, out=[];
+      const at=async(la,lo)=>{const p=__QA.map.project([la,lo],15), ix=Math.floor(p.x/ST), iy=Math.floor(p.y/ST);
+        const T={lv:15,ox:ix*ST,oy:iy*ST,gx:171,gy:171}; const s=await __QA.coastMask(T); if(!s)return null;
+        return s[Math.floor((p.y-T.oy)/SC)*171+Math.floor((p.x-T.ox)/SC)];};
+      return [await at(34.92075,128.03358), await at(34.9219,128.0327), await at(34.9300,128.0250), await at(34.9150,128.0280)]; }""")
+    check('창선대교 물목은 물, 창선도 안쪽은 벽(해안선 자료)', got[:3] == [0, 0, 0] and got[3] == 1, got)
+    page.close()
+
+
+    page, errors = open_app(browser)
     got = page.evaluate("""()=>{ const c=__QA.map.getCenter(); return __QA.riseShoreNoMask(c.lat,c.lng); }""")
     check('S1 바다 판별 자료가 없으면 뭍 방향을 말하지 않는다', got is None, got)
 
@@ -57,22 +67,25 @@ with sync_playwright() as playwright:
 
     page, errors = open_app(browser)
     csv = '"날짜","시각","위도","경도"\n"2026-12-01","09:00","34.9","128.0"\n"2026-12-02","09:00","",""\n'
-    page.evaluate("""()=>{__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}]); __QA.phSet(1000,'data:image/jpeg;base64,AA')}""")
+    page.evaluate("""()=>{__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}]); __QA.phSet(__QA.loadLog()[0],'data:image/jpeg;base64,AA')}""")
     page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
     page.evaluate("t=>__QA.logImportText(t)", csv); page.wait_for_timeout(300)
     got = page.evaluate("[__QA.loadLog().length, __QA.loadLog()[0].t, document.querySelector('#toast').innerText]")
     check('S7 못 읽은 줄이 있으면 바꾸기 전에 묻는다', got[1] == 1000 and '못 읽었어요' in got[2], got)
     page.locator('#toast button').click(); page.wait_for_timeout(300)
     page.evaluate("__QA.phCleanup()")
-    check('S6 되돌리기 사본의 사진은 남는다', page.evaluate("!!__QA.phLoad()['1000']"))
+    check('S6 되돌리기 사본의 사진은 남는다', page.evaluate("Object.keys(__QA.phLoad()).some(k=>k.split('|')[0]==='1000')"))
+    before = len(errors); page.reload(); page.wait_for_timeout(2500)
+    check('S8 저장한 기록이 있어도 다시 열 때 오류가 없다', errors[before:] == [] and page.evaluate("typeof window.__QA.loadLog==='function'&&__QA.loadLog().length>0"), errors[before:])
     page.evaluate("()=>{const a=__QA.loadLog(); a.unshift({t:Date.now(),lat:34.9,lng:128,name:'새'}); __QA.saveLog(a); __QA.logUndoImport()}")
     names = page.evaluate("__QA.loadLog().map(r=>r.name)")
     check('9 되돌려도 가져온 뒤 적은 기록은 남는다', names == ['새', '옛'], names)
+    page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
     page.evaluate("__QA.renderLog()")
     li = page.locator('#logList>li').nth(1)
     li.locator('[data-more]').click(); li.locator('[data-edit]').click()
     li.locator('[data-phdel]').click(); li.locator('[data-ecancel]').click(); page.wait_for_timeout(300)
-    check('F6 편집을 취소하면 지운 사진이 돌아온다', page.evaluate("!!__QA.phLoad()['1000']"))
+    check('F6 편집을 취소하면 지운 사진이 돌아온다', page.evaluate("Object.keys(__QA.phLoad()).some(k=>k.split('|')[0]==='1000')"))
     page.evaluate("()=>{const o=Storage.prototype.setItem; window.block=()=>Storage.prototype.setItem=function(k,v){if(k==='fishmap.log.v1')throw new Error('full'); return o.call(this,k,v)}}")
     li = page.locator('#logList>li').nth(0)
     li.locator('[data-more]').click(); li.locator('[data-edit]').click()
