@@ -105,5 +105,16 @@ with sync_playwright() as playwright:
     check('스크립트 오류 없음', not errors, errors[:2])
     page.close()
 
+    page, errors = open_app(browser)
+    page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
+    page.evaluate("()=>{__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}]); __QA.renderLog()}")
+    page.evaluate("t=>__QA.logImportText(t)", '"날짜","시각","위도","경도"\n"2026-12-01","09:00","34.9","128.0"\n')
+    page.evaluate("()=>{const a=__QA.loadLog(); a.unshift({t:a[0].t,lat:35.5,lng:129,name:'같은 시각 다른 자리'}); __QA.saveLog(a); __QA.logUndoImport()}")
+    got = page.evaluate("__QA.loadLog().map(r=>r.name)")
+    check('검토 5 같은 시각의 다른 자리 기록은 되돌려도 남는다', '같은 시각 다른 자리' in got, got)
+    page.evaluate("()=>{__QA.renderLog(); window.__safetyPermissionResult(false)}")
+    check('스크립트 오류 없음(가져오기)', not errors, errors[:2])
+    page.close()
+
     print(f'결과: {sum(results)}/{len(results)}')
     raise SystemExit(0 if all(results) else 1)

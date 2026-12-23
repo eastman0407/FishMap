@@ -187,6 +187,8 @@ public class MainActivity extends Activity {
         if (code == 8) {
             askingSafetyNotifications = false;
             safetyNotificationsChanged();
+            final boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            if (web != null) web.post(() -> web.evaluateJavascript("window.__safetyPermissionResult&&window.__safetyPermissionResult(" + granted + ")", null));
             if (pendingGeoCb != null) requestLocationPermission();
         }
     }
@@ -299,6 +301,9 @@ public class MainActivity extends Activity {
                 @SuppressWarnings("deprecation") int vc = pi.versionCode; return pi.versionName + " (" + vc + ")"; } catch (Throwable e) { return "?"; }
         }
         /** 안전 알림: 알림 권한 확인(없으면 요청). "ok" / "asked"(지금 물어봄) / "off"(꺼져 있음) */
+        @JavascriptInterface public boolean alarmPending(int id) {
+            return AlarmReceiver.pending(MainActivity.this, id);
+        }
         @JavascriptInterface public String notifyPrep() {
             String status = notifyStatus();
             if ("ask".equals(status)) {

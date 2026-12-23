@@ -26,7 +26,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     /** 예약. 정확한 알람이 허용되면 "exact", 아니면 몇 분 늦을 수 있는 "inexact" */
-    static String schedule(Context c, int id, long at, String title, String text, long until) {
+    static synchronized String schedule(Context c, int id, long at, String title, String text, long until) {
         store(c).edit().putLong("u" + id, until).apply();
         return set(c, id, at, title, text);
     }
@@ -45,7 +45,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         return exact ? "exact" : "inexact";
     }
 
-    static void cancel(Context c, int id) {
+    static synchronized void cancel(Context c, int id) {
         String v = store(c).getString("a" + id, null);
         store(c).edit().remove("a" + id).remove("u" + id).apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
@@ -56,7 +56,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     /** 저장해 둔 예약을 휴대폰에 다시 건다. 권한 해제·강제 종료·재부팅으로 OS 예약이 사라져도 되살린다.
      *  알림 시각이 지났어도 위험 시각(until) 전이면 늦게라도 알린다. */
-    static void rearm(Context c) {
+    static synchronized void rearm(Context c) {
         long now = System.currentTimeMillis();
         for (Map.Entry<String, ?> e : store(c).getAll().entrySet()) {
             if (!e.getKey().startsWith("a")) continue;
@@ -64,10 +64,22 @@ public class AlarmReceiver extends BroadcastReceiver {
                 String[] p = String.valueOf(e.getValue()).split("\n", 3);
                 int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
                 long until = store(c).getLong("u" + id, at + 60000);
-                if (p.length == 3 && (at > now || until > now)) set(c, id, Math.max(at, now + 5000), p[1], p[2]);
+                if (p.length == 3 && (at > now || until > now + 10000)) set(c, id, Math.max(at, now + 5000), p[1], p[2]);
                 else store(c).edit().remove(e.getKey()).remove("u" + id).apply();
             } catch (Exception ignore) { }
         }
+    }
+
+    static synchronized boolean pending(Context c, int id) {
+        return store(c).contains("a" + id);
+    }
+
+    /** 띄워도 되는 알림이면 저장에서 빼고 true. 취소했거나 앱이 건 것이 아니거나 위험 시각이 지난 알림은 false */
+    private static synchronized boolean take(Context c, int id) {
+        if (!store(c).contains("a" + id)) return false;
+        long until = store(c).getLong("u" + id, 0);
+        store(c).edit().remove("a" + id).remove("u" + id).apply();
+        return until == 0 || System.currentTimeMillis() <= until;
     }
 
     static void ensureChannel(Context c) {
@@ -88,9 +100,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         if (!ACT.equals(a)) return;
         int id = in.getIntExtra("id", 0);
-        // 저장된 예약이 없는 알림은 띄우지 않는다(취소했거나 앱이 건 것이 아니다).
-        if (!store(c).contains("a" + id)) return;
-        store(c).edit().remove("a" + id).remove("u" + id).apply();
+        if (!take(c, id)) return;
         ensureChannel(c);
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
