@@ -19,6 +19,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
     c = page.evaluate("__QA.map.getCenter()")
     check('A1 좌표를 넣으면 그 자리로', abs(c['lat'] - 34.91234) < 0.01 and abs(c['lng'] - 128.05678) < 0.01, c)
+    page.fill('#q', '35.225, 129.228')
+    page.press('#q', 'Enter')
+    page.wait_for_timeout(800)
+    c = page.evaluate("__QA.map.getCenter()")
+    check('A6 소수 세 자리 좌표도 바로', abs(c['lat'] - 35.225) < 0.03 and abs(c['lng'] - 129.228) < 0.03, c)
     now = int(time.time() * 1000)
     rows = [dict(t=now - i * 3600000, name=f'자리{i}', lat=34.92, lng=128.07, fish='', memo='', mul='7물', phase='중들물') for i in range(3)]
     page.evaluate("r=>localStorage.setItem('fishmap.log.v1',JSON.stringify(r))", rows)
