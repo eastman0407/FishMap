@@ -228,10 +228,11 @@ with sync_playwright() as playwright:
     check('S48 편집에 ‘사진 붙이기’ 단추(사진 없는 기록)', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 붙이기')
     page.locator('#logList>li').nth(2).locator('[data-phfile]').set_input_files(big_jpg); page.wait_for_timeout(900)
     check('S49 사진을 붙이면 ‘사진 바꾸기’ + 저장소에 2장', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 바꾸기' and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 2)
-    page.locator('#logList>li').nth(2).locator('[data-ecancel]').click(); page.wait_for_timeout(300)
-    check('S50 편집을 닫으면 카드에 썸네일이 나타남', page.locator('#logList>li .phBtn img').count() == 2)
+    # 2026-12-23: 사진도 글자처럼 '저장'을 눌러야 남는다(취소·편집 닫기는 되돌린다).
+    page.locator('#logList>li').nth(2).locator('[data-esave]').click(); page.wait_for_timeout(300)
+    check('S50 저장하면 카드에 썸네일이 나타남', page.locator('#logList>li .phBtn img').count() == 2)
     page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
-    page.locator('#logList>li').nth(2).locator('[data-phdel]').click(); page.wait_for_timeout(200); page.locator('#logList>li').nth(2).locator('[data-ecancel]').click(); page.wait_for_timeout(300)
+    page.locator('#logList>li').nth(2).locator('[data-phdel]').click(); page.wait_for_timeout(200); page.locator('#logList>li').nth(2).locator('[data-esave]').click(); page.wait_for_timeout(300)
     check('S51 사진 지우기', page.locator('#logList>li .phBtn img').count() == 1 and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 1)
     page.close()
     # ── r18: 어종 고르기 · 어종별 통계 ──
