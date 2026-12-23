@@ -62,7 +62,6 @@ exec(src+r'''
     # 카드 뒤로 비치는 유속선은 유속색을 유지하므로, 카드와 지도 바탕은 흐름선을 숨긴 화면에서 잰다.
     E("document.querySelector('#flow').style.visibility='hidden'"); pg.wait_for_timeout(100); pg.screenshot(path=shot('b62_night_noflow.png')); im2=Image.open(shot('b62_night_noflow.png')).convert('RGB'); E("document.querySelector('#flow').style.visibility=''")
     main_tab('today')
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#nowCard').scroll_into_view_if_needed()
     pg.locator('#nowCard').screenshot(path=shot('b62_night_forecast.png'))
     forecast=Image.open(shot('b62_night_forecast.png')).convert('RGB')

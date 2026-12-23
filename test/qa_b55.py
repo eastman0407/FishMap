@@ -4,7 +4,6 @@ _c=open('test/qa_b49.py').read()
 head=_c.split("    # ── U-10 상태창 ──")[0]
 body=r'''
     go(13,34.92,128.07,0); pg.wait_for_timeout(1800)
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#nowCard').scroll_into_view_if_needed()
     E("__QA.nowView('now')"); pg.wait_for_timeout(400)
     R=lambda q:E(f"(()=>{{const e=document.querySelector('{q}'); if(!e)return null; const b=e.getBoundingClientRect(); return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)];}})()")

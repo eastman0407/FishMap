@@ -30,8 +30,8 @@ class PageHandler(SimpleHTTPRequestHandler):
         pass
 
 
-def start_mock(stack, env):
-    log_path = QA_DIR / "mock.log"
+def start_mock(stack, env, name):
+    log_path = QA_DIR / f"mock_{name}.log"
     log = stack.enter_context(log_path.open("wb"))
     process = subprocess.Popen(["node", "test/mock_roms_real.js"], cwd=ROOT,
                                env={**env, "QA_EPHEMERAL_MOCK": "1"}, stdout=log, stderr=log)
@@ -82,7 +82,7 @@ def run(name, script, timeout):
         runtime = QA_DIR / "runtime"
         runtime.mkdir(exist_ok=True)
         env.update(TEMP=str(runtime), TMP=str(runtime), TMPDIR=str(runtime))
-        env["QA_MOCK_URL"] = start_mock(servers, env)
+        env["QA_MOCK_URL"] = start_mock(servers, env, name)
         handler = partial(PageHandler, directory=str(QA_DIR))
         http = servers.enter_context(open_server(handler))
         Thread(target=http.serve_forever, daemon=True).start()

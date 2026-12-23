@@ -7,10 +7,9 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from qa_browser import launch_chromium
-from qa_paths import APP_URL, QA_DIR
+from qa_paths import APP_URL, QA_DIR, real_leaflet
 
 
-LEAFLET = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet')
 SHOTS = QA_DIR / 'shots/T-R08'
 BASE = {'lat': 34.92, 'lng': 128.07, 'name': '삼천포항'}
 FAV = {'lat': 34.925, 'lng': 128.047, 'name': '늑도항'}
@@ -30,6 +29,7 @@ def check(label, passed, detail=''):
 
 
 def open_page(browser, km=5.1, permission='yes', native=True, point=BASE):
+    leaflet = real_leaflet()
     page = browser.new_page(viewport={'width': 390, 'height': 844}, timezone_id='Asia/Seoul',
                             is_mobile=True, has_touch=True, reduced_motion='reduce')
     page.set_default_timeout(7000)
@@ -68,7 +68,7 @@ def open_page(browser, km=5.1, permission='yes', native=True, point=BASE):
     def route(request):
         name = request.request.url.rsplit('/', 1)[-1]
         if name in ('leaflet.min.js', 'leaflet.min.css'):
-            return request.fulfill(path=LEAFLET / name)
+            return request.fulfill(path=leaflet / name)
         if request.request.url.startswith(APP_URL.rsplit('/', 1)[0] + '/'):
             return request.continue_()
         return request.abort()

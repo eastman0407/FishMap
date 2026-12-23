@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 from qa_browser import launch_chromium
 from qa_card import MEASURE as CARD_TEXT, OPEN_PLACE, set_font, settle
-from qa_paths import QA_DIR, shot
+from qa_paths import real_leaflet, shot
 from qa_place import open_map
 from qa_today_point import MEASURE as ACCESSIBILITY
 
@@ -176,7 +176,7 @@ def main():
         page = browser.new_page(viewport={'width':390, 'height':844}, is_mobile=True, has_touch=True,
                                 reduced_motion='reduce', device_scale_factor=1)
         page.set_default_timeout(6000)
-        open_map(page, Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet'))
+        open_map(page, real_leaflet())
         page.evaluate('__QA.map.setView([34.92,128.07],13,{animate:false})')
         behavior(page, page.context.new_cdp_session(page))
         page.evaluate("__QA.pointView('none')")

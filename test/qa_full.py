@@ -108,13 +108,15 @@ with sync_playwright() as p:
     # build-126: 실제 현재를 따라갈 때는 '현재로'가 숨는다.
     if pg.is_visible('#nowBtn'):
         pg.click('#nowBtn')
+    pg.locator('#fCard [data-timechip]').click()
     pg.fill('#slider','600'); pg.dispatch_event('#slider','input'); pg.wait_for_timeout(300)
     check('B8 시간 슬라이더', E(pg,"__QA.tMin()")==600, pg.inner_text('#timeLabel'))
     pg.click('#play'); pg.wait_for_timeout(1500); t1=E(pg,"__QA.tMin()"); pg.click('#play')
     check('B9 재생 버튼', t1>600, f"600→{t1:.0f}")
+    pg.locator('#timeBack').click()
     # 저장한 자리
     pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
-    dlg.get_by_label('포인트 이름').fill('테스트포인트')
+    dlg.get_by_label('자리 이름').fill('테스트포인트')
     dlg.get_by_label('메모 (선택)',exact=True).fill('썰물 때 문어')
     dlg.get_by_role('button',name='저장',exact=True).click()
     check('B10 저장한 자리 모달에서 이름·메모 저장(REQ-06)', any(f['name']=='테스트포인트' and f.get('memo')=='썰물 때 문어' for f in E(pg,"__QA.loadFavs()")))
@@ -261,7 +263,7 @@ with sync_playwright() as p:
     check('H7 지도 손으로 움직이면 따라가기 꺼짐', not E(pg,"__QA.FOLLOW.on"))
     # 저장한 자리 백업
     pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
-    dlg.get_by_label('포인트 이름').fill('백업시험A')
+    dlg.get_by_label('자리 이름').fill('백업시험A')
     dlg.get_by_label('메모 (선택)',exact=True).fill('선착장 앞')
     dlg.get_by_role('button',name='저장',exact=True).click()
     open_favorites(pg); pg.click('#favExport'); pg.wait_for_timeout(300)

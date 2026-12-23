@@ -84,7 +84,6 @@ exec(src+'''
     E("__QA.pointView('none')")
     # M3 지금 카드
     main_tab('today')
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#nowCard').scroll_into_view_if_needed()
     nf=rect('#nowCard'); m2=rect('#map')
     drag(mid('#nowHead'),-80); n1=rect('#nowCard'); mi=E("document.querySelector('#nowCard').classList.contains('mini')")

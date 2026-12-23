@@ -58,7 +58,7 @@ exec(src+r'''
     dialog=pg.get_by_role('dialog', name='저장한 자리')
     opened_point=tap(pg.locator('#fcStar')) and dialog.is_visible() and E("__QA.PV.mode==='card'")
     if opened_point:
-        dialog.get_by_label('포인트 이름').fill('흐름 시험 자리')
+        dialog.get_by_label('자리 이름').fill('흐름 시험 자리')
     saved_point=opened_point and tap(dialog.get_by_role('button',name='저장',exact=True)) and TAPS[0]==2
     E("__QA.pointView('none')")
     ok=(tap(pg.locator('#mapFavBtn'))
@@ -88,6 +88,7 @@ exec(src+r'''
     check('T4 🎣 한 번에 기록 → 📓 기록 탭에서 어종 적기 → 다시 열어도 남음', opened and n==1 and saved_fish=='갑오징어' and '갑오징어' in text('#logList'), [n, saved_fish])
     E("document.querySelector('#planClose').click()")
     # ── T5 주변 추천 → 핀 → 길 안내 앱이 그 자리로 ──
+    E("document.querySelector('[data-main-tab=map]').click()")  # 2026-12-23: '기록 보기'는 기록 탭으로 간다
     go(13,34.93,128.07,0); pg.wait_for_timeout(800)
     E("window.__nav=[]; window.AndroidBridge.openExt=(u,p)=>{window.__nav.push([u,p]); return 'ok';}")
     TAPS[0]=0; tapmap(200,470); tap(pg.locator('#fcNearRec')); t=wait("!__QA.REC.busy&&__QA.REC.res&&__QA.REC.res.pick&&__QA.REC.res.pick.length>0",240)

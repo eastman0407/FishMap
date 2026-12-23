@@ -73,7 +73,7 @@ with sync_playwright() as playwright:
     evaluate('args=>__QA.select(...args)', [LAT, LNG, NAME])
     star = page.locator('#fcStar')
     dialog = page.get_by_role('dialog', name='저장한 자리', exact=True)
-    name = dialog.get_by_label('포인트 이름', exact=True)
+    name = dialog.get_by_label('자리 이름', exact=True)
     memo = dialog.get_by_label('메모 (선택)', exact=True)
     save = dialog.get_by_role('button', name='저장', exact=True)
     cancel = dialog.get_by_role('button', name='취소', exact=True)

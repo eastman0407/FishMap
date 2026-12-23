@@ -79,4 +79,4 @@ with sync_playwright() as p:
     check("M8 오류 없음", not errs)
     b.close()
 srv.shutdown()
-print(f"\n{sum(res)}/{len(res)} 통과"); sys.exit(0 if all(res) else 1)
+print(f"\n결과: {sum(res)}/{len(res)} 통과"); sys.exit(0 if all(res) else 1)

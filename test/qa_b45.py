@@ -80,7 +80,6 @@ exec(src+'''
     # U-48: M3는 접기 대신 쪽 넘기기 → 쪽이 넘어갈 때만 톡
     E("__QA.pointView('none')")
     main_tab('today')
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#ncPages').scroll_into_view_if_needed()
     E("__QA.nowView('now'); __QA.ncGo(0,true)"); pg.wait_for_timeout(300)
     bx=E("(()=>{const b=document.querySelector('#ncPages').getBoundingClientRect(); return [b.left+b.width/2,b.top+b.height/2,b.width];})()")

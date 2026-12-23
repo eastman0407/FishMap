@@ -42,7 +42,6 @@ exec(src+'''
     def rect(q): return E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.bottom)];}})()")
     def mid(q): r=rect(q); return [r[0]+r[2]/2, r[1]+r[3]/2]
     E("__QA.updateTideChips(); __QA.updateUI&&0"); pg.wait_for_timeout(300)
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#nowCard').scroll_into_view_if_needed()
     # 🔴 2026-12-06 (E-Z): `#phaseChip`은 **없어졌다.** build-64에서 물때 이름이 시간 막대(M9)로
     #   옮겨가면서 칩 둘이 `#tideChip` 하나로 합쳐졌다. 없는 요소의 경계를 읽어 **묶음이 통째로 멈췄다**

@@ -13,7 +13,6 @@ src=open('test/qa_realshape.py',encoding='utf-8').read().split("    c0=calls()")
 exec(src+r'''
     def clean():
         pg.evaluate("{const o=document.querySelector('#onb'); if(o)o.remove();}")
-        pg.locator('#todayMapDetails summary').click()
         pg.locator('#nowCard').scroll_into_view_if_needed()
     def fs(v):
         pg.evaluate("v=>{document.documentElement.style.setProperty('--fs',v); window.dispatchEvent(new Event('resize'));}", v)

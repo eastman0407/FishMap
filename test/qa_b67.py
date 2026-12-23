@@ -41,7 +41,6 @@ exec(source + r'''
     E("__QA.setTheme('light')")
     E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
     main_tab('today')
-    pg.locator('#todayMapDetails summary').click()
     pg.locator('#nowCard').scroll_into_view_if_needed()
     pages=E("""()=>{
       const ids=['tideChip','driftChip','wxChip','windChip','skyChip','wtDd'];
