@@ -4201,6 +4201,28 @@ function currentAtWorld(x,y,lat,lon,th,blend){
   if(blend&&total&&pendW>0){ const r=pendW/total; return {vE:e/total,vN:n/total,est:true,low,real:CONF.realData,computing:r>0.5}; }
   return total?{vE:e/total,vN:n/total,est,low,real:CONF.realData}:null;
 }
+// 화면은 바다인데 계산 칸은 육지인 해안 띠: 바로 옆(8칸) 계산 물칸의 값을 키우지 않고 빌린다. 시현 전용.
+// 벽이 아닌 까닭(갇힌 물·자료 없음·반대 흐름 상쇄)으로 빈 곳은 건드리지 않는다.
+function gapFlow(x,y){
+  return withLv(simFrame.lv||0,()=>{
+    const wx=simFrame.x0+x*simFrame.k, wy=simFrame.y0+y*simFrame.k, half=(DOM-STRIDE)/2;
+    const T=currentTileAt(Math.floor((wx-half)/STRIDE),Math.floor((wy-half)/STRIDE));
+    if(!T||!currentTileReady(T,sT())||!T.solid)return null;
+    const cx=Math.floor((wx-T.ox)/SC), cy=Math.floor((wy-T.oy)/SC);
+    if(cx<0||cy<0||cx>=T.gx||cy>=T.gy||!T.solid[cy*T.gx+cx])return null;
+    const eddy=EDDY.on&&T.lv===FINE_LV&&T.cur.eu; let best=null, bd=9;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){ const px=cx+dx, py=cy+dy, k=py*T.gx+px;
+      if(px<0||py<0||px>=T.gx||py>=T.gy||T.solid[k]||T.trapped?.[k])continue;
+      const d=Math.hypot(wx-(T.ox+(px+.5)*SC), wy-(T.oy+(py+.5)*SC))/SC;
+      if(d>=bd)continue;
+      // 그 칸까지 화면상 바다로 이어져야 한다(방파제 건너편 값은 안 쓴다)
+      const sx=(T.ox+(px+.5)*SC-simFrame.x0)/simFrame.k, sy=(T.oy+(py+.5)*SC-simFrame.y0)/simFrame.k;
+      if(sx>=0&&sy>=0&&sx<W&&sy<H&&!waterLine(x,y,sx,sy))continue;
+      bd=d; best=k; }
+    if(best===null)return null;
+    return {vE:eddy?T.cur.eu[best]/T.cur.es:T.cur.u[best]/T.cur.scale, vN:-(eddy?T.cur.ev[best]/T.cur.es:T.cur.v[best]/T.cur.scale), c:1, est:true, gap:1};
+  });
+}
 function flowDraw(x,y,th){
   const ll=map.containerPointToLatLng([x,y]);
   if(simLevel()){
@@ -4210,7 +4232,7 @@ function flowDraw(x,y,th){
     // 예보 방향(baseAt)은 고정 블록·회차라 확대·이동해도 안 흔들려 뒤집힘 문제를 일으키지 않는다.
     if(v&&v.pend){const b=baseAt(ll.lat,ll.lng,th); return b?{...b,c:1,computing:true}:null;}
     // 화면 바다(12m 해안선)인데 구역 계산 칸(47m)은 육지인 갯벌·해안 가장자리: 비워 두지 않고 예보 방향을 흐리게(2026-12-18). 계산 값은 아님.
-    if(!v){const b=baseAt(ll.lat,ll.lng,th); return b&&!b.pend?{...b,c:1,low:true}:null;}
+    if(!v){const g=gapFlow(x,y); if(g)return g; const b=baseAt(ll.lat,ll.lng,th); return b&&!b.pend?{...b,c:1,low:true}:null;}
     return null;
   }
   const v=baseAt(ll.lat,ll.lng,th);
@@ -4276,9 +4298,10 @@ const DIVF=(function(){
 })();
 try{window.__divfTest=(th)=>{DIVF.build(th||0);return DIVF.measure();};}catch(e){}
 // 점이 따라갈 보정 흐름(없으면 원본). 숫자/카드는 원본을 따로 씀.
-function flowDrawViz(x,y,th){ if(DIVF.on&&DIVF.ready){const c=DIVF.sample(x,y); if(c)return c; } return flowDraw(x,y,th); }
+// 계산 격자 화면에서는 발산 보정(64칸)을 거치지 않는다 — 벽 양쪽 값이 섞여 해안 흐름 방향이 틀어진다.
+function flowDrawViz(x,y,th){ if(DIVF.on&&DIVF.ready&&!simLevel()){const c=DIVF.sample(x,y); if(c)return c; } return flowDraw(x,y,th); }
 let divfBuildAt=0, divfT='';
-function divfMaybe(th){ if(!DIVF.on)return; const now=performance.now(), cur=(typeof sT==='function'?String(sT()):'');
+function divfMaybe(th){ if(!DIVF.on||simLevel())return; const now=performance.now(), cur=(typeof sT==='function'?String(sT()):'');
   if(moving)return; if(now-divfBuildAt>350||cur!==divfT||!DIVF.ready){ DIVF.build(th); divfBuildAt=now; divfT=cur; } }
 // Keep the completed trails anchored to the same map coordinates through a gesture.
 let flowView=null;
@@ -4330,25 +4353,20 @@ function resizeFlow(view=flowCamera()){
 let parts=[];
 function okSpot(x,y){if(!isWater(x,y))return false;return !!flowDraw(x,y,tH());}
 // ── 해안을 타고 흐르게 (흐름선 그리기만. 계산값·숫자는 그대로) ──
-const SHORE={spawn:5,min:8,max:40,hug:1.3,cell:8,cap:5};   // 새 점을 두지 않는 해안 폭(px), 해안으로 보는 폭의 한도(px), 해안에 붙어 흐르는 시간(초)
-// 해안으로 보는 폭: 계산 격자 한 칸 남짓. 그 안은 화면에선 바다여도 계산에선 육지일 수 있다
-function shoreReach(){const c=map.getCenter(), mpp=156543*Math.cos(c.lat*Math.PI/180)/2**map.getZoom();
-  return Math.min(SHORE.max,Math.max(SHORE.min,1.2*(simLevel()===FINE_LV?12:47)/mpp));}
+const SHORE={spawn:5,cell:8,cap:5};   // 새 점을 두지 않는 해안 폭(px), 뭉침 칸(px)과 칸당 점 수
 const SHORE_DIRS=[[1,0],[.707,.707],[0,1],[-.707,.707],[-1,0],[-.707,-.707],[0,-1],[.707,-.707]];
 function shoreNormal(x,y,r){let nx=0,ny=0;   // 가까운 육지 쪽 방향(화면 좌표). 없으면 null
   for(const [ux,uy] of SHORE_DIRS){const qx=x+ux*r,qy=y+uy*r;
     if(qx>=0&&qy>=0&&qx<W&&qy<H&&!isWater(qx,qy)){nx+=ux;ny+=uy;}}
   const n=Math.hypot(nx,ny); return n>0.3?[nx/n,ny/n]:null;}
-// 해안 가까이: 한 칸 바깥 바다의 흐름을 가져오고, 육지로 들어가는 몫은 빼서 해안선을 따라가게 한다
-function flowShore(x,y,th,r){const n=shoreNormal(x,y,r); if(!n)return flowDrawViz(x,y,th);
-  let v=null; for(const k of [1,.5]){const qx=x-n[0]*r*k,qy=y-n[1]*r*k; if(isWater(qx,qy)){v=flowDrawViz(qx,qy,th); if(v)break;}}
-  v=v||flowDrawViz(x,y,th); if(!v)return v;
-  const sp=Math.hypot(v.vE,v.vN), into=v.vE*n[0]-v.vN*n[1]; if(into<=0||sp<1e-6)return v;
-  let vE=v.vE-into*n[0], vN=v.vN+into*n[1]; const t=Math.hypot(vE,vN);
-  if(t>0.15*sp){vE*=sp/t;vN*=sp/t;}
-  return {...v,vE,vN,hug:into>0.3*sp};}   // 살짝 스치는 흐름은 붙어 흐른 시간에 안 센다
+// 빌려 온 값에서만 육지로 들어가는 몫을 뺀다(속력은 키우지 않는다)
+function alongShore(v,x,y){const n=shoreNormal(x,y,8); if(!n)return v; const into=v.vE*n[0]-v.vN*n[1];
+  return into>0?{...v,vE:v.vE-into*n[0],vN:v.vN+into*n[1]}:v;}
+// 두 점 사이가 내내 바다인가 — 얇은 방파제를 건너뛰지 않게
+function waterLine(x0,y0,x1,y1){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/(MS*0.5));
+  for(let i=1;i<n;i++)if(!isWater(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n))return false; return true;}
 function awayFromShore(x,y){const r=SHORE.spawn; return isWater(x-r,y)&&isWater(x+r,y)&&isWater(x,y-r)&&isWater(x,y+r);}
-function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y)&&(k>7||awayFromShore(p.x,p.y)))break;}p.age=0;p.slide=0;p.hug=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
+function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y)&&(k>7||awayFromShore(p.x,p.y)))break;}p.age=0;p.slide=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
 // ── B-01 정조(만조·간조 근처) 표시 (build-117) ──
 // 실데이터로 확인한 것(2026-12-04, 사천만): 만조·간조 그 순간의 유속은 0.00~0.03 m/s다. 거의 멈춘 물이다.
 // 그런데 앱은 또렷한 흐름선을 그려서, 안 움직이는 물이 "어디론가 빠지는 것처럼" 보였다.
@@ -4420,15 +4438,15 @@ function stepFlow(now){
   flowFadeAcc+=dt;
   if(flowFadeAcc>=1/30-1e-4){xF.globalCompositeOperation='destination-in'; xF.fillStyle='rgba(0,0,0,'+Math.exp(-flowFadeAcc/FLOWVIS.tau)+')'; xF.fillRect(0,0,W,H); xF.globalCompositeOperation='source-over'; flowFadeAcc=0;}
   simFramePrep();
-  const reach=shoreReach(), th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), SP2=COLORS.map(()=>new Path2D()), SP3=COLORS.map(()=>new Path2D()), WP=new Path2D();
+  const th=tH(), CP=COLORS.map(()=>new Path2D()), DP=COLORS.map(()=>new Path2D()), SP=COLORS.map(()=>new Path2D()), SP2=COLORS.map(()=>new Path2D()), SP3=COLORS.map(()=>new Path2D()), WP=new Path2D();
   divfMaybe(th);
   const gw=Math.ceil(W/SHORE.cell), crowd=new Uint8Array(gw*Math.ceil(H/SHORE.cell));   // 한 칸에 점이 겹치지 않게
   for(const p of parts){
     p.age+=dt;
     if(p.age>p.max||!isWater(p.x,p.y)){spawn(p);continue;}
-    const v=flowShore(p.x,p.y,th,reach);
+    let v=flowDrawViz(p.x,p.y,th);
     if(!v){spawn(p);continue;}
-    if(v.hug&&(p.hug+=dt)>SHORE.hug){spawn(p);continue;}   // 해안 한 줄에 겹쳐 진해지지 않게
+    if(v.gap)v=alongShore(v,p.x,p.y);
     const sp=Math.hypot(v.vE,v.vN);
     const w=slackW(sp);                                  // B-01: 약한 물일수록 0에 가까움
     const [dx,dy]=flowStep(v.vE,v.vN,sp,dt*(SLACK.step+(1-SLACK.step)*w));   // ② 느리게
@@ -4441,6 +4459,7 @@ function stepFlow(now){
       // 거의 못 움직이거나(벽을 마주 봄) 오래 붙어 있으면 새로 만든다 — 굴곡진 해안에 갇혀 뭉치지 않게
       p.slide+=dt;
       if(p.slide>SLIDE.max||Math.hypot(nx-p.x,ny-p.y)<SLIDE.keep*Math.hypot(dx,dy)){spawn(p);continue;}}
+    if(!waterLine(p.x,p.y,nx,ny)){spawn(p);continue;}
     const c=Math.floor(ny/SHORE.cell)*gw+Math.floor(nx/SHORE.cell);
     if(crowd[c]>=SHORE.cap){spawn(p);continue;} crowd[c]++;
     // ① 수를 줄이기: 입자마다 타고난 값 p.r(0~1)과 견준다. 프레임마다 뽑지 않으니 깜빡이지 않는다.
