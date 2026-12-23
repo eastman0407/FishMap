@@ -582,6 +582,20 @@ html[data-fs=l] #logList .l2.main .n i{text-align:right}
 #movePanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 #movePanel #logMng{margin-top:0;padding-top:0;border-top:0;flex-direction:column;flex-wrap:nowrap}
 #movePanel #logMng .btn{flex:none;width:100%;height:auto;min-height:var(--preview-touch);white-space:normal}
+#restPanel .restSub{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#restPanel .restWide{display:block;width:100%;height:auto;min-height:48px;margin:0 0 var(--space-2);white-space:normal}
+#restPanel .restLbl{margin:var(--space-3) 0 var(--space-2);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
+#restPanel .restChips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-2)}
+#restPanel .restChips .btn{height:auto;min-height:44px;min-width:44px}
+#restPanel .restChips .btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
+#restBox h2{margin:var(--space-4) 6px var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
+#restList li{display:block}
+#restList .restTop{display:flex;justify-content:space-between;gap:var(--space-2);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
+#restList .restWhyLn{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#restList table{width:100%;border-collapse:collapse;margin:var(--space-2) 0;font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
+#restList th,#restList td{text-align:left;padding:2px var(--space-1) 2px 0;font-weight:400;vertical-align:top}
+#restList th{color:var(--text-muted)}
+#restList .btn{height:auto;min-height:44px}
 #logPinRow{display:flex;align-items:center;gap:var(--space-2);min-height:44px;font-size:calc(var(--fs-body)*var(--fs))}
 #logPinRow input{width:22px;height:22px;flex:none}
 #logMng{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line);display:flex;gap:var(--space-2);flex-wrap:wrap}
@@ -2167,6 +2181,7 @@ html[data-theme=night] #pointDlg{
       <ul class="plan" id="logList"></ul>
       <p class="empty" id="fishFltNone" hidden>고른 어종의 기록이 없어요 · 위 ‘필터’에서 바꿔 보세요</p>
       <!-- build-137: 켬/끔은 네모(67×20px)만 눌리던 것을 줄 전체(44px)로 넓혔다 -->
+      <section id="restBox" hidden aria-labelledby="restHead"><h2 id="restHead">쉬어간 날</h2><ul class="plan" id="restList"></ul></section>
       <label id="logPinRow"><input type="checkbox" id="logPins"> 지도에 기록 위치 표시</label>
       <div class="empty" id="logSaveNote" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 휴대폰에 저장돼요.</div>
     </div>
@@ -2175,6 +2190,17 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="comparePanel" role="dialog" aria-modal="true" aria-labelledby="compareTitle"><div class="pbox">
   <h3 id="compareTitle">두 자리 비교 <button class="x" id="compareClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
   <div id="compareResults" aria-live="polite"></div>
+</div></div>
+<div class="panel" id="restPanel" role="dialog" aria-modal="true" aria-labelledby="restTitle"><div class="pbox">
+  <h3 id="restTitle">오늘 낚시는 어땠나요? <button class="x" id="restClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
+  <p class="restSub" id="restSub"></p>
+  <button type="button" class="btn btn--primary restWide" id="restSave">쉬어간 날로 남길게요</button>
+  <button type="button" class="btn restWide" id="restSkip">남기지 않고 끝내기</button>
+  <p class="restLbl" id="restWhyLbl">짚이는 이유 (안 골라도 돼요)</p>
+  <div class="restChips" id="restWhy" role="group" aria-labelledby="restWhyLbl"></div>
+  <p class="restLbl" id="restFishLbl">노린 어종 (안 골라도 돼요)</p>
+  <div class="restChips" id="restFish" role="group" aria-labelledby="restFishLbl"></div>
+  <p class="restSub">시각·물때·유속·수온·바람은 같이 남아요.</p>
 </div></div>
 <div class="panel" id="movePanel" role="dialog" aria-modal="true" aria-label="이동">
   <div class="pbox">
@@ -5659,6 +5685,7 @@ function phCleanup(){const m=phLoad(), keep=new Set([...loadLog(),...(loadLogBak
   if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
 function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.scrollLeft/(tr.clientWidth||1)), p=tr.children[i], h=p?p.offsetHeight:0; tr.style.height=h>0?h+'px':'';}
 function renderLog(){
+  renderRest();
   logMngSync(); const PHM=phLoad(); renderPat(); const all=loadLog(), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>(r.fish||'').trim()===sf):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!all.length;
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -8032,7 +8059,7 @@ async function openComparison(){
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#comparePanel').onclick=e=>{if(e.target.id==='comparePanel')$('#compareClose').click();};
 const BAK_PRIVATE=new Set(['dataKey','romsUrl','vworldKey','nifsKey']);
-const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY];
+const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY,'fishmap.rest.v1'];
 function bakMake(){const P={},S={};for(const k of BAK_PREFS){if(BAK_PRIVATE.has(k))continue;const v=pref(k,null);if(v!=null&&v!=='')P[k]=v;}for(const k of BAK_LS){try{const v=localStorage.getItem(k);if(v)S[k]=v;}catch(e){}}
   return BAK_PREFIX+JSON.stringify({v:1,at:new Date().toISOString(),from:NATIVE?'app':'web',prefs:P,ls:S});}
 function bakRead(txt){
@@ -8088,7 +8115,7 @@ $('#bakApply').onclick=()=>{
     if(x){xferAsk(x);return;}
     pendingBackup=bakRead(txt);
     const n=k=>pendingBackup.records.get(k)?.length||0;
-    $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 입질 ${n('fishmap.log.v1')}건. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
+    $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 입질 ${n('fishmap.log.v1')}건 · 쉬어간 날 ${n('fishmap.rest.v1')}건. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
     $('#bakChoices').hidden=false;
   }catch(e){toast(errText(e),'실패');}
 };
@@ -9608,7 +9635,61 @@ $('#fishResume').onclick=()=>showMain('fish',true);
 $('#fishRetry').onclick=()=>followStart();
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
+// ── 쉬어간 날 (승인 기능 5): 입질 없이 끝낸 낚시를 '다음을 위한 기록'으로 남긴다. 입질 기록(log)과 따로 둔다.
+const RESTK='fishmap.rest.v1', REST_MIN_MS=10*60000;   // 10분이 안 되면 낚시로 보지 않고 묻지 않는다
+const REST_WHY=['물이 안 갔어요','바람이 셌어요','미끼 반응 없음','물이 탁했어요','모르겠어요'];
+const loadRest=()=>{const v=jparse(localStorage.getItem(RESTK),[]); return Array.isArray(v)?v.filter(r=>r&&Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.t)):[];};
+const saveRest=a=>{try{localStorage.setItem(RESTK,JSON.stringify(a)); return true;}catch(e){return false;}};
+const restBites=p=>loadLog().filter(r=>r.t>=p.started&&r.src!=='photo').length;
+async function restOpen(){
+  const p=fishSession, now=Date.now(), span=ms=>`${dstr(ms)} ${hhmm(ms)}`;
+  $('#restSub').textContent=`${p.name||'이름 없는 자리'} · ${span(p.started)} ~ ${hhmm(now)}`;
+  const chip=(v)=>`<button type="button" class="btn" aria-pressed="false" data-v="${escH(v)}">${escH(v)}</button>`;
+  $('#restWhy').innerHTML=REST_WHY.map(chip).join('');
+  $('#restFish').innerHTML=''; $('#restFishLbl').hidden=true;
+  $('#restPanel .pbox').scrollTop=0; $('#restPanel').classList.add('show');
+  await speciesData(); if(SPECIES.cards?.size){$('#restFish').innerHTML=[...SPECIES.cards.values()].map(x=>chip(x.name)).join(''); $('#restFishLbl').hidden=false;}
+}
+for(const id of ['#restWhy','#restFish'])$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return;
+  const on=b.getAttribute('aria-pressed')!=='true';
+  if(id==='#restFish')for(const o of $(id).children)o.setAttribute('aria-pressed','false');   // 어종은 하나만
+  b.setAttribute('aria-pressed',String(on)); haptic('selection');});
+const restClose=()=>$('#restPanel').classList.remove('show');
+$('#restClose').onclick=restClose;
+$('#restPanel').addEventListener('click',e=>{if(e.target.id==='restPanel')restClose();});
+$('#restSkip').onclick=()=>{restClose(); if(fishSession)fishFinish();};
+$('#restSave').onclick=()=>{
+  const p=fishSession; if(!p){restClose();return;}
+  const now=Date.now(), at={lat:p.lat,lng:p.lng}, tide=fishTideAt(at,now);
+  const r=biteRecord(p.lat,p.lng,p.name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)});
+  const on=id=>[...$(id).querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v);
+  Object.assign(r,{rest:1,why:on('#restWhy'),fish:on('#restFish')[0]||'',start:p.started});
+  if(!saveRest([r,...loadRest()])){toast('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');return;}
+  restClose(); fishFinish(); toast('쉬어간 날로 남겼어요');
+};
+// 같은 자리(600m)에서 입질이 났던 가장 가까운 때와 나란히 보여 준다. 원인 판단 문장은 쓰지 않는다.
+function renderRest(){
+  const box=$('#restBox'), a=loadRest(); box.hidden=!a.length; if(!a.length){$('#restList').innerHTML='';return;}
+  const log=loadLog();
+  const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>r.wt==null?'':r.wt+'℃'],['바람',r=>r.wind==null?'':`${r.wdir} ${r.wind}m/s`]];
+  $('#restList').innerHTML=a.map((r,i)=>{
+    const near=log.filter(x=>distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t))[0];
+    const head=near?`<tr><th></th><th>이날</th><th>${escH(dstr(near.t))} 입질</th></tr>`:'';
+    const body=rows.map(([k,f])=>{const v=f(r)||'', w=near?f(near)||'':''; if(!v&&!w)return '';
+      return `<tr><th>${k}</th><td>${escH(v||'-')}</td>${near?`<td>${escH(w||'-')}</td>`:''}</tr>`;}).join('');
+    const why=[r.fish,...(r.why||[])].filter(Boolean).join(' · ');
+    return `<li><div class="restTop"><span>${escH(dstr(r.t))} ${escH(hhmm(r.t))} · ${escH(r.name||'이름 없는 자리')}</span></div>`
+      +(why?`<p class="restWhyLn">${escH(why)}</p>`:'')+(body?`<table>${head}${body}</table>`:'')
+      +`<button type="button" class="btn" data-rest-del="${i}">지우기</button></li>`;}).join('');
+}
+$('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest-del]'); if(!b)return;
+  const a=loadRest(), gone=a.splice(+b.dataset.restDel,1)[0]; if(!gone||!saveRest(a))return;
+  renderRest(); toastUndo('지웠어요',()=>{const c=loadRest(); c.push(gone); c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();});});
 $('#fishEnd').onclick=()=>{
+  if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
+  fishFinish();
+};
+function fishFinish(){
   haptic('done');
   const wasFollowing=fishSession.wasFollowing;
   for(const id of Object.values(FISH_ALARM_IDS))cancelSafetyAlarm(id);
@@ -9621,7 +9702,7 @@ $('#fishEnd').onclick=()=>{
   if(THEME.torch)torchSet(false);
   showMain('today');
   $(coastPlace(todayLocation())?'#fishStart':'#todayChoose').focus();
-};
+}
 $('#fishBite').onclick=()=>{
   const p=fishSession, me=FOLLOW.fix, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name)=>{
@@ -9877,7 +9958,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel','restPanel']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');
