@@ -10001,7 +10001,7 @@ function renderToday(){
   const loading=todayData.place===place&&todayData.pending;
   const offline=!navigator.onLine;
   const keyNeeded='설정의 공공데이터 키를 연결해 주세요.';
-  const missing=!CONF.realData?keyNeeded:tideBusy||loading?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 장소의 조석 예보를 받지 못했어요. 장소나 연결을 확인해 주세요.';
+  const missing=!CONF.realData?keyNeeded:tideBusy||loading?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 장소의 조석 예보를 받지 못했어요.\n장소나 연결을 확인해 주세요.';
   const ex=tide?tideExtremes(tide.ser,d0-DAY,d0+2*DAY):[];
   const day=ex.length?planDays(ex,d0,1,place.lat,place.lng)[0]:null;
   const phase=tidePhaseFrom(ex,now);
@@ -10048,7 +10048,7 @@ function renderToday(){
     todayWave:wave!=null?`${wave.toFixed(1)} m`:wxShort(forecastMissing('파고 예보',WIND.loading||loading)),
     todayTemp:temp!=null?`${temp.toFixed(1)} ℃`:wxShort(forecastMissing('수온 예보',RD.loading))
   };
-  for(const [id,value] of Object.entries(text)){const el=$('#'+id); if(String(value).includes('<svg class="ui')){if(el._h!==value){el.innerHTML=value;el._h=value;}} else if(el.textContent!==value||el._h){el.textContent=value;el._h=null;}}
+  for(const [id,value] of Object.entries(text)){const el=$('#'+id); el.style.whiteSpace=String(value).includes('\n')?'pre-line':''; if(String(value).includes('<svg class="ui')){if(el._h!==value){el.innerHTML=value;el._h=value;}} else if(el.textContent!==value||el._h){el.textContent=value;el._h=null;}}
   $('#todayHours').hidden=!win;
   $('#todayBestLabel').hidden=!win;
   $('#todayWinScore').hidden=!win;
@@ -10291,13 +10291,13 @@ async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;
   $('#weekRange').textContent=`${dstr(d0)} – ${dstr(d0+6*DAY)}`;
   $('#weekPrev').disabled=WEEK.off<=0; $('#weekNext').disabled=WEEK.off>=2;
-  const msg=t=>{body.innerHTML=`<p class="todayNote" role="status">${t}</p>`;};
+  const msg=t=>{body.innerHTML=`<p class="todayNote" role="status" style="white-space:pre-line">${t}</p>`;};
   if(!place)return msg('먼저 오늘 낚시 자리를 정해 주세요.');
   if(!CONF.realData)return msg('설정의 공공데이터 키를 연결해 주세요.');
   msg('조석 예보를 받고 있어요…');
   let res=null; try{res=await weekLoad(place);}catch(e){}
   if(req!==WEEK.req)return;
-  if(!res)return msg(navigator.onLine?'이 장소의 조석 예보를 받지 못했어요. 잠시 뒤 다시 열어 주세요.':'인터넷이 끊겨 조석 예보를 받지 못했어요.');
+  if(!res)return msg(navigator.onLine?'이 장소의 조석 예보를 받지 못했어요.\n잠시 뒤 다시 열어 주세요.':'인터넷이 끊겨 조석 예보를 받지 못했어요.');
   WEEK.cur=res; if(WEEK.sel<0)WEEK.sel=WEEK.off===0?Math.round((tideDay()-res.d0)/DAY):WEEK.off*7;
   weekDraw(place,res);
 }
