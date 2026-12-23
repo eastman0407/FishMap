@@ -2626,7 +2626,9 @@ function cleanOld(force){
   }catch(e){return null;}
 }
 const pref=(k,d)=>{try{return (NATIVE?NATIVE.getPref(k):localStorage.getItem(k))||d;}catch(e){return d;}};
-const setPref=(k,v)=>{try{NATIVE?NATIVE.setPref(k,v):localStorage.setItem(k,v);}catch(e){}};
+let prefFailAt=-1e9;
+const setPref=(k,v)=>{try{NATIVE?NATIVE.setPref(k,v):localStorage.setItem(k,v); return true;}
+  catch(e){const n=performance.now(); if(n-prefFailAt>5000){prefFailAt=n; setTimeout(()=>{try{toast('설정을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);}catch(_){}} ,0);} return false;}};
 const ROMS={
   memRev:0,   // r39: mem에 저장·삭제·비움이 있을 때마다 +1 — 이웃 칸이 같은 키로 교체돼도(크기·회차 그대로) 보간장이 새로 만들어지게
   DEF_URL:'https://apis.data.go.kr/1192136/roms/GetRomsApiService',
@@ -5101,15 +5103,16 @@ async function tideEnsure(){
   if(!CONF.realData||tideBusy)return;
   tideBusy=true;
   todayQueue();
-  const origin=map.getCenter();
+  const origin=map.getCenter(), K=VDAY.k;
   try{
     for(let pass=0;pass<2;pass++){
-      if(!(await tideStations()))return;
+      if(!(await tideStations())||K!==VDAY.k)return;
       const c=map.getCenter(),st=nearestStation(c.lat,c.lng); if(!st)return;
       if(TIDE.cur&&TIDE.cur.st.c===st.c&&(TIDE.cur.k||0)===VDAY.k&&Date.now()-TIDE.cur.ser.at<=6*3600e3)return;
-      const ser=await tideSeries(st.c);
+      const ser=await tideSeries(st.c,t0.getTime(),K);
+      if(K!==VDAY.k)return;
       if(ser){
-        TIDE.cur={st:nearestStation(c.lat,c.lng)||st,ser,k:VDAY.k};TIDE.err='';drawRocks();todayQueue();drawTideStation();if(sel)updateUI();
+        TIDE.cur={st:nearestStation(c.lat,c.lng)||st,ser,k:K};TIDE.err='';drawRocks();todayQueue();drawTideStation();if(sel)updateUI();
         if(fishSession&&FOLLOW.fix)riseCheck(FOLLOW.fix.lat,FOLLOW.fix.lng,true);
         return;
       }
@@ -5118,7 +5121,7 @@ async function tideEnsure(){
   }catch(e){}finally{
     tideBusy=false; todayQueue();
     const c=map.getCenter();
-    if(c.lat!==origin.lat||c.lng!==origin.lng)tideEnsure();
+    if(c.lat!==origin.lat||c.lng!==origin.lng||K!==VDAY.k)tideEnsure();
   }
 }
 // ── 만조·간조 시각 (11-14 요청): 10분 간격 조위에서 꼭대기·바닥을 찾고 앞뒤 3점 포물선으로 분 단위까지 다듬음 ──
@@ -5520,6 +5523,7 @@ async function buildPlan(){
   if(PLAN.busy){PLAN.again=true; $('#planCal').innerHTML=''; $('#planDay').innerHTML=''; return;} const bases=planBases(), k=$('#planBase').value||'center', b=bases.find(x=>x.k===k)||bases[0];
   if(!CONF.realData){$('#planSub').textContent='공공데이터 키를 ⚙️ 설정에 넣으면 실제 조석 예보로 계획을 만들어요';$('#planCal').innerHTML='';$('#planDay').innerHTML='';return;}
   PLAN.busy=true; PLAN.prog=0; $('#planSub').textContent='조석 관측소 확인 중…';
+  if(PLAN.res&&(PLAN.res.base.la!==b.la||PLAN.res.base.lo!==b.lo)){PLAN.res=null; $('#planCal').innerHTML=''; $('#planDay').innerHTML='';}   // 앞 자리 달력이 새 자리 것처럼 남지 않게
   try{
     const td=tideDay(), d0=td-new Date(td).getDay()*DAY, {st,ex}=await tideExAt(b.la,b.lo,d0,PLAN.days); // U-50: 이번 주 일요일부터 3주(주가 바뀌면 저절로 넘어감)
     if(!st){$('#planSub').textContent='조석: '+(TIDE.err||'관측소를 못 찾았어요');return;}
@@ -5727,7 +5731,7 @@ function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.a
   const saved=a[0].t;
   if(toastAct(''+hhmm(saved)+' 입질 기록!','기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 // 한 번 누르려다 두 번 눌린 것(0.4초 안)은 한 번으로 본다
-const TAP={at:-1e9}, tapOnce=f=>()=>{const n=performance.now(); if(n-TAP.at<400)return; TAP.at=n; f();};
+const TAP={at:-1e9}, tapOnce=f=>()=>{const n=performance.now(); if(n-TAP.at<400)return; TAP.at=n; const was=loadLog().length; f(); if(loadLog().length===was&&$('#biteAsk').style.display!=='flex')TAP.at=-1e9;};   // 안내만 뜬 누름은 다음 누름을 막지 않는다
 $('#biteFab').onclick=tapOnce(()=>biteDo());
 $('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show'); haptic('tick');
   // C-06-10: 범례 어항 줄은 자료의 시행일로 만든다. 시트를 열 때 받아 둔다(낚시금지를 안 켰어도).
@@ -5747,6 +5751,7 @@ const recStep=m=>/유속/.test(m)?'1/4 유속 예보 받는 중':/조석/.test(m
 const MWAVE='<svg class="mwv" viewBox="0 0 32 12" width="28" height="12" aria-hidden="true"><g class="mw"><path d="M0 6 q4-5 8 0 t8 0 t8 0 t8 0 t8 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></g></svg>'; // U-23: M3 계산 중 작은 물결 + 단계
 // U-25 (build-50 2차): 승부 시간 딱지 — 지금!/N분 뒤/N시간 뒤/내일 05:10/오늘은 끝남 (이름 '승부 시간'은 그대로)
 const winDur=m=>{m=Math.round(m); return m<60?`${m}분`:(m%60?`${Math.floor(m/60)}시간 ${m%60}분`:`${m/60}시간`);};
+const tideWin=c=>{const w=c.best&&c.best.w; return w&&w.hi!=null?w:null;};   // 만조·간조 자료가 없어 임의로 나눈 시각(hi 없음)은 승부 시간이라 하지 않는다
 function winBadge(w){const n=Date.now(), d0=new Date(n); d0.setHours(0,0,0,0); const day=Math.floor((new Date(w.s).setHours(0,0,0,0)-d0.getTime())/864e5+0.5);
   if(n>=w.s&&n<=w.t)return {k:'now',t:'지금!',end:winDur((w.t-n)/60000)+' 뒤 끝나요'};
   if(n>w.t&&day<=0)return {k:'end',t:'오늘은 끝남',end:''};
@@ -5784,7 +5789,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   if(box._R!==R)drawTodayRanks(P,sg);
   box._R=R;
   box.innerHTML=`<p class="todayNote">${escH(R.Q?R.Q.label:sg.n)}</p>`+P.map((c,i)=>{
-    const w=c.best&&c.best.w, km=distM(request.Q.la,request.Q.lo,c.la,c.lo)/1000, badge=w?winBadge(w):null;
+    const w=tideWin(c), km=distM(request.Q.la,request.Q.lo,c.la,c.lo)/1000, badge=w?winBadge(w):null;
     const timing=badge?(badge.k==='soon'?`승부시간까지 ${badge.t.replace(/ 뒤$/,'')}`:badge.t):'';
     const detail=[timing,`${km<10?km.toFixed(1):Math.round(km)} km`].filter(Boolean).join(' · ');
     return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
@@ -6390,8 +6395,9 @@ function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
   a.items=a.items.map(x=>x.ms>now+60000&&x.text&&waiting(x)?scheduleSafetyAlarm(x,x.id,now)||x:x);
   setPref('alertSet',JSON.stringify(a));}
 let alertWaiting=null; // 권한 창에 답하고 돌아오면 이어서 예약할 자리
+let alertBusy=false;
 async function toggleAlert(target,tide,isCurrent){
-  if(!target)return;
+  if(!target||alertBusy)return;   // 바위 자료를 읽는 동안 또 눌러도 한 번만
   if(alertHere(target.lat,target.lng)){alertCancelAll();updateUI();todayQueue();toast(NATIVE?'안전 알림을 껐어요':'껐어요 · 달력에 넣은 일정은 달력에서 지워 주세요',4000);return;}
   if(!CONF.realData||!tide){toast(TIDE.err||'조석 예보를 받은 뒤에 알림을 켤 수 있어요',3000);return;}
   const perm=NATIVE&&NATIVE.notifyPrep?NATIVE.notifyPrep():'ok';
@@ -6400,7 +6406,7 @@ async function toggleAlert(target,tide,isCurrent){
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()==='no'&&pref('exactAsked','')!=='1'){ // 안드 12+: '알람 및 리마인더' 허용해야 정확한 시각
     setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n허용한 뒤 🔔를 다시 눌러 주세요',5000);
     setTimeout(()=>{try{NATIVE.openExactAlarmSettings();}catch(e){}},1800); return;}
-  const ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000);
+  alertBusy=true; let ev; try{ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000);}finally{alertBusy=false;}
   if(!isCurrent())return;
   if(!ev.length){toast('24시간 안에 알릴 게 없어요',3000);return;}
   const now=Date.now(), items=[],msg=[]; let k=0, inexact=false;
@@ -6419,7 +6425,7 @@ async function toggleAlert(target,tide,isCurrent){
   if(!NATIVE){ // 웹: 브라우저가 꺼져도 울리도록 폰 달력 일정(.ics, 알림 포함)으로 (11-16 시험에서 삼성 캘린더 알림 확인)
     const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), esc=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
     const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//fishmap//safety//KO','CALSCALE:GREGORIAN'];
-    for(const it of items){const e=ev.find(x=>x.ms===it.ms)||{};L.push('BEGIN:VEVENT','UID:fishmap-'+it.id+'@fishmap','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(it.ms),'DTEND:'+f(it.ms+30*60000),
+    for(const it of items){const e=ev.find(x=>x.ms===it.ms&&x.kind===it.kind)||{};L.push('BEGIN:VEVENT','UID:fishmap-'+it.id+'@fishmap','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(it.ms),'DTEND:'+f(it.ms+30*60000),
       'SUMMARY:'+esc(it.title),'DESCRIPTION:'+esc((e.text||'')+' (바다흐름지도 · '+(target.name||'')+')'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(it.title),
       'TRIGGER:-PT'+Math.max(0,Math.round((it.ms-it.at)/60000))+'M','END:VALARM','END:VEVENT');}
     L.push('END:VCALENDAR'); webShare(L.join('\r\n'),'바다흐름지도_알림_'+hhmm(items[0].ms).replace(':','')+'.ics','text/calendar');
@@ -6741,7 +6747,7 @@ function recMe(){try{return meMarker?meMarker.getLatLng():null;}catch(e){return 
 function recCircle(Q){try{L.circle([Q.la,Q.lo],{radius:Q.km*1000,color:tokenColor('--map-limit'),weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(REC.layer);}catch(e){}}
 function renderRecCards(ul,R,P){
   const sg=R.sg;
-  ul.innerHTML=P.map((c,i)=>{const w=c.best&&c.best.w, sc=shownScore(c.score), g=scoreGrade(sc), mix=R.kinds&&R.kinds.size>1;
+  ul.innerHTML=P.map((c,i)=>{const w=tideWin(c), sc=shownScore(c.score), g=scoreGrade(sc), mix=R.kinds&&R.kinds.size>1;
     // U-45: 자리마다 카드 — 순위 동그라미·이름·점수 크게·등급 / ⏰ 승부 시간 크게 + 조석 지점 + 딱지 / 이유 칩
     const ch=[c.best?[`${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'',CURRENT_ICON+'<span class="srOnly">유속</span>']:null,
       c.rocks?[`바위 ${c.rocks}${c.gan?`(간출암 ${c.gan})`:''}`,'',chartIcon('rock')]:null, c.ch>=0.4?['물골','',chartIcon('waves')]:null,
@@ -6793,7 +6799,7 @@ async function addrOf(la,lo){const k=pref('vworldKey',''); if(!k){ADDR.last='브
     if(R&&R.status==='OK'&&R.result&&R.result.length){const road=R.result.find(x=>x.type==='road'), par=R.result.find(x=>x.type==='parcel'); out={road:road&&road.text||'',parcel:par&&par.text||''};}
     else cacheDrop(url);}catch(e){ADDR.last='인터넷·응답 오류'; cacheDrop(url);}
   ADDR.cache.set(key,out); return out;}
-function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=c.best&&c.best.w, me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
+function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=tideWin(c), me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
   const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
   const thW=w?(w.ms-t0.getTime())/3600000:tH(), spT=c.best?spTag(c.best.sp,c.best.f):'', spC=c.best?spCls(c.best.sp,c.best.f):'s';
   const sub=[c.isl&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`🧭 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
@@ -6802,7 +6808,7 @@ function pinPop(c,i,sg,source=REC.pinSource){{const t=$('#toast'); if(t&&!favUnd
     +`<div class="pointMetrics">`
     +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
     +`<div class="pointMetric"><div class="lb">유속</div><b class="pointValue">${c.best?spdText(c.best.sp):'—'}</b><div class="pointMeta">${c.best?`<span class="tag ${spC}">${spT}</span>`:''} <span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div></div></div>`
-    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · '+b.end:''}</div>`;})():'')
+    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${b.end?' · '+b.end:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부 시간은 비웠어요</div>':'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">${chartIcon('mail')} 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div></div>`
     +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-haspopup="dialog">길 안내</button><button class="btn" data-a="near">주변 추천</button></div>`
@@ -7813,7 +7819,8 @@ function dayRoll(back){
     ||!!document.querySelector('.panel.show')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
   if(busy||(!back&&(performance.now()-lastTouch<30000||VDAY.k||!NOWF.on)))return false;
   const c=map.getCenter();
-  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now(),drafts:logDrafts()}));}catch(e){}
+  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now(),drafts:logDrafts(),
+    view:NOWF.on?0:t0.getTime()+tMin*60000,sel:sel?{lat:sel.lat,lng:sel.lng,name:sel.name}:null}));}catch(e){}
   location.reload(); return true;
 }
 setInterval(()=>dayRoll(false),15000);
@@ -7952,11 +7959,11 @@ $('#q').addEventListener('focus',async e=>{
   firstResult.insertAdjacentHTML('beforebegin',
     `<section class="speciesDirectory" aria-labelledby="speciesDirectoryTitle"><div class="hd" id="speciesDirectoryTitle" role="heading" aria-level="2">어종 도감</div><div class="speciesDirectoryChips">${chips}</div></section>`);
 });
-$('#q').addEventListener('input',()=>{++searchSeq; res.querySelector('.speciesDirectory')?.remove();});
+$('#q').addEventListener('input',()=>{++searchSeq; res.querySelector('.speciesDirectory')?.remove(); if(!$('#q').value.trim())showResults('');});
 document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesSheet')){++searchSeq;showResults('');}});
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{
-  e.preventDefault(); const q=$('#q').value.trim(); if(!q)return;
+  e.preventDefault(); const q=$('#q').value.trim(); if(!q){++searchSeq; showResults(''); return;}
   const seq=++searchSeq; shareCancel();
   // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
   const m=/^(\d{2}(?:\.\d+)?)\s*[,\s]\s*(\d{3}(?:\.\d+)?)$/.exec(q), la=m&&+m[1], lo=m&&+m[2];
@@ -8047,6 +8054,7 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
       if(xy)return Object.assign(P,xy,{src:'링크 좌표'});}}
   if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(pref('vworldKey','')?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
+  {const xy=coordsIn(text); if(xy){L('글 속 좌표'); return Object.assign(P,xy,{src:'글 속 좌표'});}}
   return Object.assign(P,{fail:true});}
 function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
   const t=$('#toast'); if(t.textContent.startsWith('받은 위치를 찾는 중')){clearTimeout(t._h); t.style.display='none';}}
@@ -8054,7 +8062,9 @@ async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=null; SHARE.busy=true;
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
-  const nm=R.name||R.addr||null; showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);
+  const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);};
+  if(document.body.dataset.main==='fish'){toastAct('받은 위치를 찾았어요','지도에서 열기',open,12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
+  open();
   toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);}
 window.__shareIn=()=>{try{const t=NATIVE&&NATIVE.takeShare&&NATIVE.takeShare(); if(t)shareIn(t);}catch(e){}};
 setTimeout(window.__shareIn,1500); // 앱이 공유로 처음 켜졌을 때
@@ -8063,7 +8073,7 @@ $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.tri
 
 // ================= 즐겨찾기 =================
 const FK='fishmap.favs.v1'; let favLayer=L.layerGroup().addTo(map);
-function loadFavs(){try{return JSON.parse(localStorage.getItem(FK)||'[]');}catch(e){return [];}}
+function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)):[];}catch(e){return [];}}
 function saveFavs(a){try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
@@ -8080,7 +8090,10 @@ function togglePinFav(popup){
   const next=saved?old.filter(f=>f.lat!==saved.lat||f.lng!==saved.lng)
     :[{name:popup.nm,lat:+la.toFixed(5),lng:+lo.toFixed(5),at:Date.now()},...old];
   if(!saveFavs(next))return; updatePinStar();
-  toastUndo(saved?'저장한 자리에서 뺐어요':'저장한 자리에 저장했어요',()=>{const ok=saveFavs(old); updatePinStar(); return ok;});
+  toastUndo(saved?'저장한 자리에서 뺐어요':'저장한 자리에 저장했어요',()=>{   // 그사이 바뀐 다른 자리는 두고 이 자리만 되돌린다
+    const list=loadFavs(), at=list.findIndex(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);
+    if(saved){if(at<0)list.splice(Math.min(old.findIndex(f=>f.lat===saved.lat&&f.lng===saved.lng),list.length),0,saved);} else if(at>=0)list.splice(at,1);
+    const ok=saveFavs(list); updatePinStar(); return ok;});
   haptic(saved?'tick':'done');
 }
 const pointDlg=$('#pointDlg'), pointFields=pointDlg.querySelector('.pointFields');
@@ -8290,14 +8303,15 @@ function compareView(rows,at){
   return wrap;
 }
 // 비교: 담기와 열기를 나눴다. 단추 글자가 지금 누르면 무슨 일이 일어나는지 말한다.
+const cmpSame=(a,b)=>pointId(a)===pointId(b)||(Math.abs(a.lat-b.lat)<1e-4&&Math.abs(a.lng-b.lng)<1e-4);   // 저장한 자리와 같은 잣대(약 10m)
 function compareLabel(){
   const b=$('#compareAdd'); if(!b)return;
-  const n=comparePoints.length, here=!!sel&&comparePoints.some(p=>pointId(p)===pointId(sel));
+  const n=comparePoints.length, here=!!sel&&comparePoints.some(p=>cmpSame(p,sel));
   b.textContent=`비교(${n}/2)`; b.classList.toggle('on',n>0); b.setAttribute('aria-label',n===2&&here?'두 자리 비교 보기':`비교에 담기 ${n}/2`);
 }
 $('#compareAdd').onclick=()=>{
   if(!sel)return;
-  const here=comparePoints.some(p=>pointId(p)===pointId(sel));
+  const here=comparePoints.some(p=>cmpSame(p,sel));
   if(here){ if(comparePoints.length===2)openComparison(); else toast('이미 담은 자리예요\n다른 자리를 골라 담아 주세요'); return; }
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
@@ -9260,7 +9274,7 @@ function showMain(tab,focus=false,swiping=false){
     clearSwipeMotion();
   }
   const previous=document.body.dataset.main, fromMap=previous==='map';
-  if(fromMap&&tab!=='map')todayMapChoice=null;
+  if(fromMap&&tab!=='map'){todayMapChoice=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
   document.body.dataset.main=tab;
   mainMap.inert=tab!=='map';
@@ -10599,7 +10613,10 @@ findTodayNearby();
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);
   if(r&&Date.now()-r.at<120000){if(Array.isArray(r.drafts))keptDrafts=r.drafts.map(d=>({...d,at:-1}));
     if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.z))map.setView([r.lat,r.lng],r.z,{animate:false});
-    if(['today','map','record'].includes(r.main)&&r.main!==document.body.dataset.main)showMain(r.main);}}catch(e){}
+    if(['today','map','record'].includes(r.main)&&r.main!==document.body.dataset.main)showMain(r.main);
+    // 고른 날짜·시각과 보던 자리는 그대로. 이미 지난 시각이면 지금으로 둔다
+    if(r.view>=t0.getTime()){const min=Math.round((r.view-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
+    if(r.main==='map'&&r.sel&&Number.isFinite(r.sel.lat)&&Number.isFinite(r.sel.lng))select(r.sel.lat,r.sel.lng,r.sel.name);}}catch(e){}
 
 // 시작 화면(r23): 실제 진행(암석 자료·첫 추천 계산)에 맞춰 1/4~4/4를 보여 주고, 끝나면 걷는다.
 (()=>{
