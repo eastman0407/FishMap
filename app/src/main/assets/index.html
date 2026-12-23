@@ -494,7 +494,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .edt .btns .btn,.phForm .btns .btn{min-height:48px;height:auto;flex:1}
 .edt .btns .btn--primary,.phForm .btns .btn--primary{flex:2}
 .edt .delBtn{width:100%;margin-top:var(--space-2);min-height:44px;height:auto}
-.eErr,.phErr{margin:var(--space-2) 0 0;color:var(--status-bad,#b3261e);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
+.eErr,.phErr{margin:var(--space-2) 0 0;color:var(--danger-text);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 .eErr[hidden],.phErr[hidden]{display:none}
 #photoDup{display:flex;flex-direction:column;gap:var(--space-2);margin-top:var(--space-2)}
 #photoDup[hidden]{display:none}
@@ -1559,7 +1559,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishRecentList .frT small{color:var(--text-secondary);font-size:calc(var(--fs-note,12px)*var(--fs))}
 #fishRecentList .frC{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 #fishRecentList .frC span{border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--space-hair) var(--space-2);font-size:calc(var(--fs-note,12px)*var(--fs));font-weight:600;background:var(--panel-sunk)}
-#fishLocation{margin:0}
+#fishLocation{margin:0;white-space:pre-line}
 #fishRetry{margin-top:6px}
 #fishResume{position:fixed;z-index:var(--z-fish-resume);inset:auto 0 var(--main-nav-h);height:48px;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel-highlight)}
 #fishResume[hidden]{display:none}
@@ -9796,10 +9796,10 @@ function renderFishLocation(){
   const me=FOLLOW.fix, far=me&&distM(fishSession.lat,fishSession.lng,me.lat,me.lng)>BITE_NEAR_M;
   const now=Date.now(), noTide=me&&!fishTideFresh(fishTideAt(me,now),now);
   const basis='';   // r42: 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내는 뺀다
-  const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요. 물 차오름 경고가 안 뜹니다.':
-    FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요. 물 차오름 경고가 안 뜹니다.':
+  const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요.\n물 차오름 경고가 안 뜹니다.':
+    FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요.\n물 차오름 경고가 안 뜹니다.':
     !FOLLOW.on?'따라가기가 꺼져 있어 물 차오름 경고가 안 뜹니다.':
-    !me?'내 위치를 찾고 있어요. 위치를 확인해야 물 차오름 경고가 떠요.':
+    !me?'내 위치를 찾고 있어요.\n위치를 확인해야 물 차오름 경고가 떠요.':
     [basis,noTide?'내 위치의 조석 예보를 확인할 수 없어 물 차오름 경고가 안 뜹니다.':''].filter(Boolean).join(' ');
   fishText('fishLocation',msg);
   $('#fishLocationCard').hidden=!msg;
