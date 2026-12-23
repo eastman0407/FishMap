@@ -583,6 +583,15 @@ html[data-fs=l] #logList .l2.main .n i{text-align:right}
 #movePanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 #movePanel #logMng{margin-top:0;padding-top:0;border-top:0;flex-direction:column;flex-wrap:nowrap}
 #movePanel #logMng .btn{flex:none;width:100%;height:auto;min-height:var(--preview-touch);white-space:normal}
+#fishTarget{padding:var(--space-3)}
+#fishTarget[hidden]{display:none}
+.fishTargetRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);font-weight:700;font-size:calc(var(--fs-title)*var(--fs))}
+.fishTargetRow select{min-height:44px;max-width:60%;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel-control);color:var(--text);font:inherit;font-weight:400;padding:0 var(--space-2)}
+#fishTargetLines{margin:var(--space-3) 0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
+#fishTargetLines dt{color:var(--text-muted);margin-top:var(--space-2)}
+#fishTargetLines dd{margin:0}
+#fishTargetLines .ts{display:block}
+#fishTargetCard{width:100%}
 #restPanel .restSub{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 #restPanel .restWide{display:block;width:100%;height:auto;min-height:48px;margin:0 0 var(--space-2);white-space:normal}
 #restPanel .restLbl{margin:var(--space-3) 0 var(--space-2);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
@@ -1924,6 +1933,11 @@ html[data-theme=night] #pointDlg{
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
       </div>
     </div>
+    <section class="todayCard fishTarget" id="fishTarget" hidden aria-labelledby="fishTargetLbl">
+      <label class="fishTargetRow" for="fishTargetSel"><span id="fishTargetLbl">노리는 어종</span><select id="fishTargetSel"></select></label>
+      <dl id="fishTargetLines" hidden></dl>
+      <button type="button" class="todayButton" id="fishTargetCard" aria-haspopup="dialog" hidden>어종 카드 보기</button>
+    </section>
     <section class="fishRecent" id="fishRecent" aria-labelledby="fishRecentTitle" hidden>
       <div class="frHead"><h2 id="fishRecentTitle">최근 입질</h2><button type="button" id="fishRecentAll">전체 기록 보기</button></div>
       <ol id="fishRecentList"></ol>
@@ -8063,7 +8077,7 @@ async function openComparison(){
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#comparePanel').onclick=e=>{if(e.target.id==='comparePanel')$('#compareClose').click();};
 const BAK_PRIVATE=new Set(['dataKey','romsUrl','vworldKey','nifsKey']);
-const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY,'fishmap.rest.v1'];
+const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn','fishTarget'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY,'fishmap.rest.v1'];
 function bakMake(){const P={},S={};for(const k of BAK_PREFS){if(BAK_PRIVATE.has(k))continue;const v=pref(k,null);if(v!=null&&v!=='')P[k]=v;}for(const k of BAK_LS){try{const v=localStorage.getItem(k);if(v)S[k]=v;}catch(e){}}
   return BAK_PREFIX+JSON.stringify({v:1,at:new Date().toISOString(),from:NATIVE?'app':'web',prefs:P,ls:S});}
 function bakRead(txt){
@@ -9622,7 +9636,24 @@ function renderFish(){
   renderFishLocation();
   syncFishAlerts(place,fresh?tide:null,tideReason);
 }
+// ── 노리는 어종 (승인 기능 1의 첫걸음): 검수된 어종 카드의 입질·채비 문장을 낚시 화면에 그대로 보여 준다.
+//    유속에 따른 '다음 행동' 권유는 근거 규칙이 없어 만들지 않았다.
+function fishTargetShow(){
+  const card=SPECIES.cards?.get($('#fishTargetSel').value), dl=$('#fishTargetLines');
+  dl.hidden=$('#fishTargetCard').hidden=!card; if(!card){dl.innerHTML='';return;}
+  dl.innerHTML=SPECIES_LINES.filter(([k])=>k==='tide'||k==='gear').map(([k,label])=>{const v=[].concat(card.lines?.[k]||[]); return v.length?`<dt>${label}</dt><dd>${v.map(x=>`<span class="ts">${escH(x)}</span>`).join('')}</dd>`:'';}).join('');
+}
+async function fishTargetInit(){
+  await speciesData(); if(!SPECIES.cards?.size)return;
+  const sel=$('#fishTargetSel');
+  if(!sel.options.length)sel.innerHTML='<option value="">고르기</option>'+[...SPECIES.cards.values()].map(c=>`<option value="${escH(c.id)}">${escH(c.name)}</option>`).join('');
+  const last=pref('fishTarget',''); sel.value=SPECIES.cards.has(last)?last:'';
+  $('#fishTarget').hidden=false; fishTargetShow();
+}
+$('#fishTargetSel').onchange=()=>{setPref('fishTarget',$('#fishTargetSel').value); haptic('selection'); fishTargetShow();};
+$('#fishTargetCard').onclick=()=>speciesOpen($('#fishTargetSel').value,$('#fishTargetCard'));
 function startFish(place,requestPermission=false){
+  fishTargetInit();
   fishSession=place;
   fishAlertRequest=null;
   fishData.checkAt=0;
