@@ -4329,7 +4329,7 @@ function resizeFlow(view=flowCamera()){
 }
 let parts=[];
 function okSpot(x,y){if(!isWater(x,y))return false;return !!flowDraw(x,y,tH());}
-function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y))break;}p.age=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
+function spawn(p){for(let k=0;k<12;k++){p.x=Math.random()*W;p.y=Math.random()*H;if(okSpot(p.x,p.y))break;}p.age=0;p.slide=0;p.max=2+Math.random()*2.5;p.r=Math.random();}
 // ── B-01 정조(만조·간조 근처) 표시 (build-117) ──
 // 실데이터로 확인한 것(2026-12-04, 사천만): 만조·간조 그 순간의 유속은 0.00~0.03 m/s다. 거의 멈춘 물이다.
 // 그런데 앱은 또렷한 흐름선을 그려서, 안 움직이는 물이 "어디론가 빠지는 것처럼" 보였다.
@@ -4380,6 +4380,7 @@ function drawStillFlow(now){
   xF.globalAlpha=1;
 }
 let flowFadeAcc=0;
+const SLIDE={max:0.5,keep:0.5};   // 해안을 따라 흐르는 시간 한도(초)·최소 속도 비율
 function stepFlow(now){
   const dt=flowFrameAt===null?1/60:Math.max(0,Math.min(0.05,(now-flowFrameAt)/1000));
   flowFrameAt=now;
@@ -4411,9 +4412,14 @@ function stepFlow(now){
     const w=slackW(sp);                                  // B-01: 약한 물일수록 0에 가까움
     const [dx,dy]=flowStep(v.vE,v.vN,sp,dt*(SLACK.step+(1-SLACK.step)*w));   // ② 느리게
     let nx=p.x+dx, ny=p.y-dy;
+    // 화면 밖으로 나간 점은 새로 만든다. 해안에 닿은 점만 해안을 따라 잠깐 흐른다.
+    if(nx<0||ny<0||nx>=W||ny>=H){spawn(p);continue;}
     if(!isWater(nx,ny)){
       const ax=isWater(nx,p.y), ay=isWater(p.x,ny);
-      if(ax&&(!ay||Math.abs(dx)>=Math.abs(dy)))ny=p.y; else if(ay)nx=p.x; else{spawn(p);continue;}}
+      if(ax&&(!ay||Math.abs(dx)>=Math.abs(dy)))ny=p.y; else if(ay)nx=p.x; else{spawn(p);continue;}
+      // 거의 못 움직이거나(벽을 마주 봄) 오래 붙어 있으면 새로 만든다 — 굴곡진 해안에 갇혀 뭉치지 않게
+      p.slide+=dt;
+      if(p.slide>SLIDE.max||Math.hypot(nx-p.x,ny-p.y)<SLIDE.keep*Math.hypot(dx,dy)){spawn(p);continue;}}
     // ① 수를 줄이기: 입자마다 타고난 값 p.r(0~1)과 견준다. 프레임마다 뽑지 않으니 깜빡이지 않는다.
     if(w<1&&p.r>SLACK.keep+(1-SLACK.keep)*w){p.x=nx; p.y=ny; continue;}
     const path=v.computing?WP:(v.low?DP:(w<1/3?SP:w<2/3?SP2:w<1?SP3:CP))[bucket(sp)];
