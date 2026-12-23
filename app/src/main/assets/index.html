@@ -2352,7 +2352,7 @@ function toastText(t,msg){const parts=String(msg).split(/\n| · |(?<=[요다죠]
   t.textContent=''; for(const x of parts){const d=document.createElement('span'); d.className='ts'; d.textContent=x; t.appendChild(d);}}
 // 알림 종류(2026-12-17 메시지 규칙): 성공 2초 · 안내 3초 · 긴안내 4.5초 · 실패 5초 · 진행 15초 · 되돌리기 5초.
 // 두 번째 인자에 종류 이름을 쓴다. 숫자나 생략이면 글에서 종류를 알아낸다(아래 toastKind) → 호출마다 시간을 따로 안 정한다.
-const MSG={undoFail:'되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요', notBackup:'백업 글이 아니에요 · 통째로 붙여넣어 주세요'};
+const MSG={undoFail:'되돌리지 못했어요 · 폰 저장 공간을 확인해 주세요', actFail:'열지 못했어요 · 다시 눌러 주세요', notBackup:'백업 글이 아니에요 · 통째로 붙여넣어 주세요'};
 const TOAST_MS={'성공':2000,'안내':3000,'긴안내':4500,'실패':5000,'진행':15000,'되돌리기':5000};
 function toastKind(msg){const m=String(msg||'');
   if(/중…$|찾는 중이에요|받는 중이에요/.test(m))return '진행';
@@ -2390,7 +2390,7 @@ function toastUndo(msg,undo,favUndo=false){const t=$('#toast'); if(!toast(msg,'�
     haptic('tick'); ok?toast('되돌렸어요'):toast(MSG.undoFail,6000);}; t.appendChild(b);}
 function toastAct(msg,label,fn,ms){const t=$('#toast'); if(!toast(msg,'되돌리기',false,ms))return false; const b=document.createElement('button'); b.className='undo'; b.textContent=label;
   b.onclick=e=>{e.stopPropagation(); t.style.display='none';
-    try{fn();}catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}}; t.appendChild(b);return true;}
+    try{fn();}catch(err){console.error('알림 단추 실패',err); toast(label==='되돌리기'?MSG.undoFail:MSG.actFail,6000);}}; t.appendChild(b);return true;}
 // REQ-75 F24: 짧은 진동 — 완료 순간에만 (설정에서 끄기)
 const canHaptic=()=>typeof NATIVE?.haptic==='function'||typeof navigator.vibrate==='function';
 function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__hap=(window.__hap||0)+1; window.__hapLast=k; window.__hapT=performance.now();
@@ -5414,11 +5414,7 @@ function biteSave(lat,lng,name,conditions){const a=loadLog(); a.unshift(biteReco
   if(!saveLog(a)){toast('입질 기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
-  if(toastAct(''+hhmm(saved)+' 입질 기록!','기록 보기',()=>{
-    openPlan();showTab('log');
-    const i=loadLog().findIndex(r=>r.t===saved), row=$('#logList').children[i];
-    if(row){row.scrollIntoView({block:'center'});row.querySelector('[data-f="fish"]').focus();}
-  }))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
+  if(toastAct(''+hhmm(saved)+' 입질 기록!','기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 $('#biteFab').onclick=()=>biteDo();
 $('#layersBtn').onclick=()=>{$('#layerPanel').classList.add('show'); haptic('tick');
   // C-06-10: 범례 어항 줄은 자료의 시행일로 만든다. 시트를 열 때 받아 둔다(낚시금지를 안 켰어도).
@@ -5636,6 +5632,17 @@ function logNotes(r){const g=[r.gear,r.lure!=null?lureTxt(r.lure):'',r.bc].filte
   return (g?`<p class="gearLn">${escH(g)}</p>`:'')+(r.memo?`<p class="memoLn">${escH(r.memo)}</p>`:'');}
 function logToggleOpen(li){li.classList.toggle('open'); const on=li.classList.contains('open'), mb=li.querySelector('[data-more]');
   mb.setAttribute('aria-expanded',String(on)); mb.innerHTML=(on?'접기 ':'자세히 ')+uiI(on?'up':'dn'); if(on){logGridOne(); logDetailFill(li);}}
+// 기록 탭으로 가서 그 기록을 펼쳐 보여 준다. 필터에 가려졌으면 필터를 푼다.
+function logReveal(t){
+  for(const p of document.querySelectorAll('.panel.show'))p.classList.remove('show');
+  showMain('record');
+  const i=loadLog().findIndex(r=>r.t===t); if(i<0)return;
+  let row=$('#logList').querySelector(`li[data-i="${i}"]`);
+  if(!row){fltSet([]); row=$('#logList').querySelector(`li[data-i="${i}"]`);}
+  if(!row)return;
+  if(!row.classList.contains('open'))logToggleOpen(row);
+  row.scrollIntoView({block:'center'}); row.querySelector('[data-edit]').focus({preventScroll:true});
+}
 function logEditOpen(li){const i=+li.dataset.i, r=loadLog()[i]; if(!r)return; const e=li.querySelector('.edt'), PHM0=phLoad();
   e.innerHTML=`<label for="eF${i}">어종</label><div class="fishRow"><input type="text" id="eF${i}" data-e="fish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어" value="${attrH(r.fish||'')}"><button type="button" class="btn" data-fishpick="eF${i}">목록 ${uiI('dn')}</button></div>`
     +comboHtml(`eG${i}`,'gear','낚시 방식',r.gear)+comboHtml(`eL${i}`,'lure','에기 호수(호)',r.lure)+comboHtml(`eC${i}`,'bc','에기·미끼 색',r.bc)
@@ -5960,9 +5967,9 @@ function alertRock(rocks,lat,lng,now,tide){
   }
   return best;
 }
-async function alertEvents(lat,lng,tide=TIDE.cur,fixed){
+async function alertEvents(lat,lng,tide=TIDE.cur,fixed,minAhead=0){
   const now=Date.now(), out=[];
-  if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi);
+  if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi&&e.ms>now+minAhead);
     if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
   await rockEnsure();
   const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
@@ -5978,27 +5985,31 @@ function scheduleSafetyAlarm(e,id,now){
   const text=e.kind==='rock'?rockLeaveText(e,now)+' '+e.text:e.text;
   let mode;
   if(NATIVE?.scheduleAlarm){
-    try{mode=NATIVE.scheduleAlarm(id,String(Math.round(at)),e.title,text);}catch(e){return null;}
+    try{mode=NATIVE.scheduleAlarm(id,String(Math.round(at)),e.title,text,String(Math.round(e.ms)));}catch(e){return null;}
     if(mode!=='exact'&&mode!=='inexact')return null;
   }else (window.__alarms=window.__alarms||{})[id]={at,title:e.title,text};
-  return {id,at,deadline,ms:e.ms,kind:e.kind,title:e.title,mode};
+  return {id,at,deadline,ms:e.ms,kind:e.kind,title:e.title,text:e.text,mode};
 }
 function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items)cancelSafetyAlarm(x.id);
-  setPref('alertSet','null');}
+  setPref('alertSet','null'); fishAlertRequest=null;}
+// '몇 시간 전'을 바꾸면 이미 켠 알림도 새 시각으로 다시 잡는다(같은 번호라 덮어쓴다).
+function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
+  a.items=a.items.map(x=>x.ms>now+60000&&x.text?scheduleSafetyAlarm(x,x.id,now)||x:x);
+  setPref('alertSet',JSON.stringify(a));}
+let alertWaiting=null; // 권한 창에 답하고 돌아오면 이어서 예약할 자리
 async function toggleAlert(target,tide,isCurrent){
   if(!target)return;
   if(alertHere(target.lat,target.lng)){alertCancelAll();updateUI();todayQueue();toast(NATIVE?'안전 알림을 껐어요':'껐어요 · 달력에 넣은 일정은 달력에서 지워 주세요',4000);return;}
   if(!CONF.realData||!tide){toast(TIDE.err||'조석 예보를 받은 뒤에 알림을 켤 수 있어요',3000);return;}
   const perm=NATIVE&&NATIVE.notifyPrep?NATIVE.notifyPrep():'ok';
-  if(perm==='asked'){toast('알림을 허용한 뒤 다시 눌러 주세요',4000);return;}
+  if(perm==='asked'){alertWaiting={target,tide,isCurrent}; toast('알림을 허용하면 이어서 켜 드려요',4000);return;}
   if(perm==='off'){toast('알림이 꺼져 있어요\n휴대폰 설정에서 켜 주세요',4000);return;}
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()==='no'&&pref('exactAsked','')!=='1'){ // 안드 12+: '알람 및 리마인더' 허용해야 정확한 시각
     setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n허용한 뒤 🔔를 다시 눌러 주세요',5000);
     setTimeout(()=>{try{NATIVE.openExactAlarmSettings();}catch(e){}},1800); return;}
-  const ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target));
+  const ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000);
   if(!isCurrent())return;
   if(!ev.length){toast('24시간 안에 알릴 게 없어요',3000);return;}
-  alertCancelAll();
   const now=Date.now(), items=[],msg=[]; let k=0, inexact=false;
   for(const e of ev){
     if(e.ms<=now+60000)continue;
@@ -6009,6 +6020,8 @@ async function toggleAlert(target,tide,isCurrent){
     items.push(item); msg.push(`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)} → ${hhmm(item.at)} 알림`);
   }
   if(!items.length){toast('알림을 예약하지 못했어요\n알림 설정과 시간을 확인해 주세요',3500);return;}
+  for(const old of loadAlert()?.items||[])if(!items.some(x=>x.id===old.id))cancelSafetyAlarm(old.id);
+  fishAlertRequest=null;
   setPref('alertSet',JSON.stringify({lat:target.lat,lng:target.lng,name:target.name,items}));
   if(!NATIVE){ // 웹: 브라우저가 꺼져도 울리도록 폰 달력 일정(.ics, 알림 포함)으로 (11-16 시험에서 삼성 캘린더 알림 확인)
     const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), esc=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
@@ -6023,6 +6036,7 @@ async function toggleAlert(target,tide,isCurrent){
 $('#alertLead').value=pref('alertLead','60');
 $('#alertLead').onchange=()=>{
   setPref('alertLead',$('#alertLead').value);
+  alertRelead();
   todayQueue();
   if(fishSession)renderFish();
 };
@@ -8500,7 +8514,10 @@ function riseFind(la,lo,now){
     if(ms&&(!best||ms<best.ms))best={ms,dm,d:r[3],tide,key:r[0].toFixed(5)+','+r[1].toFixed(5)+'|'+Math.round(ms/(3*3600e3))};}
   return best;}
 // 가장 가까운 뭍: 화면 바다 판별로 16방향 10m씩 500m까지
-function riseShore(la,lo){let best=null; const k=Math.cos(la*Math.PI/180);
+function riseShore(la,lo){
+  // 바다 판별 자료가 없으면 방향을 말하지 않는다. isWater는 자료가 없을 때 false(=뭍)라 '10m 북쪽'이 나온다.
+  if(moving||maskState!=='ready'||!mask)return null;
+  let best=null; const k=Math.cos(la*Math.PI/180);
   for(let a=0;a<16;a++){const g=a*22.5*Math.PI/180;
     for(let m=10;m<=500;m+=10){if(best&&m>=best.m)break; const p=map.latLngToContainerPoint([la+m*Math.cos(g)/111320,lo+m*Math.sin(g)/(111320*k)]);
       if(p.x<0||p.y<0||p.x>=W||p.y>=H)break; if(!isWater(p.x,p.y)){best={m,dir:DIRS[a]};break;}}}
@@ -9078,8 +9095,10 @@ async function syncFishAlerts(place,tide,tideReason){
   const request={tide,rock,lead,until:Infinity,failed:false};
   fishAlertRequest=request;
   try{
-    const events=(await alertEvents(place.lat,place.lng,tide,{rock})).filter(e=>e.ms>Date.now()+5000);
+    const all=(await alertEvents(place.lat,place.lng,tide,{rock})).filter(e=>e.ms>Date.now()+5000);
     if(fishSession!==place||fishAlertRequest!==request)return;
+    const manual=alertHere(place.lat,place.lng);
+    const events=all.filter(e=>!manual?.items.some(m=>m.kind===e.kind&&m.ms===e.ms&&m.deadline===safetyTime(e.ms)));
     const previous=place.alarms||[], items=[];
     for(const item of previous){
       if(!events.some(e=>e.kind===item.kind&&e.ms===item.ms&&safetyTime(e.ms)===item.deadline))
@@ -9092,9 +9111,9 @@ async function syncFishAlerts(place,tide,tideReason){
     }
     place.alarms=items;
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
-    request.until=events[0]?.ms??Infinity;
+    request.until=all[0]?.ms??Infinity;
     request.failed=items.length<events.length;
-    if(!events.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
+    if(!all.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
     else if(request.failed)fishAlertStatus(items.length
       ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
     else fishAlertStatus(items.some(x=>x.mode==='inexact')?'휴대폰 알림이 몇 분 늦을 수 있어요.':'',false);
@@ -9109,7 +9128,10 @@ function refreshFishAlerts(){
   if(fishAlertRequest?.failed)fishAlertRequest=null;
   renderFish();
 }
-window.__safetyNotificationsChanged=refreshFishAlerts;
+window.__safetyNotificationsChanged=()=>{
+  if(alertWaiting&&NATIVE?.notifyStatus?.()==='ok'){const w=alertWaiting; alertWaiting=null; toggleAlert(w.target,w.tide,w.isCurrent);}
+  refreshFishAlerts();
+};
 function fishSameGrid(data,place){
   const grid=kmaGrid(place.lat,place.lng);
   return data?.grid?.nx===grid.nx&&data.grid.ny===grid.ny;
@@ -9334,10 +9356,14 @@ function renderFish(){
   const tideReason=!coastal?blocked:!CONF.realData?keyNeeded:tide?'조석 예보가 오래됐어요.':
     fishData.pending?.tide?'조석 예보를 받고 있어요.':'현재 시각의 조석 예보를 받지 못했어요.';
   const water=fresh?tideAtMs(tide.ser,now):null;
+  // 밤을 넘긴 낚시: 잠겼던 바위가 다시 드러나면(30분 지난 뒤) 다음 잠김을 새로 찾는다.
+  if(place.rock&&now-place.rock.ms>30*60000&&water!=null&&rockExposed(place.rock.d,water)===true){
+    place.rock=null; place.rockFrom=now; fishData.rockSeries=null;
+  }
   if(rocks.length&&fresh&&(!place.rock||place.rock.ms>now)&&fishData.rockSeries!==tide.ser){
     fishData.rockSeries=tide.ser;
     // 예보가 같은 동안 시작 시각에서 얻은 잠김 시각을 고정한다.
-    place.rock=alertRock(rocks,place.lat,place.lng,Math.max(place.started,tide.ser.t[0]),tide);
+    place.rock=alertRock(rocks,place.lat,place.lng,Math.max(place.started,place.rockFrom||0,tide.ser.t[0]),tide);
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
   }
   const rock=rocks.length?place.rock:null, passed=rock&&rock.ms<=now;
@@ -9580,6 +9606,7 @@ function renderToday(){
   const temp=CONF.realData?wtV(place.lat,place.lng,th):null;
   const why=win?[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · '):
     day?.wins.length?'오늘 승부시간이 모두 지났어요.':tide?'오늘 승부시간을 표시할 조석 자료가 없어요.':missing;
+  const tideOnly=!rocks.length&&tide?tideExtremes(tide.ser,now,now+DAY).find(e=>e.hi&&e.ms>now+60000):null;
   const text={
     todayHours:win?todayWinTime(win,d0):'',
     todayBestLabel:win?(win.s<=now?'지금 승부':'다음 승부'):'',
@@ -9587,8 +9614,8 @@ function renderToday(){
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
-    todayRockTitle:rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:'만조 알림'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayAlert:enabled?'알림 끄기':'알림 켜기',
     todayWind:wind||wxShort(forecastMissing('바람 예보',WIND.loading||loading)),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:wxShort(forecastMissing('파고 예보',WIND.loading||loading)),
@@ -9603,7 +9630,7 @@ function renderToday(){
     box.hidden=!parts||!todayScoreOpen||!win;
     const html=parts&&todayScoreOpen?scoreBoxHTML(parts):'';
     if(box._markup!==html){box.innerHTML=html;box._markup=html;} }
-  $('#todayRock').hidden=!rocks.length;
+  $('#todayRock').hidden=!rocks.length&&!tide&&!enabled;
   $('#todayAlert').hidden=!tide&&!enabled;
   $('#todayAlert').setAttribute('aria-pressed',String(enabled));
   const plot=tide?todayPlot(tide.ser,d0,day?.ex||[],win,rock):'';
