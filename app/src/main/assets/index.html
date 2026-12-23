@@ -5127,8 +5127,8 @@ function renderTideCast(ser,value){
   if(tideAtMs(ser,at)==null){status.textContent='예보 범위 밖이에요';return;}
   const ex=tideExtremes(ser,at-14*3600e3,at+14*3600e3).filter(e=>e.ms>=ser.t[0]&&e.ms<=ser.t.at(-1));
   const i=ex.findIndex(e=>e.ms>at), prev=ex[i-1], next=ex[i];
-  // 가운데 날 자료가 빠지면 곡선을 지어내지 않는다: 표본이 1시간 넘게 끊기거나 물돌이 간격이 9시간을 넘는 구간
-  const holed=prev&&next&&(ser.ex?ser.ex.some((e,j)=>j&&e.ms-ser.ex[j-1].ms>9*3600e3&&e.ms>prev.ms&&ser.ex[j-1].ms<next.ms)
+  // 가운데 날 자료가 빠지면 곡선을 지어내지 않는다: 표본이 1시간 넘게 끊기거나 물돌이 간격이 11시간을 넘는 구간(정상도 9시간 남짓까지 벌어진다)
+  const holed=prev&&next&&(ser.ex?ser.ex.some((e,j)=>j&&e.ms-ser.ex[j-1].ms>11*3600e3&&e.ms>prev.ms&&ser.ex[j-1].ms<next.ms)
     :ser.t.some((t,j)=>j&&t-ser.t[j-1]>3600e3&&t>prev.ms&&ser.t[j-1]<next.ms));
   const curve=prev&&next&&!holed?tideGraphCurve(ser,ex[i+1]?prev.ms:(ex[i-2]||prev).ms,(ex[i+1]||next).ms):null;
   if(!curve){status.textContent='앞뒤 조석을 볼 수 없어요';return;}
@@ -8183,7 +8183,7 @@ function bakApply(data,mode,keys=false){
     const previous=JSON.parse(localStorage.getItem(k)||'[]');
     const id=r=>[r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':');
     const unique=new Map(previous.map(r=>[id(r),r]));
-    for(const r of items){const q=unique.get(id(r)); if(q&&k==='fishmap.log.v1')for(const f of ['dz','fl'])if(q[f]==null&&Number.isFinite(r[f]))q[f]=r[f];}
+    for(const r of items){const q=unique.get(id(r)); if(q&&k==='fishmap.log.v1'&&(q.src||'')===(r.src||''))for(const f of ['dz','fl'])if(q[f]==null&&Number.isFinite(r[f]))q[f]=r[f];}
     for(const r of items)if(!unique.has(id(r))&&!(k==='fishmap.favs.v1'&&[...unique.values()].some(q=>Math.abs(q.lat-r.lat)<1e-4&&Math.abs(q.lng-r.lng)<1e-4)))unique.set(id(r),r);
     const combined=[...unique.values()];
     if(k!=='fishmap.favs.v1')combined.sort((a,b)=>(b.t??b.saved)-(a.t??a.saved));
@@ -8847,7 +8847,8 @@ function riseCheck(la,lo,force){const now=Date.now(); if(!force&&now-RISE.lastCh
   const warnNow=RISE.ack!==e.key&&!(RISE.snoozeKey===e.key&&now<RISE.snooze), warnBefore=was&&!$('#riseWarn').hidden;
   riseShow(); if(warnNow&&!warnBefore){$('#riseOk').focus({preventScroll:true}); riseBuzz(); window.__riseWarns=(window.__riseWarns||0)+1;}}
 document.addEventListener('keydown',e=>{const w=$('#riseWarn'); if(w.hidden||(w.contains(e.target)&&e.key!=='Tab'))return;
-  e.preventDefault(); e.stopPropagation(); const b=[...w.querySelectorAll('button')].filter(x=>x.offsetParent!==null||x.getClientRects().length);
+  e.preventDefault(); e.stopPropagation(); if(e.repeat)return;   // 누르고 있던 글쇠가 '확인'까지 누르지 않게
+  const b=[...w.querySelectorAll('button')].filter(x=>x.offsetParent!==null||x.getClientRects().length);
   const i=b.indexOf(document.activeElement); (b[e.key==='Tab'?(i+(e.shiftKey?b.length-1:1))%b.length:0]||$('#riseOk')).focus();},true);
 $('#riseOk').onclick=()=>{if(RISE.ev)RISE.ack=RISE.ev.key; RISE.mini=false; riseShow(); haptic('done');};
 $('#riseLater').onclick=()=>{RISE.snoozeKey=RISE.ev?.key; RISE.snooze=Date.now()+10*60000; RISE.mini=false; riseShow(); haptic('tick');};
@@ -9786,7 +9787,7 @@ $('#fishStart').onclick=()=>{
   if(map.getZoom()<REAL_MIN_ZOOM||distM(place.lat,place.lng,center.lat,center.lng)>=20){
     map.setView([place.lat,place.lng],Math.max(12,map.getZoom()),{animate:false});
   }
-  startFish({...place,started:Date.now(),wasFollowing:FOLLOW.on,rock:null},true);
+  startFish({...place,started:Date.now(),ses:1,wasFollowing:FOLLOW.on,rock:null},true);
   haptic('done');
 };
 $('#fishResume').onclick=()=>showMain('fish',true);
@@ -9798,7 +9799,8 @@ const RESTK='fishmap.rest.v1', REST_MIN_MS=10*60000;   // 10분이 안 되면 �
 const REST_WHY=['물이 안 갔어요','바람이 셌어요','미끼 반응 없음','물이 탁했어요','모르겠어요'];
 const loadRest=()=>{const v=jparse(localStorage.getItem(RESTK),[]); return Array.isArray(v)?v.filter(r=>r&&Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.t)):[];};
 const saveRest=a=>{try{localStorage.setItem(RESTK,JSON.stringify(a)); return true;}catch(e){return false;}};
-const restBites=p=>loadLog().filter(r=>r.ses===p.started).length;
+// ses 표식이 없는 옛 낚시(업데이트 중 이어진 것)는 예전처럼 시각으로 센다
+const restBites=p=>loadLog().filter(r=>p.ses?r.ses===p.started:r.t>=p.started&&r.src!=='photo').length;
 async function restOpen(){
   const p=fishSession, now=Date.now(), span=ms=>`${dstr(ms)} ${hhmm(ms)}`;
   $('#restSub').textContent=`${p.name||'이름 없는 자리'} · ${span(p.started)} ~ ${hhmm(now)}`;
@@ -9840,11 +9842,12 @@ function renderRest(){
       +(why?`<p class="restWhyLn">${escH(why)}</p>`:'')+(body?`<table>${head}${body}</table>`:'')
       +`<button type="button" class="btn" data-rest-del="${i}">지우기</button></li>`;}).join('');
 }
-const restGone={at:0,list:[]};
+const restGone={list:[],btn:null};
 $('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest-del]'); if(!b)return;
   const a=loadRest(), gone=a.splice(+b.dataset.restDel,1)[0]; if(!gone||!saveRest(a))return;
-  renderRest(); if(Date.now()-restGone.at>TOAST_MS['되돌리기'])restGone.list=[]; restGone.at=Date.now(); restGone.list.push(gone);
-  toastUndo('지웠어요',()=>{const c=loadRest().concat(restGone.list); restGone.list=[]; c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();});});
+  renderRest(); const b0=restGone.btn; if(!(b0&&b0.isConnected&&$('#toast').style.display!=='none'))restGone.list=[];   // 알림이 바뀌었으면 묶음 끝
+  restGone.list.push(gone);
+  toastUndo('지웠어요',()=>{const c=loadRest().concat(restGone.list); restGone.list=[]; c.sort((x,y)=>y.t-x.t); if(!saveRest(c))return false; renderRest();}); restGone.btn=$('#toast .undo');});
 $('#fishEnd').onclick=()=>{
   if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
   fishFinish();
@@ -10311,7 +10314,7 @@ $('#mapWxWarning').onclick=()=>{
   // 오늘 탭은 '오늘 자리·지금'의 경고다. 지도 가운데나 시간 막대가 다르면 지도에서 본 경고를 그대로 읽어 준다.
   const c=map.getCenter(), th=tH(), p=todayLocation();
   if(!p||distM(c.lat,c.lng,p.lat,p.lng)>2000||Math.abs(th-(Date.now()-t0.getTime())/3600000)>1){
-    const W=wxWarn(th,c.lat,c.lng,true); if(W.length){toast(W.join('\n'),'긴안내');return;} }
+    const W=wxWarn(th,c.lat,c.lng,true); if(W.length&&toast(W.join('\n'),'긴안내')!==false)return; }   // 되돌리기 알림이 떠 있으면 오늘 탭으로
   showMain('today');
   const notice=$(!$('#todayWxWarning').hidden?'#todayWxWarning':todayLocation()?'#todayPlace':'#todayChoose');
   notice.scrollIntoView({block:'start'});
