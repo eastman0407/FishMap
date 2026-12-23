@@ -7149,6 +7149,10 @@ function placeBottom(){
   bite.style.right='';
   if(open){const sd=$('.side').getBoundingClientRect(), bb=bite.getBoundingClientRect();
     if(sd.width&&bb.top<sd.bottom+8&&bb.bottom>sd.top-8&&bb.right>sd.left-8)bite.style.right=Math.ceil(mapBox.right-sd.left+8)+'px';}
+  // 낮은 화면(밤 낚시 막대까지 뜬 때 포함): 확대·축소와 손전등이 오른쪽 도구줄을 덮으면 그 왼쪽으로 비킨다.
+  const torch=$('#torchBtn'); torch.style.right='';
+  for(const el of [zoom,torch]){const sd=$('.side').getBoundingClientRect(), r=el.getBoundingClientRect();
+    if(sd.width&&r.width&&r.top<sd.bottom+8&&r.bottom>sd.top-8&&r.right>sd.left-8&&r.left<sd.right)el.style.right=Math.ceil(mapBox.right-sd.left+8)+'px';}
   if(document.body.dataset.main==='map')$('#toast').style.bottom=safe(Math.max(106,44+legend.offsetHeight));
 }
 // r31: '중간' 단계를 없앴다 — 카드는 늘 '요약'(버튼 3개 보임). 위로 끌거나 손잡이를 톡 누르면 상세(큰 시트)가 열린다.
@@ -7182,7 +7186,7 @@ function setPointCardExpanded(expanded){
   });
 }
 try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace(true);});
-  for(const id of ['#info','.legend','#biteFab','.zoomb','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
+  for(const id of ['#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
