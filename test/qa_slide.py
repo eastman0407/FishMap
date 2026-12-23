@@ -22,7 +22,7 @@ exec(src+'''
         return None
     pg.click('[data-main-tab=map]'); pg.wait_for_timeout(500)
     E("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='알겠어요'); if(b)b.click();})()")
-    MET="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts,c={};let edge=0;for(const p of P){if(p.x<3||p.y<3||p.x>W-3||p.y>H-3)edge++;const k=(p.x>>3)+','+(p.y>>3);c[k]=(c[k]||0)+1;}const v=Object.values(c);return {n:P.length,edge,max:Math.max(...v),crowd:v.filter(n=>n>=6).reduce((a,b)=>a+b,0)};})()"""
+    MET="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts(),c={};let edge=0;for(const p of P){if(p.x<3||p.y<3||p.x>W-3||p.y>H-3)edge++;const k=(p.x>>3)+','+(p.y>>3);c[k]=(c[k]||0)+1;}const v=Object.values(c);return {n:P.length,edge,max:Math.max(...v),crowd:v.filter(n=>n>=6).reduce((a,b)=>a+b,0)};})()"""
     for z in (16,17):
         go(z,34.9336,128.0325,6000)
         E("if(document.querySelector('#simBtn').getAttribute('aria-pressed')!=='true'&&!__QA.SIM.on)document.querySelector('#simBtn').click()")
@@ -42,7 +42,7 @@ exec(src+'''
     pg.wait_for_timeout(1500); wait("__QA.SIM.on&&__QA.SIM.done",180)
     E("const s=document.querySelector('#slider');s.value=1324;s.dispatchEvent(new Event('input'))")
     pg.wait_for_timeout(2000); wait("__QA.SIM.done",180); pg.wait_for_timeout(8000)
-    CH="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts;const box=(x0,y0,x1,y1)=>{let w=0;for(let y=y0+2;y<y1;y+=4)for(let x=x0+2;x<x1;x+=4)if(__QA.isWater(x,y))w+=16;const q=P.filter(p=>p.x>=x0&&p.x<x1&&p.y>=y0&&p.y<y1);return [q.length,w,q.reduce((a,p)=>a+p.age,0)];};return [box(185,225,235,295),box(0,0,W,H)];})()"""
+    CH="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts();const box=(x0,y0,x1,y1)=>{let w=0;for(let y=y0+2;y<y1;y+=4)for(let x=x0+2;x<x1;x+=4)if(__QA.isWater(x,y))w+=16;const q=P.filter(p=>p.x>=x0&&p.x<x1&&p.y>=y0&&p.y<y1);return [q.length,w,q.reduce((a,p)=>a+p.age,0)];};return [box(185,225,235,295),box(0,0,W,H)];})()"""
     acc=[[0,0,0],[0,0,0]]
     for i in range(30):
         for j,v in enumerate(E(CH)): acc[j]=[a+b for a,b in zip(acc[j],v)]
