@@ -373,7 +373,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 .nowcard .nchead .samplebadge::before{content:'● '}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden;flex:none}
 .seg button{border:none;background:none;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-2);cursor:pointer;font-family:inherit}
-.seg button.on{background:rgba(64,224,208,.18);color:var(--accent);font-weight:700}
+.seg button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 .ncrow{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}.ncrow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ncrow .phase{flex:none}.ncrow.wrap{flex-wrap:wrap;row-gap:0}.ncrow.wrap .warn{margin-left:auto}
 .ncrec{font-size:calc(var(--fs-body)*var(--fs))}.ncrec .rr{display:flex;gap:var(--space-2);align-items:baseline;padding:var(--space-hair) 0;cursor:pointer}.ncrec .rr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -413,7 +413,7 @@ body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) +
 #planPanel .pbox .phead h3{position:static;margin:0 0 var(--space-2);padding:0}
 .ptabs .btn{flex:1 1 0;min-width:0;min-height:44px;color:var(--text-muted);font-size:calc(var(--fs-title)*var(--fs))}
 html[data-fs=l] .ptabs .btn{font-size:min(calc(var(--fs-title)*var(--fs)),max(var(--fs-title),5vw));padding-inline:var(--space-hair)}
-.ptabs button.on{color:var(--accent);border-color:var(--accent);font-weight:700;background:var(--panel-highlight)}
+.ptabs button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 /* build-137: 기록 한 건을 이름/값 격자로 끊어 읽게 한다(전에는 93자 한 줄).
    칸 최소폭을 em으로 두면 큰글씨에서 저절로 한 줄 한 칸이 된다 — 글씨 배수를 JS로 볼 필요가 없다. */
 #logList .l2{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:var(--space-hair) var(--space-5);margin-top:var(--space-1)}
@@ -565,7 +565,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 body.srchOpen .mapFlt{display:none}
 .mapFlt .fltBtn,.mapFlt .fltChip{flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .mapFlt .fltBtn:not(.on){background:rgba(var(--surf),.95)}   /* r31: 적용 중(.on)일 때 바탕을 덮어써 글자(--on-accent)와 같은 색이 되던 것(필터 글자 안 보임) */
-.fpCard.sel{border:2px solid var(--accent);background:var(--panel-selected-light,var(--panel2))}
+.fpCard.sel{border:2px solid var(--accent);background:var(--panel-highlight)}.fpCard.sel small{color:var(--text)}
 .fpChk{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--line-control-contrast);background:var(--panel);color:var(--on-accent,#fff);display:flex;align-items:center;justify-content:center;font-weight:800}
 .fpCard.sel .fpChk{background:var(--accent);border-color:var(--accent)}
 .fpFoot{display:flex;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
@@ -694,8 +694,7 @@ html[data-fs=l] #recBasis{flex-direction:column;border-radius:var(--radius-md)}
 #recList .rc.fav{display:block} /* 범용 .fav{display:flex}가 추천 목록 즐겨찾기 카드까지 가로로 펴서 시간이 잘리던 것(기준선부터) */
 html[data-fs=l] .rc .rc-w{display:grid;grid-template-columns:minmax(0,1fr) auto}
 html[data-fs=l] .rc .rc-w .st{grid-column:1/-1;grid-row:2;white-space:normal;overflow-wrap:anywhere}
-html[data-theme=night] :is(#recBasis button,#recList .rc-w .st){color:#fff}
-html[data-theme=night] #recBasis button.on{background:rgba(64,224,208,.09);box-shadow:inset 0 0 0 1px currentColor} /* 밤: 고른 단추 바탕이 밝아 4.36:1이던 것 — 바탕을 낮추고 테두리로 고른 것 표시 */
+html[data-theme=night] :is(#recBasis button:not(.on),#recList .rc-w .st){color:#fff}
 .rc .rc-c{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.chip{font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm);background:var(--panel-highlight);white-space:nowrap}
 .chip--pill{border-radius:var(--radius-pill)}
 .rc .chip.ok{background:var(--status-success-bg);color:var(--status-success-text)}
@@ -997,7 +996,7 @@ html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{backgrou
    그 선에서 눕히는 쪽이 안전하다(폭마다 다른 경계를 두면 같은 설정이 기기마다 달라 보인다). */
 #themeSeg{display:grid;grid-template-columns:repeat(4,1fr)}
 html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
-.tseg button.on{border:2px solid var(--accent);font-weight:700}
+.tseg button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 /* 모션 폴리시 (D-잔여, build-117) — 세 가지만 쓴다.
    ① 상태가 바뀌는 것(켜짐·고름·눌림) = --dFast .16s  ② 자리를 차지하거나 비키는 것(시트·띠·탭) = --dMid .3s
    ③ 곡선은 --ease 하나. 움직임 줄이기를 켠 사람에겐 전부 끈다(아래 reduce 묶음). */
@@ -2338,7 +2337,7 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="movePanel" role="dialog" aria-modal="true" aria-label="이동">
   <div class="pbox">
     <h3>데이터 옮기기 <button class="x" id="moveClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요. 기록은 이 휴대폰에 저장돼요.</p>
+    <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요.<br>기록은 이 휴대폰에 저장돼요.</p>
     <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
         <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록 저장하기</button>
@@ -8451,7 +8450,7 @@ function renderFavList(){
     const name=escH(f.name), dot=sp==null?'':` style="background:${COLORS[bucket(sp)]}"`;
     const memo=typeof f.memo==='string'&&f.memo.trim()?`<small class="favMemo">${escH(f.memo)}</small>`:'';
     return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b>${memo}<small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">${uiI('dots')}</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
-    :'<div class="empty">아직 저장한 자리가 없어요.<br>지도를 누르거나 검색한 뒤 <b>☆ 저장</b>을 누르면 여기에 모여요.</div>';
+    :'<div class="empty">아직 저장한 자리가 없어요.<br>지도에서 자리를 누르고 <b>☆ 저장</b>을 누르세요.</div>';
 }
 let favFromPlan=false;
 new MutationObserver(()=>{if(favFromPlan&&!$('#favPanel').classList.contains('show')){favFromPlan=false; $('#planPanel').classList.add('show');}}).observe($('#favPanel'),{attributes:true,attributeFilter:['class']});
@@ -10184,9 +10183,9 @@ function renderFish(){
   if(!gauge.hidden){gauge.max=-rock.d;gauge.value=Math.max(0,water);}
   // C1: 낚시 요약 한 줄 + 물때 진행 막대
   {const min=Math.max(0,Math.floor((now-place.started)/60000)), bites=sesLog(place), lastB=bites.length?Math.max(...bites.map(r=>r.t)):0;
-   const dur=min<1?'방금 시작했어요':min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`;
+   const dur=min<1?'방금 시작한 낚시':'낚시 '+(min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`);
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
-   const sum=$('#fishSummary'); const html=`<b>낚시 ${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건</span> · <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
+   const sum=$('#fishSummary'); const html=`<b>${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건</span> · <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
