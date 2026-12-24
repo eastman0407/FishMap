@@ -1502,7 +1502,8 @@ button.todayCard.todayRow,.todayCard.todayRow{display:flex;flex-wrap:wrap}
 #todayWinScore[hidden]{display:none}
 /* 점수 근거 (2026-12-10 초안 3): 점수 딱지를 누르면 항목별 막대가 펼쳐진다. 딱지는 작지만 누름 자리는 44px. */
 button#todayWinScore{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-family:inherit;line-height:inherit;cursor:pointer}
-button#todayWinScore:disabled{cursor:default}
+button#todayWinScore:disabled,.todayTag[data-wscore]:disabled{cursor:default;opacity:1}   /* 못 누를 뿐 읽어야 하는 글이라 흐리지 않게 한다 */
+#todayRockInfo{white-space:pre-line}
 button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
 .scoreBox{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);display:grid;gap:var(--space-2);font-size:calc(var(--fs-body) * var(--fs))}
 .scoreBox[hidden]{display:none}
@@ -3126,7 +3127,10 @@ function updateBadge(){
   if(RD.staleMin&&!RD.loading&&map.getZoom()>=REAL_MIN_ZOOM){
     el.style.cssText='background:var(--status-warn-bg);color:var(--status-sample);border-color:#6a4a1c';
     el.textContent=`📴 저장분 ${staleText(RD.staleMin)}`; return;}
-  el.style.cssText='background:var(--status-good-bg);color:var(--status-good);border-color:#1f6b52';
+  const zoomOut=map.getZoom()<REAL_MIN_ZOOM, miss=!zoomOut&&!RD.loading&&!RD.empty&&RD.failed&&RD.failed.length;   // 초록은 실제 값이 나올 때만
+  el.style.cssText=zoomOut||RD.loading||RD.empty?'background:var(--panel-highlight);color:var(--text);border-color:var(--line)'
+    :miss?'background:var(--status-warn-bg);color:var(--status-warn);border-color:var(--line-warning)'
+    :'background:var(--status-good-bg);color:var(--status-good);border-color:#1f6b52';
   el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):RD.empty?'예보 없음':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
     (SIM.on?(SIM.done?'항내 추정':simProg()):'실제'); // REQ-69: 상태만 (단계·칸 크기는 진단에)
   // 2026-12-06 (한 줄 규칙): 딱지는 머리 줄 안의 좁은 칩이라 긴 상태가 잘렸다. 넷을 줄였다 —
@@ -10576,7 +10580,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:'만조 알림'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준 · ${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준\n${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayAlert:enabled?'알림 끄기':'알림 켜기',
     todayWind:wind||wxShort(forecastMissing('바람 예보',WIND.loading||loading)),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:wxShort(forecastMissing('파고 예보',WIND.loading||loading)),
@@ -10815,7 +10819,7 @@ function weekDraw(place,res){
       +`<dl class="todayWeather" aria-label="이날 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):'예보 전'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':'예보 전'}</dd></div>
-        <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd>${tp!=null?tp.toFixed(1)+' ℃':'예보 전'}</dd></div></dl>`
+        <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd>${tp!=null?tp.toFixed(1)+' ℃':k<=0||mid<fe?'없음':'예보 전'}</dd></div></dl>`
       +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도로</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도로</button></div>';
   $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>${SUN_ICON} 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div><p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준 · 승부시간은 만조·간조 앞뒤 1시간 30분 · 유속은 약 7일, 바람은 약 3일만 예보가 있어요</p>`;
