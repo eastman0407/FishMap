@@ -45,7 +45,7 @@ with sync_playwright() as p:
     pg.mouse.move(c0[0], c0[1]); pg.mouse.down(); pg.mouse.move(c0[0] + 60, c0[1], steps=5); pg.mouse.move(c0[0] + 140, c0[1], steps=5); pg.mouse.up(); pg.wait_for_timeout(500)
     cen = lambda: g("(()=>{const m=document.querySelector('#map').__fmMap||null;return null})()")
     check("F7 낚시 중 지도를 끌면 지도 따라가기 표시가 꺼진다", not on())
-    check("F8 그래도 위치 추적(경고)은 켜져 있다", g("document.querySelector('#locBtn').getAttribute('aria-label')==='따라가기 끄기'"))
+    check("F8 그래도 위치 추적(경고)은 켜져 있고(꺼지면 '내 위치'가 된다), 단추는 누르면 일어날 일을 말한다", g("document.querySelector('#locBtn').getAttribute('aria-label')==='지도 다시 따라가기'"))
     pane = lambda: g("document.querySelector('.leaflet-map-pane').style.transform")
     before = pane()
     ctx.set_geolocation({"latitude": 34.99, "longitude": 128.06}); pg.wait_for_timeout(2200)

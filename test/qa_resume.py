@@ -192,6 +192,41 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(500)
     done = page.evaluate("[JSON.parse(localStorage.getItem('qa:fishingSession')),JSON.parse(localStorage.getItem('fishmap.log.v1')).length,document.body.dataset.main]")
     check('R22 끝내다가 기록을 넣으면 낚시까지 끝난다', done == [None, 1, 'today'], done)
+    check('R23 낚시를 끝낸 것까지 한 번에 알린다', '기록을 넣었어요' in read(page, '#toast') and '낚시도 끝냈어요' in read(page, '#toast'), read(page, '#toast'))
+
+    # 12. 자리 고르기를 그만두면 다음 지도 조작이 오늘 자리를 바꾸지 않는다
+    place = "localStorage.getItem('qa:todayPlaceV1')"
+    was = page.evaluate(place)
+    for how in ('바깥 누름', '뒤로 가기'):
+        page.evaluate("document.querySelector('[data-main-tab=today]').click()")
+        page.evaluate("document.querySelector('#todayPlace').click()")
+        first = page.evaluate("(()=>{const b=[...document.querySelectorAll('#todayPlaceList button, #todayPlacePanel button')].map(x=>x.id);return b.indexOf('todayPlaceSearch')})()")
+        page.locator('#todayPlaceSearch').click()
+        page.wait_for_function("document.activeElement.id==='q'")
+        page.locator('#q').fill('통영')
+        page.locator('#q').press('Enter')
+        page.wait_for_selector('#results div[data-lat], .results div[data-lat], div[role=button][data-lat]')
+        page.evaluate("document.querySelector('#map').click()" if how == '바깥 누름' else '__onBack()')
+        page.locator('#q').fill('통영')
+        page.locator('#q').press('Enter')
+        page.wait_for_selector('div[role=button][data-lat]')
+        page.locator('div[role=button][data-lat]').first.focus()
+        page.keyboard.press('Enter')
+        page.wait_for_timeout(500)
+        check(f'R24 {how}: 검색을 그만두면 뒤의 검색은 지도에서만 움직인다(글쇠로도 고를 수 있다)', page.evaluate('document.body.dataset.main') == 'map' and page.evaluate(place) == was and '통영' in page.locator('#fishingPanel').inner_text(), page.evaluate(place))
+        page.evaluate('__onBack()')   # 지도에서 고르면 뜨는 자리 설명 창을 닫는다
+    check('R25 장소 고르기 창의 검색 단추는 목록 앞쪽에 있다', 0 <= first <= 3, first)
+
+    # 13. 안 보이는 지도는 그리지 않고, 돌아오면 다시 그린다
+    frames = "async()=>{const real=requestAnimationFrame; let n=0; window.requestAnimationFrame=f=>{if(f.name==='loop')n++; return real(f)}; await new Promise(r=>setTimeout(r,1500)); window.requestAnimationFrame=real; return n}"
+    on = page.evaluate(frames)
+    page.evaluate("document.querySelector('[data-main-tab=record]').click()")
+    page.wait_for_timeout(400)
+    off = page.evaluate(frames)
+    page.evaluate("document.querySelector('[data-main-tab=map]').click()")
+    page.wait_for_timeout(400)
+    back_on = page.evaluate(frames)
+    check('R26 다른 탭에서는 지도를 그리지 않고, 돌아오면 다시 그린다', off <= 8 and on > off * 3 and back_on > off * 3, [on, off, back_on])
 
     check('R17 스크립트 오류 없음', not errors, errors)
     browser.close()
