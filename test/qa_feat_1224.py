@@ -56,7 +56,8 @@ with sync_playwright() as pw:
         check(T + 'F2 자리 문장도 보임', '수중여' in lines and '자리' in lines, lines)
         page.screenshot(path=str(QA_DIR / f'feat_target_{width}.png'), full_page=True)
         page.locator('#fishTargetCard').click()
-        check(T + 'F3 이미 노리는 어종이면 단추가 꺼짐', page.locator('#speciesAim').is_disabled() and page.locator('#speciesAim').inner_text() == '노리는 어종이에요')
+        check(T + 'F3 이미 노리는 어종이면 단추가 꺼짐', page.locator('#speciesAim').is_disabled() and page.locator('#speciesAim').inner_text() == '노리는 어종이에요'
+              and page.evaluate("getComputedStyle(document.querySelector('#speciesAim')).opacity") == '1')
         page.locator('#speciesClose').click()
 
         page.locator('#fishTargetSel').select_option('galchi')
