@@ -252,7 +252,7 @@ with sync_playwright() as p:
     E(pg,"__QA.pointView('none')")  # U-27(build-52): 창이 떠 있으면 지도 누르기 = 닫기 → 먼저 닫고 새 자리 누름
     E(pg,"_map.fire('click',{latlng:{lat:34.915,lng:128.06}})"); pg.wait_for_timeout(800)
     ts=pg.inner_text('#iTide'); nowh=E(pg,"__QA.tideNow()")   # 칸 이름이 '물높이'에서 만조·간조 시각(물높이 m)으로 바뀌었다
-    check('H4 만조·간조 시각과 물높이 표시(REQ-22)', len(re.findall(r'(만조|간조) \d\d:\d\d \(-?\d+\.\d ?m\)',ts))==2 and nowh is not None, [ts,nowh])
+    check('H4 만조·간조 시각과 물높이 표시(REQ-22)', len(re.findall(r'(만조|간조) (?:내일 )?\d\d:\d\d \(-?\d+\.\d ?m\)',ts))==2 and nowh is not None, [ts,nowh])
     # 따라가기
     pg.click('#locBtn'); pg.wait_for_timeout(1500)
     pg.click('#locBtn'); pg.wait_for_timeout(800)
