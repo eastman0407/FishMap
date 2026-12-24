@@ -17,12 +17,17 @@ import java.util.Map;
 public class AlarmReceiver extends BroadcastReceiver {
     static final String CH = "safety";
     static final String ACT = "kr.fishmap.app.ALARM";
+    private static final int SPARE = 1000000;          // 예비 예약 번호 = 원래 번호 + 이 값
+    private static final long SPARE_LATE = 60000L;     // 정확한 알람보다 1분 뒤
 
     private static SharedPreferences store(Context c) { return c.getSharedPreferences("fishmap_alarms", Context.MODE_PRIVATE); }
 
-    private static PendingIntent pi(Context c, int id, String title, String text) {
+    private static PendingIntent pi(Context c, int id, String title, String text) { return pi(c, id, title, text, false); }
+
+    /** spare = 예비 예약. 번호만 다르고 내용은 같다. 먼저 울린 쪽이 저장에서 빼므로(take) 두 번 뜨지 않는다 */
+    private static PendingIntent pi(Context c, int id, String title, String text, boolean spare) {
         Intent i = new Intent(c, AlarmReceiver.class).setAction(ACT).putExtra("id", id).putExtra("title", title).putExtra("text", text);
-        return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(c, spare ? id + SPARE : id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** 예약. 정확한 알람이 허용되면 "exact", 아니면 몇 분 늦을 수 있는 "inexact" */
@@ -41,6 +46,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); exact = false;
         }
+        // 설정에서 '알람 및 리마인더'를 끄면 안드로이드가 정확한 알람을 말없이 지운다 → 지워지지 않는 예비를 함께 건다
+        PendingIntent spare = pi(c, id, title, text, true);
+        if (exact) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + SPARE_LATE, spare);
+        else am.cancel(spare);   // 앞서 걸어 둔 예비가 남아 새 시각보다 먼저 울리지 않게
         store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).apply();
         return exact ? "exact" : "inexact";
     }
@@ -52,6 +61,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         String title = "", text = "";
         if (v != null) { String[] p = v.split("\n", 3); if (p.length == 3) { title = p[1]; text = p[2]; } }
         am.cancel(pi(c, id, title, text));
+        am.cancel(pi(c, id, title, text, true));
     }
 
     /** 저장해 둔 예약을 휴대폰에 다시 건다. 권한 해제·강제 종료·재부팅으로 OS 예약이 사라져도 되살린다.

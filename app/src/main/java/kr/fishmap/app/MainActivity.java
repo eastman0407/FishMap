@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 71;
     private static final int REQ_CAM = 72;
     private Uri camUri = null;
+    private volatile String pickLost = "";   // 카메라·파일 창을 연 동안 앱이 정리돼 고른 것을 화면에 넘기지 못했을 때: "cam"(갤러리에 저장함) / "file"
     private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
@@ -172,6 +173,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        if (savedInstanceState != null && savedInstanceState.getString("camFile") != null) camFile = new File(savedInstanceState.getString("camFile"));
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
     }
@@ -210,6 +212,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        if (camFile != null) out.putString("camFile", camFile.getPath());
         web.saveState(out);
     }
 
@@ -248,6 +251,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (fileCb == null && (code == REQ_CAM || code == REQ_FILE)) {   // 그사이 앱이 정리됐다: 화면이 기다리던 통로가 없다
+            boolean picked = result == Activity.RESULT_OK && (code == REQ_FILE || (camFile != null && camFile.length() > 0));
+            if (picked) {
+                boolean kept = code == REQ_CAM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+                if (kept) saveCameraOriginalToGallery(camFile);
+                pickLost = kept ? "cam" : "file";
+                if (web != null) web.evaluateJavascript("window.__pickLost&&window.__pickLost()", null);   // 화면이 아직 안 떴으면 뜬 뒤에 스스로 가져간다
+            }
+            camFile = null; return;
+        }
         if (code == REQ_CAM && fileCb != null) {
             fileCb.onReceiveValue(result == Activity.RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
             if (result == Activity.RESULT_OK && camFile != null) saveCameraOriginalToGallery(camFile);
@@ -455,6 +468,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void dropCache(String url) { cacheFile(url).delete(); }
+
+        /** 카메라·파일 창을 연 동안 앱이 정리돼 넘기지 못한 것이 있으면 "cam"/"file"을 한 번 알려 주고 비움 */
+        @JavascriptInterface
+        public String takePickLost() { String w = pickLost; pickLost = ""; return w; }
 
         /** U-26: 받은 공유 글을 한 번 넘겨주고 비움 (없으면 "") */
         @JavascriptInterface
