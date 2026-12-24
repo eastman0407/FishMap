@@ -121,7 +121,8 @@ def forecast_labels(page):
       const center=point('center','삼천포',size.x/2,size.y/2);
       CF.st=[center,point('edge','오른쪽',size.x-3,size.y/2)];
       for(const [i,station] of CF.st.entries()){
-        CF.ser.set(station.c,{t:[Date.now()-864e5,Date.now()+864e5],vE:[0,0],vN:[3-i,3-i]});
+        const t=Array.from({length:49},(_,k)=>Date.now()+(k-24)*36e5);   // 실제 자료처럼 1시간 간격
+        CF.ser.set(station.c,{t,vE:t.map(()=>0),vN:t.map(()=>3-i)});
       }
       CONF.realData=true;
       TIDE.cur={st:center};
