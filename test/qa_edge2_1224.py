@@ -208,10 +208,10 @@ with sync_playwright() as pw:
     page.evaluate('gps.move(34.925,128.07)')
     page.wait_for_timeout(300)
     check('F19 밤낚시 중 자정이 지나도 낚시·바닥 값·입질 수가 이어짐', page.evaluate('window.__mark') is None and after and {k: after.get(k) for k in ('at', 'startedAt', 'lat', 'lng')} == {k: before.get(k) for k in ('at', 'startedAt', 'lat', 'lng')} and after.get('fl') == 25
-          and page.evaluate('document.body.dataset.main') == 'fish' and '1번' in page.locator('#fishSummary').inner_text(), [page.evaluate('window.__mark'), after, page.evaluate('document.body.dataset.main'), page.locator('#fishSummary').text_content()])
+          and page.evaluate('document.body.dataset.main') == 'fish' and '1건' in page.locator('#fishSummary').inner_text(), [page.evaluate('window.__mark'), after, page.evaluate('document.body.dataset.main'), page.locator('#fishSummary').text_content()])
     page.locator('#fishBite').click()
     page.wait_for_timeout(300)
-    check('F20 자정 뒤 입질도 같은 낚시로 셈', '2번' in page.locator('#fishSummary').inner_text(), page.locator('#fishSummary').text_content())
+    check('F20 자정 뒤 입질도 같은 낚시로 셈', '2건' in page.locator('#fishSummary').inner_text(), page.locator('#fishSummary').text_content())
     check('F14 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')

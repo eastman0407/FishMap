@@ -248,7 +248,7 @@ with sync_playwright() as playwright:
     check('S56 처음은 ‘전체’ 탭이고 맨 위에 최근 잡은 어종', page.locator('#fpTabs .on').inner_text() == '전체' and page.locator('#fpGrid .fpSec').first.inner_text() == '최근 잡은 어종')
     page.locator('#fpTabs button', has_text='오징어').click(); page.wait_for_timeout(200)
     sq = page.locator('#fpGrid .fpCard', has_text='갑오징어')
-    check('S57 오징어·문어 탭: 9종 모두 그림, 갑오징어 줄에 내 기록 건수', page.locator('#fpGrid .fpCard').count() == 9 and page.locator('#fpGrid .fpCard img').count() == 9 and '내 기록 4건' in sq.inner_text(), sq.inner_text())
+    check('S57 오징어·문어 탭: 9종 모두 사진이나 물고기 아이콘, 갑오징어 줄에 내 기록 건수', page.locator('#fpGrid .fpCard').count() == 9 and page.locator('#fpGrid .fpCard .fpPic :is(img,svg)').count() == 9 and '내 기록 4건' in sq.inner_text(), sq.inner_text())
     bb = page.locator('#fpGrid .fpCard').first.bounding_box()
     check('S58 카드 터치 크기 44 이상', bb['height'] >= 44 and bb['width'] >= 44, bb)
     page.locator('[data-fpwb=w]').click(); n_walk = page.locator('#fpGrid .fpCard').count()

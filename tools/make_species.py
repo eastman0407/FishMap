@@ -49,7 +49,7 @@ def parse_sources(text):
 
 
 def asset(rel):
-    """그림이 아직 없으면 None: 목록은 물고기 아이콘, 카드는 그림 칸 없이 보인다(make_species_art.py를 먼저 돌린다)."""
+    """사진이 없으면 None: 목록은 물고기 아이콘, 카드는 사진 칸 없이 보인다(make_species_photo.py를 먼저 돌린다)."""
     return rel if os.path.exists(os.path.join(ROOT, 'app', 'src', 'main', 'assets', rel)) else None
 
 
@@ -78,7 +78,7 @@ def main():
             assert isinstance(v, list) and 1 <= len(v) <= 2 and all(isinstance(x, str) and x for x in v), (sp['id'], k)
         out.append({'id': sp['id'], 'name': sp['name'], 'group': sp['group'],
                     'aliases': sp['aliases'], 'walk': sp['walk'], 'boat': sp['boat'], 'pick': sp['pick'], 'thumb': asset('species/t/' + sp['id'] + '.webp'),
-                    'lines': ls, 'photo': sp.get('photo') or asset('species/' + sp['id'] + '.jpg'), 'art': not sp.get('photo'), 'credit': sp.get('credit'),
+                    'lines': ls, 'photo': asset('species/' + sp['id'] + '.jpg'), 'credit': sp.get('credit'),
                     'sources': [{'title': s['title'], 'url': s['url'], 'kind': s['kind'], 'outlet': s['outlet']} for s in srcs]})
     doc = {'version': 1, 'updated': datetime.date.today().isoformat(), 'species': out}
     with open(a.out, 'w', encoding='utf-8', newline='\n') as f:

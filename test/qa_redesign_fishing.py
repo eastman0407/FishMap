@@ -213,7 +213,7 @@ with sync_playwright() as playwright:
           and page.evaluate('__QA.FOLLOW.on'))
     tab(page, 'record')
     check('C12 기록 탭에서 저장한 입질과 돌아가기 띠를 사용', visible(page, '#fishResume')
-          and '입질 2번' in read(page, '#logCount'))
+          and '잡은 기록 2건' in read(page, '#logCount'))
     tab(page, 'today')
     page.locator('#todayPlace, #todayChoose').filter(visible=True).first.click()
     page.get_by_text('주요 항구 20곳', exact=True).click(); page.locator('#todayPlacePanel').get_by_role('button', name='부산 기장 대변항').first.click()

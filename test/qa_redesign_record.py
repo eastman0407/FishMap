@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
     n = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")
     check('R7 붙여넣어 가져오면 2건이 들어오고 시트가 닫히고 목록이 바로 보임',
           n == 2 and not page.locator('#movePanel').evaluate("e=>e.classList.contains('show')") and vis('#logHead') and not vis('#logGuide')
-          and page.locator('#logCount').inner_text() == '입질 2번' and page.locator('#logList li').count() == 2 and not errs, [n, errs])
+          and page.locator('#logCount').inner_text() == '잡은 기록 2건' and page.locator('#logList li').count() == 2 and not errs, [n, errs])
     page.locator('#dataMove').click(); page.wait_for_timeout(300)
     check('R8 기록이 생기면 시트에 저장하기가 나타남', vis('#movePanel #logCsv') and not vis('#moveEmpty'))
     page.close()
@@ -59,7 +59,7 @@ with sync_playwright() as playwright:
     for w, big in ((390, False), (360, True)):
         page = open_record(browser, w, big, LOG)
         vis = lambda sel: page.locator(sel).is_visible()
-        check(f'R9[{w}] 머리말 입질 3번 + 안내 카드는 숨음', page.locator('#logCount').inner_text() == '입질 3번' and not vis('#logGuide') and '많이 온 물때' in page.locator('#logSum').inner_text())
+        check(f'R9[{w}] 머리말 입질 3번 + 안내 카드는 숨음', page.locator('#logCount').inner_text() == '잡은 기록 3건' and not vis('#logGuide') and '많이 온 물때' in page.locator('#logSum').inner_text())
         g = page.evaluate("""()=>{const l=document.querySelector('#logList li'),m=l.querySelector('.l2.main'),k=[...m.children].map(e=>e.getBoundingClientRect()),more=l.querySelector('.l2.more');
           return [k.length,Math.max(...k.map(r=>r.top))-Math.min(...k.map(r=>r.top)),getComputedStyle(more).display,l.querySelector('[data-more]').getAttribute('aria-expanded'),document.documentElement.scrollWidth-innerWidth,
                   l.querySelector('[data-more]').getBoundingClientRect().height]}""")

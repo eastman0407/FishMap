@@ -42,7 +42,7 @@ exec(src+'''
     #   모의 유속은 서로 무관하게 만든 자료라 '만조 무렵에 물이 멈추는지'는 **이 자리에서 잴 수 없다**
     #   (실제로도 해협에서는 만조에 물이 가장 세다). 그래서 들물/날물/멈춤 셈은 아래 L2b에서
     #   유속을 정해 놓고 잰다 — 느슨해진 것이 아니라 **잴 수 있는 자리로 옮긴 것**이다.
-    check('L2 📓 기록 탭에 목록과 요약(입질 수·많이 온 물때)', len(items)==1 and '실안 바위' in items[0] and '입질 1번' in sm and '많이 온 물때' in sm, [items, sm])
+    check('L2 📓 기록 탭에 목록과 요약(입질 수·많이 온 물때)', len(items)==1 and '실안 바위' in items[0] and '잡은 기록 1건' in sm and '많이 온 물때' in sm, [items, sm])
     # 어종·메모는 카드의 [편집]에서 적고 [저장]을 눌러야 남는다(예전에는 카드 안 칸에서 바로 저장)
     E("document.querySelector('#logList>li [data-edit]').click()")
     E("document.querySelector('#logList [data-e=fish]').value='갑오징어'; document.querySelector('#logList [data-e=memo]').value='에기 3.0호'")

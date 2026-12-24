@@ -198,7 +198,7 @@ PHOTO_MEASURE = r"""() => {
   const luminance = rgb=>rgb.map(c=>c/255)
     .map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
     .reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
-  return {ratioError:Math.abs(height-width*Math.min(.75,image.naturalHeight/image.naturalWidth)),
+  return {ratioError:Math.abs(height-width*.5),
           rows, overflow:Math.max(strip.scrollWidth-strip.clientWidth,photo.closest('.pbox').scrollWidth-photo.closest('.pbox').clientWidth),
           contrast:(luminance(style.color.match(/[0-9.]+/g).map(Number))+.05)/(luminance(bg)+.05)};
 }"""
@@ -256,7 +256,7 @@ def check_photo_interaction(page):
     check('카드에 사진 출처·라이선스·원본·크기 변경 표시',
           footer.is_visible()
           and all(text in footer.inner_text() for text in
-                  ('사진 출처', credit['author'], credit['license'], '크기를 줄여 사용했어요'))
+                  ('사진 출처', credit['author'], credit['license'], '크기와 여백을 줄여 사용했어요'))
           and footer.get_by_role('link', name='원본').get_attribute('href') == credit['page'])
 
 
@@ -402,10 +402,11 @@ def main():
         contrast = min(sample['contrast'] for sample in photo_samples)
         rows = max(sample['rows'] for sample in photo_samples)
         ratio_error = max(sample['ratioError'] for sample in photo_samples)
-        check('360px/160% 사진 9장과 출처 띠 크기·대비', len(photo_samples) == 9
+        credited = sum(bool(c['credit']) for c in CATALOG['species'])
+        check(f'360px/160% 사진 {credited}장과 출처 띠 크기·대비', credited >= 59 and len(photo_samples) == credited
               and overflow == 0 and contrast >= 4.5 and rows <= 2 and ratio_error < 1,
               f'넘침 {overflow}px, 대비 {contrast:.2f}:1, 최대 {rows}줄, 사진 비율 오차 {ratio_error:.2f}px')
-        check('어종 9종 출처 원본 및 라이선스 링크', len(license_links) == 9 and all(license_links))
+        check(f'어종 {credited}종 출처 원본 및 라이선스 링크', len(license_links) == credited and all(license_links))
         page.close()
 
         page = open_map(browser, errors)

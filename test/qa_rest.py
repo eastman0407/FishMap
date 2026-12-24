@@ -64,7 +64,7 @@ with sync_playwright() as p:
     page.locator('[data-main-tab=record]').click()
     page.wait_for_timeout(500)
     text = page.locator('#restList li').inner_text()
-    check('R10 같은 자리 입질과 나란히', '입질' in text and '5물' in text, text.replace('\n', ' ')[:160])
+    check('R10 같은 자리 입질과 나란히', '잡은 날' in text and '5물' in text, text.replace('\n', ' ')[:160])
     page.screenshot(path=os.environ['QA_DIR'] + '/rest_log.png', full_page=True)
 
     bak = page.evaluate("window.__backup=null, (()=>{document.querySelector('#bakOut').click(); return window.__backup})()")

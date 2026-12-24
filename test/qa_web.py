@@ -146,7 +146,7 @@ with sync_playwright() as p:
         restored = pg.evaluate(stored, keys)
     check('W6 백업 내보내기 → 가져오기 (설정·저장한 자리·조과 기록 복원, 키 제외)',
           bak.startswith(prefix) and 'dataKey' not in json.loads(bak[len(prefix):])['prefs']
-          and before[3]=='K' and '저장한 자리 1곳 · 입질 1건' in preview
+          and before[3]=='K' and '저장한 자리 1곳 · 잡은 기록 1건' in preview
           and restored==before[:3]+[None], [preview, restored])
     go(13,34.92,128.07,0)
     pg.wait_for_function("!!__QA.TIDE.cur")

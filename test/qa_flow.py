@@ -74,7 +74,7 @@ exec(src+r'''
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──
     E("__QA.saveLog([])"); E("__QA.placeMe(34.93,128.07,10)")
     TAPS[0]=0
-    recorded=tap(pg.get_by_role('button',name='입질 기록',exact=True))
+    recorded=tap(pg.get_by_role('button',name='잡은 기록 남기기',exact=True))
     n=E("__QA.loadLog().length")
     opened=recorded and tap(pg.locator('#toast').get_by_role('button',name='기록 보기'))
     if opened:
