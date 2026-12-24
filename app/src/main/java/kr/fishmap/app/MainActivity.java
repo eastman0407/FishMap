@@ -450,7 +450,8 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "err:" + e.getMessage(); }
         }
         @JavascriptInterface public String getPref(String k) { return prefs().getString(k, ""); }
-        @JavascriptInterface public void setPref(String k, String v) { prefs().edit().putString(k, v).apply(); }
+        /** 디스크에 실제로 적혔는지 돌려준다(저장 공간이 차면 false) */
+        @JavascriptInterface public boolean setPref(String k, String v) { return prefs().edit().putString(k, v).commit(); }
 
         /** 인터넷 주소 내용을 받아서 window.__nativeCb(id, 상태코드, 내용) 으로 돌려줌. maxAgeMin 동안은 저장된 것 사용 */
         @JavascriptInterface
