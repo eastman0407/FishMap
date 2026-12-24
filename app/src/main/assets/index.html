@@ -6177,12 +6177,12 @@ async function logBackfill(){if(bfBusy||!CONF.realData)return; bfBusy=true; let 
   if(changed&&!document.querySelector('#logList>li.editing')&&!document.querySelector('#logList .cb input:focus')){
     renderLogKeep(); drawLogPins();}}
 // 목록을 다시 그려도 열어 둔 카드·초점·보던 자리를 지킨다. anchorT를 주면 그 기록을 화면의 같은 높이에 둔다.
-function renderLogKeep(anchorT){
+function renderLogKeep(anchorT,hold=true){
   const L=$('#logList'), box=$('#recordPage'), cards=()=>[...L.children], shown=l=>{const r=l.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight;};
   const openT=new Set(cards().filter(l=>l.classList.contains('open')).map(l=>l.dataset.t));
   const act=document.activeElement?.closest?.('#logList>li'), actSel=act&&['data-edit','data-more','data-ph','data-go'].find(k=>document.activeElement.hasAttribute(k));
   const keep=anchorT!=null?cards().find(l=>l.dataset.t===String(anchorT)):cards().find(shown), t=keep?.dataset.t, top=keep?.getBoundingClientRect().top;
-  const visible=!!keep&&shown(keep), find=k=>L.querySelector(`li[data-t="${k}"]`);
+  const visible=hold&&!!keep&&shown(keep), find=k=>L.querySelector(`li[data-t="${k}"]`);
   renderLog();
   for(const k of openT){const l=find(k); if(l&&!l.classList.contains('open'))logToggleOpen(l);}
   if(act&&actSel)find(act.dataset.t)?.querySelector(`[${actSel}]`)?.focus({preventScroll:true});
@@ -9669,7 +9669,7 @@ function showRecordLog(){
   $('#recordContent').append(recordLog);
   recordLog.style.display='';
   $('#logPins').checked=pref('logPins','0')==='1';
-  renderLogKeep();   // 다른 탭에 다녀와도 펼친 기록은 그대로
+  renderLogKeep(null,false);   // 다른 탭에 다녀와도 펼친 기록은 그대로. 스크롤은 여는 쪽(전체 보기 등)이 정한다
 }
 function hideRecordLog(){
   if(recordLog.parentElement===recordHome)return;
