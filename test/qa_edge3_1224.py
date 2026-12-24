@@ -21,7 +21,7 @@ HOOK = r"""
  window.__tick=()=>window.__iv.forEach(f=>f());})();
 """
 RISE_SET = r"""(st)=>{const now=Date.now(),t=[],h=[]; for(let k=-18;k<=40;k++){t.push(now+k*600000);h.push(.8+.5*k/6);}
-  __QA.TIDE.cur={ser:{t,h,unit:1,at:now},st:st||{n:'삼천포',c:'X'},k:0}; window.__riseBuzz=0; __QA.RISE.ack=''; __QA.RISE.rung.clear();}"""
+  __QA.TIDE.cur={ser:{t,h,unit:1,at:now},st:st||{n:'삼천포',c:'X'},k:0}; window.__riseBuzz=0; __QA.RISE.done.clear(); __QA.RISE.later.clear(); __QA.RISE.rung.clear();}"""
 A, B = (34.9204, 128.0703), (34.9202, 128.0703)
 with sync_playwright() as pw:
     br = launch_chromium(pw)
@@ -162,7 +162,7 @@ with sync_playwright() as pw:
     check('3-5 금지 구역의 꼭짓점·변 위도 구역으로 알리고 20m 밖은 아니다', r == [1, 1, 1, 1, 0, 0], r)
     # 주소: 실패를 기억하지 않는다
     r = page.evaluate("""async()=>{const get=AndroidBridge.httpGet; let n=0, ok=false; __QA.setPref('vworldKey','시험');
-      AndroidBridge.httpGet=(u,id)=>{n++; setTimeout(()=>window.__nativeCb(id,ok?200:-1,ok?JSON.stringify({response:{status:'OK',result:[{type:'parcel',text:'실안동 1'}]}}):'x'),2);};
+      AndroidBridge.httpGet=(u,id)=>{if(u.includes('vworld'))n++; setTimeout(()=>window.__nativeCb(id,ok?200:-1,ok?JSON.stringify({response:{status:'OK',result:[{type:'parcel',text:'실안동 1'}]}}):'x'),2);};
       const a=await __QA.addrOf(34.9,128.1); ok=true; const b=await __QA.addrOf(34.9,128.1), c=await __QA.addrOf(34.9,128.1); AndroidBridge.httpGet=get; __QA.setPref('vworldKey',''); return [a,b&&b.parcel,n];}""")
     check('3-6 주소를 못 받았으면 다시 열 때 또 묻고, 받은 것은 기억한다', r == [None, '실안동 1', 2], r)
     # 물때 방식을 바꾸면 이미 연 7일 예보의 이름도 바뀐다

@@ -332,7 +332,7 @@ with sync_playwright() as playwright:
     page.clock.set_fixed_time(START + timedelta(minutes=31))
     page.evaluate("""() => {
       window.noTide=true;
-      __QA.TIDE.cur.ser.at=Date.now()-7*3600e3;
+      __QA.TIDE.cur.ser.at=__QA.TIDE.cur.ser.got=Date.now()-7*3600e3;
     }""")
     start_fishing(page)
     page.evaluate('gps.move(34.925,128.07)')
