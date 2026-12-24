@@ -1699,7 +1699,7 @@ html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
 }
 /* 밤낚시: 눈이 어둠에 익은 채로 있게 사진과 체크 칸에도 푸른빛·흰빛을 남기지 않는다 */
 html[data-theme=night] .mainPage :is(img,input[type=checkbox],input[type=radio]){filter:var(--nightF)}
-html[data-theme=night] .mainPage #fishMini{background:var(--panel-sunk)}
+html[data-theme=night] .mainPage #fishMini{background:var(--panel-sunk)}html[data-theme=night] #fishMini .leaflet-marker-icon{filter:var(--nightF)}
 html[data-theme=night] .mapbox>:is(.side,#biteFab,#mapCredits),html[data-theme=night] .legend>:not(.bar){filter:none}
 html[data-theme=night] :is(.side,#biteFab,.legend,#mapCredits){
   --panel:#260a08;--surf:38,10,8;--text:#ffd9cf;--accent:#ffd9cf;--line:#653028;--line-control-contrast:#a16257;
@@ -1777,7 +1777,8 @@ html[data-theme=night] #pointDlg{
 @media (orientation:landscape) and (max-height:480px){
   .top{right:214px}
   .side.under{top:8px!important;flex-direction:row}
-  .mapbox.flatCard .legend{opacity:0;pointer-events:none}
+  .mapbox.flatCard :is(.legend,.zoomb){visibility:hidden}
+  .mapbox.flatCard #torchBtn{right:12px!important;bottom:84px}   /* 카드 뒤로 숨지 않게 '히트' 위에 */
   .mapbox.sheeton :is(.side,.top){visibility:hidden}   /* 상세 보기 손잡이를 덮고 반쯤 잘려 보이던 것 */
   #speciesPhoto{aspect-ratio:auto;height:38vh}   /* 이름과 닫기가 첫 화면에 보이게 */
   /* 카드: 왼쪽에 자리 이름, 오른쪽에 유속·정조. 안전 안내는 늘 그 위에 한 줄로 */
@@ -1788,6 +1789,8 @@ html[data-theme=night] #pointDlg{
   .side.under .ibtn:first-child{border-radius:var(--radius-md) 0 0 var(--radius-md)}
   .side.under .ibtn:last-child{border-radius:0 var(--radius-md) var(--radius-md) 0}
 }
+/* 가로로 든 채 검색 키보드까지 올라온 때: 검색칸과 결과만 남긴다(카드는 키보드를 내리면 그대로 돌아온다) */
+@media (orientation:landscape) and (max-height:260px){.mapbox:has(.top input:focus) :is(#fCard,.legend,#biteFab,.zoomb,#torchBtn){visibility:hidden}}
 #todayWeek,#todayOpenMap,#todayPlan{min-height:48px}
 #fCard #fcClose,#fCard #fcStar{min-width:48px;min-height:48px;width:48px;height:48px}
 #fCard #fcStar{right:56px}
@@ -3125,7 +3128,7 @@ function requestReal(){
       if(RD.staleMin)toast(`인터넷이 안 돼요\n저장된 예보를 보여줘요\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
       apply(items);
       if(sel){computeEvents();updateUI();}
-    }catch(e){ if(id===RD.reqId)toast('조류 예보를 받지 못했어요 · '+errText(e),5000); }
+    }catch(e){ if(id===RD.reqId){RD.failed=cells.map(c=>c.key); toast('조류 예보를 받지 못했어요 · '+errText(e),5000);} }   // 못 받았는데 딱지가 초록 '실제'로 남던 것
     finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();} }
   },350);
 }
@@ -3151,7 +3154,7 @@ function updateBadge(){
   el.style.cssText=zoomOut||RD.loading||RD.empty?'background:var(--panel-highlight);color:var(--text);border-color:var(--line)'
     :miss?'background:var(--status-warn-bg);color:var(--status-warn);border-color:var(--line-warning)'
     :'background:var(--status-good-bg);color:var(--status-good);border-color:#1f6b52';
-  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):RD.empty?'예보 없음':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
+  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):RD.empty?'예보 없음':miss&&!RD.pts.length?'예보 못 받음':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
     (SIM.on?(SIM.done?'항내 추정':simProg()):'실제'); // REQ-69: 상태만 (단계·칸 크기는 진단에)
   // 2026-12-06 (한 줄 규칙): 딱지는 머리 줄 안의 좁은 칩이라 긴 상태가 잘렸다. 넷을 줄였다 —
   //   '실제 예보'→'실제'('샘플'과 한 쌍이 된다) · '확대하면 실제 조류'→'확대 필요' ·
@@ -6153,9 +6156,20 @@ async function logBackfill(){if(bfBusy||!CONF.realData)return; bfBusy=true; let 
       if(!r.st)r.st=x.st.n; if(!any)r.estTry=Date.now(); saveLog(cur); changed=changed||any;}
   }catch(e){}finally{bfBusy=false;}
   if(changed&&!document.querySelector('#logList>li.editing')&&!document.querySelector('#logList .cb input:focus')){
-    const openT=new Set([...document.querySelectorAll('#logList>li.open')].map(l=>+l.dataset.t));
-    renderLog(); drawLogPins(); // 값이 채워져 목록을 다시 그려도 열어 둔 카드는 그대로 열어 둔다
-    if(openT.size)document.querySelectorAll('#logList>li').forEach(l=>{if(openT.has(+l.dataset.t))logToggleOpen(l);});}}
+    renderLogKeep(); drawLogPins();}}
+// 목록을 다시 그려도 열어 둔 카드·초점·보던 자리를 지킨다. anchorT를 주면 그 기록을 화면의 같은 높이에 둔다.
+function renderLogKeep(anchorT){
+  const L=$('#logList'), box=$('#recordPage'), cards=()=>[...L.children], shown=l=>{const r=l.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight;};
+  const openT=new Set(cards().filter(l=>l.classList.contains('open')).map(l=>l.dataset.t));
+  const act=document.activeElement?.closest?.('#logList>li'), actSel=act&&['data-edit','data-more','data-ph'].find(k=>document.activeElement.hasAttribute(k));
+  const keep=anchorT!=null?cards().find(l=>l.dataset.t===String(anchorT)):cards().find(shown), t=keep?.dataset.t, top=keep?.getBoundingClientRect().top;
+  const visible=!!keep&&shown(keep), find=k=>L.querySelector(`li[data-t="${k}"]`);
+  renderLog();
+  for(const k of openT){const l=find(k); if(l&&!l.classList.contains('open')&&!l.classList.contains('editing'))logToggleOpen(l);}
+  if(act&&actSel)find(act.dataset.t)?.querySelector(`[${actSel}]`)?.focus({preventScroll:true});
+  // 화면 밖 카드는 어림 높이로 놓이므로(200건 초과) 실제 높이가 정해지는 동안 몇 번 맞춘다
+  if(visible){let n=0; const fix=()=>{const l=find(t); if(!l)return; const d=l.getBoundingClientRect().top-top; if(Math.abs(d)>1)box.scrollTop+=d; if(++n<4)requestAnimationFrame(fix);}; fix();}
+}
 // ── 카드: 메모·채비 줄, 편집, 자세히(그날 물높이 + 그때 유속)
 function logNotes(r){const g=[r.gear,r.lure!=null?lureTxt(r.lure):'',r.bc].filter(Boolean).join(' · ');
   return (g?`<p class="gearLn">${escH(g)}</p>`:'')+(r.memo?`<p class="memoLn">${escH(r.memo)}</p>`:'');}
@@ -6193,7 +6207,7 @@ function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySe
   const phPrev=phGet(phLoad(),r);
   if(li._ph!==undefined&&!phSet(r,li._ph)){err.textContent='사진을 저장하지 못했어요 · 사진이 너무 많거나 폰 저장 공간이 부족해요'; err.hidden=false; return;}
   if(!saveLog(a)){if(li._ph!==undefined)phSet(r,phPrev); err.textContent='저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
-  li._ph=undefined; li.classList.remove('editing'); drawLogPins(); haptic('tick'); renderLog(); toast('저장했어요');}
+  li._ph=undefined; li.classList.remove('editing'); drawLogPins(); haptic('tick'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toast('저장했어요');}
 const satTiles=(lat,lng,z)=>{const n=2**z, x=(lng+180)/360*n, s=Math.sin(lat*Math.PI/180), y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n, tx=Math.floor(x), ty=Math.floor(y), ox=80-(x-tx)*256-256, oy=80-(y-ty)*256-256; let h='';
   for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)h+=`<img alt="" decoding="async" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy-1}/${tx+dx-1}" style="position:absolute;left:${(ox+dx*256).toFixed(1)}px;top:${(oy+dy*256).toFixed(1)}px;width:256px;height:256px">`; return h;};
 // 그때 유속: 기록에 남은 값만 그린다(없는 값을 지어내지 않음). 위성 사진은 인터넷이 있을 때만 깔린다
@@ -7145,7 +7159,7 @@ function showTab(t){document.querySelectorAll('.ptabs button').forEach(b=>{const
   if(t==='rec')recInit();
   if(t==='log'){$('#logPins').checked=pref('logPins','0')==='1';renderLog();}}
 document.querySelector('.ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);});
-drawLogPins();
+setTimeout(drawLogPins,0);   // 핀은 아래에서 만드는 어종 자료(SPECIES)를 쓴다. 여기서 바로 부르면 설정을 켠 사람의 앱이 시작하다 멈춘다
 $('#planBase').onchange=buildPlan;
 $('#planClose').onclick=()=>$('#planPanel').classList.remove('show');
 $('#planPanel').addEventListener('click',e=>{if(e.target.id==='planPanel'){$('#planPanel').classList.remove('show');return;}
@@ -8867,7 +8881,7 @@ function speciesData(){
     // 정식 이름이 먼저, 여러 종이 함께 쓰는 별명은 앞 카드가 갖는다
     for(const card of data.species)for(const a of card.aliases)if(!names.has(speciesKey(a)))names.set(speciesKey(a),card.id);
     Object.assign(SPECIES,{cards,names,updated:data.updated});
-    if($('#logList')&&loadLog().length)setTimeout(()=>{renderLog(); drawLogPins();},0);   // 별명 거르기는 어종 자료가 온 뒤에 맞춰진다
+    if($('#logList')&&loadLog().length)setTimeout(()=>{renderLogKeep(); drawLogPins();},0);   // 별명 거르기는 어종 자료가 온 뒤에 맞춰진다
   }).catch(()=>{SPECIES.request=null;});
   return SPECIES.request;
 }
