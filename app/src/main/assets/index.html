@@ -585,6 +585,7 @@ body.srchOpen .mapFlt{display:none}
 .insTrack{overflow-y:hidden}
 /* r15b: 카드 구분 · 썸네일 · 추정 유속 */
 #recordPage #logList>li{border:1px solid var(--line)!important;border-radius:var(--radius-lg)!important;padding:var(--space-3)!important;margin:var(--space-3) 0!important;background:var(--panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#recordPage #logList.long>li:not(.open):not(.editing){content-visibility:auto;contain-intrinsic-size:auto 190px}
 #recordPage #logList>li.open,#recordPage #logList>li.editing{border:2px solid var(--accent)!important;padding:calc(var(--space-3) - 1px)!important}
 #recordPage #logList .l1{align-items:flex-start;gap:var(--space-2)}
 #recordPage #logList .l1>span:first-child{flex:1 1 9em;min-width:0;font-weight:700;font-size:calc(16px*var(--fs))}
@@ -6045,6 +6046,7 @@ function renderLog(){
   $('#logSum').textContent=none?'':[Object.keys(g).length?Object.entries(g).map(([k,n])=>`${k} ${n}`).join(' · '):'',topm.length?'많이 온 물때: '+topm.map(([k,n])=>`${k}(${n})`).join(' '):''].filter(Boolean).join(' · ');
   $('#logSum').style.display=$('#logSum').textContent?'':'none';
   $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
+  L.classList.toggle('long',lst.length>200);   // 많으면 화면 밖 카드의 배치를 미룬다(3,000건에서 탭이 10초 넘게 걸렸다)
   // r15: 카드 = 물때·들날물·유속 + 채비·메모 줄 + [편집][자세히]. 편집·자세히 안 내용은 누를 때 채운다
   L.innerHTML=all.map((r,i)=>!fltIn(r,fl)?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span>${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:''}</div>`
     +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}`

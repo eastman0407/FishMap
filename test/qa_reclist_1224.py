@@ -42,6 +42,16 @@ with sync_playwright() as p:
     check('R6 대신할 값 없이 쓰는 색·간격 이름은 모두 정의돼 있음', not lost, lost)
     lost = page.evaluate("""()=>[...document.body.querySelectorAll('*')].filter(e=>{const at=e.hasAttribute('hidden'); e.setAttribute('hidden',''); const bad=getComputedStyle(e).display!=='none'; if(!at)e.removeAttribute('hidden'); return bad;}).map(e=>e.id||e.tagName)""")
     check('R7 어떤 요소든 hidden이면 보이지 않음', not lost, lost[:8])
+    MANY = [{'t': 1700000000000 + i * 5400000, 'lat': 34.9, 'lng': 128.0, 'name': '자리', 'mul': '8물', 'fish': '우럭'} for i in range(600)]
+    page.evaluate("o=>localStorage.setItem('fishmap.log.v1',JSON.stringify(o))", MANY)
+    page.evaluate("document.querySelector('[data-main-tab=today]').click(); document.querySelector('[data-main-tab=record]').click()")
+    page.wait_for_timeout(600)
+    last = page.locator('#logList>li').last
+    last.scroll_into_view_if_needed()
+    last.locator('[data-edit]').click()
+    page.wait_for_timeout(300)
+    check('R8 기록이 많으면 화면 밖 배치를 미루되 맨 끝 카드도 내려가 편집됨', page.evaluate("document.querySelector('#logList').classList.contains('long')")
+          and last.locator('.edt input[type=text]').first.is_visible())
     check('R5 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')
