@@ -3646,7 +3646,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
   // 키가 달라져 저장이 있는데도 13.8초를 다시 계산했다. 키 앞부분(구역)으로 훑어
   // wantMs에 가장 가까운 것을 고른다. maxMs 밖이면 안 쓴다.
   async near(T,wantMs,maxMs){const db=await SIMDB.open();if(!db)return null;
-    const p=`v69${T.lv===FINE_LV?'f1':''}|${T.key}|`;
+    const p=`v70${T.lv===FINE_LV?'f1':''}|${T.key}|`;
     return new Promise(res=>{try{
       const c=db.transaction('res').objectStore('res').openCursor(IDBKeyRange.bound(p,p+'\uffff'));
       let best=null,bd=Infinity;
@@ -3660,7 +3660,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const simKey=(T,t,h)=>`v69${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
+const simKey=(T,t,h)=>`v70${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.
 const PROV_MAX_MIN=10;

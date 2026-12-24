@@ -31,9 +31,9 @@ exec(src+r'''
     v=E("(async()=>{"+PUT+
         "const F={key:'qatest'};"
         "const base=+__QA.simKey(F,%d,'x').split('|')[2];"
-        "await put('v69|qatest|'+(base-20*60000)+'|a',0,0,4);"
-        "await put('v69|qatest|'+(base-10*60000)+'|b',0,0,4);"
-        "await put('v69|qatest|'+(base+30*60000)+'|c',0,0,4);"
+        "await put('v70|qatest|'+(base-20*60000)+'|a',0,0,4);"
+        "await put('v70|qatest|'+(base-10*60000)+'|b',0,0,4);"
+        "await put('v70|qatest|'+(base+30*60000)+'|c',0,0,4);"
         "const r=await __QA.SIMDB.near(F,base,__QA.PROV_MAX_MIN*60000);"
         "return r?[r.offMin,r.ms-base]:null})()" % TS)
     check('P1 같은 구역의 가장 가까운 시각을 고른다 (-20·-10·+30 중 -10)', v==[10,-600000], v)
