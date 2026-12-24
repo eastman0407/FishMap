@@ -5868,10 +5868,10 @@ const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of
 const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
 const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
-function logSalvage(t){const out=[], open=[]; let quoted=false;
+function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
     // 묶음이 끊겼어도 안쪽의 온전한 기록(시각이 있는 줄)은 건진다
   for(let i=0;i<t.length;i++){const c=t[i]; if(quoted){if(c==='\\')i++; else if(c==='"')quoted=false; continue;}
-    if(c==='"'){if(open.length===1&&out.length&&/^"bak"\s*:/.test(t.slice(i,i+12)))break; quoted=true;}   // 옛 묶음의 사본(bak)은 목록과 겹치므로 뺀다. 메모 속의 같은 글자는 열쇠가 아니다
+    if(c==='"'){if(open.length===1){const key=/^"(list|bak)"\s*:/.exec(t.slice(i,i+40))?.[1]; if(key==='list')listed=true; else if(key==='bak'&&listed)break;} quoted=true;}   // 옛 묶음의 사본(bak)은 목록과 겹치므로 뺀다. 메모 속의 같은 글자는 열쇠가 아니다
     else if(c==='{')open.push(i);
     else if(c==='}'&&open.length){const s=t.slice(open.pop(),i+1), r=s.length<20000?jparse(s,null):null; if(isRec(r)&&okT(r.t))out.push(r);}}
   return out;}

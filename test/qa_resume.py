@@ -233,8 +233,9 @@ with sync_playwright() as playwright:
 
     # 15. 깨진 옛 묶음: 메모에 bak이 있어도 건지고, 사본은 겹쳐 넣지 않는다
     got = page.evaluate('''()=>{const r=(t,memo)=>({t,lat:34.9,lng:128.1,name:'가',memo}), T=Date.now()-864e5, all=JSON.stringify({list:[r(T,'bak'),r(T+1,'a "bak": b')],bak:[r(T+2,'')]});
-      return [__QA.logSalvage(all.slice(0,-1)).length,__QA.logSalvage(JSON.stringify([r(T,''),r(T,'')]).slice(0,-1)).length]}''')
-    check('R28 메모의 bak은 열쇠로 보지 않고, 똑같은 두 건도 모두 건진다', got == [2, 2], got)
+      return [__QA.logSalvage(all.slice(0,-1)).length,__QA.logSalvage(JSON.stringify([r(T,''),r(T,'')]).slice(0,-1)).length,
+        __QA.logSalvage(JSON.stringify({list:[],bak:[r(T,'')]}).slice(0,-2)).length,__QA.logSalvage(JSON.stringify({bak:[r(T,'')]}).slice(0,-1)).length]}''')
+    check('R28 메모의 bak은 열쇠로 보지 않고, 똑같은 두 건도 모두 건지고, 빈 목록에 지운 기록을 되살리지 않는다', got == [2, 2, 0, 1], got)
 
     # 16. 기록 표를 내보냈다 가져와도 진행 중인 낚시의 기록 수가 그대로다
     ses = page.evaluate('''()=>{const T=Date.now()-36e5; localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:T,ses:T-6e5,lat:34.9,lng:128.1,name:'가',fish:'감성돔'}]));
