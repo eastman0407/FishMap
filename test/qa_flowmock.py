@@ -1,3 +1,4 @@
+# 묶음제외: 흐름선 견줌 그림을 만드는 도구다(MOCK_OUT 환경 변수가 있어야 돈다)
 import sys, time, base64
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")

@@ -80,5 +80,5 @@ with sync_playwright() as playwright:
     check('R12 360폭·큰 글씨에서도 안 잘리고 화면 안', r[0] >= 0 and r[1] <= r[2] and r[4] <= r[5] and not r[6], r)
     check('R13 화면 오류 없음', not errs, errs)
     browser.close()
-print(f"\n{sum(results)}/{len(results)} 통과")
+print(f"\n결과: {sum(results)}/{len(results)} 통과")
 raise SystemExit(0 if all(results) else 1)

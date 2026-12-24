@@ -43,53 +43,37 @@ exec(src+'''
     BG="document.querySelector('.samplebadge').textContent"
     b=E(BG)
     check('N1 배지는 상태만 (단계·칸 크기 없음), 단계는 진단에', '칸' not in b and '구역' not in b and '단계' in E("__QA.runDiag()"), b)
-    R="(()=>{const r=document.querySelector('#nowCard').getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.bottom)];})()"
-    w0=E(R); go(10,34.92,128.07,1500); w1=E(R); go(14,34.92,128.07,1500); w2=E(R)
+    # 2026-12-24: 지도 위 '지금 카드'와 조석 칩은 개편 때 없어져 카드 폭(N2)·긴 관측소 이름(N5)을 뺐다.
+    #   남은 뜻(오른쪽 단추가 확대해도 제자리이고, 세로로 나란하며, 다른 것에 가리지 않음)은 지금 단추 넷으로 잰다.
     SIDE="(()=>{const r=document.querySelector('.side').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})()"
-    sd=E(SIDE)
-    # N2는 확대에도 M3 폭이 고정되는지 본다. 오른쪽 여백은 이제 M2 세로줄에 준다.
-    check('N2 확대 12·10·14에서 지금 카드 폭 고정, 오른쪽 도구와 10px 간격', all(w[:2]==[10,sd[0]-10] for w in (w0,w1,w2)) and sd[2]==401, [w0,w1,w2,sd])
-    # N3의 목적은 M2가 따로 보이는 것이다. 세 버튼이 카드 오른쪽에서 위를 맞춰 세로로 서는지 잰다.
+    sd=E(SIDE); go(10,34.92,128.07,1500); s1=E(SIDE); go(14,34.92,128.07,1500); s2=E(SIDE)
     stack=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return [b.id,r.left,r.top,r.bottom]})")
-    top=E("Math.round(document.querySelector('#nowCard').getBoundingClientRect().top)")
-    check('N3 M2 세 버튼은 지금 카드 오른쪽에 세로로 나란함', [b[0] for b in stack]==['locBtn','planBtn','layersBtn'] and sd[1]==top and w2[1]<sd[0] and all(b[1]==sd[0] for b in stack) and all(a[3]<b[2] for a,b in zip(stack,stack[1:])), [w2,sd,stack])
-    # N4는 카드 상태가 바뀌어도 M2가 가려지지 않는지 본다. 접기 대신 실제로 날씨 쪽으로 넘긴다.
-    # build-138: 점 줄을 없애고 넘김 단추 하나로 돌려 쓴다(물때 → 바람·밀림 → 날씨).
-    #   쪽 번호가 아니라 **주제**로 날씨 쪽까지 넘긴다 — 주제 수는 자료에 따라 둘이거나 셋이다.
-    for _ in range(4):
-        if E("(document.querySelector('#ncSlide>.ncpg:not([inert])')||{}).dataset?.topic")=='날씨': break
-        E("{const b=document.querySelector('#ncNext'); if(b&&!b.hidden)b.click();}"); pg.wait_for_timeout(300)
-    w4=E(R); sd2=E(SIDE)
+    top=E("Math.round(document.querySelector('.top').getBoundingClientRect().bottom)")
+    check('N3 확대 10·12·14에서 단추 넷이 검색줄 아래 오른쪽에 세로로 나란함', sd==s1==s2 and sd[2]==401 and sd[1]>=top and [b[0] for b in stack]==['locBtn','layersBtn','mapFavBtn','planBtn'] and all(b[1]==sd[0] for b in stack) and all(a[3]<=b[2] for a,b in zip(stack,stack[1:])), [sd,s1,s2,top,stack])
+    main_tab('map'); pg.wait_for_timeout(300)
     fab=E("Math.round(document.querySelector('#biteFab').getBoundingClientRect().top)")
     hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
-    check('N4 날씨 쪽에서도 오른쪽 세 버튼이 지금 카드·입질 버튼과 떨어져 닿음', E("(document.querySelector('#ncSlide>.ncpg:not([inert])')||{}).dataset?.topic")=='날씨' and sd2==sd and w4[1]<sd2[0] and sd2[3]<fab and hits==[True]*3, [w4,sd2,fab,hits])
-    E("[...document.querySelectorAll('#ncDots button')].find(b=>b.dataset.ncp==='0')?.click()"); pg.wait_for_timeout(300)
-    # N5는 긴 관측소 이름이 M3 폭이나 시각 표시를 밀지 않는지 본다. 이름은 한 줄 말줄임이 현행 규칙이다.
-    E("document.querySelector('#tideChip').innerHTML='<span class=stn>'+ '아주긴관측소이름'.repeat(8)+'</span><span class=tmain>만조 05:26</span>'")
-    lc=E("(()=>{const s=document.querySelector('#tideChip .stn'), t=document.querySelector('#tideChip .tmain');const p=document.querySelector('#ncPg1').getBoundingClientRect(), r=t.getBoundingClientRect();return [s.scrollWidth>s.clientWidth,getComputedStyle(s).textOverflow,r.right<=p.right,t.scrollWidth<=t.clientWidth,t.textContent]})()")
-    w5=E(R)
-    check('N5 아주 긴 관측소 이름만 말줄임, 같은 쪽의 시각과 카드 폭 유지', lc==[True,'ellipsis',True,True,'만조 05:26'] and w5[:2]==w4[:2], [lc,w5])
-    E("__QA.updateTideChips()")
+    check('N4 오른쪽 네 단추가 입질 단추와 떨어져 있고 가운데에서 눌림', sd[3]<fab and hits==[True]*4, [sd,fab,hits])
     TE='⚙⚠⛴🌬🗑🗺🛰🌡🌧☀☁'
     def bad(t): return [m.group(0)+'?' for m in re.finditer('['+TE+'](?!️)',t)]
     src=(QA_DIR / 'index.html').read_text(encoding='utf-8').replace('\\\\uFE0F','️')
     found=bad(src)
     texts=[]
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(600); texts.append(E("document.body.innerText"))
-    for js in ["document.querySelector('#layersBtn').click()","document.querySelector('#setBtn').click()","document.querySelector('#tideChip').click()","document.querySelector('#planBtn').click()","document.querySelector('#favBtn').click()"]:
+    for js in ["document.querySelector('#layersBtn').click()","document.querySelector('#setBtn').click()","document.querySelector('#planBtn').click()","document.querySelector('#favBtn').click()"]:
         E(js); pg.wait_for_timeout(700); texts.append(E("document.body.innerText")); E("while(window.__onBack&&window.__onBack()){}")
     for t in ['plan','log','rec']:
         E("document.querySelector('#planBtn').click()"); E(f"document.querySelector('.ptabs [data-tab={t}]').click()"); pg.wait_for_timeout(1200); texts.append(E("document.body.innerText")); E("while(window.__onBack&&window.__onBack()){}")
     fr=[x for t in texts for x in bad(t)]
     check('N6 FE0F 빠진 그림 글자 없음 (코드 전체 + 메인·시트·P1~P5·탭 화면 글 전체)', not found and not fr, [found[:5],fr[:5]])
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(600)
-    weather=E("""['wind','moon'].map(symbol=>{
-      const icon=document.querySelector('#iMore > div > i > svg[data-symbol="'+symbol+'"]');
-      const cell=icon?.closest('#iMore > div');
-      return [!!icon,[...(cell?.querySelectorAll(':scope > b.num')||[])].map(n=>n.textContent)];
+    # 2026-12-24: 바람은 자리 정보 칸에서 상세 보기 위쪽 칩(#chipWind)으로 옮겼다. 달은 자리 정보 칸 그대로다.
+    weather=E("""[['#chipWind','wind'],['#iMore','moon']].map(([q,symbol])=>{
+      const icon=document.querySelector(q+' svg[data-symbol="'+symbol+'"]'), cell=q==='#iMore'?icon?.closest('#iMore > div'):document.querySelector(q);
+      return [!!icon,[...(cell?.querySelectorAll('b.num')||[])].map(n=>n.textContent),cell?.textContent];
     })""")
-    check('N7 지점 시트 바람·달 줄: 그림·숫자를 따로 (흐림 방지)',
-          all(icon and any(re.search(r'[0-9]',num) for num in numbers) for icon,numbers in weather), weather)
+    check('N7 바람·달: 그림과 숫자를 따로 (흐림 방지)',
+          all(icon and any(re.search(r'[0-9]',num) for num in numbers) for icon,numbers,_ in weather), weather)
     E("""(()=>{const now=Date.now(); __QA.CF.on=true; __QA.CF.st=[{c:'TT01',n:'시험지점',la:34.9216,lo:128.07}]; __QA.CF.ser.set('TT01',{t:[now-7200e3,now+7200e3],vE:[-1,-1],vN:[1,1]});})()""")
     t1=E("__QA.cfNearText(34.92,128.07,__QA.tH())"); t2=E("__QA.cfNearText(34.928,128.07,__QA.tH())")
     check('N8 근처(500m 안) 조류예보 지점 값·방향·거리, 멀면 안 보임', '시험지점 0.73 m/s' in t1 and '북서쪽' in t1 and '180m' in t1 and t2=='', [t1,t2])

@@ -30,15 +30,18 @@ exec(src+r'''
                 and all(a[1]+a[3]<=b[1]+1 and abs(a[2]-b[2])<1 for a,b in zip(buttons,buttons[1:])))
     def selected_pin():
         return E("(()=>{const p=__QA.map.latLngToContainerPoint([__QA.sel().lat,__QA.sel().lng]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
+    # 2026-12-24: r38부터 상태창이 뜨면 재생 줄이 숨고 그 칸까지 지도가 늘어나며 범례·입질 단추가 상태창 아래로 내려간다.
+    #   그래서 고정선은 '상태창이 닫혀 있을 때의 지도 바닥'이고, 아래 도구와 겹치지 않아야 한다.
+    BASE=[0]
     def bottom_anchor():
-        return min(rect(q)[1] for q in ('.legend','#biteFab','.zoomb'))-8
+        return min(BASE[0],min(rect(q)[1] for q in ('.legend','#biteFab')))
     W=411
     # ── U-10 상태창 ──
     def tapn(x,y):  # U-27(build-52): 떠 있는 창이 있으면 지도 누르기 = 닫기 → 이 시험은 '새 자리 찍기'를 보므로 먼저 닫고 누름
         E("__QA.pinPopClose();__QA.pointView('none')"); tap(x,y)
     main_tab('map')
     E("document.querySelector('#zoomButtonsChk').click()")
-    go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
+    go(13,34.92,128.07,0); pg.wait_for_timeout(1500); BASE[0]=rect('.mapbox')[3]
     # 하단에 찍은 핀은 지도 도구 위에 고정된 카드의 아래쪽에서도 볼 수 있어야 한다.
     tapn(200,E("__QA.H()")-36)
     fc=rect('#fCard'); inf=shown('#info'); pin=selected_pin()
@@ -55,7 +58,8 @@ exec(src+r'''
     txt=E("document.querySelector('#fCard').innerText")
     # C5는 값과 조작의 자리를 검사한다. 세 단추는 문구가 바뀌어도 동작 순서와 한 줄의 세 칸으로 찾는다.
     fc_slots=slots('#fCard','id')
-    check('C5 다음 정조·유속 값 칸, 물높이, 아래 세 칸, ☆·✕', all(k in txt for k in ['유속','다음 정조','물높이']) and all(shown(q) for q in ('#iSlack','#iSpeed','#fcStar','#fcClose')) and three_slots(fc_slots,['fcGraph','fcNav','fcNearRec']), [txt.replace('\n',' | '),fc_slots])
+    # 2026-12-24: 상태창의 셋째 값은 수온이다(물높이는 상세 보기의 그래프로 옮겼다).
+    check('C5 다음 정조·유속·수온 값 칸, 아래 세 칸, ☆·✕', all(k in txt for k in ['유속','다음 정조','수온']) and all(shown(q) for q in ('#iSlack','#iSpeed','#fcStar','#fcClose')) and three_slots(fc_slots,['fcGraph','fcNav','fcNearRec']), [txt.replace('\n',' | '),fc_slots])
     # C6은 이동 후에도 같은 자리를 읽는지 잰다. 선택 핀만 지도와 움직이고 F28의 고정선은 유지된다.
     coord=E("[__QA.sel().lat,__QA.sel().lng]")
     E("_map.panBy(30,40)"); pg.wait_for_timeout(300); fc2=rect('#fCard')
@@ -64,8 +68,9 @@ exec(src+r'''
     E("_map.panBy(-30,-40)"); pg.wait_for_timeout(300)
     # C7은 위쪽 핀에서도 읽을 수 있는 배치인지 잰다. 아래 붙박이는 방향 전환 클래스 없이 위쪽 카드를 피한다.
     tapn(200,175); fc3=rect('#fCard'); p3=selected_pin()
-    nc=rect('#nowCard')
-    check('C7 위쪽 핀에서도 F28은 아래 고정선에 있고 지금 카드와 떨어짐', fc3 and fc3[1]>=max(p3[1]+10,nc[3]) and abs(fc3[3]-bottom_anchor())<=1 and E("!document.querySelector('#fCard').classList.contains('below')"), [fc3,p3,nc])
+    # 2026-12-24: '지금 카드'는 오늘 탭으로 옮겨 지도에 없다. 지도 위에 떠 있는 도구(위 단추 줄·확대 단추)와 겹치지 않는지 잰다.
+    nc=[0,0,0,max(rect('.side')[3],rect('.zoomb')[3])]
+    check('C7 위쪽 핀에서도 F28은 아래 고정선에 있고 지도 도구와 떨어짐', fc3 and fc3[1]>=max(p3[1]+10,nc[3]) and abs(fc3[3]-bottom_anchor())<=1 and E("!document.querySelector('#fCard').classList.contains('below')"), [fc3,p3,nc])
     tapn(200,470)
     # 그래프 → 시트
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)

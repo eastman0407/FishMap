@@ -168,6 +168,60 @@ with sync_playwright() as pw:
     t = page.locator('#toast').inner_text()
     check('15-1 앱에서는 브라우저가 아니라 휴대폰 설정의 앱 권한을 안내한다', '휴대폰 설정' in t and '브라우저' not in t, t)
     page.close()
+    # ── codex 4차 검토 ──
+    page = opened()
+    # 16. 백업 되돌리기: 저장 공간이 꽉 찬 채로도 앞 기록을 모두 살린다
+    r = page.evaluate("""()=>{const L='fishmap.log.v1', V='fishmap.favs.v1', big=n=>[{t:1,lat:34.9,lng:128,name:'가'.repeat(n)}], keep=[JSON.stringify(big(3000)),JSON.stringify([{lat:34.9,lng:128,name:'나'}])];
+      localStorage.setItem(L,keep[0]); localStorage.setItem(V,keep[1]); const set=Storage.prototype.setItem, cap=3400, sp=AndroidBridge.setPref, was=AndroidBridge.getPref('theme');
+      Storage.prototype.setItem=function(k,v){if(k===L||k===V){const o=k===L?V:L; if((this.getItem(o)||'').length+v.length>cap)throw new DOMException('full','QuotaExceededError');} return set.call(this,k,v);};
+      AndroidBridge.setPref=function(k,v){if(k==='theme'&&v==='light')throw new Error('x'); return sp.call(AndroidBridge,k,v);}; let failed=false;
+      try{__QA.bakApply({records:new Map([[L,big(10)],[V,[{lat:35,lng:128,name:'다'.repeat(3000)}]]]),prefs:{theme:'light'}},'교체');}catch(e){failed=true;}
+      Storage.prototype.setItem=set; AndroidBridge.setPref=sp; const out=[failed,localStorage.getItem(L)===keep[0],localStorage.getItem(V)===keep[1]]; localStorage.removeItem(L); localStorage.removeItem(V); return out;}""")
+    check('16-1 저장 공간이 꽉 차도 되돌리기가 중간에 멈추지 않고 기록과 저장한 자리를 모두 살린다', r == [True, True, True], r)
+
+    # 17. 자정을 넘겨 울리는 알림
+    page.clock.set_fixed_time(START.replace(hour=23, minute=0))
+    r = page.evaluate("""()=>{const d=new Date(), at=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,1,30).getTime(); let text=''; const real=AndroidBridge.scheduleAlarm; AndroidBridge.scheduleAlarm=(id,a,t,x)=>{text=x; return 'exact';};
+      __QA.scheduleSafetyAlarm({kind:'rock',ms:at,title:'t',text:'본문'},7,Date.now()); AndroidBridge.scheduleAlarm=real; return [text,__QA.rockLeaveText({ms:at},Date.now())];}""")
+    check('17-1 밤에 예약한 알림 글에는 내일이라는 말이 없고, 화면에는 그대로 내일이라고 적는다', '내일' not in r[0] and '까지 나오세요' in r[0] and '내일' in r[1], r)
+    page.clock.set_fixed_time(START)
+
+    # 18. 응답이 끝나지 않는 서버 (웹판)
+    r = page.evaluate("""async()=>{const f=window.fetch, st=window.setTimeout; let sig=null; window.fetch=(u,o)=>{sig=o.signal; return new Promise((_,j)=>sig.addEventListener('abort',()=>j(new DOMException('a','AbortError'))));};
+      window.setTimeout=(g,ms,...a)=>st(g,ms===45000?20:ms,...a); const r=await Promise.race([__QA.webGet('https://example.invalid/x',0),new Promise(r=>st(()=>r('멈춤'),3000))]); window.fetch=f; window.setTimeout=st; return [r.status,sig.aborted];}""")
+    check('18-1 응답이 끝나지 않으면 45초 뒤 포기해 다음 화면까지 멈추지 않는다', r == [-1, True], r)
+
+    # 19. 정밀 조위 대신 관측소를 쓰는 중
+    r = page.evaluate("""()=>{const now=Date.now(), t={want:'TB',retry:now+18e5}; return [__QA.tideStand(t,'TB',now),__QA.tideStand(t,'TB',now+18e5+1),__QA.tideStand(t,'DT',now),__QA.tideStand({want:null,retry:now+1},'TB',now)];}""")
+    check('19-1 관측소로 대신한 지 30분이 지나면 정밀 조위를 다시 물어본다', r == [True, False, False, False], r)
+    r = page.evaluate("""async()=>{__reset('auto'); __net.hold=true; __QA.tideEnsure(); await __w(30); const c=document.querySelector('#tbChk'); c.checked=false; c.onchange(); c.checked=true; c.onchange(); let n=0; __net.bed=()=>++n<=4?'no':'ok'; __net.free();   /* 앞 방식이 물은 나흘 치만 모두 실패 */
+      for(let k=0;k<60&&!__QA.TIDE.cur;k++)await __w(30); return [__QA.TB.bad,__QA.TIDE.cur&&__QA.TIDE.cur.st.c.slice(0,2)];}""")
+    check('19-2 방식을 바꾸기 전 요청이 뒤늦게 실패해도 새로 켠 정밀 조위를 끄지 않는다', r == [0, 'TB'], r)
+
+    # 20. 7일 예보와 방식 바꾸기
+    r = page.evaluate("""async()=>{__reset('auto'); __QA.WEEK.cache.clear(); const p={lat:34.92,lng:128.07,name:'실안'}, a=await __QA.weekLoad(p); const c=document.querySelector('#tbChk'); c.checked=false; c.onchange(); const b=await __QA.weekLoad(p); c.checked=true; c.onchange(); return [a.st.c.slice(0,2),b.st.c];}""")
+    check('20-1 조석 방식을 바꾸면 이미 연 7일 예보도 새 방식으로 다시 만든다', r == ['TB', 'DT_0061'], r)
+
+    # 21. 내일 자료만 비는 관측소의 오늘 추천
+    r = page.evaluate("""async()=>{__reset('hl'); __QA.REC.ex=new Map(); const D=864e5, day=__QA.tideDay(); __net.obs=d=>d>day?'no':'ok'; const a=await __QA.recStationWins('DT_0061',day); __net.obs=d=>d===day?'no':'ok'; __QA.TIDE.series.clear(); __QA.REC.ex=new Map(); const b=await __QA.recStationWins('DT_0061',day); return [a.length>0,a.ok,!!b.ok];}""")
+    check('21-1 내일 자료만 비면 오늘 추천을 되풀이해 만들지 않고, 오늘이 비면 다시 만든다', r == [True, True, False], r)
+
+    # 22. 알림 권한이 막힌 폰
+    r = page.evaluate("""()=>{const P=AndroidBridge.notifyPrep, out=[]; window.__opened=0; AndroidBridge.openNotifySettings=()=>{window.__opened++;}; AndroidBridge.notifyPrep=()=>'asked'; const now=Date.now(), tide={ser:{t:[now,now+36e5],h:[1,2],unit:1,at:now},st:{n:'삼천포',c:'X'}};
+      __QA.toggleAlert({lat:34.92,lng:128.07,name:'실안'},tide,()=>true); window.__safetyPermissionResult(false); const t=document.querySelector('#toast'); out.push(t.innerText.includes('알림이 꺼져'),t.querySelector('.undo')?.textContent); t.querySelector('.undo')?.click(); out.push(window.__opened); AndroidBridge.notifyPrep=P; return out;}""")
+    check('22-1 권한을 거절하면(권한 창이 더 뜨지 않는 폰 포함) 알림 설정을 여는 단추를 준다', r == [True, '설정 열기', 1], r)
+
+    # 23. 저장한 자리 잇달아 지우기
+    page.evaluate("()=>{const t=document.querySelector('#toast'); t.style.display='none'; t.removeAttribute('data-fav-undo'); __QA.saveFavs(['가','나','다','라'].map((n,i)=>({lat:34.9+i*.01,lng:128,name:n}))); document.querySelector('#mapFavBtn').click();}")
+    page.wait_for_timeout(300)
+    names = "__QA.loadFavs().map(f=>f.name).join('')"
+    for name in ('나', '다'):
+        page.evaluate(f"()=>{{const i=__QA.loadFavs().findIndex(f=>f.name==='{name}'), row=document.querySelector('#favList .fav[data-i=\"'+i+'\"]'); row.querySelector('.favMore').click(); row.querySelector('[data-del]').click();}}")
+    left, msg = page.evaluate(names), page.locator('#toast').inner_text()
+    page.locator('#toast .undo').click()
+    check('23-1 저장한 자리 둘을 잇달아 지워도 되돌리기 한 번에 둘 다 제자리로 돌아온다', left == '가라' and '2곳' in msg and page.evaluate(names) == '가나다라', [left, msg, page.evaluate(names)])
+    page.evaluate("()=>{__QA.saveFavs([]);}")
+    page.close()
     check('99 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')

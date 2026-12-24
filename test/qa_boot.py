@@ -38,4 +38,6 @@ exec(src+'''
     check('B1 시작 화면은 현재/전체 표시를 거쳐 끝나면 사라짐', gone, seen)
     check('B2 표시한 단계 숫자는 1/4~4/4 안에서 줄어들지 않음', all(re.fullmatch(r'[1-4]/4',x[0]) for x in seen) and [x[0] for x in seen]==sorted(x[0] for x in seen), seen)
     check('B3 사라진 뒤 화면 조작 가능(오늘 탭 보임)', E("!!document.querySelector('#todayOpenMap')") and not E("document.elementFromPoint(200,300)?.closest('#boot')"))
+    br.close()
+print(f"결과: {sum(res)}/{len(res)}")
 ''')
