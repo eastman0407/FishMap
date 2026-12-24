@@ -572,7 +572,7 @@ body.srchOpen .mapFlt{display:none}
 .fpFoot[hidden]{display:none}
 .fpFoot .btn{min-height:48px;height:auto}.fpFoot #fpApply{flex:1}
 .logpin.ph{width:36px;height:36px;border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);filter:none;font-size:0}
-.logpin.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.logpin.ph img{display:block;width:100%;height:100%;object-fit:cover}.logpin.ph svg{display:block;width:24px;height:30px;margin:0 auto;color:#4a6675}
 /* r20: 기록 탭도 오늘 탭처럼 옅은 배경 위 카드로 구분 */
 #recordPage{background:var(--bg)!important;padding-inline:6px!important}
 #recordPage .recTitleRow{padding-inline:6px}
@@ -6351,7 +6351,7 @@ let logPinLayer=L.layerGroup().addTo(map);
 function drawLogPins(){logPinLayer.clearLayers(); mapFltDraw(); if(pref('logPins','0')!=='1')return; const fl=fltGet();
   if(!SPECIES.cards&&loadLog().length)speciesData();   // 오면 다시 그린다
   loadLog().filter(r=>fltIn(r,fl)).forEach(r=>{const f=(r.fish||'').trim(), im=fishThumb(f);
-    L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:im?`<div class="logpin ph" role="img" aria-label="잡은 기록 · ${attrH(f)}"><img src="${im}" alt=""></div>`:`<div class="logpin" role="img" aria-label="잡은 기록${f?' · '+attrH(f):''}">${chartIcon('bite')}</div>`,iconSize:im?[36,36]:[18,18],iconAnchor:im?[18,18]:[9,9]})})
+    L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="logpin ph" role="img" aria-label="잡은 기록${f?' · '+attrH(f):''}">${im?`<img src="${im}" alt="">`:FISH_ICON}</div>`,iconSize:[36,36],iconAnchor:[18,18]})})
     .on('click',ev=>{L.DomEvent.stopPropagation(ev);toast(`${dstr(r.t)} ${hhmm(r.t)} ${r.name} · ${r.fish||''} ${logLine(r)}`,4000);}).addTo(logPinLayer);});}
 $('#logPins').onchange=()=>{setPref('logPins',$('#logPins').checked?'1':'0');drawLogPins();mapFltDraw();};
 $('#logCsv').onclick=()=>{const a=loadLog(); if(!a.length){toast('보낼 기록이 없어요');return;}
@@ -8783,7 +8783,7 @@ function speciesRenderPhoto(card){
     const original=speciesExternalLink(document.createElement('a'),credit.page);
     original.textContent='원본';
     speciesAttribution.replaceChildren('사진 출처: '+credit.author+' · ',license,' · ',original);
-    if(credit.resized)speciesAttribution.append(' · 크기와 여백을 줄여 사용했어요');
+    if(credit.resized)speciesAttribution.append(' · 크기·여백 줄임');
     speciesExternalLink(speciesPhotoCredit,credit.page);
     speciesPhotoCredit.textContent='사진: '+credit.author+' · '+credit.license+' · Wikimedia Commons';
   }

@@ -256,7 +256,7 @@ def check_photo_interaction(page):
     check('카드에 사진 출처·라이선스·원본·크기 변경 표시',
           footer.is_visible()
           and all(text in footer.inner_text() for text in
-                  ('사진 출처', credit['author'], credit['license'], '크기와 여백을 줄여 사용했어요'))
+                  ('사진 출처', credit['author'], credit['license'], '크기·여백 줄임'))
           and footer.get_by_role('link', name='원본').get_attribute('href') == credit['page'])
 
 
