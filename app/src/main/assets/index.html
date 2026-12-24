@@ -5872,7 +5872,7 @@ function logSalvage(t){const out=[]; let from=-1, deep=0, quoted=false;
 (()=>{let t=null; try{t=localStorage.getItem(LOGK); if(!t)return; JSON.parse(t); return;}catch(e){} if(!t)return;
   const a=logSalvage(t);
   try{localStorage.setItem(LOGBROKEN,t);}catch(e){return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
-  if(saveLog(a))setTimeout(()=>toast(`기록 일부가 깨져 읽을 수 있는 ${a.length}건을 되살렸어요\n원본은 폰에 따로 남겨 두었어요`,6000),1500);})();
+  if(saveLog(a))setTimeout(()=>toast(`기록이 깨져 있었어요\n읽을 수 있는 ${a.length}건을 되살렸어요\n원본은 따로 남겨 두었어요`,6000),1500);})();
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
 (()=>{let t=null; try{t=localStorage.getItem(LOGK);}catch(e){} if(!t||t.trimStart()[0]!=='{')return;
