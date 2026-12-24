@@ -451,7 +451,13 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String getPref(String k) { return prefs().getString(k, ""); }
         /** 디스크에 실제로 적혔는지 돌려준다(저장 공간이 차면 false) */
-        @JavascriptInterface public boolean setPref(String k, String v) { return prefs().edit().putString(k, v).commit(); }
+        @JavascriptInterface public boolean setPref(String k, String v) {
+            if ("wtDiff".equals(k)) { prefs().edit().putString(k, v).apply(); return true; }   // 지도를 움직일 때마다 적는 참고값은 기다리지 않는다
+            String was = prefs().getString(k, null);
+            if (prefs().edit().putString(k, v).commit()) return true;
+            prefs().edit().putString(k, was).apply();   // 디스크에 못 적었으면 메모리 값도 되돌린다(null이면 지운다)
+            return false;
+        }
 
         /** 인터넷 주소 내용을 받아서 window.__nativeCb(id, 상태코드, 내용) 으로 돌려줌. maxAgeMin 동안은 저장된 것 사용 */
         @JavascriptInterface

@@ -2675,7 +2675,7 @@ async function webGet(url,maxAge){
     return {status:-1,text:String(e),stale:0};}
   finally{clearTimeout(late);}
 }
-const NGET_MAX=120000;   // 앱의 연결 15초·읽기 30초보다 넉넉히
+const NGET_MAX=300000;   // 앱은 네 개씩 차례로 받으므로 줄 서는 시간까지 넉넉히
 function nget(url,maxAge){
   if(!NATIVE) return webGet(url,maxAge||0);
   return new Promise(res=>{const id='c'+Date.now()+Math.random();
@@ -5185,6 +5185,7 @@ async function tbDayGet(code,dayMs,maxAge,url){
   try{r=await nget(url,again?0:maxAge);}
   catch(e){TB.last='인터넷: '+(e.message||e);return null;}
   TB.raw=r.status+' '+keyMask(String(r.text||'')).replace(/\s+/g,' ').slice(0,160);
+  if(r.status<0&&r.text==='timeout'){TB.last='인터넷: 대답 없음'; return null;}   // 저장본은 지우지 않는다
   let it=null; try{it=ROMS.findItems(JSON.parse(r.text));}catch(e){}
   if(!it||!it.length){cacheDrop(url);TB.last=apiCode(r.text);return null;}
   TB.last='00';
@@ -5863,15 +5864,15 @@ const newT=t=>freeT(t,loadLog(),loadLogBak()||[],logGone.list.map(g=>g.r));   //
 const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; if(seen.has(r.t)){let t=r.t; while(all.has(t))t++; all.add(t); r.t=t;} seen.add(r.t);} return a;};   // 겹친 것만 옮긴다
 const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
-const LOGBROKEN='fishmap.log.broken.v1';
-function logSalvage(t){const out=[]; let from=-1, deep=0, quoted=false;
+const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
+function logSalvage(t){const out=[], open=[], had=new Set(); let quoted=false;   // 묶음이 끊겼어도 안쪽의 온전한 기록(시각이 있는 줄)은 건진다
   for(let i=0;i<t.length;i++){const c=t[i]; if(quoted){if(c==='\\')i++; else if(c==='"')quoted=false; continue;}
-    if(c==='"')quoted=true; else if(c==='{'){if(!deep++)from=i;}
-    else if(c==='}'&&deep&&!--deep){const r=jparse(t.slice(from,i+1),null); if(isRec(r))out.push(r);}}
+    if(c==='"')quoted=true; else if(c==='{')open.push(i);
+    else if(c==='}'&&open.length){const s=t.slice(open.pop(),i+1), r=s.length<20000?jparse(s,null):null; if(isRec(r)&&okT(r.t)&&!had.has(s)){had.add(s); out.push(r);}}}
   return out;}
 (()=>{let t=null; try{t=localStorage.getItem(LOGK); if(!t)return; JSON.parse(t); return;}catch(e){} if(!t)return;
   const a=logSalvage(t);
-  try{localStorage.setItem(LOGBROKEN,t);}catch(e){return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
+  try{localStorage.setItem(localStorage.getItem(LOGBROKEN)==null?LOGBROKEN:LOGBROKEN2,t);}catch(e){return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
   if(saveLog(a))setTimeout(()=>toast(`기록이 깨져 있었어요\n읽을 수 있는 ${a.length}건을 되살렸어요\n원본은 따로 남겨 두었어요`,6000),1500);})();
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
@@ -5943,7 +5944,7 @@ function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.a
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
   const saved=a[0].t;
-  if(toastAct(''+hhmm(saved)+' 히트! 기록했어요','기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
+  if(toastAct(`${hhmm(saved)} 히트! 기록했어요${name?'\n'+name:''}`,'기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 // 한 번 누르려다 두 번 눌린 것(0.4초 안)은 한 번으로 본다
 const TAP={at:-1e9}, tapOnce=f=>()=>{const n=performance.now(); if(n-TAP.at<400)return; TAP.at=n; const was=loadLog().length; f(); if(loadLog().length===was&&$('#biteAsk').style.display!=='flex')TAP.at=-1e9;};   // 안내만 뜬 누름은 다음 누름을 막지 않는다
 $('#biteFab').onclick=tapOnce(()=>biteDo());
@@ -6008,7 +6009,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
     const detail=[timing,`${km<10?km.toFixed(1):Math.round(km)} km`].filter(Boolean).join(' · ');
     return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
   }).join('');
-  if(box._html!==html||!box.querySelector('.rr')){box.innerHTML=html; box._html=html;}   // 내용이 같으면 그대로 둔다(누르던 줄·초점을 잃지 않게)
+  if(box._html!==html||!box.querySelector('.rr')){const at=document.activeElement?.closest?.('#nowRec .rr')?.dataset.i; box.innerHTML=html; box._html=html; if(at!=null)box.querySelector(`.rr[data-i="${at}"]`)?.focus({preventScroll:true});}   // 내용이 같으면 그대로 둔다(누르던 줄·초점을 잃지 않게)
   if(start&&todayStale(R))todayRun(request);
 }
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-retry-today]')){REC.todayKey=null; nowRecRender(true); return;}
@@ -6071,7 +6072,8 @@ async function makeThumb(file){const url=URL.createObjectURL(file);
     const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
     let q=.75, d=c.toDataURL('image/jpeg',q); while(d.length>13000&&q>.3){q-=.1; d=c.toDataURL('image/jpeg',q);}
     return d.length<=14000?d:null;}catch(e){return null;}finally{URL.revokeObjectURL(url);}}
-function phCleanup(){try{if(localStorage.getItem(LOGBROKEN)!=null)return; JSON.parse(localStorage.getItem(LOGK)||'[]');}catch(e){return;} const m=phLoad(), keep=new Set([...loadLog(),...(loadLogBak()||[])].flatMap(r=>[String(r.t),logKey(r)])); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)){delete m[k]; ch=true;}
+function phCleanup(){let lost=''; try{JSON.parse(localStorage.getItem(LOGK)||'[]'); lost=(localStorage.getItem(LOGBROKEN)||'')+(localStorage.getItem(LOGBROKEN2)||'');}catch(e){return;}   // 깨진 원본에 적힌 기록의 사진은 남긴다
+  const m=phLoad(), keep=new Set([...loadLog(),...(loadLogBak()||[])].flatMap(r=>[String(r.t),logKey(r)])); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)&&!(lost&&lost.includes(k.match(/\d{12,13}/)?.[0]||k))){delete m[k]; ch=true;}
   if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
 function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.scrollLeft/(tr.clientWidth||1)), p=tr.children[i], h=p?p.offsetHeight:0; tr.style.height=h>0?h+'px':'';}
 let keptDrafts=[];
@@ -6178,11 +6180,11 @@ async function logBackfill(){if(bfBusy||!CONF.realData)return; bfBusy=true; let 
 function renderLogKeep(anchorT){
   const L=$('#logList'), box=$('#recordPage'), cards=()=>[...L.children], shown=l=>{const r=l.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight;};
   const openT=new Set(cards().filter(l=>l.classList.contains('open')).map(l=>l.dataset.t));
-  const act=document.activeElement?.closest?.('#logList>li'), actSel=act&&['data-edit','data-more','data-ph'].find(k=>document.activeElement.hasAttribute(k));
+  const act=document.activeElement?.closest?.('#logList>li'), actSel=act&&['data-edit','data-more','data-ph','data-go'].find(k=>document.activeElement.hasAttribute(k));
   const keep=anchorT!=null?cards().find(l=>l.dataset.t===String(anchorT)):cards().find(shown), t=keep?.dataset.t, top=keep?.getBoundingClientRect().top;
   const visible=!!keep&&shown(keep), find=k=>L.querySelector(`li[data-t="${k}"]`);
   renderLog();
-  for(const k of openT){const l=find(k); if(l&&!l.classList.contains('open')&&!l.classList.contains('editing'))logToggleOpen(l);}
+  for(const k of openT){const l=find(k); if(l&&!l.classList.contains('open'))logToggleOpen(l);}
   if(act&&actSel)find(act.dataset.t)?.querySelector(`[${actSel}]`)?.focus({preventScroll:true});
   // 화면 밖 카드는 어림 높이로 놓이므로(200건 초과) 실제 높이가 정해지는 동안 몇 번 맞춘다
   if(visible){let n=0; const fix=()=>{const l=find(t); if(!l)return; const d=l.getBoundingClientRect().top-top; if(Math.abs(d)>1)box.scrollTop+=d; if(++n<4)requestAnimationFrame(fix);}; fix();}
@@ -6292,14 +6294,14 @@ const fmtLocal=ms=>{const d=new Date(ms); return `${d.getFullYear()}-${pad2(d.ge
 function photoReset(){PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoChoose').hidden=false; if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[]; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoDupHide(); photoCountShow();
   $('#photoBody').hidden=true; $('#photoErr').hidden=true; $('#photoFile').value=''; $('#photoThumb').removeAttribute('src');}
 function photoOpen(){localStorage.removeItem(PICK_FOR); photoReset(); $('#photoPanel').classList.add('show');}
-function photoClose(){const left=PHOTO_ST.queue.length-PHOTO_ST.n, done=PHOTO_ST.saved, many=PHOTO_ST.queue.length>1; $('#photoPanel').classList.remove('show'); photoReset();
+function photoClose(){endAfterPhoto=0; const left=PHOTO_ST.queue.length-PHOTO_ST.n, done=PHOTO_ST.saved, many=PHOTO_ST.queue.length>1; $('#photoPanel').classList.remove('show'); photoReset();
   if(many&&left>0)toast(done?`${done}장을 넣었어요\n남은 ${left}장은 넣지 않았어요`:'사진을 넣지 않았어요',3500);}
 const photoDupHide=()=>{$('#photoDup').hidden=true; PHOTO_ST.near=null;};
 function photoCountShow(){const q=PHOTO_ST.queue.length, many=q>1; $('#photoCount').hidden=!many; $('#photoCount').textContent=many?`사진 ${q}장 중 ${Math.min(q,PHOTO_ST.n+1)}번째`:''; $('#photoBack').textContent=many?'건너뛰기':'다시 고르기';}
 // 한 장을 끝냈다(넣음·건너뜀). 남은 사진이 있으면 이어서 보여 주고, 없으면 닫고 몇 장 넣었는지 알린다
 function photoDone(saved,msg,ms){if(saved)PHOTO_ST.saved++; PHOTO_ST.n++;
   if(PHOTO_ST.n<PHOTO_ST.queue.length){photoLoad(); return;}
-  const many=PHOTO_ST.queue.length>1, n=PHOTO_ST.saved, bad=PHOTO_ST.noPic||0; PHOTO_ST.noPic=0; photoClose();
+  const many=PHOTO_ST.queue.length>1, n=PHOTO_ST.saved, bad=PHOTO_ST.noPic||0; PHOTO_ST.noPic=0; const end=n?endAfterPhoto:0; photoClose(); endAfterPhoto=end;
   toast(many?(n?`사진 ${n}장을 넣었어요`+(bad?`\n${bad}건은 글만 남고 사진은 저장하지 못했어요`:''):'사진을 넣지 않았어요'):msg,many?(bad?4500:2500):ms);}
 function photoBuildBody(info){
   const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:r.name,lat:r.lat,lng:r.lng});}
@@ -6339,7 +6341,8 @@ function photoSave(more){const err=$('#photoErr'), fail=m=>{err.textContent=m; e
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
   const man=PHOTO_ST.manual, phOk=(man||!PHOTO_ST.bad)&&(!PHOTO_ST.thumb||phSet(rec,PHOTO_ST.thumb)); if(!phOk)PHOTO_ST.noPic=(PHOTO_ST.noPic||0)+1; haptic('tick'); renderLog(); drawLogPins(); if(fishSession)renderFish();
-  photoDone(true,phOk?(man?'기록을 넣었어요':'사진 기록을 넣었어요'):'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
+  photoDone(true,phOk?(man?'기록을 넣었어요':'사진 기록을 넣었어요'):'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();
+  if(endAfterPhoto&&!$('#photoPanel').classList.contains('show')){const go=fishSession?.started===endAfterPhoto; endAfterPhoto=0; if(go){fishFinish(); toast('기록을 넣고 낚시를 끝냈어요');}}}
 // 먼저 누른 입질에 사진을 붙인다. 이미 적힌 것은 두고 빈 칸만 채운다
 $('#photoAttach').onclick=()=>{const a=loadLog(), r=a.find(q=>q.t===PHOTO_ST.near), err=$('#photoErr'); if(!r||!PHOTO_ST.thumb){photoDupHide();return;}
   const lure=normLure($('#pL').value), put={fish:($('#photoFish').value||'').trim(),memo:($('#photoMemo').value||'').trim(),gear:normGear($('#pG').value),bc:normColor($('#pC').value),lure};
@@ -9369,8 +9372,8 @@ document.addEventListener('keydown',e=>{const w=$('#riseWarn'); if(w.hidden||(w.
   e.preventDefault(); e.stopPropagation(); if(e.repeat)return;   // 누르고 있던 글쇠가 '확인'까지 누르지 않게
   const b=[...w.querySelectorAll('button')].filter(x=>x.offsetParent!==null||x.getClientRects().length);
   const i=b.indexOf(document.activeElement); (b[e.key==='Tab'?(i+(e.shiftKey?b.length-1:1))%b.length:0]||$('#riseOk')).focus();},true);
-$('#riseOk').onclick=()=>{const now=Date.now(); for(const [k,ms] of RISE.done)if(ms<now-6*3600e3)RISE.done.delete(k); if(RISE.ev)RISE.done.set(RISE.ev.key,RISE.ev.ms); riseRemember(); RISE.mini=false; riseShow(); haptic('done');};
-$('#riseLater').onclick=()=>{if(RISE.ev)RISE.later.set(RISE.ev.key,Date.now()+10*60000); riseRemember(); RISE.mini=false; riseShow(); haptic('tick');};
+$('#riseOk').onclick=()=>{const now=Date.now(); for(const [k,ms] of RISE.done)if(ms<now-6*3600e3)RISE.done.delete(k); if(RISE.ev){RISE.done.delete(RISE.ev.key); RISE.done.set(RISE.ev.key,RISE.ev.ms);} riseRemember(); RISE.mini=false; riseShow(); haptic('done');};
+$('#riseLater').onclick=()=>{if(RISE.ev){RISE.later.delete(RISE.ev.key); RISE.later.set(RISE.ev.key,Date.now()+10*60000);} riseRemember(); RISE.mini=false; riseShow(); haptic('tick');};
 // 앱을 1분 넘게 내렸다 돌아오면 새 위치를 받을 때까지 앞 위치를 '지금 내 위치'로 쓰지 않는다
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return; const f=FOLLOW.fix, now=Date.now();
   if(now-(placeMe.at||0)>60000)placeMe.at=0;   // 기록의 '내 위치'로도 쓰지 않는다
@@ -9666,7 +9669,7 @@ function showRecordLog(){
   $('#recordContent').append(recordLog);
   recordLog.style.display='';
   $('#logPins').checked=pref('logPins','0')==='1';
-  renderLog();
+  renderLogKeep();   // 다른 탭에 다녀와도 펼친 기록은 그대로
 }
 function hideRecordLog(){
   if(recordLog.parentElement===recordHome)return;
@@ -10428,7 +10431,8 @@ $('#restSave').onclick=()=>{
 // 관측 수온·기압은 늦게 오므로 먼저 저장하고 채운다(입질 기록과 같은 방식)
 async function restObsFill(t,lat,lng){ if(!CONF.realData)return; const o=await dtObs(lat,lng).catch(()=>null); if(!o)return;
   const a=loadRest(), r=a.find(x=>x.t===t); if(!r)return; Object.assign(r,{obsSt:o.st,obsWt:o.wtem,pa:o.atmpr,dpa:o.dp3}); if(saveRest(a)&&document.body.dataset.main==='record')renderRest();}
-$('#restBite').onclick=()=>{restClose(); photoOpen();};
+let endAfterPhoto=0;   // 끝내다가 '잡은 게 있어요'를 고르면, 기록을 넣은 뒤 마저 끝낸다
+$('#restBite').onclick=()=>{restClose(); photoOpen(); endAfterPhoto=fishSession?.started||0;};
 const restWt=r=>r.wt??r.obsWt;
 // 두 날의 수치 차이만 적는다. 원인이나 '이 자리가 안 맞는다' 같은 결론은 쓰지 않는다
 function restDiff(r,near,log){
@@ -10777,7 +10781,7 @@ function startTodayLocation(returnToToday){
   todayMapChoice={kind:'location',returnToToday};
   $('#locBtn').click();
 }
-$('#todayLocate').onclick=()=>startTodayLocation(false);
+$('#todayLocate').onclick=()=>startTodayLocation(true);   // 고르면 오늘로 돌아온다(장소 고르기 창의 단추와 같게)
 function todaySearch(returnToToday){
   closeTodayPlaces(false);
   showMain('map',true);
@@ -10802,7 +10806,7 @@ $('#todayNearbyClose').onclick=()=>{
   renderTodayNearby(todayLocation());
   $('#todayPlace').focus();
 };
-$('#todaySearch').onclick=()=>todaySearch(false);
+$('#todaySearch').onclick=()=>todaySearch(true);
 $('#todaySettings').onclick=()=>{haptic('tick'); $('#setBtn').click();};
 $('#fishKeyOpen').onclick=$('#todayKeyOpen').onclick=()=>{
   $('#setBtn').click();

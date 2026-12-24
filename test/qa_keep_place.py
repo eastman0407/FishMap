@@ -62,6 +62,9 @@ with sync_playwright() as p:
         r.continue_()
     page.wait_for_timeout(900)
     now = page.evaluate(ROW, t)
+    page.evaluate("()=>{document.querySelector('[data-main-tab=today]').click();document.querySelector('[data-main-tab=record]').click()}")
+    page.wait_for_timeout(400)
+    verdict('다른 탭에 다녀와도 펼친 기록이 그대로다', page.evaluate(ROW, t)[1])
     verdict('어종 자료가 늦게 와도 펼친 기록이 닫히거나 튀지 않는다', late and was[1] and now[1] and abs(now[0] - was[0]) <= 2, [late, was, now])
     # 직접 적은 긴 어종 이름과 긴 자리 이름: 좁은 폰·큰 글씨에서도 카드 밖으로 넘치지 않는다
     page.set_viewport_size({'width': 320, 'height': 740})

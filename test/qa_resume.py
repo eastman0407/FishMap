@@ -113,7 +113,7 @@ with sync_playwright() as playwright:
     check('R11 시각 고르기에서 뒤로 가면 자리 카드로 돌아간다', mode and visible(page, '#fCard'), mode)
 
     # 7. 대답이 오지 않는 요청은 정한 시간 뒤에 실패로 끝난다
-    fails = page.evaluate("""async()=>{const real=window.setTimeout; window.setTimeout=(f,ms,...a)=>real(f,ms===120000?50:ms,...a);
+    fails = page.evaluate("""async()=>{const real=window.setTimeout; window.setTimeout=(f,ms,...a)=>real(f,ms===300000?50:ms,...a);
       const get=AndroidBridge.httpGet; AndroidBridge.httpGet=()=>{}; __QA.ROMS.mem.clear(); __QA.RD.have=null; _map.fire('moveend'); await new Promise(k=>real(k,1200)); const busy=__QA.RD.loading;
       await new Promise(k=>real(k,6000)); const r=[busy,__QA.RD.loading,document.querySelector('.samplebadge').textContent];
       AndroidBridge.httpGet=get; window.setTimeout=real; return r;}""")
@@ -148,6 +148,50 @@ with sync_playwright() as playwright:
     page.evaluate("()=>localStorage.setItem('qa:alertSet',JSON.stringify({lat:34.92,lng:128.07,name:'x',items:[null,{id:1}]}))")
     again(page)
     check('R16 깨진 알림 항목이 있어도 앱이 열린다', page.evaluate("document.body.dataset.main") == 'today' and visible(page, '#todayPage'))
+
+    # 10. 옛 묶음 꼴이 끊겨도 안쪽 기록을 건지고, 처음 깨진 원본은 덮지 않는다
+    first = page.evaluate("localStorage.getItem('fishmap.log.broken.v1')")
+    old = json.dumps({'list': rows, 'bak': [{'foo': 1}]}, ensure_ascii=False)[:-5]
+    page.evaluate("([a])=>{localStorage.setItem('qa:alertSet','null');localStorage.setItem('fishmap.log.v1',a)}", [old])
+    again(page)
+    kept = page.evaluate("[JSON.parse(localStorage.getItem('fishmap.log.v1')).length,localStorage.getItem('fishmap.log.broken.v1'),localStorage.getItem('fishmap.log.broken2.v1')]")
+    check('R18 끊긴 옛 묶음에서도 4건을 건지고 두 원본을 모두 남긴다', kept[0] == 4 and kept[1] == first and kept[2] == old, kept[0])
+    page.evaluate("a=>{const m=JSON.parse(localStorage.getItem('fishmap.logph.v1'));m['1799999999999']='data:image/jpeg;base64,CCCC';localStorage.setItem('fishmap.logph.v1',JSON.stringify(m))}", 0)
+    again(page)
+    check('R19 어느 기록에도 없는 사진만 지운다', page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1'))).length") == 2)
+
+    # 11. 끝내기 → 잡은 게 있어요 → 기록을 넣으면 낚시도 끝난다. 그냥 닫으면 이어진다
+    page.close()
+    page = open_page(browser, [], errors)
+    start_fishing(page)
+    page.locator('#fishBite').click()
+    page.wait_for_timeout(300)
+    check('R20 히트를 남기면 어느 자리인지 함께 알린다', '삼천포항' in read(page, '#toast'), read(page, '#toast'))
+    page.locator('#fishEnd').click()
+    page.wait_for_timeout(300)
+    page.clock.set_fixed_time(at(minutes=2))   # 다른 낚시로 치게 시작 시각을 달리한다
+    start_fishing(page)
+    page.clock.set_fixed_time(at(minutes=40))
+    page.locator('#fishEnd').click()
+    page.locator('#restBite').click()
+    page.locator('#photoClose').click()
+    page.evaluate("()=>{document.querySelector('#photoAdd').click();document.querySelector('#photoManual').click();document.querySelector('#photoPlace').value='map';document.querySelector('#photoSave').click()}")
+    page.wait_for_timeout(400)
+    dup = "document.querySelector('#photoDup').checkVisibility()&&[...document.querySelectorAll('#photoDup button')].at(-1).click()"
+    page.evaluate(dup)
+    go_on = page.evaluate("JSON.parse(localStorage.getItem('qa:fishingSession'))!==null")
+    page.evaluate("document.querySelector('#photoPanel').classList.contains('show')&&document.querySelector('#photoClose').click()")
+    check('R21 창을 닫은 뒤 따로 넣은 기록은 낚시를 끝내지 않는다', go_on)
+    page.evaluate("()=>{const a=JSON.parse(localStorage.getItem('fishmap.log.v1'));localStorage.setItem('fishmap.log.v1','[]')}")
+    page.evaluate("document.querySelector('[data-main-tab=today]').click()")
+    page.evaluate("document.querySelector('#fishResume')?.click()")
+    page.wait_for_timeout(300)
+    page.evaluate("document.querySelector('#fishEnd').click()")
+    page.locator('#restBite').click()
+    page.evaluate("()=>{document.querySelector('#photoManual').click();document.querySelector('#photoPlace').value='map';document.querySelector('#photoSave').click()}")
+    page.wait_for_timeout(500)
+    done = page.evaluate("[JSON.parse(localStorage.getItem('qa:fishingSession')),JSON.parse(localStorage.getItem('fishmap.log.v1')).length,document.body.dataset.main]")
+    check('R22 끝내다가 기록을 넣으면 낚시까지 끝난다', done == [None, 1, 'today'], done)
 
     check('R17 스크립트 오류 없음', not errors, errors)
     browser.close()
