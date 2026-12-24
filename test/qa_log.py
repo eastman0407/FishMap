@@ -48,8 +48,8 @@ exec(src+'''
     E("document.querySelector('#logList [data-e=fish]').value='갑오징어'; document.querySelector('#logList [data-e=memo]').value='에기 3.0호'")
     E("document.querySelector('#logList [data-esave]').click()")
     r=E("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
-    check('L3 어종·메모 적으면 저장 (목록에 어종 기호 표시)', r[0]['fish']=='갑오징어' and r[0]['memo']=='에기 3.0호'
-          and pg.locator('#logList .l1 svg[data-symbol="fish"]').count()==1
+    check('L3 어종·메모 적으면 저장 (목록에 어종 사진과 이름 표시)', r[0]['fish']=='갑오징어' and r[0]['memo']=='에기 3.0호'
+          and pg.locator('#logList .l1 .lcFish>:is(img,.fsNo)').count()==1
           and '갑오징어' in E("document.querySelector('#logList .l1').textContent"), r[0])
     E("document.querySelector('#logCsv').click()"); csv=E("window.__shared||''")
     lines=csv.lstrip(chr(0xfeff)).split(chr(10))

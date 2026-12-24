@@ -271,7 +271,7 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .results .speciesResult{display:block;width:100%;height:auto;min-height:var(--preview-touch);text-align:left;padding:var(--space-3) var(--space-4)}
 .results .speciesDirectoryChips{display:flex;flex-wrap:wrap;gap:var(--space-2);cursor:default}
 /* Buttons share the default size and interaction states. */
-.btn{background:var(--panel-control);border:1px solid var(--line);color:var(--text);border-radius:var(--radius-md);height:var(--ctrl-h-md);min-width:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
+.btn{background:var(--panel);border:1px solid var(--line-control-contrast);color:var(--text);border-radius:var(--radius-md);height:var(--ctrl-h-md);min-width:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap;flex-shrink:0}
 .btn.on{color:var(--accent);border-color:var(--accent)}
 .btn--primary{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 .btn--secondary{background:var(--panel2)}
@@ -592,6 +592,7 @@ body.srchOpen .mapFlt{display:none}
 #recordPage #logList .l1{align-items:flex-start;gap:var(--space-2)}
 #recordPage #logList .l1>span:first-child{flex:1 1 9em;min-width:0;font-weight:700;font-size:calc(16px*var(--fs))}
 #recordPage #logList .l1>span:nth-child(2){flex:none;color:var(--text-muted)}
+#logList .lcFish{max-width:100%;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;font-size:calc(16px*var(--fs))}#logList .lcFish>img,#logList .lcFish>.fsNo{flex:none;width:56px;height:28px;object-fit:cover;border-radius:6px}#logList .lcFish>.fsNo svg{width:24px;height:24px}
 #logList .phBtn{flex:none;order:3;width:64px;height:64px;padding:0;border:0;border-radius:var(--radius-md);overflow:hidden;background:var(--panel2);cursor:pointer}
 #logList .phBtn img{display:block;width:100%;height:100%;object-fit:cover}
 #logList .cardBtns .btn{background:transparent;border:1px solid var(--line-control-contrast)}
@@ -6079,7 +6080,7 @@ function renderLog(){
   $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
   L.classList.toggle('long',lst.length>200);   // 많으면 화면 밖 카드의 배치를 미룬다(3,000건에서 탭이 10초 넘게 걸렸다)
   // r15: 카드 = 물때·들날물·유속 + 채비·메모 줄 + [편집][자세히]. 편집·자세히 안 내용은 누를 때 채운다
-  L.innerHTML=all.map((r,i)=>!fltIn(r,fl)?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span><span>${r.fish?chartIcon('fish')+' '+escH(r.fish):''}</span>${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:''}</div>`
+  L.innerHTML=all.map((r,i)=>!fltIn(r,fl)?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1"><span>${dstr(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}</span>${r.fish?`<span class="lcFish">${fishThumb(r.fish)?`<img src="${attrH(fishThumb(r.fish))}" alt="" width="56" height="28">`:`<i class="fsNo" aria-hidden="true">${FISH_ICON}</i>`}${escH(r.fish)}</span>`:'<span></span>'}${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:''}</div>`
     +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}`
     +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-more aria-expanded="false" aria-controls="logMore${i}">자세히 ${uiI('dn')}</button></div>`
     +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div><div class="edt" id="logEdt${i}"></div></li>`).join('');
@@ -9834,7 +9835,7 @@ function renderTodayNearby(place){
   $('#todayNearby').hidden=!show;
 }
 // 날씨 줄 값 칸용 짧은 말(이름은 옆 칸에 이미 있다): '수온 예보 받지 못함'→'없음'
-const wxShort=t=>t.replace(/^.+ 예보 받지 못함$/,'없음').replace(/^.+ 예보 받는 중$/,'확인 중').replace('인증키 필요','키 필요');
+const wxShort=t=>t.replace(/^.+ 예보 받지 못함$/,'없음').replace(/^.+ 예보 받는 중$/,'확인 중').replace('인증키 필요','—');
 function forecastMissing(source,loading){
   if(!CONF.realData)return '인증키 필요';
   if(loading)return source+' 받는 중';

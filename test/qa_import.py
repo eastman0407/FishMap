@@ -48,7 +48,7 @@ exec(src+r'''
 
     # ── I1 HTML 주입: 자리 이름이 글자로만 보여야 한다 ──
     check('I1 자리 이름의 <img onerror>가 실행되지 않음', E("window.__xss!==1"), E("window.__xss"))
-    check('I1b 주입한 태그가 요소로 안 생김', E("document.querySelectorAll('#logList img').length")==0)
+    check('I1b 주입한 태그가 요소로 안 생김', E(r"[...document.querySelectorAll('#logList img')].filter(i=>i.hasAttribute('onerror')||!(i.matches('.lcFish>img')&&/^species\/t\/[\w-]+\.webp$/.test(i.getAttribute('src')))).length")==0)   # 앱이 넣는 어종 사진 말고는 그림이 없어야 한다
     check('I1c 자리 이름이 글자 그대로 보임',
           NASTY_NAME in E("document.querySelector('#logList .l1 span').textContent"))
 
