@@ -2603,7 +2603,7 @@ async function webShare(text,name,mime){
 // 앱에서 글을 다른 앱으로 보낸다. 'ok'(글) · 'file'(길어서 파일로) · ''(못 보냄 — 알림도 여기서)
 function appShare(text,title,name){
   let r; try{r=NATIVE.sendText?NATIVE.sendText(text,title,name):NATIVE.shareText(text);}catch(e){r='err';}
-  if(String(r??'ok').startsWith('err')){toast('보내지 못했어요\n폰 저장 공간을 확인하고 다시 눌러 주세요','실패');return '';}
+  if(String(r??'ok').startsWith('err')){toast('보내지 못했어요\n폰 저장 공간을 확인해 주세요','실패');return '';}
   return r==='file'?'file':'ok';}
 const cacheDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
 async function webGet(url,maxAge){
@@ -8175,7 +8175,7 @@ setTimeout(window.__shareIn,1500); // 앱이 공유로 처음 켜졌을 때
 // 카메라·앨범을 여는 동안 폰이 앱을 정리했으면 고른 것을 이어받지 못한다 → 말없이 사라지지 않게 알린다
 window.__pickLost=()=>{let w=''; try{w=NATIVE?.takePickLost?.()||'';}catch(e){} if(!w)return;
   if(w==='cam')return toastAct('앱이 다시 열렸어요\n찍은 사진을 이어서 넣을 수 있어요','이어서 넣기',lostPhotoPut,20000);
-  toastAct('앱이 다시 열려 고른 파일을 넣지 못했어요\n다시 골라 주세요','다시 고르기',
+  toastAct('앱이 다시 열렸어요\n파일을 다시 골라 주세요','다시 고르기',
     w==='bak'?()=>{$('#setBtn').click(); $('#grpBak').open=true; $('#bakBox').style.display='block'; $('#bakFile').scrollIntoView({block:'center'});}
     :w==='csv'?()=>{showMain('record',true); $('#dataMove').click();}:pickAgain,12000);};
 // 기록에 사진을 붙이던 중이었으면 새 기록이 아니라 그 기록의 편집으로 돌아간다
@@ -8183,7 +8183,7 @@ const PICK_FOR='fishmap.pickfor.v1';
 function pickAgain(){const w=jparse(localStorage.getItem(PICK_FOR),null); localStorage.removeItem(PICK_FOR);
   if(!w||!(Date.now()-w.at<36e5)||!loadLog().some(r=>logKey(r)===w.k))return photoOpen();
   if(!fltIn(loadLog().find(r=>logKey(r)===w.k),fltGet()))fltSet([]);
-  showMain('record',true); const li=[...document.querySelectorAll('#logList>li')].find(l=>logKey(logAt(l).r)===w.k); if(!li)return photoOpen();
+  showMain('record',true); const li=[...document.querySelectorAll('#logList>li')].find(l=>{const r=logAt(l).r; return r&&logKey(r)===w.k;}); if(!li)return photoOpen();
   if(!li.classList.contains('editing'))li.querySelector('[data-edit]').click(); li.scrollIntoView({block:'center'});}
 function lostPhotoPut(){let b=''; try{b=NATIVE.lostPhoto?.()||'';}catch(e){} photoOpen();
   let f=null; try{if(b)f=new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],'camera.jpg',{type:'image/jpeg'});}catch(e){}
@@ -8519,7 +8519,7 @@ const bakErr=e=>/[가-힣]/.test(e?.message||'')?e.message:errText(e);
 function resetBakPreview(){pendingBackup=null;$('#bakChoices').hidden=true;$('#bakPreview').textContent='';}
 $('#bakOut').onclick=async()=>{const t=bakMake(), name=`바다흐름지도_백업_${dayName()}.json`; window.__backup=t;
   if(NATIVE&&NATIVE.shareText){const r=appShare(t,'백업 보내기',name); if(!r)return; markBackup();toast(`백업 ${r==='file'?'파일을':'글을'} 카톡에 보내 두어 주세요\n사진은 백업에 안 들어가요`,3500);return;}
-  const r=await webShare(t,name,'application/json'); if(r===true)markBackup(); else if(!r)toast('보내지 못했어요\n폰 저장 공간을 확인하고 다시 눌러 주세요','실패');};
+  const r=await webShare(t,name,'application/json'); if(r===true)markBackup(); else if(!r)toast('보내지 못했어요\n폰 저장 공간을 확인해 주세요','실패');};
 const dayName=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};   // 파일 이름의 날짜(세계시로 적으면 아침 9시 전에는 하루 앞선다)
 function markBackup(){const d=new Date(); setPref('lastBak',`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`); setSums();}
 $('#bakIn').onclick=()=>{resetBakPreview();const b=$('#bakBox');$('#bakRestoreKeys').checked=false;b.style.display=b.style.display==='none'?'block':'none';};
