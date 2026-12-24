@@ -4,6 +4,7 @@
 import sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""",
 """  if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams; window.__tideCalls=(window.__tideCalls||0)+1;
     if(q.get('obsCode')!=='DT_0061')return reply(200,JSON.stringify({response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}}));
@@ -82,26 +83,21 @@ exec(src+'''
     E("__QA.pointView('card')"); pg.wait_for_timeout(250)
     check('D8 상태창일 땐 범례·입질 버튼 보임', E("+getComputedStyle(document.querySelector('.legend')).opacity")==1 and E("+getComputedStyle(document.querySelector('#biteFab')).opacity")==1)
     E("__QA.pointView('none')")
-    # M3 지금 카드
-    main_tab('today')
-    pg.locator('#nowCard').scroll_into_view_if_needed()
-    nf=rect('#nowCard'); m2=rect('#map')
-    drag(mid('#nowHead'),-80); n1=rect('#nowCard'); mi=E("document.querySelector('#nowCard').classList.contains('mini')")
-    check('D9 (U-48) M3: 위로 끌어도 접히지 않음 (접기 없앰), 지도 그대로', (not mi) and n1[3]==nf[3] and rect('#map')==m2, [nf,n1,mi])
-    sd=rect('.side')
-    # D10은 M3 제스처 이후에도 M2가 가려지지 않는지 본다. 오른쪽 세로줄의 위치와 실제 누름 대상을 확인한다.
-    hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
-    check('D10 M3을 끈 뒤에도 오른쪽 도구가 나란히 있고 세 단추에 닿음', n1[0]+n1[2]<sd[0] and n1[1]==sd[1] and hits==[True]*3, [n1,sd,hits])
-    pg.locator('#tideChip').click(timeout=5000)
-    pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
-    drag(mid('#tideChip'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
+    # 2026-12-24: 끌던 '지금 카드'(M3)와 조석 칩은 없어졌다(D9 삭제). 지도 도구와 오늘 탭의 조석 단추를 잰다.
+    sd=rect('.side'); W0=E("innerWidth")
+    hits=E("[...document.querySelectorAll('.side .ibtn')].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
+    check('D10 시트를 닫은 뒤 오른쪽 도구가 화면 안에 있고 모든 단추에 닿음', sd[0]+sd[2]<=W0 and len(hits)>=3 and all(hits), [sd,W0,hits])
+    main_tab('today'); pg.locator('#todayTide').scroll_into_view_if_needed(); pg.locator('#todayTide').click(timeout=5000)
+    pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("document.querySelector('#tidePanel').classList.remove('show')"); pg.wait_for_timeout(200)
+    drag(mid('#todayTide'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])
     main_tab('map')
     H=E("document.querySelector('#map').clientHeight")
     ll=E(f"(()=>{{const p=__QA.map.containerPointToLatLng([200,{H}-40]);return [p.lat,p.lng];}})()")
     E(f"__QA.select({ll[0]},{ll[1]},'아래쪽 자리')"); pg.wait_for_timeout(500); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(900)
     ih=rect('#info')[3]; y=E(f"__QA.map.latLngToContainerPoint([{ll[0]},{ll[1]}]).y")
-    check('D14 시트에 가려질 점에서 그래프 시트를 열면 그때 한 번만 지도를 올려 보이게', y < H-ih, [y,H,ih])
+    # r31(2026-12-15 사용자 결정): 상세 시트를 열어도 지도는 움직이지 않는다. 닫으면 자리가 그대로 보인다.
+    check('D14 그래프 시트를 열어도 지도가 움직이지 않음', abs(y-(H-40))<=1 and ih>0, [y,H,ih])
     check('D15 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

@@ -4997,9 +4997,11 @@ async function tideStations(){
   if(tbUse())return TIDE.st||[]; // TideBED: 좌표로 바로 물어봄 → 관측소 찾기 필요 없음
   if(TIDE.st)return TIDE.st;
   try{const c=JSON.parse(pref('tideSt2','null'));if(c&&c.length){TIDE.st=c;return c;}}catch(e){}
-  if(TIDE.scan)return null;
+  if(TIDE.scan)return TIDE.scan;   // 찾는 중이면 같은 결과를 함께 기다린다('없음'으로 답하면 추천이 승부시간 없이 굳어 버린다)
   if(Date.now()-(+pref('tideScanFailAt2','0'))<30*60e3){TIDE.err=pref('tideScanErr','')||'조석 관측소를 못 찾았어요';return null;} // 실패하면 30분 뒤 다시 (예전 24시간)
-  TIDE.scan=true; TIDE.prog=0;
+  TIDE.prog=0; TIDE.scan=tideScan(); return TIDE.scan;
+}
+async function tideScan(){
   const found=[],today=ymd(new Date());let idx=0,auth=0,other='';
   async function w(){while(idx<TIDE_CODES.length){const [c,n]=TIDE_CODES[idx++];
     try{const r=await nget(`${TIDE_HL_URL}?serviceKey=${encodeURIComponent(ROMS.key())}&type=json&numOfRows=1&obsCode=${c}&reqDate=${today}`,0);
@@ -5009,7 +5011,7 @@ async function tideStations(){
     }catch(e){other=e.message||'';}
     TIDE.prog++; if(TIDE.prog%10===0)todayQueue();}}
   await Promise.all([w(),w(),w(),w()]);
-  TIDE.scan=false;
+  TIDE.scan=null;
   if(found.length){TIDE.st=found;setPref('tideSt2',JSON.stringify(found));setPref('tideScanFailAt2','0');TIDE.err='';}
   else{TIDE.err=auth>TIDE_CODES.length/2?'조석예보(고,저조) 활용신청이 필요해요':'조석 관측소를 못 찾았어요'+(other?' ('+other+')':'');
     setPref('tideScanFailAt2',String(Date.now()));setPref('tideScanErr',TIDE.err);}
@@ -5808,6 +5810,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
     const detail=[timing,`${km<10?km.toFixed(1):Math.round(km)} km`].filter(Boolean).join(' · ');
     return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
   }).join('');
+  if(start&&todayStale(R))todayRun(request);
 }
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-retry-today]')){REC.todayKey=null; nowRecRender(true); return;}
   const r=e.target.closest('.rr'); const R=e.currentTarget._R; if(!r||!R)return;
@@ -6707,7 +6710,7 @@ async function recArea(Q,day0,say,keepMap=false){await recLoad(); const parts=re
   const coast=all.filter(c=>!c.fav).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)), top=[]; for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const main=ok.slice().sort((a,b)=>b.pick.length-a.pick.length)[0], favC=all.filter(c=>c.fav);
   return {pick:top.concat(favC).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)),sg:Object.assign({},main.sgO,{n:Q.type==='radius'?Q.label:main.sgO.n}),str:main.str,kinds:main.kinds,kindSrc:main.kindSrc,day0,
-    Tmed:main.Tmed,r48:main.r48,n:ok.reduce((a,R)=>a+R.n,0),cov:ok.reduce((a,R)=>a+R.cov,0),nfav:favC.length,favs:favC.length,Q,parts:parts.map(p=>p[0].n)};}
+    Tmed:main.Tmed,r48:main.r48,n:ok.reduce((a,R)=>a+R.n,0),cov:ok.reduce((a,R)=>a+R.cov,0),nfav:favC.length,favs:favC.length,Q,parts:parts.map(p=>p[0].n),noTide:ok.some(R=>R.noTide)};}
 // 추천 계산 (📍 추천·⭐ 오늘 공통): 지도를 그 지역으로 옮겨 유속 예보를 받고, 해안 점 + 그 지역 즐겨찾기를 같은 점수로
 async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg.b[1]],[sg.b[2],sg.b[3]]];
   if(o.prepare!==false){
@@ -6742,6 +6745,7 @@ async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg
   say('섬이 다리로 이어졌는지 확인 중…');
   const kindOf=o.kindParts?await (async()=>{const fns=[]; for(const sb of o.kindParts.subs)fns.push(await recKindOf(sb)); const off=o.kindParts.off; return i=>{let k=off.length-1; while(k>0&&off[k]>i)k--; return fns[k](i-off[k]);};})():await recKindOf(sg), kinds=recKinds();
   const R=recScore(sg,winsOf,day0,favs,kindOf,kinds,null,o.weather); R.sg=sg; R.kindSrc=REC.kindSrc; R.day0=day0; R.favs=favs.length;
+  R.noTide=!sts.size||[...sts.keys()].some(c=>!REC.ex?.has(c+'|'+day0));   // 조석을 못 받았거나 일부만 받은 채 만든 추천
   if(!R.pick.length&&!R.n)R.err=`고른 종류(${[...kinds].map(k=>KIND_NAME[k]).join('·')})의 해안이 이 지역에 없어요. 위 체크를 바꿔 보세요`;
   else if(!R.pick.length)R.err=day0===tideDay()&&!winsOf(sg.p[0],sg.p[1]).wins.length?'오늘 남은 승부 시간이 없어요. 날짜를 내일로 바꿔 보세요':'이 지역은 유속 예보가 없어 추천할 수 없어요 (예보 지점이 없는 곳일 수 있어요)';
   return R;
@@ -6906,14 +6910,18 @@ function nowRecQ(){
   return place?{type:'radius',la:place.lat,lo:place.lng,km:5,b:'today',label:'오늘 낚시 자리 주변 5km'}:null;
 }
 const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0].join('|');
+// 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
+const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART;
 async function todayRun(request=NOWREC.request){
   if(!CONF.realData||!request)return;
   if(REC.busy){REC.todayQ=true;return;}
   const {Q,day0,key}=request;
-  if(REC.todayKey===key&&REC.today)return;
-  REC.busy=true; recBtn(); REC.todayKey=key; REC.today=null; REC.ovMsg='';
-  try{const R=await recArea(Q,day0,m=>{REC.ovMsg=m; const st=$('#nowRec .more span'); if(NOWREC.request?.key===key&&st?.querySelector('.mwv'))st.innerHTML=MWAVE+'오늘 추천 계산 중 · '+recStep(m);},true); REC.today=R; nowRecRender();}
-  catch(e){REC.today={err:'추천을 못 만들었어요 — '+errText(e)}; nowRecRender();}
+  const old=REC.todayKey===key?REC.today:null;
+  if(old&&!todayStale(old))return;
+  REC.busy=true; recBtn(); REC.todayKey=key; REC.today=old; REC.ovMsg='';
+  const kept=()=>{if(!old?.pick?.length)return false; old.at=Date.now(); return true;};   // 다시 만들다 실패하면 보이던 추천을 지우지 않는다
+  try{const R=await recArea(Q,day0,m=>{REC.ovMsg=m; const st=$('#nowRec .more span'); if(NOWREC.request?.key===key&&st?.querySelector('.mwv'))st.innerHTML=MWAVE+'오늘 추천 계산 중 · '+recStep(m);},true); R.at=Date.now(); if(R.pick?.length||!kept())REC.today=R; nowRecRender();}
+  catch(e){if(!kept())REC.today={err:'추천을 못 만들었어요 — '+errText(e)}; nowRecRender();}
   finally{REC.busy=false; recBtn(); if(REC.todayQ){REC.todayQ=false;todayRun();}}
 }
 // 섬 항목을 길게 누르면 '다리로 가는 섬 ↔ 배 타는 섬' 직접 바꾸기 (폰에 저장, 백업 포함)
@@ -10197,7 +10205,8 @@ function todayQueue(){
   if(document.body.dataset.main!=='today'||todayQueue.frame)return;
   todayQueue.frame=requestAnimationFrame(()=>{
     todayQueue.frame=0;
-    if(document.body.dataset.main==='today')renderToday();
+    if(document.body.dataset.main!=='today')return;
+    renderToday(); if(!REC.busy&&NOWREC.request&&todayStale(REC.today))todayRun();
   });
 }
 
@@ -10640,6 +10649,7 @@ syncZoomButtons();
 window.addEventListener('online',()=>{
   tideEnsure();windRequest();todayQueue();
   if(REC.today?.err&&NOWREC.request){REC.todayKey=null; nowRecRender(true);}
+  else if(REC.today?.noTide&&NOWREC.request){REC.today.at=0; nowRecRender(true);}
   fishData.checkAt=0;
   refreshFishAlerts();
 });

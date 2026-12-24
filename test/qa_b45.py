@@ -61,8 +61,13 @@ exec(src+'''
     cb=E("[...document.querySelectorAll('#setPanel label')].filter(l=>l.querySelector('input[type=checkbox]')&&l.offsetParent).map(l=>Math.round(l.getBoundingClientRect().height))")
     check('H3 설정 체크 줄 높이 44 이상', cb and min(cb)>=44, cb)
     E("document.querySelector('#setPanel').classList.remove('show')")
-    st=E("(()=>{const b=document.querySelector('#starBtn'),c=getComputedStyle(b);return [c.transitionDuration, [...document.styleSheets].some(s=>{try{return [...s.cssRules].some(r=>/button:active/.test(r.selectorText||'')&&/scale/.test(r.cssText))}catch(e){return false}})];})()")
-    check('H4 눌린 모양: 누르면 0.08초 안에 작아지고 밝아짐', '0.08s' in st[0] and st[1], st)
+    # 2026-12-24: 스타일 규칙의 글자 대신, 실제로 누르고 0.1초 안의 모양을 잰다. 지도 단추는 흐려지고(0.72) 보통 단추는 작아지며 밝아진다.
+    def press(sel):
+        p0=E(f"(()=>{{const b=[...document.querySelectorAll('{sel}')].find(x=>x.offsetParent); b.scrollIntoView({{block:'center'}}); const r=b.getBoundingClientRect(); window.__pb=b; return [r.x+r.width/2,r.y+r.height/2];}})()")
+        pg.mouse.move(*p0); pg.mouse.down(); v=E("new Promise(r=>setTimeout(()=>{const c=getComputedStyle(__pb); r([new DOMMatrix(c.transform).a,c.filter,+c.opacity]);},90))"); pg.mouse.move(5,300); pg.mouse.up(); pg.wait_for_timeout(200); return v
+    side=press('.side .ibtn'); E("document.querySelector('#layerPanel').classList.add('show')"); pg.wait_for_timeout(400)
+    seg=press('#layerPanel button.btn, #layerPanel .btn'); E("document.querySelector('#layerPanel').classList.remove('show')"); pg.wait_for_timeout(300)
+    check('H4 눌린 모양: 누르면 0.1초 안에 모양이 바뀜 (앱개발표준 8절)', side[2]<=.75 and (abs(seg[0]-.96)<.005 and seg[1]=='brightness(1.3)' or seg[2]<=.75), [side,seg])
     E("__QA.REC.busy=true; __QA.recBtn()"); d=E("(()=>{const b=document.querySelector('#recGo');return [b.disabled,b.textContent,getComputedStyle(b).opacity];})()")
     E("__QA.REC.busy=false; __QA.recBtn()"); d2=E("[document.querySelector('#recGo').disabled,document.querySelector('#recGo').textContent]")
     check('H5 계산 중엔 추천 받기 흐리게 + "계산 중…", 끝나면 원래대로', d==[True,'계산 중…','0.45'] and d2==[False,'추천 받기'], [d,d2])
@@ -77,20 +82,13 @@ exec(src+'''
     E("document.querySelector('#fcStar').click()"); pg.locator('#pointRemove').click()
     m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
     check('H9 저장한 자리 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
-    # U-48: M3는 접기 대신 쪽 넘기기 → 쪽이 넘어갈 때만 톡
+    # 2026-12-24: 넘기던 '지금 카드'(#ncPages)는 없어져 H7(쪽 넘김 진동)은 뺐다
     E("__QA.pointView('none')")
-    main_tab('today')
-    pg.locator('#ncPages').scroll_into_view_if_needed()
-    E("__QA.nowView('now'); __QA.ncGo(0,true)"); pg.wait_for_timeout(300)
-    bx=E("(()=>{const b=document.querySelector('#ncPages').getBoundingClientRect(); return [b.left+b.width/2,b.top+b.height/2,b.width];})()")
-    E("window.__hapN=[]"); pg.mouse.move(bx[0],bx[1]); pg.mouse.down()
-    for k in range(1,5): pg.mouse.move(bx[0]-bx[2]*0.4*k/4,bx[1])
-    pg.mouse.up(); pg.wait_for_timeout(450); f1=E("window.__hapN.slice()")
-    check('H7 (U-48) 쪽이 넘어갈 때만 톡', f1==['tick'] and E("__QA.NCP.i")==1, [f1])
     main_tab('map')
     # 되돌리기: 입질 기록 지우기
     n0=E("__QA.loadLog().length"); E("__QA.renderLog()")
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(200); E("document.querySelector('.ptabs [data-tab=log]')&&document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(300)
+    E("document.querySelector('#logList>li [data-edit]').click()"); pg.wait_for_timeout(250)   # 지우기는 고치기 안에 있다
     E("document.querySelector('#logList>li [data-del]').click()"); n1=E("__QA.loadLog().length"); tt=E("document.querySelector('#toast').textContent")
     E("document.querySelector('#toast .undo').click()"); n2=E("__QA.loadLog().length")
     check('H8 입질 기록 지우면 바로 지워지고 [되돌리기]로 복원', n1==n0-1 and '되돌리기' in tt and n2==n0, [n0,n1,n2,tt])
@@ -108,7 +106,7 @@ exec(src+'''
     lines=pg.locator('#favList small').all_text_contents()
     colors=E("""()=>[...document.querySelectorAll('#favList .favDot')].map(e=>{
         const v=__QA.baseAt(34.92,128.07,__QA.nowMin()/60);
-        return [getComputedStyle(e).backgroundColor,v?getComputedStyle(e).getPropertyValue('--flow-'+(__QA.bucket(Math.hypot(v.vE,v.vN))+1)).trim():''];
+        return [getComputedStyle(e).backgroundColor,v?__QA.COLORSNOW()[__QA.bucket(Math.hypot(v.vE,v.vN))]:''];
     })""")
     expected=pg.evaluate("""color=>{
         const e=document.createElement('span');e.style.color=color;document.body.append(e);
@@ -143,9 +141,9 @@ exec(src+'''
     check('H10b 되돌리기 띠 5초 후 닫힘', visible and not undo.is_visible() and names()==['A','C'])
     E("document.querySelector('#favPanel').classList.remove('show')")
     E("__QA.REC.res={pick:[{la:34.91,lo:128.05,score:.7,isl:'l',dong:'향촌동',kind:'갯바위',wins:[]}],sg:{n:'사천시',s:'경남',c:'x'},kindSrc:'osm'}; __QA.recRender(document.querySelector('#recList'),__QA.REC.res)")
-    p0=E("__QA.REC.layer._items.length"); E("document.querySelector('#recClear').click()"); p1=E("__QA.REC.layer._items.length")
-    E("document.querySelector('#toast .undo').click()"); p2=E("__QA.REC.layer._items.length")
-    check('H11 추천 핀 지우기도 [되돌리기]로 복원', p0==1 and p1==0 and p2==1, [p0,p1,p2])
+    p0=E("__QA.REC.layer._items.length"); E("0"); pin=lambda: E("(()=>{const b=document.querySelector('#recClear');return [__QA.REC.pinsVisible!==false,b.textContent.trim(),b.getAttribute('aria-pressed')];})()")
+    v0=pin(); E("document.querySelector('#recClear').click()"); v1=pin(); E("document.querySelector('#recClear').click()"); v2=pin()
+    check('H11 추천 핀은 지우지 않고 숨겼다가 같은 단추로 다시 보인다', p0==1 and v0==v2==[True,'핀 숨기기','true'] and v1==[False,'핀 표시','false'] and E("__QA.REC.layer._items.length")==1, [p0,v0,v1,v2])
     pin=E("(()=>{const d=document.createElement('div');d.innerHTML='<div class=recpin>1</div><div class=favpin>⭐</div>';document.body.appendChild(d);const r=[...d.children].map(e=>{const a=getComputedStyle(e,'::after');return [parseFloat(a.width),parseFloat(a.height)];});d.remove();return r;})()")
     check('H12 지도 핀(추천·별)도 누르는 범위 44', all(w>=44 and h>=44 for w,h in pin), pin)
     check('H13 스크립트 오류 없음', not errs, errs[:2])
