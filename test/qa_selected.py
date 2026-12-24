@@ -15,7 +15,7 @@ def verdict(label, ok, detail=''):
 
 OLD = [{'t': 1765000000000 + i * 3600000, 'lat': 34.92, 'lng': 128.07, 'name': '삼천포', 'mul': '8물', 'fish': ['감성돔', '우럭'][i % 2], 'sp': .4, 'phase': '들물'} for i in range(6)]
 # 겹친 배경을 아래부터 합쳐 실제 글자 대비를 잰다
-MEASURE = r"""sel=>{const rgb=c=>{const m=c.match(/[0-9.]+/g).map(Number); return m.length<4?[...m,1]:m;};
+MEASURE = r"""sel=>{const rgb=c=>{const m=c.match(/[0-9.]+/g).map(Number); if(c.startsWith('color('))for(let i=0;i<3;i++)m[i]*=255; return m.length<4?[...m,1]:m;};
  const bgOf=e=>{const st=[]; for(let x=e;x;x=x.parentElement)st.push(rgb(getComputedStyle(x).backgroundColor)); return st.reverse().reduce((u,c)=>[0,1,2].map(i=>c[i]*c[3]+u[i]*(1-c[3])),[255,255,255]);};
  const L=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
  const out=[]; for(const e of document.querySelectorAll(sel)){ if(!e.checkVisibility())continue;
@@ -28,6 +28,7 @@ VIEWS = [
     ('설정의 고른 단추', [TAB % 'today', "document.querySelector('#todaySettings').click()"], '.tseg button.on'),
     ('출조 도우미 탭·기준', [TAB % 'map', "document.querySelector('#planBtn').click()"], '.ptabs button.on,#planPanel .seg button.on'),
 ]
+TAGS = "()=>{const b=document.createElement('div'); b.id='tagBox'; b.style.background='var(--panel)'; b.innerHTML=['s','f','e'].map(c=>`<span class=\"tag ${c}\">${c}</span>`).join(''); document.body.append(b);}"
 with sync_playwright() as p:
     br = launch_chromium(p)
     for theme in ('dark', 'light', 'night'):
@@ -46,6 +47,9 @@ with sync_playwright() as p:
             if 'button.on' in sel:
                 fills |= {b for _, _, b in got}
         verdict(f'{theme} 고른 단추의 바탕색이 하나', len(fills) == 1, fills)
+        page.evaluate(TAGS)
+        tags = page.evaluate(MEASURE, '#tagBox .tag')
+        verdict(f'{theme} 유속 이름표 3색: 글자 대비 4.5 이상', len(tags) == 3 and all(c >= 4.5 for _, c, _ in tags), tags)
         page.close()
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')

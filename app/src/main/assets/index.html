@@ -3385,7 +3385,6 @@ const tideAt=(m,th)=>m.tamp*sn(th)*Math.cos(OMEGA*th-PH-m.lag);
 const DIRS=['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'];
 const bearing=(e,n)=>(Math.atan2(e,n)*180/Math.PI+360)%360;
 const dirName=d=>DIRS[Math.round(d/22.5)%16];
-const stateOf=s=>Math.abs(s)<0.12?['정조','s']:(s>0?['창조','f']:['낙조','e']);
 // ── 유속 색: 낚시 기준 고정 단계 (11-14 사용자 결정, 빨강 시작 기본 2.0노트 = 낚시 어려움, ⚙️에서 변경) ──
 // 예전: 화면마다 색 범위가 자동으로 바뀌어 '빨강'의 뜻이 화면마다 달랐음 → 고정. 움직임은 유속에 비례
 // C-05-2: 색을 코드에 박지 않고 토큰에서 읽는다 — 모드를 바꾸면 띠도 바뀐다.
@@ -7967,9 +7966,9 @@ function updateUI(){
   const justDone=updateUI._pend===sk; updateUI._pend=null;
   const sp=Math.hypot(v.vE,v.vN), deg=bearing(v.vE,v.vN);
   // 상태 = 낚시 기준 고정 단계 이름(지도 색과 같음) + 추정 여부
-  let [st,cls]=(v.real||v.est)?[speedName(sp)+(v.est?(v.low?' · 추정·자료 부족':' · 추정'):''), sp>=RED.kn?'e':sp>=VIEW.breaks[3]?'f':'s']:stateOf(v.s);
+  let st=speedName(sp)+(v.est?(v.low?' · 추정·자료 부족':' · 추정'):''), cls=sp>=RED.kn?'e':sp>=VIEW.breaks[3]?'f':'s';
   // B-01 (build-117): 만조·간조 그 순간은 유속이 0에 가깝다. 흐름선이 흐려진 이유를 글로도 알려 준다.
-  if((v.real||v.est)&&isSlack(sp)){st='정조 · 물 거의 안 움직임'+(v.est?' · 추정':''); cls='s';}
+  if(isSlack(sp)){st='정조 · 물 거의 안 움직임'+(v.est?' · 추정':''); cls='s';}
   rollText($('#iSpeed'),(v.est?'약 ':'')+spdText(sp,displaySpeed(sp)<1?2:undefined));
   if(justDone){const el=$('#iSpeed'); el.insertAdjacentHTML('beforeend','<span class="okck" aria-label="계산 끝"> ✓</span>'); clearTimeout(updateUI._ck); updateUI._ck=setTimeout(()=>{const k=el.querySelector('.okck'); if(k)k.remove();},600);}
   $('#iDir').textContent=dirName(deg)+'쪽';
@@ -8440,7 +8439,7 @@ function renderFavList(){
       }
       const phase=tides.get(code);
       if(isSlack(sp))info.push('정조');
-      else if(phase)info.push(phase.prev.hi?'썰물':'들물');
+      else if(phase)info.push(phase.prev.hi?'날물':'들물');
       info.push(phase?`다음 정조 ${hhmm(phase.next.ms)} (조석 기준)`:'조석 예보 없음');
     }
     if(me){
