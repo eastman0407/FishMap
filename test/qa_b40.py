@@ -74,7 +74,7 @@ exec(src+'''
     })""")
     check('N7 바람·달: 그림과 숫자를 따로 (흐림 방지)',
           all(icon and any(re.search(r'[0-9]',num) for num in numbers) for icon,numbers,_ in weather), weather)
-    E("""(()=>{const now=Date.now(); __QA.CF.on=true; __QA.CF.st=[{c:'TT01',n:'시험지점',la:34.9216,lo:128.07}]; __QA.CF.ser.set('TT01',{t:[now-7200e3,now+7200e3],vE:[-1,-1],vN:[1,1]});})()""")
+    E("""(()=>{const now=Date.now(); __QA.CF.on=true; __QA.CF.st=[{c:'TT01',n:'시험지점',la:34.9216,lo:128.07}]; __QA.CF.ser.set('TT01',{t:[-2,-1,0,1,2].map(h=>now+h*3600e3),vE:[-1,-1,-1,-1,-1],vN:[1,1,1,1,1]});})()""")
     t1=E("__QA.cfNearText(34.92,128.07,__QA.tH())"); t2=E("__QA.cfNearText(34.928,128.07,__QA.tH())")
     check('N8 근처(500m 안) 조류예보 지점 값·방향·거리, 멀면 안 보임', '시험지점 0.73 m/s' in t1 and '북서쪽' in t1 and '180m' in t1 and t2=='', [t1,t2])
     E("__QA.updateUI()"); im=E("document.querySelector('#iMore').textContent")
