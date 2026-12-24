@@ -5422,7 +5422,7 @@ async function loadSeries(code){
 function cfAt(S,ms){const T=S&&S.t;if(!T||!T.length||ms<T[0]-1800e3||ms>T[T.length-1]+1800e3)return null;
   if(ms<=T[0])return {vE:S.vE[0],vN:S.vN[0]}; if(ms>=T[T.length-1])return {vE:S.vE[T.length-1],vN:S.vN[T.length-1]};
   let lo=0,hi=T.length-1;while(hi-lo>1){const m=(lo+hi)>>1;T[m]<=ms?lo=m:hi=m;}
-  if(T[hi]-T[lo]>3*3600e3)return null;   // 1시간 간격 자료가 3시간 넘게 비면 지어내지 않는다
+  if(T[hi]-T[lo]>3*3600e3){const k=ms-T[lo]<=1800e3?lo:T[hi]-ms<=1800e3?hi:-1; return k<0?null:{vE:S.vE[k],vN:S.vN[k]};}   // 1시간 간격 자료가 3시간 넘게 비면 지어내지 않는다
   const f=(ms-T[lo])/(T[hi]-T[lo]);return {vE:S.vE[lo]+(S.vE[hi]-S.vE[lo])*f,vN:S.vN[lo]+(S.vN[hi]-S.vN[lo])*f};}
 // ⚓ 보조: 큰 예보가 없는 곳에서 가까운 조류예보 지점(6km 안) 값을 거리 비율로 섞음
 const CF_R=6000;
@@ -5868,10 +5868,11 @@ const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of
 const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
 const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
-function logSalvage(t){const out=[], open=[]; let quoted=false; if(t.trimStart()[0]==='{'&&t.indexOf('"list"')<t.indexOf('"bak"'))t=t.split('"bak"')[0];   // 옛 묶음의 사본(bak)은 목록과 겹치므로 뺀다
+function logSalvage(t){const out=[], open=[]; let quoted=false;
     // 묶음이 끊겼어도 안쪽의 온전한 기록(시각이 있는 줄)은 건진다
   for(let i=0;i<t.length;i++){const c=t[i]; if(quoted){if(c==='\\')i++; else if(c==='"')quoted=false; continue;}
-    if(c==='"')quoted=true; else if(c==='{')open.push(i);
+    if(c==='"'){if(open.length===1&&out.length&&/^"bak"\s*:/.test(t.slice(i,i+12)))break; quoted=true;}   // 옛 묶음의 사본(bak)은 목록과 겹치므로 뺀다. 메모 속의 같은 글자는 열쇠가 아니다
+    else if(c==='{')open.push(i);
     else if(c==='}'&&open.length){const s=t.slice(open.pop(),i+1), r=s.length<20000?jparse(s,null):null; if(isRec(r)&&okT(r.t))out.push(r);}}
   return out;}
 (()=>{let t=null; try{t=localStorage.getItem(LOGK); if(!t)return; JSON.parse(t); return;}catch(e){} if(!t)return;
@@ -6418,8 +6419,8 @@ function drawLogPins(){logPinLayer.clearLayers(); mapFltDraw(); if(pref('logPins
 $('#logPins').onchange=()=>{setPref('logPins',$('#logPins').checked?'1':'0');drawLogPins();mapFltDraw();};
 $('#logCsv').onclick=()=>{const a=loadLog(); if(!a.length){toast('보낼 기록이 없어요');return;}
   const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`, d=ms=>{const x=new Date(ms);return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;};
-  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목','사진 있음','점수 버전','기록 방식','줄 길이(m)','바닥 줄 길이(m)']]
-    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';'),phGet(phLoad(),r)||r.ph0?'있음':'',r.scVer,r.src,r.dz,r.fl]));
+  const rows=[['날짜','시각','장소','위도','경도','음력','물때','들물/날물','조차(m)',`유속(${currentUnitLabel()})`,'유향','바람(m/s)','풍향','어종','메모','조위관측소','수온 예보(℃)','관측 수온(℃)','기압(hPa)','3시간 기압 변화','파고(m)','이틀 비(mm)','하늘','관측소','기록 점수','점수 출처','기록 열쇠','낚시 방식','에기 호수(호)','에기·미끼 색','추정 항목','사진 있음','점수 버전','기록 방식','줄 길이(m)','바닥 줄 길이(m)','낚시 열쇠']]
+    .concat(a.map(r=>[d(r.t),hhmm(r.t),r.name,r.lat,r.lng,r.ld,r.mul,r.phase,r.rg,r.sp==null?null:+displaySpeed(r.sp).toFixed(4),r.dir,r.wind,r.wdir,r.fish,r.memo,r.st,r.wt,r.obsWt,r.pa,r.dpa,r.wav,r.rain,r.sky,r.obsSt,r.sc,r.scs,r.t,r.gear,r.lure,r.bc,[r.ep?'들날물':'',r.er?'조차':''].filter(Boolean).join(';'),phGet(phLoad(),r)||r.ph0?'있음':'',r.scVer,r.src,r.dz,r.fl,okT(r.ses)?r.ses:null]));
   const csv='﻿'+rows.map(x=>x.map(q).join(',')).join('\n');
   const name=`바다흐름지도_조과기록_${dayName()}.csv`;
   if(NATIVE&&NATIVE.shareText)appShare(csv,'기록 표 보내기',name); else {window.__shared=csv; if(!NATIVE)webShare(csv,name,'text/csv'); else toast('표 파일을 만들었어요');}};
@@ -6439,12 +6440,12 @@ function csvParse(text){const rows=[];let row=[],f='',q=false;
   if(f!==''||row.length){row.push(f);rows.push(row);}
   return rows.filter(r=>r.length>1||(r[0]||'').trim()!=='');}
 // 칸 이름으로 짝을 짓는다 — 칸 순서가 바뀌어도, 예전 26칸 파일이어도 읽힌다
-const CSVMAP={'줄 길이(m)':'dz','바닥 줄 길이(m)':'fl','장소':'name','위도':'lat','경도':'lng','음력':'ld','물때':'mul','들물/날물':'phase',
+const CSVMAP={'낚시 열쇠':'ses','줄 길이(m)':'dz','바닥 줄 길이(m)':'fl','장소':'name','위도':'lat','경도':'lng','음력':'ld','물때':'mul','들물/날물':'phase',
   '조차(m)':'rg','유향':'dir','바람(m/s)':'wind','풍향':'wdir','어종':'fish','메모':'memo',
   '조위관측소':'st','수온 예보(\u2103)':'wt','관측 수온(\u2103)':'obsWt','기압(hPa)':'pa',
   '3시간 기압 변화':'dpa','파고(m)':'wav','이틀 비(mm)':'rain','하늘':'sky','관측소':'obsSt',
   '기록 점수':'sc','점수 출처':'scs','기록 열쇠':'t','낚시 방식':'gear','에기 호수(호)':'lure','에기·미끼 색':'bc','사진 있음':'ph0','점수 버전':'scVer','기록 방식':'src'};
-const CSVNUM=new Set(['dz','fl','ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t','scVer']);
+const CSVNUM=new Set(['ses','dz','fl','ld','lat','lng','rg','wind','wav','rain','wt','obsWt','pa','dpa','sc','t','scVer']);
 // 내보낼 때 화면 단위로 환산했으니 읽을 때 노트로 되돌린다
 const CSVUF={'m/s':1.852/3.6,'km/h':1.852,'노트':1,'kn':1};
 // 날짜·시각만 있는 예전 파일은 한국 시간으로 읽는다(초·밀리초 0)
@@ -6476,6 +6477,7 @@ function logParse(text){const rows=csvParse(text);
      if(o.gear!==undefined){const g=normGear(o.gear); if(g)o.gear=g; else delete o.gear;}
      if(o.lure!==undefined){const n=normLure(o.lure); if(n!=null)o.lure=n; else delete o.lure;}
      if(o.bc!==undefined){const c=normColor(o.bc); if(c)o.bc=c; else delete o.bc;}}
+    if(o.ses!==undefined&&!okT(o.ses))delete o.ses;
     if(!okT(o.t))o.t=csvKst(r[di],r[ti]);
     if(!okT(o.t)||!(Math.abs(o.lat)<=90)||!(Math.abs(o.lng)<=180)){skipped++; continue;}
     out.push(o);}
@@ -6521,10 +6523,11 @@ function logImportApply(next){
     ()=>{if(logUndoImport())toast(`이전 ${prevN}건으로 돌아왔어요`); else toast('되돌릴 기록이 없어요');},7000);}
 // r13: 앱에서도 파일 고르기가 열린다(MainActivity.onShowFileChooser). 붙여넣기는 파일을 못 쓸 때의 다른 길.
 $('#logImp').onclick=()=>$('#logFile').click();
+let impN=0;   // 읽는 사이 창을 닫거나 다른 파일을 고르면 앞 파일로 기록을 바꾸지 않는다
 $('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.value='';
-  if(!f)return; const rd=new FileReader();
-  rd.onerror=()=>toast('파일을 읽지 못했어요');
-  rd.onload=()=>logImportText(String(rd.result||''));
+  if(!f)return; const rd=new FileReader(), n=++impN, live=()=>n===impN&&$('#movePanel').classList.contains('show');
+  rd.onerror=()=>{if(live())toast('파일을 읽지 못했어요');};
+  rd.onload=()=>{if(live())logImportText(String(rd.result||''));};
   rd.readAsText(f,'utf-8');};
 $('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
 // 웹판에서는 파일을 고를 수 있으니 붙여넣기는 '또 다른 길'이라고 적는다
@@ -6534,7 +6537,7 @@ $('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
   catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}};
 logMngSync();
 // r13: 내보내기·가져오기는 제목줄 오른쪽 '데이터 옮기기' 시트로 뺐다
-$('#dataMove').onclick=()=>{logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=loadLog().length?'':'none'; $('#movePanel').classList.add('show');};
+$('#dataMove').onclick=()=>{impN++; logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=loadLog().length?'':'none'; $('#movePanel').classList.add('show');};
 $('#moveClose').onclick=()=>$('#movePanel').classList.remove('show');
 $('#movePanel').addEventListener('click',e=>{if(e.target.id==='movePanel')$('#movePanel').classList.remove('show');});
 $('#logToToday').onclick=()=>showMain('today',true);
@@ -7146,7 +7149,7 @@ function nowRecQ(){
 }
 const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0].join('|');
 // 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
-const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART;
+const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.ms<R.day0&&c.best.w.t<=Date.now());   // 어젯밤부터 이어진 구간이 끝나면 오늘 것으로 다시 고른다
 async function todayRun(request=NOWREC.request){
   if(!CONF.realData||!request)return;
   if(REC.busy){REC.todayQ=true;return;}
@@ -7313,9 +7316,13 @@ async function runDiag(){
   }
   return o.join('\n');
 }
+let diagN=0;
 $('#diagBtn').onclick=async()=>{
-  const out=$('#testOut'); out.textContent='진단 중… (10초쯤)';
-  const txt=await runDiag(); out.textContent=txt;
+  const b=$('#diagBtn'), out=$('#testOut'), n=++diagN; b.disabled=true; out.textContent='진단 중… (10초쯤)';
+  let txt; try{txt=await runDiag();}catch(e){console.error('진단 실패',e);}finally{b.disabled=false;}
+  if(n!==diagN||!$('#setPanel').classList.contains('show'))return;   // 설정을 닫았으면 공유창을 뒤늦게 띄우지 않는다
+  if(txt==null){out.textContent='진단하지 못했어요 · 다시 눌러 주세요';return;}
+  out.textContent=txt;
   if(NATIVE&&NATIVE.shareText)appShare(txt,'진단 내용 보내기',`바다흐름지도_진단_${dayName()}.txt`);
   else{try{await navigator.clipboard.writeText(txt);toast('진단 내용을 복사했어요');}catch(e){}}
 };
@@ -7809,7 +7816,7 @@ function graphData(){const D=VDAY.k||Math.min(1,Math.floor(tMin/1440)), m0=D*144
   {const hv=hs.filter(v=>v!=null); const sw=hv.length?Math.max(0.03,(Math.max(...hv)-Math.min(...hv))*0.2):0, m=[];   // 2026-12-18: 평평한 꼭대기·바닥의 작은 흔들림이 만조·간조 여러 개로 잡혀 시각 글자가 겹치던 것 — 그날 조차의 20% 이상 움직인 것만 남기고, 같은 종류가 이어지면 더 높은(낮은) 것 하나만
     for(const e of ex){const q=m[m.length-1]; if(!q){m.push(e);continue;} if(q.hi===e.hi){if(e.hi?e.h>q.h:e.h<q.h)m[m.length-1]=e;} else if(Math.abs(e.h-q.h)>=sw)m.push(e);} ex=m;}
   if(TIDE.cur){const T0=t0.getTime()+m0*60000, E=tideExtremes(TIDE.cur.ser,T0-3600e3,T0+DAY+3600e3);   // 시각과 높이는 조석표와 같은 값을 쓴다(10분 칸에서 다시 찾으면 몇 분 어긋난다)
-    ex=ex.map(e=>{const at=T0+e.k*600000, q=E.filter(x=>x.hi===e.hi&&Math.abs(x.ms-at)<=45*60000).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at))[0], k=q&&(q.ms-T0)/600000; return q&&k>=0&&k<=144?{...e,k,h:q.h}:e;});}
+    ex=ex.map(e=>{const at=T0+e.k*600000, q=E.filter(x=>x.hi===e.hi&&Math.abs(x.ms-at)<=45*60000).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at))[0], k=q&&(q.ms-T0)/600000; return q&&k>=0&&k<=144?{...e,k,h:q.h,m:Math.floor((q.ms-t0.getTime())/60000)}:e;});}
   const sl=(EV.slack||[]).filter(x=>x>=m0&&x<=m0+1440).map(x=>(x-m0)/10);
   return {D,m0,sp,hs,ex,sl,rel:!TIDE.cur};}
 function drawTide(){
@@ -7823,7 +7830,7 @@ function drawTide(){
   // ── 제목 줄
   font(11); xT.fillStyle=MU; xT.textAlign='left'; xT.textBaseline='alphabetic';
   xT.fillText(`${day.getMonth()+1}/${day.getDate()}(${WD[day.getDay()]})${day.getTime()===new Date(tideDay()+DAY*1.5).setHours(0,0,0,0)?' 내일':''} 물높이 ${G.rel?'(상대, m)':'(m)'}`,0,11);
-  const nx=G.ex.find(e=>e.k>cur); if(nx){xT.textAlign='right'; xT.fillText(`${nx.hi?'▲ 만조':'▼ 간조'} ${fmt(G.m0+nx.k*10)} · ${nx.h.toFixed(1)}m`,TW-PR,11);}
+  const nx=G.ex.find(e=>e.k>cur); if(nx){xT.textAlign='right'; xT.fillText(`${nx.hi?'▲ 만조':'▼ 간조'} ${fmt(nx.m??G.m0+nx.k*10)} · ${nx.h.toFixed(1)}m`,TW-PR,11);}
   // ── 물높이 칸
   const y0=20, y1=100, ok=G.hs.filter(h=>h!=null);
   if(ok.length>10){const flood=tokenColor('--dir-flood',style), panel=tokenColor('--panel2',style); let mn=Math.min(...ok), mx=Math.max(...ok); const pad=(mx-mn)*0.12||0.2; mn-=pad; mx+=pad; const Y=h=>y1-(h-mn)/(mx-mn)*(y1-y0);
@@ -7833,7 +7840,7 @@ function drawTide(){
     xT.strokeStyle=flood; xT.lineWidth=2; xT.stroke(); xT.lineTo(X(144),y1); xT.lineTo(first,y1); xT.closePath(); xT.fillStyle=flood; xT.globalAlpha=.13; xT.fill(); xT.globalAlpha=1;
     font(10.5); xT.textBaseline='middle'; const cb=curBox();
     G.ex.forEach(e=>{const x=X(e.k), y=Y(e.h); xT.beginPath(); xT.arc(x,y,3.2,0,7); xT.fillStyle=flood; xT.fill(); xT.strokeStyle=panel; xT.lineWidth=1.5; xT.stroke();
-      const t=`${e.hi?'▲':'▼'} ${fmt(G.m0+e.k*10)}`, w=xT.measureText(t).width; let tx=Math.max(PL,Math.min(TW-PR-w,x-w/2)), ty=e.hi?Math.max(y0+2,y-10):Math.min(y1-6,y+11);
+      const t=`${e.hi?'▲':'▼'} ${fmt(e.m??G.m0+e.k*10)}`, w=xT.measureText(t).width; let tx=Math.max(PL,Math.min(TW-PR-w,x-w/2)), ty=e.hi?Math.max(y0+2,y-10):Math.min(y1-6,y+11);
       if(cb&&tx<cb[0]+cb[2]+4&&tx+w>cb[0]-4&&Math.abs(ty-cb[1])<16)return; // 보고 있는 시각 이름표와 겹치면 생략
       xT.fillStyle=text; xT.textAlign='left'; xT.fillText(t,tx,ty);});
   } else {font(11); xT.fillStyle=MU; xT.textAlign='center'; xT.textBaseline='middle'; xT.fillText(CONF.realData?'물높이 자료 없음 (조석 받는 중이거나 실패)':'',PL+(TW-PL-PR)/2,(y0+y1)/2);}
@@ -8070,7 +8077,7 @@ function tideSummary(){
     if(dir===1&&d===-1&&!hi)hi={ms:ms-600000,h:prev}; if(dir===-1&&d===1&&!lo)lo={ms:ms-600000,h:prev};
     if(d)dir=d; prev=v;}
   {const E=tideExtremes(ser,now-3600e3,now+31*3600e3), snap=x=>x&&(E.find(e=>e.hi===(x===hi)&&e.ms>now&&Math.abs(e.ms-x.ms)<=45*60000)||x); [hi,lo]=[snap(hi),snap(lo)];}   // 조석표와 같은 시각
-  const tm=x=>{const m=Math.round((x.ms-t0.getTime())/60000);return (Math.floor(m/1440)!==Math.floor(tMin/1440)?dayTag(m)+' ':'')+fmt(m);};
+  const tm=x=>{const m=Math.floor((x.ms-t0.getTime())/60000);return (Math.floor(m/1440)!==Math.floor(tMin/1440)?dayTag(m)+' ':'')+fmt(m);};
   const parts=[];
   if(hi)parts.push(`만조 ${tm(hi)} (${hi.h.toFixed(1)}m)`); if(lo)parts.push(`간조 ${tm(lo)} (${lo.h.toFixed(1)}m)`);
   return parts.join(' · ');
@@ -8095,7 +8102,7 @@ function dayRoll(back){
     ||!!document.querySelector('.panel.show')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
   if(busy||(!back&&(performance.now()-lastTouch<30000||VDAY.k||!NOWF.on)))return false;
   const c=map.getCenter();
-  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now(),drafts:logDrafts(),
+  try{sessionStorage.setItem(ROLLK,JSON.stringify({main:document.body.dataset.main,lat:c.lat,lng:c.lng,z:map.getZoom(),at:Date.now(),drafts:logDrafts(),cmp:comparePoints,
     view:NOWF.on?0:t0.getTime()+tMin*60000,sel:sel?{lat:sel.lat,lng:sel.lng,name:sel.name}:null}));}catch(e){}
   location.reload(); return true;
 }
@@ -8781,7 +8788,7 @@ $('#favImport').onclick=()=>{
   if(!saveFavs(cur))return; renderFavList(); $('#favImportBox').style.display='none';
   toast(add?`${add}개를 추가했어요`:'새로 추가할 게 없어요 (이미 있음)');
 };
-$('#setBtn').onclick=()=>{['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=ROMS.key();$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
+$('#setBtn').onclick=()=>{diagN++; ['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=ROMS.key();$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
   $('#dirFrom').checked=pref('dirIsFrom','false')==='true';$('#testOut').textContent='';$('#setPanel').classList.add('show');};
 $('#setClose').onclick=()=>$('#setPanel').classList.remove('show');
 $('#setPanel').addEventListener('click',e=>{if(e.target.id==='setPanel')$('#setPanel').classList.remove('show');});
@@ -9496,7 +9503,8 @@ applyFont();
 // ================= 시작 =================
 const mapSeen=()=>document.body.dataset.main==='map'||document.querySelector('.app').hasAttribute('data-swipe-view');   // 탭을 미는 동안에도 보인다
 function loop(now=performance.now()){frame++;
-  if(!mapSeen()){setTimeout(()=>requestAnimationFrame(loop),250); return;}   // 안 보이는 지도에 물살을 그리지 않는다(배터리)
+  if(!mapSeen()){if(SIM.view.length&&!moving&&maskState!=='loading'&&SIM.wantT!==sT())simTimeChanged();   // 낚시 화면의 유속도 이 계산을 쓰므로 시각은 계속 따라간다
+    setTimeout(()=>requestAnimationFrame(loop),250); return;}   // 안 보이는 지도에 물살을 그리지 않는다(배터리)
   if(playing){tMin+=0.5;if(tMin>=TR()[1]){tMin=TR()[1];setPlaying(false);updateUI();}else if(frame%6===0)updateUI();}
   stepFlow(now); requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>map.invalidateSize());
@@ -9639,7 +9647,7 @@ function showMain(tab,focus=false,swiping=false){
     clearSwipeMotion();
   }
   const previous=document.body.dataset.main, fromMap=previous==='map';
-  if(fromMap&&tab!=='map'){todayMapChoice=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
+  if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
   document.body.dataset.main=tab;
   mainMap.inert=tab!=='map';
@@ -11000,6 +11008,7 @@ findTodayNearby();
 // 날이 바뀌어 새로 연 화면이면 보던 탭과 지도 자리로 돌아간다
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);
   if(r&&Date.now()-r.at<120000){if(Array.isArray(r.drafts))keptDrafts=r.drafts.map(d=>({...d,at:-1}));
+    if(Array.isArray(r.cmp)&&r.cmp.length&&!comparePoints.length){comparePoints.push(...r.cmp.filter(hasPos).slice(0,2)); compareLabel();}
     if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.z))map.setView([r.lat,r.lng],r.z,{animate:false});
     if(['today','map','record'].includes(r.main)&&r.main!==document.body.dataset.main)showMain(r.main);
     // 고른 날짜·시각과 보던 자리는 그대로. 이미 지난 시각이면 지금으로 둔다

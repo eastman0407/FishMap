@@ -226,6 +226,30 @@ with sync_playwright() as playwright:
     back_on = page.evaluate(frames)
     check('R26 다른 탭에서는 지도를 그리지 않고, 돌아오면 다시 그린다', off <= 8 and on > off * 3 and back_on > off * 3, [on, off, back_on])
 
+    # 14. 다른 탭에 다녀오면 '옮겨 찍기'는 끝난 것으로 본다
+    page.evaluate("__QA.SHARE.move='받은 자리'")
+    page.evaluate("document.querySelector('[data-main-tab=today]').click()")
+    check('R27 지도를 떠나면 옮겨 찍기가 풀린다', page.evaluate('__QA.SHARE.move') is None)
+
+    # 15. 깨진 옛 묶음: 메모에 bak이 있어도 건지고, 사본은 겹쳐 넣지 않는다
+    got = page.evaluate('''()=>{const r=(t,memo)=>({t,lat:34.9,lng:128.1,name:'가',memo}), T=Date.now()-864e5, all=JSON.stringify({list:[r(T,'bak'),r(T+1,'a "bak": b')],bak:[r(T+2,'')]});
+      return [__QA.logSalvage(all.slice(0,-1)).length,__QA.logSalvage(JSON.stringify([r(T,''),r(T,'')]).slice(0,-1)).length]}''')
+    check('R28 메모의 bak은 열쇠로 보지 않고, 똑같은 두 건도 모두 건진다', got == [2, 2], got)
+
+    # 16. 기록 표를 내보냈다 가져와도 진행 중인 낚시의 기록 수가 그대로다
+    ses = page.evaluate('''()=>{const T=Date.now()-36e5; localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:T,ses:T-6e5,lat:34.9,lng:128.1,name:'가',fish:'감성돔'}]));
+      const was=AndroidBridge.shareText; let csv=''; AndroidBridge.shareText=x=>{csv=x}; const add=HTMLElement.prototype.click; document.querySelector('#logCsv').click(); AndroidBridge.shareText=was;
+      csv=csv||window.__shared||''; return csv?[__QA.logParse(csv)[0].ses,T-6e5]:null}''')
+    check('R29 기록 표에 낚시 열쇠가 남는다', ses and ses[0] == ses[1], ses)
+
+    # 17. 표를 읽는 사이 창을 닫으면 기록을 바꾸지 않는다
+    was = page.evaluate("localStorage.getItem('fishmap.log.v1')")
+    page.evaluate("document.querySelector('#dataMove').click()")
+    page.evaluate('''()=>{const real=FileReader.prototype.readAsText; FileReader.prototype.readAsText=function(f,e){setTimeout(()=>real.call(this,f,e),400)};
+      const d=new DataTransfer(); d.items.add(new File(['날짜,시각,장소,위도,경도\\n2026-12-01,07:00,나,34.8,128.2\\n'],'a.csv')); const i=document.querySelector('#logFile'); i.files=d.files; i.dispatchEvent(new Event('change')); document.querySelector('#moveClose').click();}''')
+    page.wait_for_timeout(900)
+    check('R30 읽는 사이 창을 닫으면 기록은 그대로다', page.evaluate("localStorage.getItem('fishmap.log.v1')") == was)
+
     check('R17 스크립트 오류 없음', not errors, errors)
     browser.close()
 

@@ -26,6 +26,14 @@ with sync_playwright() as playwright:
     asked = page.evaluate('[...new Set(window.asked)].sort()')
     check('Y3 해를 넘긴 날짜로 조석을 받는다', '20270101' in asked and '20270102' in asked and not any(a.startswith('202601') for a in asked), asked)
 
+    # 어젯밤 구간(00:43까지)이 끝나면 오늘 추천을 다시 고른다
+    stale = "t=>{const d=__QA.tideDay(),w=ms=>({ms,s:ms-54e5,t:ms+54e5}); return __QA.todayStale({day0:d,pick:[{best:{w:w(d+t*6e4)}}]})}"
+    before = page.evaluate(stale, -47)
+    page.clock.set_fixed_time(when(2027, 1, 1, 0, 50))
+    after = [page.evaluate(stale, -47), page.evaluate(stale, 327)]
+    page.clock.set_fixed_time(when(2027, 1, 1, 0, 10))
+    check('Y16 어젯밤 구간이 끝나면 오늘 추천을 다시 고른다', [before, *after] == [False, True, False], [before, *after])
+
     # 2. 조석표와 지도 그래프·요약이 같은 만조 시각을 말한다
     page.evaluate("(async()=>{const T=await __QA.tideExAt(34.925,128.07,__QA.tideDay(),2); window.exs=T.ex; const s={t:[],h:[],unit:1,ex:T.ex}; for(let i=0;i<T.ex.length-1;i++){const a=T.ex[i],b=T.ex[i+1]; for(let m=Math.ceil(a.ms/6e5)*6e5;m<b.ms;m+=6e5){const f=(m-a.ms)/(b.ms-a.ms); s.t.push(m); s.h.push((a.h+b.h)/2+(a.h-b.h)/2*Math.cos(Math.PI*f));}} __QA.TIDE.cur={ser:s,st:{n:'삼천포'}};})()")
     got = page.evaluate("(()=>{const G=__QA.graphData(); return [G.ex.map(e=>Math.round(G.m0+e.k*10)),__QA.tideSummary()]})()")
@@ -42,10 +50,13 @@ with sync_playwright() as playwright:
     page.evaluate('__QA.slDeco()')
     days = page.evaluate("['slDayA','slDayB'].map(i=>document.getElementById(i).textContent)")
     check('Y6 자정이 지난 뒤에는 막대에 날짜를 적는다', days == ['12/31', '1/1'], days)
+    page.evaluate("__QA.comparePoints.push({lat:34.9,lng:128.1,name:'가'})")
     page.evaluate("document.querySelector('#nowBtn').click()")
     page.wait_for_timeout(1500)
     days = page.evaluate("[...['slDayA','slDayB'].map(i=>document.getElementById(i).textContent),__QA.nowMin(),document.body.dataset.main]")
     check("Y7 '지금'을 누르면 새해 첫날이 오늘이 된다", days == ['오늘', '내일', 5, 'map'], days)
+    kept = page.evaluate('__QA.comparePoints.map(p=>p.name)')
+    check('Y15 날이 바뀌어 새로 열려도 비교에 담은 자리가 남는다', kept == ['가'], kept)
 
     # 4. 지난해 기록에는 연도가 붙고 한 줄 폭을 넘지 않는다
     page.evaluate("""()=>{const r=(y,m,d)=>({t:new Date(y,m,d,7,30).getTime(),lat:34.925,lng:128.07,name:'삼천포항 큰방파제 끝자리',fish:'감성돔'});
@@ -64,6 +75,8 @@ with sync_playwright() as playwright:
     check('Y10 빈 칸은 없음, 0은 0으로 읽는다', nums == ['없음', '없음', '없음', '없음', 0, 0, -1.5], nums)
     gap = page.evaluate("(()=>{const H=36e5,S={t:[0,H,12*H,13*H],vE:[1,1,3,3],vN:[0,0,0,0]}; return [.5,6,12.5].map(h=>__QA.cfAt(S,h*H))})()")
     check('Y11 조류예보가 끊긴 시간에는 유속을 만들지 않는다', gap[0] and gap[1] is None and gap[2], gap)
+    edge = page.evaluate("(()=>{const H=36e5,S={t:[0,H,6*H,7*H],vE:[1,2,3,4],vN:[0,0,0,0]}; return [1,1.4,5.6,6].map(h=>__QA.cfAt(S,h*H)?.vE)})()")
+    check('Y14 끊긴 구간 바로 앞뒤의 받은 값은 살린다', edge == [2, 2, 3, 3], edge)
 
     # 6. 다음 해 자료가 아직 없으면 주간 예보를 완성본으로 기억하지 않는다
     page.clock.set_fixed_time(when(2026, 12, 30, 9, 0))
