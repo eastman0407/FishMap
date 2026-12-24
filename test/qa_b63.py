@@ -44,6 +44,7 @@ exec(src+r'''
     ll=E(f"(()=>{{const q=_map.unproject([{CX}+300,{CY}+650],15);return [q.lat,q.lng]}})()")  # 시험 지도 섬 왼쪽 끝
     import math
     TL,TO=ll[0],ll[1]-150/(111320*math.cos(math.radians(ll[0])))
+    E("__QA.FINE.on=false")  # 시험 지도의 섬으로 재려고 실제 해안선 자료(12m)는 끈다
     go(16,TL,TO,1500); sh=E(f"__QA.riseShore({TL},{TO})")
     check('R11 가장 가까운 뭍(화면 바다 판별): 섬 끝까지 약 150m · 동쪽 근처', sh is not None and 100<=sh['m']<=200 and sh['dir'] in ['동북동','동','동남동'] and sh['dir'] in ['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'], sh)
     E("__QA.FOLLOW.on=false; __QA.RISE.ev=null; document.querySelector('#riseWarn').hidden=true; document.querySelector('#riseBand').hidden=true")

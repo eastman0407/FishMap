@@ -3501,7 +3501,7 @@ function rockCarve(m,cw,ch,view){
   for(const r of ROCK.data){ if(r[2]!==0||r[0]<b.getSouth()||r[0]>b.getNorth()||r[1]<b.getWest()||r[1]>b.getEast())continue;
     const p=map.project([r[0],r[1]],z), x=(p.x-nw.x)*f/MS, y=(p.y-nw.y)*f/MS;
     for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(ch-1,y+R);j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(cw-1,x+R);i++)
-      if(Math.hypot(i+.5-x,j+.5-y)<=R)m[j*cw+i]=0;
+      if(m[j*cw+i]===1&&Math.hypot(i+.5-x,j+.5-y)<=R)m[j*cw+i]=3;   // 3 = 물 위의 갯바위(뭍이 아니다)
   }
 }
 function bridgeCarve(m,cw,ch,view){
@@ -6974,7 +6974,7 @@ async function runDiag(){
   o.push(`예보 선택 시각: ${fmt(tMin)} · 항내 추정 시각 ${fmt(sT())} · 배경 지도 ${mode} · 위성 수온 표시 ${SST.ov?'있음':'없음'}`);
   // 1) 바다/육지 판별
   let wpct='-';
-  if(mask){let w=0;for(let i=0;i<mask.length;i++)w+=mask[i];wpct=(w/mask.length*100).toFixed(0)+'%';}
+  if(mask){let w=0;for(let i=0;i<mask.length;i++)if(mask[i]===1)w++;wpct=(w/mask.length*100).toFixed(0)+'%';}
   o.push(`바다판별: 상태=${maskState}, 물비율=${wpct}, OSM타일 ${MASKSTAT.ok??'-'}/${MASKSTAT.total??'-'} 성공(z${MASKSTAT.z??'-'})`);
   // 화면 9곳 색 샘플
   try{
@@ -9005,13 +9005,21 @@ function riseFind(la,lo,now){
     if(ms&&(!best||ms<best.ms))best={ms,dm,d:r[3],tide,key:r[0].toFixed(5)+','+r[1].toFixed(5)+'|'+Math.round(ms/(3*3600e3))};}
   return best;}
 // 가장 가까운 뭍: 화면 바다 판별로 16방향 10m씩 500m까지
+// '뭍'은 걸어 나갈 수 있는 땅이다. 물 위의 갯바위와 작은 바위섬·떨어진 방파제(1만 ㎡ 미만)는 뭍이라 하지 않는다.
+const SHORE_MIN_M2=10000;
+function landBig(i,cellM){const need=Math.ceil(SHORE_MIN_M2/(cellM*cellM)), seen=new Set([i]), q=[i];
+  while(q.length){if(seen.size>=need)return true; const c=q.pop(), x=c%mW;   // 화면 끝에 걸려 크기를 확인하지 못한 땅은 뭍이라 하지 않는다(틀린 방향보다 말하지 않는 편이 안전)
+    for(const n of [x>0?c-1:-1,x<mW-1?c+1:-1,c-mW,c+mW])if(mask[n]===0&&!seen.has(n)){seen.add(n); q.push(n);}}
+  return seen.size>=need;}
 function riseShore(la,lo){
   // 바다 판별 자료가 없으면 방향을 말하지 않는다. isWater는 자료가 없을 때 false(=뭍)라 '10m 북쪽'이 나온다.
   if(moving||maskState!=='ready'||!mask||maskPartial)return null;
-  let best=null; const k=Math.cos(la*Math.PI/180);
+  const k=Math.cos(la*Math.PI/180), cellM=MS*156543.03*k/Math.pow(2,map.getZoom()); if(cellM>25)return null;   // 많이 줄인 지도는 한 칸이 너무 커서 거리를 말할 수 없다
+  let best=null; const big=new Map();
   for(let a=0;a<16;a++){const g=a*22.5*Math.PI/180;
     for(let m=10;m<=500;m+=10){if(best&&m>=best.m)break; const p=map.latLngToContainerPoint([la+m*Math.cos(g)/111320,lo+m*Math.sin(g)/(111320*k)]);
-      if(p.x<0||p.y<0||p.x>=W||p.y>=H)break; if(!isWater(p.x,p.y)){best={m,dir:DIRS[a]};break;}}}
+      if(p.x<0||p.y<0||p.x>=W||p.y>=H)break; const i=Math.floor(p.y/MS)*mW+Math.floor(p.x/MS); if(mask[i]!==0)continue;
+      if(!big.has(i))big.set(i,landBig(i,cellM)); if(big.get(i)){best={m,dir:DIRS[a]};break;}}}
   return best;}
 function riseBuzz(){ // build-117 결정: 물 차오름 경고는 '📳 짧은 진동' 설정과 상관없이 운다.
   // 그 설정은 '기록·저장·시트 접기' 같은 손맛 진동을 끄는 것이고(설정 글에 그렇게 적혀 있다), 안전 경고를 끄는 스위치가 아니다.

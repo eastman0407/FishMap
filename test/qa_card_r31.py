@@ -59,8 +59,8 @@ body = r'''
         set_font(pg, setting, percent)
         E("__QA.pointView('card')"); settle(pg)
         st = E(STAR)
-        check(f'R0 즐겨찾기 별은 도형이고 원(44px 칸)의 가운데에서 0.75px 안 {percent}%',
-              st['glyph'] == '' and abs(st['dx']) <= 0.75 and abs(st['dy']) <= 0.75 and st['w'] == 44 and st['h'] == 44, st)
+        check(f'R0 즐겨찾기 별은 도형이고 누르는 칸(44px 이상)의 가운데에서 0.75px 안 {percent}%',
+              st['glyph'] == '' and abs(st['dx']) <= 0.75 and abs(st['dy']) <= 0.75 and st['w'] >= 44 and st['h'] >= 44, st)
     set_font(pg, 'm', 100)
     # r33 A: 상세 보기 단추 — 채움 · ∧ 오른쪽 · 44px · 한 줄 · 대비 4.5 (360·130%에서도)
     GRAPH = """() => {
@@ -150,7 +150,7 @@ body = r'''
     set_font(pg, 'l', 130)
     E("__QA.select(34.93,128.07,'삼천포 주변')")
     card.locator('#fcNearRec').click()
-    toast = pg.locator('#toast').filter(has_text='추천 포인트')
+    toast = pg.locator('#toast').filter(has_text='추천 낚시 자리')
     toast.wait_for(timeout=180000)
     notice = toast.evaluate("""e => {
       const text=e.firstChild, range=document.createRange(), css=getComputedStyle(e);
@@ -171,7 +171,7 @@ body = r'''
     }""")
     count = E('__QA.REC.res.pick.length')
     check('R9 360px/130% 추천 알림과 목록 버튼 한 줄',
-          notice['message'] == f'추천 포인트 {count}곳' and notice['label'] == '목록 ›'
+          notice['message'] == f'추천 낚시 자리 {count}곳' and notice['label'] == '목록 ›'
           and notice['lines'] == 1 and notice['textHeight'] <= notice['lineHeight']
           and notice['contentHeight'] <= max(notice['lineHeight'], notice['actionHeight']) + 1
           and notice['sameRow'], notice)

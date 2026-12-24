@@ -12,7 +12,7 @@ subprocess.run([sys.executable,'tools/build_web.py','--leaflet-js','test/leaflet
 # 시험용 엿보기 창(__QA) 넣기
 L=open(OUT,encoding='utf-8').read().split('\n')
 i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
-L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake};")
+L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake,toggleAlert,alertHere};")
 open(OUT,'w',encoding='utf-8').write('\n'.join(L))
 APP=OUT.as_uri()
 

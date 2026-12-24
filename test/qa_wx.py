@@ -42,6 +42,7 @@ exec(src+'''
     w=E("(()=>{__QA.RD.pts.forEach(p=>{p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10-(t-Date.now())/864e5*1.5);}); return [w0=true, __QA.tempAt(34.90,128.10,__QA.tH()), __QA.tempChange(34.90,128.10,__QA.tH())];})()".replace('w0=true','true'))
     w[0]=w0[0] and w0[1] is not None and abs(w0[1]-16.3)<0.01
     check('W1 ROMS 응답의 수온 칸을 읽고 위치·시간으로 보간', w[0] and w[1] is not None and abs(w[1]-(14+1.0))<0.6 and w[2] is not None and abs(w[2]+1.5)<0.2, w)
+    main_tab('map')   # 지도 자리의 경고는 지도 탭에서 본다. 오늘 탭의 경고는 '오늘 낚시 자리' 기준이다
     E("window.__wav=2.0; window.__pcp='1.0mm'; __QA.WIND.key=''")
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
     # 🔴 2026-12-08 (build-138): 날씨 값이 `#wxChip` 한 곳에 있지 않다. 큰글씨에서 한 줄이

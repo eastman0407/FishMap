@@ -20,7 +20,7 @@ src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();
 assert 'tideFcstHghLw' in src
 # E-W: 만조 4분 전으로 시계를 고정해 평상시 들물·날물로 우연히 통과하지 않게 한다.
 src=src.replace("    pg.add_init_script(BRIDGE",
-                "    pg.clock.set_fixed_time('2026-12-06T11:37:00+09:00')\n"
+                "    pg.clock.set_fixed_time(__import__('datetime').datetime.now().strftime('%Y-%m-%d')+'T11:37:00+09:00')  # 가짜 예보가 오늘 날짜라 시계도 오늘로\n"
                 "    pg.add_init_script(BRIDGE")
 src=src.replace("br.new_page(viewport=", "br.new_page(timezone_id='Asia/Seoul',viewport=")
 exec(src+'''
@@ -43,9 +43,10 @@ exec(src+'''
     #   (실제로도 해협에서는 만조에 물이 가장 세다). 그래서 들물/날물/멈춤 셈은 아래 L2b에서
     #   유속을 정해 놓고 잰다 — 느슨해진 것이 아니라 **잴 수 있는 자리로 옮긴 것**이다.
     check('L2 📓 기록 탭에 목록과 요약(입질 수·많이 온 물때)', len(items)==1 and '실안 바위' in items[0] and '입질 1번' in sm and '많이 온 물때' in sm, [items, sm])
-    E("document.querySelector('#logList>li').click()")
-    E("const i=document.querySelector('#logList [data-f=fish]');i.value='갑오징어';i.dispatchEvent(new Event('change',{bubbles:true}))")
-    E("const m=document.querySelector('#logList [data-f=memo]');m.value='에기 3.0호';m.dispatchEvent(new Event('change',{bubbles:true}))")
+    # 어종·메모는 카드의 [편집]에서 적고 [저장]을 눌러야 남는다(예전에는 카드 안 칸에서 바로 저장)
+    E("document.querySelector('#logList>li [data-edit]').click()")
+    E("document.querySelector('#logList [data-e=fish]').value='갑오징어'; document.querySelector('#logList [data-e=memo]').value='에기 3.0호'")
+    E("document.querySelector('#logList [data-esave]').click()")
     r=E("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
     check('L3 어종·메모 적으면 저장 (목록에 어종 기호 표시)', r[0]['fish']=='갑오징어' and r[0]['memo']=='에기 3.0호'
           and pg.locator('#logList .l1 svg[data-symbol="fish"]').count()==1
@@ -58,7 +59,7 @@ exec(src+'''
     E("document.querySelector('#biteFab').click()"); E("__QA.renderLog&&__QA.renderLog()")
     E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(100)
     n2=E("document.querySelectorAll('#logList>li').length")
-    E("document.querySelector('#logList>li').click()"); E("document.querySelector('#logList>li [data-del]').click()")
+    E("document.querySelector('#logList>li [data-edit]').click()"); E("document.querySelector('#logList>li [data-del]').click()")
     n3=E("JSON.parse(localStorage.getItem('fishmap.log.v1')).length")
     n4=n3; ut=E("document.querySelector('#toast').textContent")
     check('L6 새 기록이 맨 위, 지우기는 한 번에 + [되돌리기] (REQ-75, 두 번 누르기 확인 대신)', n2==2 and n3==1 and '되돌리기' in ut, [n2,n3,ut])
