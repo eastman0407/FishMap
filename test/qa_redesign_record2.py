@@ -243,6 +243,8 @@ with sync_playwright() as playwright:
     check('S53 어종 안 적은 기록은 세지 않는다고 알림', '어종을 안 적은 기록 1건' in page.locator('#catchStats').inner_text())
     check('S54 갑오징어 막대에 사진(웹피) 썸네일', page.locator('#catchStats .fsRow img').count() >= 2)
     page.locator('#logList>li').first.locator('[data-edit]').click(); page.wait_for_timeout(250)
+    looks = page.evaluate("()=>{const li=document.querySelector('#logList>li'); return [li.querySelector('[data-fishpick]'),li.querySelector('.cbBtn')].map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect(); return [c.backgroundColor,c.borderColor,c.borderRadius,c.fontWeight,c.fontSize,Math.round(r.height),Math.round(r.width)]})}")
+    check('S54b 어종의 목록 단추와 아래 줄의 목록 단추가 같은 모양·크기', looks[0] == looks[1], looks)
     page.locator('#logList>li').first.locator('[data-fishpick]').click(); page.wait_for_timeout(300)
     check('S55 ‘목록 ▾’을 누르면 어종 고르기 시트, 검색 칸과 묶음 탭', page.locator('#fishPick').is_visible() and page.locator('#fpQ').is_visible() and [t.strip() for t in page.locator('#fpTabs button').all_inner_texts()] == ['전체', '돔·갯바위', '암초·연안', '모래·펄', '회유·표층', '깊은 바다', '오징어·문어'], page.locator('#fpTabs').inner_text())
     check('S56 처음은 ‘전체’ 탭이고 맨 위에 최근 잡은 어종', page.locator('#fpTabs .on').inner_text() == '전체' and page.locator('#fpGrid .fpSec').first.inner_text() == '최근 잡은 어종')
