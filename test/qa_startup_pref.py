@@ -12,6 +12,10 @@ FAV = [{'name': '집 앞', 'lat': 34.92, 'lng': 128.07}]
 SRC = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').read_text(encoding='utf-8')
 # 백업에 담는 설정 이름을 화면 코드에서 그대로 읽는다(새 설정이 생겨도 따라온다)
 NAMES = re.findall(r"'(\w+)'", re.search(r"BAK_PREFS=\[(.*?)\]", SRC, re.S)[1])
+MORE = sorted(set(re.findall(r"\b(?:pref|setPref)\('(\w+)'", SRC)) - set(NAMES))   # 백업에 안 담는 설정
+STORES = sorted(set(re.findall(r"'(fishmap\.[\w.]+)'", SRC)))
+SHAPED = ['todayPlaceV1', 'todayRecentPlacesV1', 'fishingSession', 'tideSt2', 'cfSt1', 'dtSt1', 'nifsSt1', 'recKinds', 'alertSet', 'patEst', 'todayNearbyDismissedV1']
+BROKEN = ['깨진{', 'null', '[]', '{}', '[null]', '[{}]', '"글자"', '-1', '[{"t":"x"}]']
 KEYS = {'dataKey', 'vworldKey', 'nifsKey', 'romsUrl', 'field_dir', 'field_speed'}   # 켜고 끄는 값이 아닌 것
 VALUES = {'theme': ['light', 'dark', 'night'], 'fontScale': ['0.9', '1.3'], 'mulSys': ['7', '8'], 'redKn': ['1.5']}
 results = []
@@ -22,7 +26,7 @@ def verdict(label, ok, detail=''):
     print(f"{'✅' if ok else '❌'} {label} {'' if ok else str(detail)[:400]}", flush=True)
 
 
-def start(browser, prefs, logs):
+def start(browser, prefs, logs, stored=None):
     """설정과 기록이 이미 저장된 상태로 새로 열고, 시작 오류와 세 탭이 눌리는지를 돌려준다."""
     page = browser.new_page(viewport={'width': 360, 'height': 740})
     errors = []
@@ -30,7 +34,8 @@ def start(browser, prefs, logs):
     # 앱의 저장소 흉내(BRIDGE)는 첫 화면 코드보다 먼저 만들어지므로, 그 바로 뒤에 저장된 값을 채운다
     original = page.add_init_script
     page.add_init_script = lambda js: original(js + ';(([p,l,f])=>{Object.assign(AndroidBridge._p,p); if(l)localStorage.setItem("fishmap.log.v1",JSON.stringify(l)); localStorage.setItem("fishmap.favs.v1",JSON.stringify(f));})('
-                                               + json.dumps([prefs, logs, FAV], ensure_ascii=False) + ');')
+                                               + json.dumps([prefs, logs, FAV], ensure_ascii=False) + ');for(const [k,v] of Object.entries('
+                                               + json.dumps(stored or {}, ensure_ascii=False) + '))localStorage.setItem(k,v);')
     try:
         open_page(page, today_point=True)
     except Exception as e:   # 시작이 끝나지 않음
@@ -56,6 +61,20 @@ with sync_playwright() as p:
                 if errors or not tabs:
                     bad[f'{name}={value}'] = [errors[:1], tabs]
         verdict(f'{what}: 설정을 하나씩 켠 채 다시 열어도 오류 없이 세 탭이 열린다', not bad, bad)
+    bad = {}
+    for name in MORE:
+        if name not in KEYS:
+            errors, tabs = start(br, {name: '1'}, LOG)
+            if errors or not tabs:
+                bad[name] = [errors[:1], tabs]
+    verdict('백업에 안 담는 설정도 하나씩 켠 채 다시 열린다', not bad, bad)
+    bad = {}
+    for value in BROKEN:
+        for what, prefs, stored in (('설정', dict.fromkeys(SHAPED, value), None), ('기록', {}, dict.fromkeys(STORES, value))):
+            errors, tabs = start(br, prefs, None, stored)
+            if errors or not tabs:
+                bad[f'{what} {value}'] = [errors[:1], tabs]
+    verdict('저장된 값이 깨져 있어도 앱은 열린다', not bad, bad)
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')
 sys.exit(0 if all(results) else 1)

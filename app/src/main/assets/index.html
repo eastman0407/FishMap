@@ -5850,8 +5850,9 @@ const LOGK='fishmap.log.v1';
 const LOGBK='fishmap.log.bak.v1', LOGIMP='fishmap.log.imp.v1';
 const jparse=(t,d)=>{try{const v=JSON.parse(t); return v==null?d:v;}catch(e){return d;}};
 function loadLog(){const v=jparse(localStorage.getItem(LOGK),[]);
-  return Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[]);}
-const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return Array.isArray(v)?v:null;};
+  return (Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[])).filter(isRec);}
+const isRec=r=>!!r&&typeof r==='object'&&!Array.isArray(r);   // 한 줄이 깨졌다고 앱 전체가 안 열리지 않게
+const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return Array.isArray(v)?v.filter(isRec):null;};
 // 기록은 시각(t)으로 서로를 구별한다(관측값 채우기·사진·편집·합치기). 같은 순간의 기록이 둘이면 1밀리초씩 밀어 언제나 다르게 한다(화면은 분까지만 보인다).
 const okT=t=>Number.isFinite(t)&&t>0&&t<41e11;   // 2099년까지. 더 큰 수는 1을 더해도 그대로라 아래 반복이 끝나지 않는다
 const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(okT(t))while(s.has(t))t++; return t;};
@@ -6543,7 +6544,7 @@ $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>l
 const ALERT_R=300;
 const alertLeadMs=()=>Number(pref('alertLead','60'))*60000;
 const safetyTime=ms=>ms-alertLeadMs();
-function loadAlert(){try{return JSON.parse(pref('alertSet','null'));}catch(e){return null;}}
+function loadAlert(){try{const a=JSON.parse(pref('alertSet','null')); return a&&Array.isArray(a.items)?a:null;}catch(e){return null;}}   // 꼴이 다른 값이면 알림이 없는 것으로 본다(시작이 멈추던 곳)
 const alertLive=x=>x.at>Date.now()-60000||(x.ms>Date.now()&&!!NATIVE?.alarmPending?.(x.id)); // 늦게 다시 건 예약도 끌 수 있게
 function alertHere(lat,lng){const a=loadAlert(); if(!a||!a.items.some(alertLive))return null;
   return Math.hypot(a.lat-lat,(a.lng-lng)*0.82)*111000<100?a:null;}
