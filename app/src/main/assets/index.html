@@ -10731,7 +10731,6 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   const heading=label=>{
     const h=document.createElement('h4');h.textContent=label;list.append(h);
   };
-  button(list,'지역 이름으로 찾기',()=>todaySearch(true)).id='todayPlaceSearch';   // 저장한 자리가 많아도 바로 닿게 맨 위에
   const favs=loadFavs();
   if(favs.length){
     heading('★ 저장한 자리');
@@ -10745,6 +10744,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
     empty.className='todayNote';empty.textContent='최근 본 곳이 없어요';list.append(empty);
   }
   recent.forEach(p=>button(list,p.name,()=>choose(p.name,p.lat,p.lng),p.at));
+  button(list,'지역 이름으로 찾기',()=>todaySearch(true)).id='todayPlaceSearch';
   const ports=document.createElement('details'), summary=document.createElement('summary');
   summary.className='todayButton';summary.textContent='주요 항구 20곳';
   ports.append(summary);list.append(ports);

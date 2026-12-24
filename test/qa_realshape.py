@@ -54,6 +54,8 @@ with sync_playwright() as p:
     def main_tab(tab):
         pg.locator(f'[data-main-tab={tab}]').click()
     def go(z,lat,lng,wait=9000):
+        # 안 보이는 지도는 물살을 그리지 않는다(2026-12-25). 사용자가 보는 상태로 재려고 지도 탭을 연다
+        if E("document.body.dataset.main")!='map': main_tab('map')
         E(f"_map._z={z};_map._c={{lat:{lat},lng:{lng}}};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(wait)
     c0=calls(); go(9,34.85,128.1,15000)
     # 2026-12-06: 15초 **고정 대기**라 예보가 덜 온 채로 재어 28/36 · 34/36 · 26/36으로 흔들렸다.
