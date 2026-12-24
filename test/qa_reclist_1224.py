@@ -35,6 +35,13 @@ with sync_playwright() as p:
     check('R3 열면 단추 색·글이 바뀌고 목록에 테두리와 고른 값 표시', look[0] != off and look[1] == '닫기' and look[2] == '2px' and look[3] == 1, look)
     btn.click()
     check('R4 다시 누르면 닫히고 글이 목록', btn.inner_text().strip() == '목록' and page.locator('#logList .cbList:visible').count() == 0)
+    import re
+    src = open('app/src/main/assets/index.html', encoding='utf-8').read()
+    have = set(re.findall(r'(--[\w-]+)\s*:', src)) | set(re.findall(r"setProperty\(\s*'(--[\w-]+)'", src))
+    lost = sorted({m for m in re.findall(r'var\(\s*(--[\w-]+)\s*\)', src) if m not in have})
+    check('R6 대신할 값 없이 쓰는 색·간격 이름은 모두 정의돼 있음', not lost, lost)
+    lost = page.evaluate("""()=>[...document.body.querySelectorAll('*')].filter(e=>{const at=e.hasAttribute('hidden'); e.setAttribute('hidden',''); const bad=getComputedStyle(e).display!=='none'; if(!at)e.removeAttribute('hidden'); return bad;}).map(e=>e.id||e.tagName)""")
+    check('R7 어떤 요소든 hidden이면 보이지 않음', not lost, lost[:8])
     check('R5 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')

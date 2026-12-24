@@ -9,6 +9,8 @@
 <script src="lib/leaflet.min.js"></script>
 <script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>');</script>
 <style>
+/* hidden은 언제나 숨긴다: flex·grid·block을 주는 규칙이 이겨서 숨긴 단추가 남던 일(선택창의 '적용')을 막는다 */
+[hidden]{display:none!important}
 :root {
   /* Typography, spacing, shape and elevation */
   /* C-05-4(build-119): 단계 사이가 고르지 않았다 — 11→13→16은 1.18·1.23배로 거의 같아 보이고
@@ -524,10 +526,20 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fpTabs{display:flex;gap:var(--space-2);overflow-x:auto;padding:var(--space-1) 0 var(--space-2)}
 .fpTab{flex:none;min-height:44px;height:auto;border-radius:999px;padding:0 14px;font-weight:700}
 .fpTab.on{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
-.fpGrid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)}
-.fpCard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:44px;padding:var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-.fpCard img{width:64px;height:64px;object-fit:cover;border-radius:var(--radius-md)}.fpCard .fpIc{color:var(--accent);height:56px;display:flex;align-items:center}
-.fpCard b{font-size:calc(17px*var(--fs))}.fpCard small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.fpHead{position:sticky;top:0;z-index:1;background:var(--panel);padding-bottom:var(--space-1)}
+.fpHead [hidden]{display:none}
+@media (max-height:560px){.fpHead{position:static}}
+#fpQ{box-sizing:border-box;width:100%;min-height:48px;padding:0 var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font:inherit;font-size:calc(16px*var(--fs))}
+.fpWB{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-2);margin-top:var(--space-2)}
+.fpWB .btn{min-height:44px;height:auto}
+.fpWB .btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+.fpGrid{display:flex;flex-direction:column;gap:var(--space-2)}
+.fpSec{margin:var(--space-3) 0 0;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.fpCard{display:flex;align-items:center;gap:var(--space-3);flex:none;min-height:52px;padding:var(--space-2) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.fpPic{flex:none;width:72px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#fff;color:#4a6675;overflow:hidden}
+.fpPic img{max-width:100%;max-height:100%}
+.fpTxt{flex:1;min-width:0;display:flex;flex-direction:column}
+.fpCard b{font-size:calc(16px*var(--fs))}.fpCard small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 .fpCard:active{opacity:.72}
 .fsRow{padding:var(--space-2) 0;border-top:1px solid var(--line)}
 .fsHd{display:flex;align-items:center;gap:var(--space-2)}.fsHd b{flex:1}.fsHd em{font-style:normal;font-weight:800}.fsHd img{width:32px;height:32px;object-fit:cover;border-radius:8px}
@@ -541,10 +553,8 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fltBand{margin:var(--space-2) 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--status-warn-bg);border:1px solid var(--status-score);color:var(--text);display:flex;align-items:center;gap:var(--space-2);justify-content:space-between}
 .fltBand .btn{flex:none;min-height:44px;height:auto;background:transparent}
 #insTabPat b,#insTabStat b{font-weight:800}
-.fpBadge{display:inline-block;min-width:1.4em;padding:0 5px;margin-left:4px;border-radius:999px;background:var(--on-accent,#fff);color:var(--accent);font-size:.85em;font-weight:800}
-.fpTab:not(.on) .fpBadge{background:var(--accent);color:var(--on-accent,#fff)}
-.fpAll{width:64px;height:64px;border-radius:var(--radius-md);background:var(--panel2);justify-content:center;font-weight:800}
-.fpRad{position:absolute;right:10px;top:10px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line-control-contrast);display:flex;align-items:center;justify-content:center}
+.fpAll{background:var(--panel2);color:var(--text);font-weight:800}
+.fpRad{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line-control-contrast);display:flex;align-items:center;justify-content:center}
 .fpRad i{width:12px;height:12px;border-radius:50%;background:transparent}
 .fpCard.sel .fpRad{border-color:var(--accent)}.fpCard.sel .fpRad i{background:var(--accent)}
 .fltCnt{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -554,10 +564,11 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 body.srchOpen .mapFlt{display:none}
 .mapFlt .fltBtn,.mapFlt .fltChip{flex:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .mapFlt .fltBtn:not(.on){background:rgba(var(--surf),.95)}   /* r31: 적용 중(.on)일 때 바탕을 덮어써 글자(--on-accent)와 같은 색이 되던 것(필터 글자 안 보임) */
-.fpCard{position:relative}.fpCard.sel{border:2px solid var(--accent);background:var(--panel-selected-light,var(--panel2))}
-.fpChk{position:absolute;right:10px;top:10px;width:26px;height:26px;border-radius:7px;border:2px solid var(--line-control-contrast);background:var(--panel);color:var(--on-accent,#fff);display:flex;align-items:center;justify-content:center;font-weight:800}
+.fpCard.sel{border:2px solid var(--accent);background:var(--panel-selected-light,var(--panel2))}
+.fpChk{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--line-control-contrast);background:var(--panel);color:var(--on-accent,#fff);display:flex;align-items:center;justify-content:center;font-weight:800}
 .fpCard.sel .fpChk{background:var(--accent);border-color:var(--accent)}
 .fpFoot{display:flex;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.fpFoot[hidden]{display:none}
 .fpFoot .btn{min-height:48px;height:auto}.fpFoot #fpApply{flex:1}
 .logpin.ph{width:36px;height:36px;border-radius:50%;border:3px solid #fff;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);filter:none;font-size:0}
 .logpin.ph img{display:block;width:100%;height:100%;object-fit:cover}
@@ -1545,8 +1556,8 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
 #fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
 #fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
-#fishSummary{margin:0 0 var(--space-2);text-align:center;color:var(--text-secondary);font-size:calc(var(--fs-body)*var(--fs))}
-#fishSummary b{color:var(--text-primary);font-weight:700}
+#fishSummary{margin:0 0 var(--space-2);text-align:center;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#fishSummary b{color:var(--text);font-weight:700}
 .fishTools{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .fishTools .todayButton{flex:1 1 auto;min-width:max-content;padding-inline:var(--space-2);white-space:nowrap}
 .fishTools #fishCamera{flex:1.3 1 auto}
@@ -1573,7 +1584,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishRecentList li{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--line)}
 #fishRecentList .frT{flex:none;min-width:5.2em}
 #fishRecentList .frT b{display:block;font-size:calc(var(--fs-body)*var(--fs))}
-#fishRecentList .frT small{color:var(--text-secondary);font-size:calc(var(--fs-note,12px)*var(--fs))}
+#fishRecentList .frT small{color:var(--text-muted);font-size:calc(var(--fs-note,12px)*var(--fs))}
 #fishRecentList .frC{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 #fishRecentList .frC span{border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--space-hair) var(--space-2);font-size:calc(var(--fs-note,12px)*var(--fs));font-weight:600;background:var(--panel-sunk)}
 #fishLocation{margin:0;white-space:pre-line}
@@ -2001,6 +2012,7 @@ html[data-theme=night] #pointDlg{
     </div>
     <section class="todayCard fishTarget" id="fishTarget" hidden aria-labelledby="fishTargetLbl">
       <label class="fishTargetRow" for="fishTargetSel"><span id="fishTargetLbl">노리는 어종</span><select id="fishTargetSel"></select></label>
+      <button type="button" class="todayButton" id="fishTargetFind" aria-haspopup="dialog">어종 이름으로 찾기</button>
       <p id="fishTargetNow" hidden></p>
       <dl id="fishTargetLines" hidden></dl>
       <button type="button" class="todayButton" id="fishTargetCard" aria-haspopup="dialog" hidden>어종 카드 보기</button>
@@ -2366,7 +2378,11 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <h3>어종 고르기 <button class="x" id="fishPickClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <p class="moveLead" id="fpLead" hidden></p>
-    <div class="fpTabs" id="fpTabs" role="tablist" aria-label="어종 분류"></div>
+    <div class="fpHead">
+      <input type="search" id="fpQ" placeholder="이름·별명·초성으로 찾기" aria-label="어종 찾기" autocomplete="off" maxlength="20">
+      <div class="fpWB" id="fpWB" role="group" aria-label="낚시 방법"><button type="button" class="btn" data-fpwb="">전체</button><button type="button" class="btn" data-fpwb="w">워킹</button><button type="button" class="btn" data-fpwb="b">선상</button></div>
+      <div class="fpTabs" id="fpTabs" role="tablist" aria-label="어종 분류"></div>
+    </div>
     <div class="fpGrid" id="fpGrid"></div>
     <div class="fpFoot" id="fpFoot" hidden><button type="button" class="btn" id="fpClear">모두 해제</button><button type="button" class="btn btn--primary" id="fpApply"></button></div>
     <p class="moveLead" id="fpLead2">목록에 없으면 닫고 어종 칸에 직접 쓰세요.</p>
@@ -5631,51 +5647,98 @@ async function buildPlan(){
     PLAN.res={base:b,st,days:planDays(ex,d0,PLAN.days,b.la,b.lo)}; renderPlan();
   }finally{PLAN.busy=false; if(PLAN.again){PLAN.again=false; buildPlan();}}
 }
-// ── 어종 고르기: 분류 탭 + 카드. 그림은 두족류 6종만(나머지는 단색 물고기). 기록은 어종 글자만 저장한다
+// ── 어종 고르기: 다섯 곳(기록·사진·낚시 대상·쉬어간 날·도감)이 함께 쓰는 창. 검색(이름·별명·초성) · 워킹/선상 · 묶음 · 한 줄에 한 어종.
+// 필터(multi·radio)는 기록에 적힌 어종만 보인다. 기록은 어종 글자만 저장한다(카드의 pick). FISH_IMG는 통계 줄의 두족류 사진
 const FISH_IMG={"갑오징어": "data:image/webp;base64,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", "쭈꾸미": "data:image/webp;base64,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", "문어": "data:image/webp;base64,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", "한치": "data:image/webp;base64,UklGRlIFAABXRUJQVlA4IEYFAADQHQCdASqgAKAAPpVKoEwlpCMlIlkp+LASiWVu3VyFc8tBuCOfTPE2Z/EftMhL6raAMx1fv5IPFYtUmb2/30OKdYt9oIjZ5qxmX6VkiPjYHjYq4suFbIJ7jRL8xayb1ujJ/mErewHpAvF0Wk16DnAPBWAKIMpAYQYu51/WZFmLpgdcmdLyp6soD458HPUUMAe2beILE5O98q7uOl8UdAeKDvDY3hqQzVMZ2FrjzSdo3Qj83DCopbtadZ3WXBrUTJcst6K6NshbO0Q5Ft+OQlThl3M2V8n7jbHq4JPJrMzgc+HOMk5wujrMJtmVAXFCrjV+TsseFawAANMR4Xc+W8MEe7sgdG97pP1P9F//Fof28/4Nbcd37UI672HyIYsAjZyH3JHsozIwrXX46CT6YTBA+JbnLe26foh2JGtEq8BdhpoC0AfRidNAOgiv9NpTLoLZGz4S0jBIju9TVh25+JhJu7DF5baXZm1Zmzb0ZqBWGG2GTPF+raSBqUaurhxS7ttnVo44PajOniyArMCDyQW6+lNY+QQQ34+Yv8gDuxzZaG1rid7N4EUtyIF2deKyYRCjUTjh51qFaLn35udk3TUkHxzZpe8LcIRmZ0xLssHODU2HCUcOWeLuP+d+FlrZ/L+myLbEBPvFk+22lr5smTuXnodBs37nMnGG2p313E17oVmh6ss2KClvflfjuTbKAYGZSlCemzSBsPMfwBFkHb/NfPLfoqJJZxECPHh+kF8aWPwIGfj580+U6ISXRm4gdA7RiONjI9FTKSVA0oHWoybISQk8mQsYWzEai432HZQJvcMeh5jUJhg0OyFMLrZtH5aNGIPjlwYqcwryaL4OU7BqMVrM+zAt5blczD9EC5Pool9UDVx7XKEm5Xbzi4O9TnaMbHp5pjNMzl0mqSDmjsc+dXWseKiOHAj/+Ihbf80b7rPSzUy0WeQZk7iqnXvbJKWgd9FOF2C6ALiRxYkiBfNrQQOiqNSoW3T3CWDbu/BN9DahBX0hzToODM+ooNY0SSNwiK9EdOL3LRQvuzYR8aanskQEuNzlWmxiTwKqZpqWSORS44+/EDR8QOKNkgz0+lhdIr5MV9rmN79JCu8zwF6CzMvO9tRB2yyd0nizLXgNrE2MhfywtPBM9C51M5Fa/Wg875ef3QJmRNY66JwMbjFHoXFofzudR9FvOcq0yBfeV+NqvCObIBSjOOut6nSZVREwbJMA5FYqsa5DtypOu/xi3+VBIV7Nb6mNk/4HpCNn5PuHDn6MA+RKUa2JKdWLFY1nd7vZ53yzmeYEBmCZfmXeGDufzVk+nPwaj0CtvKWGkoZVGrfjKxTfZtulw9PDyDxThfh6TMjG0KD9AzVtr1mKVht9bbp5gE7dBl7VE8uqXDdMwPBP4W6Mhxnn3jvOPDukF3L7JEGYUhxmbxlgLtNfI4nejezwPzvQGDTBn8KScNiMWCeppxFToGA5olawiJ45PSB9Q3Gme90I5iZgqr6yaVUrsWt9d84sxtRGzs3yMMZnz+AIpMYr8gsDYZBilspSIGZt95nL6i527MxgHTJVISRgt5UdRylqBJpGca7rVjE86y0VMycmDgIuJ1HXxoeASiGWnw9FjkbWf3L4p337b756nhy+HfvT1Zz7d8+fTVvTJf4iDkQd5x/xQFRvS/+XmYUkAL13cjf69+Ol8/4QLP0DqTZ8b3NtpqLZ1cnBMxov0shDbJdpN6KUUnMMoYRia5F7AEIrTfRwWfxmashZ5sX90FD3fevJ5WT733CTlKB8/G1vE+36dTdjesyQZEARly089AA=", "무늬오징어": "data:image/webp;base64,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", "낙지": "data:image/webp;base64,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"};
-const FISH_CATS=[['두족류',['갑오징어','쭈꾸미','문어','한치','무늬오징어','낙지']],['연안·바닥',['우럭','볼락','광어','노래미','가자미','쥐치']],['회유·표층',['방어','삼치','고등어','전갱이','농어','숭어']],['돔류',['참돔','감성돔','돌돔','벵에돔']]];
 const FISH_ICON='<svg viewBox="0 0 48 32" width="40" height="28" aria-hidden="true"><path d="M4 16c8-12 24-12 32 0-8 12-24 12-32 0z" fill="currentColor" opacity=".9"/><path d="M36 16l9-8v16z" fill="currentColor"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg>';
-let fishPickTarget=null, fishPickTab=0, fishPickMode='one', fishPickSel=new Set(), fltOpener=null;
-const fpCountAll=()=>{const c=new Map(); for(const r of loadLog()){const f=(r.fish||'').trim(); if(f)c.set(f,(c.get(f)||0)+1);} return c;};
+const FISH_GROUPS=['돔·갯바위','암초·연안','모래·펄','회유·표층','깊은 바다','오징어·문어'];
+let fishPickTarget=null, fishPickTab=0, fishPickMode='one', fishPickSel=new Set(), fltOpener=null, fishPickQ='';
+const fpCountAll=()=>{const c=new Map(); for(const r of loadLog()){const f=fishCanon(r.fish); if(f)c.set(f,(c.get(f)||0)+1);} return c;};
 function gearFreqFishAll(n){return [...fpCountAll()].sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]);}
-function fishPickTabs(){const mine=gearFreqFishAll(fishPickMode==='one'?6:Infinity); return mine.length?[['내 자주',mine],...FISH_CATS]:FISH_CATS;}
-function fishPickDraw(){const tabs=fishPickTabs(), cnt=fpCountAll(), mode=fishPickMode, sel=mode!=='one';
-  if(fishPickTab>=tabs.length)fishPickTab=0;
-  const nIn=t=>t[1].filter(n=>fishPickSel.has(n)).length;
-  $('#fpTabs').innerHTML=tabs.map((t,i)=>{const k=mode==='multi'?nIn(t):0; return `<button type="button" role="tab" class="btn fpTab${i===fishPickTab?' on':''}" aria-selected="${i===fishPickTab}" data-fptab="${i}">${escH(t[0])}${k?` <span class="fpBadge" aria-label="${k}종 선택">${k}</span>`:''}</button>`;}).join('');
-  const names=tabs[fishPickTab][1].slice(); const card=n=>{const on=sel&&fishPickSel.has(n);
-    return `<button type="button" class="fpCard${on?' sel':''}" data-fpname="${attrH(n)}"${mode==='multi'?` aria-pressed="${on}"`:mode==='radio'?` role="radio" aria-checked="${on}"`:''}>${FISH_IMG[n]?`<img src="${FISH_IMG[n]}" alt="" width="64" height="64">`:`<span class="fpIc">${FISH_ICON}</span>`}<b>${escH(n)}</b><small>${cnt.get(n)?'내 기록 '+cnt.get(n)+'건':'아직 기록 없음'}</small>${mode==='multi'?`<span class="fpChk" aria-hidden="true">${on?uiI('ck'):''}</span>`:mode==='radio'?`<span class="fpRad" aria-hidden="true"><i></i></span>`:''}</button>`;};
-  const all=mode==='radio'?`<button type="button" class="fpCard${!fishPickSel.size?' sel':''}" data-fpname="" role="radio" aria-checked="${!fishPickSel.size}"><span class="fpIc fpAll">전체</span><b>전체</b><small>내 기록 ${loadLog().length}건</small><span class="fpRad" aria-hidden="true"><i></i></span></button>`:'';
-  $('#fpGrid').innerHTML=(fishPickTab===0||mode!=='radio'?all:'')+names.map(card).join('');
+const fishCards=()=>SPECIES.cards?[...SPECIES.cards.values()]:[];
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const choOf=s=>[...s].map(ch=>{const c=ch.charCodeAt(0)-0xAC00; return c>=0&&c<11172?CHO[Math.floor(c/588)]:ch;}).join('');
+// 완전 일치 → 앞부분 → 일부 → 초성 순. 별명으로 찾았으면 그 별명(via)을 함께 보인다
+function fishFind(q){const k=speciesKey(q); if(!k)return []; const onlyCho=/^[ㄱ-ㅎ]+$/.test(k), out=[];
+  for(const card of fishCards()){let best=9, via='';
+    [card.name,...card.aliases].forEach((n,i)=>{const nk=speciesKey(n); let r=nk===k?0:nk.startsWith(k)?1:nk.includes(k)?2:9;
+      if(r===9&&onlyCho){const c=choOf(nk); r=c.startsWith(k)?3:c.includes(k)?4:9;}
+      if(r<best){best=r; via=i?n:'';}});
+    if(best<9)out.push({card,best,via});}
+  return out.sort((a,b)=>a.best-b.best||(a.via?1:0)-(b.via?1:0));}
+// 최근에 적은 어종 (새 기록부터, 카드가 있는 것만)
+function fishRecentCards(n){const out=[], seen=new Set();
+  for(const r of [...loadLog()].sort((a,b)=>b.t-a.t)){const id=normSpecies((r.fish||'').trim()), c=id&&SPECIES.cards.get(id); if(c&&!seen.has(id)){seen.add(id); out.push(c); if(out.length>=n)break;}}
+  return out;}
+const fpIsFilter=()=>fishPickMode==='multi'||fishPickMode==='radio';
+const fpVal=c=>fishPickMode==='target'||fishPickMode==='dex'?c.id:fishPickMode==='rest'?c.name:c.pick;
+function fpRow(v,name,card,sub){const mode=fishPickMode, on=fpIsFilter()&&fishPickSel.has(v);
+  const old=FISH_IMG[card?.pick||name], pic=card?.thumb?`<img src="${attrH(card.thumb)}" alt="" loading="lazy">`:old?`<img src="${old}" alt="">`:FISH_ICON;
+  return `<button type="button" class="fpCard${on?' sel':''}" data-fpname="${attrH(v)}"${mode==='multi'?` aria-pressed="${on}"`:mode==='radio'?` role="radio" aria-checked="${on}"`:''}><span class="fpPic" aria-hidden="true">${pic}</span><span class="fpTxt"><b>${escH(name)}</b>${sub?`<small>${escH(sub)}</small>`:''}</span>${mode==='multi'?`<span class="fpChk" aria-hidden="true">${on?uiI('ck'):''}</span>`:mode==='radio'?`<span class="fpRad" aria-hidden="true"><i></i></span>`:''}</button>`;}
+function fishPickDraw(){const mode=fishPickMode, filter=fpIsFilter(), cnt=fpCountAll(), wb=pref('fishWB','');
+  const sec=t=>`<h4 class="fpSec">${t}</h4>`, note=t=>`<p class="moveLead">${t}</p>`;
+  const byCard=new Map(); for(const [f,n] of cnt){const id=normSpecies(f); if(id)byCard.set(id,(byCard.get(id)||0)+n);}
+  const row=(c,via)=>fpRow(fpVal(c),c.name,c,via||(byCard.get(c.id)?'내 기록 '+byCard.get(c.id)+'건':''));
+  $('#fpQ').hidden=$('#fpWB').hidden=$('#fpTabs').hidden=filter;
+  let h='';
+  if(filter){
+    const mine=gearFreqFishAll(Infinity); for(const n of fishPickSel)if(!mine.some(m=>fishSame(m,n)))mine.push(n);
+    fishPickSel=new Set(mine.filter(m=>[...fishPickSel].some(n=>fishSame(m,n))));
+    if(mode==='radio')h+=`<button type="button" class="fpCard${!fishPickSel.size?' sel':''}" data-fpname="" role="radio" aria-checked="${!fishPickSel.size}"><span class="fpPic fpAll" aria-hidden="true">전체</span><span class="fpTxt"><b>전체</b><small>내 기록 ${loadLog().length}건</small></span><span class="fpRad" aria-hidden="true"><i></i></span></button>`;
+    h+=mine.map(n=>fpRow(n,n,SPECIES.cards?.get(normSpecies(n)),'내 기록 '+(cnt.get(n)||0)+'건')).join('')||note('어종을 적은 기록이 아직 없어요');
+  }else if(!SPECIES.cards){h=SPECIES.request?note('어종 목록을 불러오는 중이에요'):note('어종 목록을 못 불러왔어요')+'<button type="button" class="btn" data-fpretry>다시 불러오기</button>';}
+  else if(fishPickQ){
+    const found=fishFind(fishPickQ); h=found.map(x=>row(x.card,x.via)).join('');
+    if(!found.length)h=note('찾는 이름이 없어요')+(mode==='one'?fpRow(fishPickQ,`‘${fishPickQ}’ 그대로 적기`,null,''):'');
+  }else{
+    const ok=c=>!wb||(wb==='w'?c.walk:c.boat), all=fishCards();
+    if(fishPickTab===0){const recent=fishRecentCards(12).filter(ok).slice(0,4); if(recent.length)h+=sec('최근 잡은 어종')+recent.map(c=>row(c)).join('');}
+    for(const [i,g] of FISH_GROUPS.entries()){if(fishPickTab&&fishPickTab!==i+1)continue;
+      const list=all.filter(c=>c.group===g&&ok(c)); if(list.length)h+=sec(g)+list.map(c=>row(c)).join('');}
+  }
+  $('#fpTabs').innerHTML=['전체',...FISH_GROUPS].map((t,i)=>`<button type="button" role="tab" class="btn fpTab${i===fishPickTab&&!fishPickQ?' on':''}" aria-selected="${i===fishPickTab&&!fishPickQ}" data-fptab="${i}">${t}</button>`).join('');
+  for(const b of $('#fpWB').children){const on=b.dataset.fpwb===wb; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));}
+  $('#fpGrid').innerHTML=h;
   $('#fpGrid').setAttribute('role',mode==='radio'?'radiogroup':'group');
-  $('#fpFoot').hidden=!sel; $('#fpClear').hidden=mode!=='multi';
-  $('#fishPick h3').firstChild.textContent=mode==='one'?'어종 고르기 ':mode==='multi'?'목록·지도 필터 ':'통계·패턴 필터 ';
-  $('#fpLead').textContent=mode==='multi'?'여러 종을 고를 수 있어요 · 분류가 달라도 함께 볼 수 있어요':mode==='radio'?'어종 하나를 고르면 그 어종 기록만으로 계산해요':'';
-  $('#fpLead').hidden=mode==='one';
-  if(sel){let n=0; const set=fishPickSel; for(const r of loadLog())if(set.has((r.fish||'').trim()))n++; const k=set.size;
+  $('#fpFoot').hidden=!filter; $('#fpClear').hidden=mode!=='multi';
+  $('#fishPick h3').firstChild.textContent=mode==='multi'?'목록·지도 필터 ':mode==='radio'?'통계·패턴 필터 ':mode==='dex'?'어종 도감 ':'어종 고르기 ';
+  $('#fpLead').textContent=mode==='multi'?'여러 종을 함께 고를 수 있어요':mode==='radio'?'어종 하나를 고르면 그 어종 기록만으로 계산해요':'';
+  $('#fpLead').hidden=!filter; $('#fpLead2').hidden=mode!=='one';
+  if(filter){let n=0; const set=fishPickSel; for(const r of loadLog())if([...set].some(f=>fishSame(r.fish,f)))n++; const k=set.size;
     const lbl=mode==='radio'?(k?`${[...set][0]} 적용 (${n}건)`:'전체 보기'):(k?`${k}종 적용 (${n}건)`:'전체 보기');
     $('#fpApply').textContent=lbl; $('#fpApply').setAttribute('aria-label',k?[...set].join(', ')+' '+lbl:'어종 필터 없이 전체 보기');}}
-function fishPickOpen(id,mode,opener){fishPickMode=mode||'one'; fishPickTarget=mode&&mode!=='one'?null:id; fltOpener=opener||null; fishPickTab=0;
-  if(fishPickMode==='multi')fishPickSel=new Set(fltGet()); else if(fishPickMode==='radio'){const v=sfGet(); fishPickSel=new Set(v?[v]:[]);}
-  const tabs=fishPickTabs();
-  if(fishPickMode==='one'){const cur=($('#'+id).value||'').trim(), k=tabs.findIndex(t=>t[1].includes(cur)); if(k>=0)fishPickTab=k;}
-  else if(fishPickSel.size){const k=tabs.findIndex((t,i)=>i>0&&[...fishPickSel].some(n=>t[1].includes(n))); if(k>=0)fishPickTab=k;}
-  fishPickDraw(); $('#fishPick').classList.add('show'); setTimeout(()=>{const f=$('#fpGrid button'); if(f)f.focus();},60);}
+function fishPickOpen(id,mode,opener){fishPickMode=mode||'one'; fishPickTarget=fishPickMode==='one'?id:null; fltOpener=opener||null; fishPickTab=0; fishPickQ=''; $('#fpQ').value='';
+  if(fishPickMode==='multi')fishPickSel=new Set(fltGet()); else if(fishPickMode==='radio'){const v=sfGet(); fishPickSel=new Set(v?[v]:[]);} else fishPickSel=new Set();
+  fishPickDraw(); $('#fishPick').classList.add('show'); $('#fishPick .pbox').scrollTop=0;
+  fishPickLoad();
+  setTimeout(()=>{const f=$('#fpGrid button'); if(f&&!$('#fishPick').contains(document.activeElement))f.focus({preventScroll:true});},60);}
+function fishPickLoad(){speciesData().then(()=>{if($('#fishPick').classList.contains('show'))fishPickDraw();});}
 function fishPickClose(){$('#fishPick').classList.remove('show'); const t=fishPickTarget&&$('#'+fishPickTarget), back=fltOpener; fishPickTarget=null; fishPickMode='one'; fltOpener=null; if(t)t.focus(); else if(back&&document.contains(back))back.focus();}
+function fishPickChoose(v){const mode=fishPickMode, opener=fltOpener; haptic('tick');
+  if(mode==='one'){const inp=fishPickTarget&&$('#'+fishPickTarget); if(inp){inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}));} fishPickClose(); return;}
+  fishPickClose();
+  if(mode==='target'){$('#fishTargetSel').value=v; $('#fishTargetSel').onchange();}
+  else if(mode==='dex')speciesOpen(v,opener);
+  else if(mode==='rest')restPickFish(v);}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-fishpick]'); if(o){fishPickOpen(o.dataset.fishpick,'one'); return;}
   const fb=e.target.closest('[data-fishflt]'); if(fb){fishPickOpen(null,'multi',fb); return;}
   const sb=e.target.closest('[data-fishstat]'); if(sb){fishPickOpen(null,'radio',sb); return;}
   if(e.target.closest('[data-statall]')){sfSet(''); return;}
-  const t=e.target.closest('[data-fptab]'); if(t){fishPickTab=+t.dataset.fptab; fishPickDraw(); return;}
-  const c=e.target.closest('[data-fpname]'); if(c&&fishPickMode!=='one'){const n=c.dataset.fpname;
-    if(fishPickMode==='radio'){fishPickSel=new Set(n?[n]:[]);} else if(fishPickSel.has(n))fishPickSel.delete(n); else fishPickSel.add(n);
-    fishPickDraw(); const again=[...document.querySelectorAll('#fpGrid [data-fpname]')].find(x=>x.dataset.fpname===n); if(again)again.focus(); return;}
-  if(c){const inp=fishPickTarget&&$('#'+fishPickTarget); if(inp){inp.value=c.dataset.fpname; inp.dispatchEvent(new Event('input',{bubbles:true}));} haptic('tick'); fishPickClose();}});
+  if(e.target.closest('[data-fpretry]')){fishPickLoad(); fishPickDraw(); return;}
+  const dx=e.target.closest('[data-fishdex]'); if(dx){fishPickOpen(null,'dex',dx); return;}
+  const t=e.target.closest('[data-fptab]'); if(t){fishPickTab=+t.dataset.fptab; fishPickQ=''; $('#fpQ').value=''; fishPickDraw(); const on=$('#fpTabs .on'); on?.focus({preventScroll:true}); on?.scrollIntoView({block:'nearest',inline:'nearest'}); return;}
+  const w=e.target.closest('[data-fpwb]'); if(w){setPref('fishWB',w.dataset.fpwb); haptic('selection'); fishPickDraw(); return;}
+  const c=e.target.closest('[data-fpname]'); if(!c)return; const n=c.dataset.fpname;
+  if(!fpIsFilter()){fishPickChoose(n); return;}
+  if(fishPickMode==='radio'){fishPickSel=new Set(n?[n]:[]);} else if(fishPickSel.has(n))fishPickSel.delete(n); else fishPickSel.add(n);
+  fishPickDraw(); const again=[...document.querySelectorAll('#fpGrid [data-fpname]')].find(x=>x.dataset.fpname===n); if(again)again.focus();});
+$('#fpQ').oninput=()=>{fishPickQ=$('#fpQ').value.trim(); fishPickDraw();};
 $('#fpClear').onclick=()=>{fishPickSel.clear(); fishPickDraw();};
-$('#fpApply').onclick=()=>{const v=[...fishPickSel], m=fishPickMode; fishPickClose(); if(m==='radio')sfSet(v[0]||''); else fltSet(v);};
+$('#fpApply').onclick=()=>{const v=[...fishPickSel], m=fishPickMode; fishPickClose(); if(m==='radio')sfSet(v[0]||''); else fltSet(v);
+  setTimeout(()=>document.querySelector(m==='radio'?'[data-fishstat]':'#fishFlt [data-fishflt]')?.focus({preventScroll:true}),0);};
 $('#fishPickClose').onclick=fishPickClose; $('#fishPick').addEventListener('click',e=>{if(e.target.id==='fishPick')fishPickClose();});
 // 어종별 입질 막대: 3건 이상이면 많이 나온 물때·들날물을 한 줄로
-function fishStatsBlock(records){const by=new Map(); for(const r of records){const f=(r.fish||'').trim(); if(!f)continue; if(!by.has(f))by.set(f,[]); by.get(f).push(r);}
+function fishStatsBlock(records){const by=new Map(); for(const r of records){const f=fishCanon(r.fish); if(!f)continue; if(!by.has(f))by.set(f,[]); by.get(f).push(r);}
   const arr=[...by].sort((a,b)=>b[1].length-a[1].length), none=records.length-arr.reduce((u,x)=>u+x[1].length,0), box=document.createElement('div'); box.className='csGear';
   const h=document.createElement('p'); h.className='csH'; h.textContent=arr.length?`어종별 입질 · ${records.length-none}건 중`:'어종을 적은 기록이 아직 없어요 · 카드의 ‘편집’에서 적을 수 있어요'; box.append(h);
   if(!arr.length)return box; const mx=arr[0][1].length;
@@ -5692,7 +5755,11 @@ function fishStatsBlock(records){const by=new Map(); for(const r of records){con
 const FLT_KEY='fishmap.fishflt.v1', SF_KEY='fishmap.fishstat.v1';
 function fltGet(){const v=jparse(localStorage.getItem(FLT_KEY),[]); return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x):[];}
 function sfGet(){const v=jparse(localStorage.getItem(SF_KEY),''); return typeof v==='string'?v:'';}
-const fltIn=(r,fl)=>!fl.length||fl.includes((r.fish||'').trim());
+// 별명(감생이)으로 적은 기록도 같은 어종(감성돔)으로 거르고 센다. 기록의 글자는 바꾸지 않는다. 여러 종이 함께 쓰는 이름은 그대로 둔다
+const FISH_VAGUE=new Set(['가자미','문어','오징어','도다리','서대','모치','망둥어']);
+function fishCanon(f){const t=(f||'').trim(); if(!t||FISH_VAGUE.has(t))return t; const c=SPECIES.cards?.get(normSpecies(t)); return c?c.pick:t;}
+const fishSame=(a,b)=>fishCanon(a)===fishCanon(b);
+const fltIn=(r,fl)=>!fl.length||fl.some(f=>fishSame(r.fish,f));
 function fltSet(arr){try{localStorage.setItem(FLT_KEY,JSON.stringify(arr));}catch(e){} renderLog(); drawLogPins();}
 function sfSet(v){try{localStorage.setItem(SF_KEY,JSON.stringify(v||''));}catch(e){} renderLog();}
 const FLT_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
@@ -5965,7 +6032,7 @@ const logDraftsDrop=()=>{keptDrafts=[]; for(const li of document.querySelectorAl
 function renderLog(){
   renderRest();
   const drafts=[...logDrafts(),...keptDrafts]; keptDrafts=[];
-  logMngSync(); const PHM=phLoad(); renderPat(); const all=loadLog(), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>(r.fish||'').trim()===sf):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!all.length;
+  logMngSync(); const PHM=phLoad(); renderPat(); const all=loadLog(), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>fishSame(r.fish,sf)):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!all.length;
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
@@ -8086,13 +8153,13 @@ $('#q').addEventListener('focus',async e=>{
   await speciesData();
   // 기다리는 사이 검색 결과가 바뀌거나 목록이 닫혔으면 이전 화면을 그리지 않는다.
   if(!firstResult.isConnected||res.style.display==='none'||input.value||!SPECIES.cards?.size)return;
-  const chips=[...SPECIES.cards.values()].map(card=>
+  const chips=fishRecentCards(4).map(card=>
     `<button type="button" class="btn speciesChip" data-species="${attrH(card.id)}" aria-haspopup="dialog">${escH(card.name)}</button>`).join('');
   firstResult.insertAdjacentHTML('beforebegin',
-    `<section class="speciesDirectory" aria-labelledby="speciesDirectoryTitle"><div class="hd" id="speciesDirectoryTitle" role="heading" aria-level="2">어종 도감</div><div class="speciesDirectoryChips">${chips}</div></section>`);
+    `<section class="speciesDirectory" aria-labelledby="speciesDirectoryTitle"><div class="hd" id="speciesDirectoryTitle" role="heading" aria-level="2">어종 도감</div><div class="speciesDirectoryChips">${chips}<button type="button" class="btn speciesAll" data-fishdex aria-haspopup="dialog">어종 ${SPECIES.cards.size}종 찾기</button></div></section>`);
 });
 $('#q').addEventListener('input',()=>{++searchSeq; res.querySelector('.speciesDirectory')?.remove(); if(!$('#q').value.trim())showResults('');});
-document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesSheet')){++searchSeq;showResults('');}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search, #speciesSheet, #fishPick')){++searchSeq;showResults('');}});
 let lastQ=0;
 $('#sform').addEventListener('submit',async e=>{
   e.preventDefault(); const q=$('#q').value.trim(); if(!q){++searchSeq; showResults(''); $('#q').focus(); return;}   // 빈칸으로 누르면 바로 쓸 수 있게
@@ -8715,9 +8782,10 @@ function speciesRenderPhoto(card){
     speciesPhotoCredit.textContent='사진: '+credit.author+' · '+credit.license+' · Wikimedia Commons';
   }
   if(!card.photo)return;
-  speciesPhoto.style.setProperty('--species-photo-ratio','720 / '+(SPECIES_PHOTO_HEIGHT[card.id]||540));
+  speciesPhoto.style.setProperty('--species-photo-ratio','720 / '+(card.art?360:SPECIES_PHOTO_HEIGHT[card.id]||540));
+  speciesPhoto.classList.toggle('art',!!card.art);
   const image=document.createElement('img');
-  image.alt=card.name+' 사진';
+  image.alt=card.name+(card.art?' 그림':' 사진');
   image.draggable=false;
   image.onerror=()=>{
     if(!image.isConnected)return;
@@ -8765,9 +8833,12 @@ function speciesData(){
     const cards=new Map(), names=new Map();
     for(const card of data.species){
       cards.set(card.id,card);
-      for(const name of [card.name,...card.aliases])names.set(speciesKey(name),card.id);
+      for(const name of [card.name,card.pick||card.name])names.set(speciesKey(name),card.id);
     }
+    // 정식 이름이 먼저, 여러 종이 함께 쓰는 별명은 앞 카드가 갖는다
+    for(const card of data.species)for(const a of card.aliases)if(!names.has(speciesKey(a)))names.set(speciesKey(a),card.id);
     Object.assign(SPECIES,{cards,names,updated:data.updated});
+    if($('#logList')&&loadLog().length)setTimeout(renderLog,0);   // 별명 거르기는 어종 자료가 온 뒤에 맞춰진다
   }).catch(()=>{SPECIES.request=null;});
   return SPECIES.request;
 }
@@ -9086,7 +9157,7 @@ window.__onBack=()=>{
   }
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
   if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
-  if(document.body.dataset.main==='record'){showMain('today',true);return true;}
+  if(document.body.dataset.main==='record'){showMain(recFromFish&&fishSession?'fish':'today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
   if(res.style.display==='block'){++searchSeq; showResults('');return true;}
@@ -9246,7 +9317,7 @@ setInterval(()=>{if(RISE.pos&&RISE.at&&Date.now()-RISE.at>RISE.AGE){RISE.pos=nul
 const PAT_MIN=10;
 // r37: 안내 문장 속 '입질' 단추 그림 — 지도의 입질 단추(#biteFab)와 같은 그림, 글자 크기에 맞춰 커짐
 const BITE_KEY='<span class="biteKey" aria-label="입질 단추"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg>입질</span>';
-function myPattern(a){a=a||(sfGet()?loadLog().filter(r=>(r.fish||'').trim()===sfGet()):loadLog()); const n=a.length; if(n<PAT_MIN)return {n,ready:false};
+function myPattern(a){a=a||(sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())):loadLog()); const n=a.length; if(n<PAT_MIN)return {n,ready:false};
   const q=(v,p)=>v[Math.min(v.length-1,Math.max(0,Math.round(p*(v.length-1))))];
   const g={'들물':0,'날물':0,'물 멈춤':0}; for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp); if(k)g[k]++;}
   const sp=a.map(r=>r.sp).filter(v=>v!=null).sort((x,y)=>x-y), wt=a.map(r=>r.wt).filter(v=>v!=null).sort((x,y)=>x-y);
@@ -9467,7 +9538,9 @@ function enterView(element,offset=0){
   return element.animate([{opacity:.86,transform:offset?`translateX(${offset}px)`:'none'},{opacity:1,transform:'none'}],
     {duration:160,easing:'cubic-bezier(.2,.8,.2,1)'});
 }
+let recFromFish=false;   // 낚시 화면의 '전체 기록'으로 왔으면 뒤로 가기가 낚시로 돌아간다
 function showMain(tab,focus=false,swiping=false){
+  if(tab!=='record'&&!swiping)recFromFish=false;
   if(tab!=='map'&&tab!==document.body.dataset.main&&!swiping&&typeof SHARE==='object')shareCancel();
   if(!swiping){
     mainSwipe=null;
@@ -10047,7 +10120,7 @@ function fishRecentRender(place){
   const list=$('#fishRecentList'); if(list.innerHTML!==html)list.innerHTML=html;
 }
 // '전체 기록'이므로 마지막에 고른 어종 필터는 푼다(입질 기록은 어종이 비어 있어 필터에 걸리면 통째로 안 보인다). 요약이 아니라 목록부터 보인다
-$('#fishRecentAll').onclick=()=>{haptic('tick'); showMain('record',true); const had=fltGet().length; if(had){fltSet([]); toast('어종 필터를 풀었어요',2000);}
+$('#fishRecentAll').onclick=()=>{haptic('tick'); showMain('record',true); recFromFish=true; const had=fltGet().length; if(had){fltSet([]); toast('어종 필터를 풀었어요',2000);}
   $('#logListRow').scrollIntoView({block:'start'});};
 function renderFish(){
   const place=fishSession, now=Date.now(), th=nowMin()/60;
@@ -10149,7 +10222,7 @@ function fishTargetNow(){
 async function fishTargetInit(){
   await speciesData(); if(!SPECIES.cards?.size)return;
   const sel=$('#fishTargetSel');
-  if(!sel.options.length)sel.innerHTML='<option value="">고르기</option>'+[...SPECIES.cards.values()].map(c=>`<option value="${escH(c.id)}">${escH(c.name)}</option>`).join('');
+  if(!sel.options.length)sel.innerHTML='<option value="">고르기</option>'+FISH_GROUPS.map(g=>`<optgroup label="${g}">`+fishCards().filter(c=>c.group===g).map(c=>`<option value="${escH(c.id)}">${escH(c.name)}</option>`).join('')+'</optgroup>').join('');
   const last=pref('fishTarget',''); sel.value=SPECIES.cards.has(last)?last:'';
   $('#fishTarget').hidden=false; fishTargetShow();
 }
@@ -10207,6 +10280,7 @@ $('#depthClear').onclick=()=>{if(!fishSession)return; delete fishSession.fl; del
 $('#depthBite').onclick=()=>{if(!fishSession)return; if(!fishSession.dz){toast('줄 길이를 먼저 맞춰 주세요');return;}
   fishBiteHere({dz:fishSession.dz,...(fishSession.fl!=null&&fishSession.fs!==3?{fl:fishSession.fl,flAt:fishSession.flAt}:{})}); depthShow();};
 $('#fishTargetSel').onchange=()=>{setPref('fishTarget',$('#fishTargetSel').value); haptic('selection'); fishTargetShow();};
+$('#fishTargetFind').onclick=()=>fishPickOpen(null,'target',$('#fishTargetFind'));
 $('#fishTargetCard').onclick=()=>speciesOpen($('#fishTargetSel').value,$('#fishTargetCard'));
 function startFish(place,requestPermission=false){
   fishTargetInit();
@@ -10251,11 +10325,19 @@ async function restOpen(){
   $('#restWhy').innerHTML=REST_WHY.map(chip).join('');
   $('#restFish').innerHTML=''; $('#restFishLbl').hidden=true;
   $('#restPanel .pbox').scrollTop=0; $('#restPanel').classList.add('show');
-  await speciesData(); if(SPECIES.cards?.size){$('#restFish').innerHTML=[...SPECIES.cards.values()].map(x=>chip(x.name)).join(''); $('#restFishLbl').hidden=false;}
+  await speciesData(); if(!SPECIES.cards?.size)return;
+  // 69종을 다 늘어놓지 않는다: 노리던 어종 + 최근 어종, 나머지는 '다른 어종'에서 찾는다
+  const names=[...new Set([SPECIES.cards.get(pref('fishTarget',''))?.name,...fishRecentCards(4).map(c=>c.name)].filter(Boolean))];
+  $('#restFish').innerHTML=names.map(chip).join('')+'<button type="button" class="btn" data-fishrest aria-haspopup="dialog">다른 어종 찾기</button>'; $('#restFishLbl').hidden=false;
 }
+function restPickFish(name){const box=$('#restFish'), more=box.querySelector('[data-fishrest]'); if(!more)return;
+  let b=[...box.querySelectorAll('[data-v]')].find(x=>x.dataset.v===name);
+  if(!b){more.insertAdjacentHTML('beforebegin',`<button type="button" class="btn" data-v="${escH(name)}">${escH(name)}</button>`); b=more.previousElementSibling;}
+  for(const o of box.querySelectorAll('[data-v]'))o.setAttribute('aria-pressed',String(o===b)); b.focus();}
 for(const id of ['#restWhy','#restFish'])$(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return;
+  if(b.hasAttribute('data-fishrest')){fishPickOpen(null,'rest',b); return;}
   const on=b.getAttribute('aria-pressed')!=='true';
-  if(id==='#restFish')for(const o of $(id).children)o.setAttribute('aria-pressed','false');   // 어종은 하나만
+  if(id==='#restFish')for(const o of $(id).querySelectorAll('[data-v]'))o.setAttribute('aria-pressed','false');   // 어종은 하나만
   b.setAttribute('aria-pressed',String(on)); haptic('selection');});
 const restClose=()=>$('#restPanel').classList.remove('show');
 $('#restClose').onclick=restClose;

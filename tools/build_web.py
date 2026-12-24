@@ -35,6 +35,9 @@ for card in emb['species.json']['species']:
     if card.get('photo'):
         with open(os.path.join(A, card['photo']), 'rb') as photo:
             card['photo'] = 'data:image/jpeg;base64,' + base64.b64encode(photo.read()).decode('ascii')
+    if card.get('thumb'):
+        with open(os.path.join(A, card['thumb']), 'rb') as thumb:
+            card['thumb'] = 'data:image/webp;base64,' + base64.b64encode(thumb.read()).decode('ascii')
 if os.path.exists(os.path.join(A, 'banzones.json')):  # 낚시 금지구역 (참고용)
     emb['banzones.json'] = json.load(open(os.path.join(A, 'banzones.json'), encoding='utf-8'))
 # 번들 수심 격자(타일식, BADA2024): 웹 단일 HTML엔 전국을 다 못 넣으므로 남해안 범위만 임베드.

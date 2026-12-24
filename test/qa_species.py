@@ -15,6 +15,8 @@ LABELS = dict(season='제철', tide='입질', spot='자리', gear='채비')
 SHOTS = QA_DIR / 'shots'
 SHOTS.mkdir(exist_ok=True)
 RESULTS = []
+# 도감 첫 화면의 칩은 최근 잡은 어종이라 기록 두 건을 먼저 둔다
+RECENT = "localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:1765000200000,lat:34.9,lng:128,name:'자리',fish:'갈치'},{t:1765000100000,lat:34.9,lng:128,name:'자리',fish:'우럭'}]))"
 
 
 def check(label, condition, detail=''):
@@ -28,6 +30,7 @@ def open_map(browser, errors, mode='assets'):
     page.set_default_timeout(8000)
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.add_init_script("localStorage.setItem('onbSeen','1')")
+    page.add_init_script(RECENT)
     page.route('**/*', lambda route: route.continue_()
                if route.request.url.startswith(APP_URL.rsplit('/', 1)[0] + '/')
                else route.fulfill(json=[]))
@@ -65,10 +68,10 @@ def check_directory(page):
     query.click()
     heading = directory.get_by_role('heading', name='어종 도감', exact=True)
     heading.wait_for()
-    check('빈 검색창 첫 화면 맨 위에 도감 머리글과 자료 순서대로 칩 9개',
+    check('빈 검색창 첫 화면 맨 위에 도감 머리글, 최근 어종 칩과 전체 찾기',
           directory.evaluate('el => el === el.parentElement.firstElementChild')
-          and len(CATALOG['species']) == 9 and chips.all_text_contents() == [
-              card['name'] for card in CATALOG['species']])
+          and len(CATALOG['species']) == 69 and chips.all_text_contents() == ['갈치', '우럭', '어종 69종 찾기'],
+          chips.all_text_contents())
     for width in (360, 390, 411):
         for scale in (1, 1.6):
             page.set_viewport_size({'width': width, 'height': 800})
@@ -87,7 +90,7 @@ def check_directory(page):
               ];
             }""")
             check(f'도감 {width}px / {scale:.0%} 크기·한 줄·가로 넘침',
-                  chips.count() == 9 and touch >= 44 and wraps == 0 and overflow == 0,
+                  chips.count() == 3 and touch >= 44 and wraps == 0 and overflow == 0,
                   f'터치 {touch}px, 꺾임·잘림 {wraps}개, 넘침 {overflow}px')
             if width == 360 and scale == 1.6:
                 for theme in ('dark', 'light'):
@@ -108,6 +111,15 @@ def check_directory(page):
           sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
     page.locator('#speciesClose').click()
     check('도감 카드 닫기 뒤 갈치 칩으로 초점 돌아옴', sheet.is_hidden() and focused(galchi))
+    directory.locator('[data-fishdex]').click()
+    pick = page.locator('#fishPick')
+    pick.locator('#fpQ').fill('ㄱㅊ')
+    check('전체 찾기 창에서 초성으로 갈치를 찾음', pick.locator('#fpGrid .fpCard b').first.inner_text() == '갈치')
+    pick.locator('#fpGrid .fpCard').first.click()
+    check('찾기 창에서 고르면 어종 카드가 열림', sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
+    page.locator('#speciesClose').click()
+    query.click()
+    directory.wait_for()
     query.fill('풀치')
     check('글자 입력 즉시 도감 숨김', directory.count() == 0)
     query.press('Enter')
@@ -312,7 +324,9 @@ def main():
         page.locator('#fishingClose').click()
         open_spot(page, '팔포항', 'sacheon-palpo')
         mullet = page.locator('#fishingTargets li').filter(has_text='숭어')
-        check('자료 없는 숭어는 글자 칩', mullet.inner_text() == '숭어' and mullet.locator('button').count() == 0)
+        mullet.locator('button').click()
+        check('낚시 자리의 숭어 칩도 카드가 열림(2026-12-24 카드 추가)', sheet.locator('#speciesName').inner_text() == '숭어')
+        sheet.locator('#speciesClose').click()
         page.locator('#fishingClose').click()
 
         search(page, '풀치')
@@ -348,15 +362,16 @@ def main():
                 page.set_viewport_size({'width': width, 'height': 800})
                 page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
                 card.click()
-                if (width, scale) == (360, 1):
+                if (width, scale) == (360, 1) and credit:
                     license_links.append(sheet.locator('#speciesAttribution a').evaluate_all(
                         'links=>links.map(a=>a.getAttribute("href"))') ==
                         [url for url in (credit['licenseUrl'], credit['page']) if url])
-                wait_photo(page)
+                if entry['photo']:
+                    wait_photo(page)
                 measured = page.evaluate(MEASURE)
                 samples.append(measured)
                 if width == 360:
-                    if scale == 1.6:
+                    if scale == 1.6 and credit:
                         info = sheet.locator('#speciesPhotoInfo')
                         info.click()
                         photo_samples.append(page.evaluate(PHOTO_MEASURE))
@@ -378,8 +393,8 @@ def main():
             detail = f'한 줄 {len(lines)-wraps}/{len(lines)}, 터치 {touch}px, 가로 넘침 {overflow}px'
             layout = [row for sample in samples for row in sample['layout']]
             check(f'{width}px / {scale:.0%} 라벨 배치·문장 줄 수·잘림 없음·터치',
-                  len(layout) == 36 and all(row['stacked' if scale == 1.6 else 'columns'] for row in layout)
-                  and len(lines) == 72 and touch >= 44 and overflow == 0 and all(
+                  len(layout) == len(CATALOG['species']) * 4 and all(row['stacked' if scale == 1.6 else 'columns'] for row in layout)
+                  and len(lines) == sum(len(c['lines'][k]) for c in CATALOG['species'] for k in LABELS) and touch >= 44 and overflow == 0 and all(
                       not line['clipped'] and (line['rows'] == 1 or
                                               (scale == 1.6 and line['rows'] == 2 and not line['fits']))
                       for line in lines), detail)
@@ -448,7 +463,9 @@ def main():
         if page.locator('#onbX').is_visible():
             page.locator('#onbX').click()
         page.locator('#q').click()
-        page.locator('.speciesDirectory').get_by_role('button', name='갈치', exact=True).click()
+        page.locator('.speciesDirectory [data-fishdex]').click()
+        page.locator('#fpQ').fill('갈치')
+        page.locator('#fpGrid .fpCard').first.click()
         check('오프라인 단일 HTML의 검색 첫 화면에서 도감 열기',
               page.locator('#speciesName').inner_text() == '갈치'
               and page.locator('#speciesSheet').is_visible() and not requests)
