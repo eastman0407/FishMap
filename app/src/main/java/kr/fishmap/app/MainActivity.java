@@ -51,7 +51,9 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 71;
     private static final int REQ_CAM = 72;
     private Uri camUri = null;
-    private volatile String pickLost = "";   // 카메라·파일 창을 연 동안 앱이 정리돼 고른 것을 화면에 넘기지 못했을 때: "cam"(갤러리에 저장함) / "file"
+    private volatile String pickLost = "";   // 카메라·파일 창을 연 동안 앱이 정리돼 고른 것을 화면에 넘기지 못했을 때: "cam" / "photo" / "csv" / "bak"
+    private volatile File lostCam = null;     // 그때 찍은 사진. 화면이 lostPhoto()로 이어받는다
+    private String pickKind = "photo";        // 파일 창을 연 목적(다시 열렸을 때 어디로 안내할지)
     private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
@@ -143,9 +145,13 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
+                String acc = params == null || params.getAcceptTypes() == null ? "" : String.join(",", params.getAcceptTypes());
+                pickKind = acc.contains("csv") ? "csv" : acc.contains("json") ? "bak" : "photo";
                 if (params != null && params.isCaptureEnabled()) {   // r42: '카메라' 단추 — 폰 카메라 앱으로 바로 찍는다
                     try {
                         File dir = new File(getCacheDir(), "cam"); dir.mkdirs();
+                        File[] old = dir.listFiles();   // 앞서 찍은 임시 사진이 쌓이지 않게(원본은 갤러리에 있다)
+                        if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 86400000L) x.delete();
                         File f = new File(dir, "fish_" + System.currentTimeMillis() + ".jpg");
                         camFile = f;
                         camUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
@@ -174,6 +180,7 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState != null && savedInstanceState.getString("camFile") != null) camFile = new File(savedInstanceState.getString("camFile"));
+        if (savedInstanceState != null) pickKind = savedInstanceState.getString("pickKind", "photo");
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
     }
@@ -213,6 +220,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (camFile != null) out.putString("camFile", camFile.getPath());
+        out.putString("pickKind", pickKind);
         web.saveState(out);
     }
 
@@ -254,9 +262,8 @@ public class MainActivity extends Activity {
         if (fileCb == null && (code == REQ_CAM || code == REQ_FILE)) {   // 그사이 앱이 정리됐다: 화면이 기다리던 통로가 없다
             boolean picked = result == Activity.RESULT_OK && (code == REQ_FILE || (camFile != null && camFile.length() > 0));
             if (picked) {
-                boolean kept = code == REQ_CAM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
-                if (kept) saveCameraOriginalToGallery(camFile);
-                pickLost = kept ? "cam" : "file";
+                if (code == REQ_CAM) { lostCam = camFile; saveCameraOriginalToGallery(camFile); }
+                pickLost = code == REQ_CAM ? "cam" : pickKind;
                 if (web != null) web.evaluateJavascript("window.__pickLost&&window.__pickLost()", null);   // 화면이 아직 안 떴으면 뜬 뒤에 스스로 가져간다
             }
             camFile = null; return;
@@ -469,9 +476,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void dropCache(String url) { cacheFile(url).delete(); }
 
-        /** 카메라·파일 창을 연 동안 앱이 정리돼 넘기지 못한 것이 있으면 "cam"/"file"을 한 번 알려 주고 비움 */
-        @JavascriptInterface
-        public String takePickLost() { String w = pickLost; pickLost = ""; return w; }
+        /** 카메라·파일 창을 연 동안 앱이 정리돼 넘기지 못한 것이 있으면 "cam"/"photo"/"csv"/"bak"을 한 번 알려 준다. 없으면 "" */
+        @JavascriptInterface public String takePickLost() { String w = pickLost; pickLost = ""; return w; }
+        /** 그때 찍은 사진(JPEG)을 base64로 한 번 넘긴다. 없거나 못 읽으면 "" */
+        @JavascriptInterface public String lostPhoto() {
+            File f = lostCam; lostCam = null;
+            if (f == null || !f.exists()) return "";
+            try { return android.util.Base64.encodeToString(java.nio.file.Files.readAllBytes(f.toPath()), android.util.Base64.NO_WRAP); }
+            catch (Exception | OutOfMemoryError e) { return ""; }
+        }
 
         /** U-26: 받은 공유 글을 한 번 넘겨주고 비움 (없으면 "") */
         @JavascriptInterface
@@ -514,14 +527,35 @@ public class MainActivity extends Activity {
 
         /** 즐겨찾기 백업 글을 카톡·메모 등으로 보내기 */
         @JavascriptInterface
-        public void shareText(final String text) {
-            runOnUiThread(() -> {
+        public String shareText(final String text) { return sendText(text, "보내기", "바다흐름지도.txt"); }
+
+        /** 글을 다른 앱으로 보낸다. title = 앱 고르는 창 제목, name = 파일로 보낼 때 이름.
+         *  안드로이드는 앱 사이에 큰 글을 넘기지 못한다(모두 합쳐 약 1MB). 길면 파일로 보낸다. 결과 "ok"(글) / "file"(파일) / "err:…" */
+        @JavascriptInterface
+        public String sendText(final String text, final String title, final String name) {
+            try {
                 Intent i = new Intent(Intent.ACTION_SEND);
-                i.setType("text/plain");
-                i.putExtra(Intent.EXTRA_TEXT, text);
-                i.putExtra(Intent.EXTRA_SUBJECT, "바다흐름지도 백업");
-                try { startActivity(Intent.createChooser(i, "나의 포인트 백업 보내기")); } catch (Exception ignored) {}
-            });
+                boolean big = text.length() > 50000;
+                if (big) {
+                    File dir = new File(getCacheDir(), "share");
+                    if (!dir.isDirectory() && !dir.mkdirs()) return "err:folder";
+                    File[] old = dir.listFiles();
+                    if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
+                    File f = new File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                    try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                    Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
+                    i.setType(name.endsWith(".csv") ? "text/csv" : name.endsWith(".json") ? "application/json" : "text/plain");
+                    i.putExtra(Intent.EXTRA_STREAM, u);
+                    i.setClipData(android.content.ClipData.newRawUri(name, u));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } else {
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                }
+                i.putExtra(Intent.EXTRA_SUBJECT, name.replaceAll("\\.[a-z]+$", ""));
+                startActivity(Intent.createChooser(i, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return big ? "file" : "ok";
+            } catch (Exception e) { return "err:" + e.getMessage(); }
         }
 
         /** 지난 자료 청소: rules = "roms:11520,tide:2880,wind:4320,misc:43200,legacy:0" (종류:보관 분). 결과 "지운 개수,바이트" */

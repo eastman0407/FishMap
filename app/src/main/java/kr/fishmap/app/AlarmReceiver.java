@@ -75,7 +75,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
                 long until = store(c).getLong("u" + id, at + 60000);
                 if (p.length == 3 && (at > now || until > now + 10000)) set(c, id, Math.max(at, now + 5000), p[1], p[2]);
-                else store(c).edit().remove(e.getKey()).remove("u" + id).apply();
+                else cancel(c, id);
             } catch (Exception ignore) { }
         }
     }
@@ -86,9 +86,13 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     /** 띄워도 되는 알림이면 저장에서 빼고 true. 취소했거나 앱이 건 것이 아니거나 위험 시각이 지난 알림은 false */
     private static synchronized boolean take(Context c, int id) {
-        if (!store(c).contains("a" + id)) return false;
+        String v = store(c).getString("a" + id, null);
+        if (v == null) return false;
+        long at = 0;
+        try { at = Long.parseLong(v.substring(0, v.indexOf('\n'))); } catch (Exception ignore) { }
+        if (at > System.currentTimeMillis() + 5000) return false;   // 시각을 바꾸기 직전에 떠난 옛 방송 — 새 예약을 써 버리지 않는다
         long until = store(c).getLong("u" + id, 0);
-        store(c).edit().remove("a" + id).remove("u" + id).apply();
+        cancel(c, id);   // 저장과 남은 쪽 예약(정확·예비)을 함께 걷는다
         return until == 0 || System.currentTimeMillis() <= until;
     }
 
