@@ -9,14 +9,14 @@ def cell(la,lo):
         p=f'{DIR}/{k[0]}_{k[1]}.bin'; T[k]=zlib.decompress(open(p,'rb').read()) if os.path.exists(p) else None
     return None if T[k] is None else T[k][int(y)%512*512+int(x)%512]
 LAND=[('노량 앞 곶',34.9437,127.8915),('비양도',33.4095,126.2265),('완도 남쪽 섬',34.2064,126.6348),('진해만 섬',35.0631,128.6352),('고성 앞 섬',34.8385,128.3403)]
-SEA=[('노량 물목',34.9470,127.8840),('비양도 남쪽 물목',33.4000,126.2300),('장봉도 남쪽',37.5200,126.3300),('아산만 안쪽',36.9037,126.8306)]
+SEA=[('노량 물목',34.9470,127.8840),('비양도 남쪽 물목',33.4000,126.2300),('장봉도 남쪽',37.5200,126.3300),('아산만 안쪽',36.9037,126.8306),('대진 앞바다',38.5050,128.4450),('석모수로',37.7400,126.3412),('교동 남쪽',37.7450,126.2600),('백령도 남쪽',37.8800,124.7000),('연평도 남쪽',37.6400,125.7000),('금능포구',33.3905,126.2281)]
 pre=[]
 def ck(n,ok,d): pre.append(bool(ok)); print(('✅ ' if ok else '❌ ')+n,d)
 v=[(n,cell(a,b)) for n,a,b in LAND]; ck('C1 바다로 잘못 칠했던 곶·섬이 뭍',all(x==1 for _,x in v),v)
 v=[(n,cell(a,b)) for n,a,b in SEA]; ck('C2 물목·만 안쪽은 바다',all(x==0 for _,x in v),v)
 P=json.load(open('test/tools/coast12_points.json',encoding='utf-8'))['점']; got=[(w,cell(a,b),a,b) for a,b,w in P]; use=[g for g in got if g[1] is not None]
 good=sum((c>0)==(w>0) for w,c,_,_ in use); wet=[g[2:] for g in use if g[0]==1 and g[1]==0]
-ck('C3 전국 무작위 점이 지도와 98% 넘게 맞음',len(use)>1400 and good>=len(use)*.98,[good,len(use)])
+ck('C3 전국 무작위 점이 지도와 98% 넘게 맞음',len(use)>1850 and good>=len(use)*.98,[good,len(use)])
 ck('C4 뭍을 바다로 본 곳이 0.6% 아래',len(wet)<=len(use)*.006,[len(wet),wet[:8]])
 if DIR!='app/src/main/assets/coast12': print(f"결과: {sum(pre)}/{len(pre)}"); sys.exit()
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
@@ -29,7 +29,7 @@ exec(src+'''
             pg.wait_for_timeout(300)
         return None
     E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
-    for n,(la,lo),(sa,so) in (('노량',(34.9437,127.8915),(34.9470,127.8840)),('비양도',(33.4095,126.2265),(33.4000,126.2300))):
+    for n,(la,lo),(sa,so) in (('노량',(34.9437,127.8915),(34.9470,127.8840)),('비양도',(33.4095,126.2265),(33.4000,126.2300)),('거진 북쪽',(38.4600,128.4500),(38.4650,128.4560))):
         go(14,la,lo,800); until("__QA.SIM.done",150); pg.wait_for_timeout(500)
         w="(()=>{const p=_map.latLngToContainerPoint([%f,%f]); return __QA.isWater(p.x,p.y);})()"
         check('C5 '+n+': 흐름선 바다 판정 — 곶·섬은 뭍, 물목은 바다', E(w%(la,lo)) is False and E(w%(sa,so)) is True, [E(w%(la,lo)),E(w%(sa,so))])

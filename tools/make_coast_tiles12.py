@@ -6,7 +6,8 @@
   곶·작은 섬을 통째로 바다로 만들었고(노량 앞·비양도), 수심점이 없는 바다(강화 남쪽·아산만 안쪽)는 뭍이 됐다.
 지금 방식: 전국을 해안선으로 나눈 구역을 타일을 넘어 이어 세고, 수심점이 가장 많이 든 구역 하나만 바다로 본다.
   바다 구역은 266칸에 한 점, 본토는 1천만 칸에 한 점이라 뚜렷이 갈린다. 바다 구역은 해안선까지 전부 물이다.
-  - 해안선 자료가 없는 북쪽(NORTH)은 해안선으로 못 가르므로 옛 방식대로 수심점에서 REACH칸 안만 물.
+  - 북한 쪽은 해안선 자료가 없다. 타일이 닿는 곳은 한강 하구뿐이라 강 가운데 선(RIVER) 위만 막는다.
+    (처음에는 북위 37.7° 위 전체에 옛 방식을 남겨, 고성 북쪽·백령·연평·석모수로 바다가 뭍이었다)
   - 선 굵기(한 칸) 때문에 바다와 끊긴 항 안쪽 물(BASIN)은 지도 그림으로 확인한 곳만 물로 둔다.
 사용: python tools/make_coast_tiles12.py --coast <해안선 geojson.gz> --bada DB/BADA2024_v1.1.txt.gz --out <dir> [--cache <dir>]"""
 import argparse, gzip, json, math, os, time, zlib
@@ -14,9 +15,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-CELL_PX = 3; TILE = 512; MARGIN = 48; G = 64; Z15 = 256 * 2 ** 15; REACH = 40
-BASIN = [(34.9583, 127.8362), (37.4192, 129.216), (36.0261, 129.5779), (34.4143, 126.8462), (34.4496, 127.0337), (34.9228, 128.3511), (36.6765, 129.4541), (33.3989, 126.2428), (34.3943, 126.7104), (34.356, 126.8382), (33.3234, 126.1663), (33.3905, 126.2281), (34.2037, 126.9046), (34.7336, 127.7398), (33.4952, 126.4252)]
-def north(la, lo): return (la > 37.70) | ((lo < 126.05) & (la > 37.60))
+CELL_PX = 3; TILE = 512; MARGIN = 48; G = 64; Z15 = 256 * 2 ** 15
+BASIN = [(37.7345, 128.9902), (34.9583, 127.8362), (37.4192, 129.216), (36.0261, 129.5779), (34.4143, 126.8462), (34.4496, 127.0337), (34.9228, 128.3511), (36.6765, 129.4541), (33.3989, 126.2428), (34.3943, 126.7104), (34.356, 126.8382), (33.3234, 126.1663), (33.3905, 126.2281), (34.2037, 126.9046), (34.7336, 127.7398), (33.4952, 126.4252)]
+# 한강 하구 가운데 선(경도, 위도). 건너편 해안선이 자료에 없어 이 선 위는 물로 두지 않는다. 다른 곳은 위도로 자르지 않는다
+RIVER = [(126.1478, 37.7197), (126.178, 37.7218), (126.2, 37.7761), (126.2164, 37.8087), (126.237, 37.8282), (126.3263, 37.8358), (126.4087, 37.8434), (126.4499, 37.8304), (126.5186, 37.7848), (126.5872, 37.7653), (126.6422, 37.7924)]
+def north(la, lo): x, y = zip(*RIVER); return (lo > x[0]) & (lo < x[-1]) & (la > np.interp(lo, x, y))
 def px(lon, lat):
     x = (lon + 180) / 360 * Z15; y = (1 - np.log(np.tan(np.radians(lat)) + 1 / np.cos(np.radians(lat))) / math.pi) / 2 * Z15
     return x / CELL_PX, y / CELL_PX
@@ -97,7 +100,7 @@ basin = set()
 for la, lo in BASIN:
     u, v = px(lo, la); k = (int(u // TILE), int(v // TILE)); q = LAB[k][max(0, int(v % TILE) - 2):int(v % TILE) + 3, max(0, int(u % TILE) - 2):int(u % TILE) + 3]
     q = root[q[q > 0]]; q = q[q != sea]; assert len(q), (la, lo)
-    q = min(set(q.tolist()), key=lambda f: size_of[f]); assert size_of[q] <= 500, (la, lo, size_of[q]); basin.add(q)   # 옆의 섬·본토를 잘못 고르지 않게
+    q = [f for f in set(q.tolist()) if size_of[f] <= 500]; assert q, (la, lo); basin.add(max(q, key=lambda f: size_of[f]))   # 옆의 섬·본토(500칸 넘음)도, 선 사이에 낀 한 칸짜리도 고르지 않게
 WAT = np.zeros(len(par), bool); WAT[1:] = (root[1:] == sea) | np.isin(root[1:], list(basin))
 def water_of(k):
     if k not in edge: return np.ones((TILE, TILE), bool)
@@ -105,18 +108,13 @@ def water_of(k):
 cross = ndimage.generate_binary_structure(2, 1); idx = {"cell_px": CELL_PX, "tile": TILE, "z": 17, "states": {"0": "물", "1": "육지", "2": "방파제·방사제 벽"}, "tiles": []}; size = 0
 # 2) 타일로 굽는다
 for (bx, by) in sorted(want):
-    n = TILE + 2 * MARGIN; region = np.zeros((n, n), bool); near = np.zeros((n, n), bool)
+    n = TILE + 2 * MARGIN; region = np.zeros((n, n), bool)
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             k = (bx + dx, by + dy); X, Y = MARGIN + dx * TILE, MARGIN + dy * TILE; xs, xe, ys, ye = max(0, X), min(n, X + TILE), max(0, Y), min(n, Y + TILE)
             region[ys:ye, xs:xe] = water_of(k)[ys - Y:ye - Y, xs - X:xe - X]
-            ix, iy = pts(k); ix, iy = ix + X, iy + Y; m = (ix >= 0) & (ix < n) & (iy >= 0) & (iy < n); near[iy[m], ix[m]] = True
     lo, la = lonlat(bx * TILE - MARGIN + np.arange(n) + .5, by * TILE - MARGIN + np.arange(n) + .5); nm = north(la[:, None], lo[None, :])
-    water = region
-    if nm.any():
-        w = near & region
-        for _ in range(REACH): w = ndimage.binary_dilation(w, structure=cross, mask=region)
-        water = region & (w | ~nm)
+    water = region & ~nm
     ids = by_tile.get((bx, by), []); wi = [i for i in ids if CAT[i] in (11, 12)]
     line = draw((bx, by), ids, MARGIN); wall = draw((bx, by), wi, MARGIN); body = draw((bx, by), wi, MARGIN, True)
     nb = ndimage.binary_dilation(water, structure=cross); st = np.ones((n, n), np.uint8); st[water] = 0
