@@ -1769,6 +1769,19 @@ html[data-theme=night] #pointDlg{
 .toast .undo{min-height:48px;min-width:48px}
 .infoMore>summary{min-height:48px}
 .side .ibtn,.side.under .ibtn{min-width:48px;min-height:48px;width:48px;height:48px}   /* 지도 옆 단추 줄 */
+/* 폰을 가로로 돌리면 지도가 90px쯤만 남아 세로 단추 줄이 '히트' 뒤와 화면 아래로 숨는다 → 검색칸 오른쪽에 가로로 놓는다 */
+@media (orientation:landscape) and (max-height:480px){
+  .top{right:214px}
+  .side.under{top:8px!important;flex-direction:row}
+  .mapbox.flatCard .legend{opacity:0;pointer-events:none}
+  /* 카드: 왼쪽에 자리 이름, 오른쪽에 유속·정조. 안전 안내는 늘 그 위에 한 줄로 */
+  .mapbox.flatCard #fCard .cardBody{display:grid;grid-template:"set set" "ban ban" "name metric" "more more" / minmax(0,1fr) minmax(0,1.3fr);column-gap:var(--space-4);align-content:start}
+  .mapbox.flatCard #fcSetToday{grid-area:set;justify-self:start}.mapbox.flatCard #iBan{grid-area:ban}.mapbox.flatCard #fCard .fc-h{grid-area:name}
+  .mapbox.flatCard #fCard .pointMetrics{grid-area:metric;margin-top:0;border-block:0}.mapbox.flatCard #fcMore{grid-area:more}
+  .side.under .ibtn+.ibtn{border-top:0;border-left:1px solid var(--line)}
+  .side.under .ibtn:first-child{border-radius:var(--radius-md) 0 0 var(--radius-md)}
+  .side.under .ibtn:last-child{border-radius:0 var(--radius-md) var(--radius-md) 0}
+}
 #todayWeek,#todayOpenMap,#todayPlan{min-height:48px}
 #fCard #fcClose,#fCard #fcStar{min-width:48px;min-height:48px;width:48px;height:48px}
 #fCard #fcStar{right:56px}
@@ -7528,23 +7541,25 @@ function placeBottom(){
     if(strip)strip.style.marginTop=stripMode?-stripH+'px':'';
     mbEl._stripKey=mbKey; try{map.invalidateSize({pan:false,animate:false});}catch(e){}
   }
-  const mapBox=mbEl.getBoundingClientRect(), ext=stripMode?stripH:0;
+  // 가로로 돌린 폰: 단추 줄이 검색칸 옆에 누워 있다. 카드가 지도 높이를 다 쓰고 오른쪽에 '히트' 자리만 비운다(범례는 카드가 닫히면 돌아온다).
+  const flat=open&&$('.side').offsetWidth>$('.side').offsetHeight; mbEl.classList.toggle('flatCard',flat);
+  const mapBox=mbEl.getBoundingClientRect(), ext=stripMode&&!flat?stripH:0;
   if(open){
     const credits=$('#mapCredits').getBoundingClientRect();
     const bottom=(credits.height?Math.ceil(mapBox.bottom-credits.top)+2:0)+ext;
     const top=$('.top').getBoundingClientRect().bottom;
     const tools=Math.max(legend.offsetHeight,bite.offsetHeight);
     toolOffset=Math.max(toolOffset,bottom-ext+8);
-    const maxHeight=Math.max(0,Math.floor(mapBox.bottom-top-(stripMode?ext:tools+toolOffset)-8));
+    const maxHeight=Math.max(0,Math.floor(mapBox.bottom-top-(flat?bottom:stripMode?ext:tools+toolOffset)-8));
     const side=$('.side').getBoundingClientRect();
     card.style.setProperty('--point-card-bottom',bottom+'px');
     card.style.setProperty('--point-card-max-height',maxHeight+'px');
     // 오른쪽 단추와 같은 높이에서도 시트와 단추를 함께 누를 수 있게 폭을 비운다.
-    card.style.setProperty('--point-card-right','10px');
-    if(side.width&&card.getBoundingClientRect().top<side.bottom+8){
+    card.style.setProperty('--point-card-right',flat?bite.offsetWidth+20+'px':'10px');
+    if(side.width&&!flat&&card.getBoundingClientRect().top<side.bottom+8){
       card.style.setProperty('--point-card-right',Math.ceil(mapBox.right-side.left+8)+'px');
     }
-    lift=stripMode?0:card.offsetHeight;
+    lift=stripMode||flat?0:card.offsetHeight;
     if(!zoom.hidden){
       const biteRight=mapBox.right-bite.getBoundingClientRect().left;
       zoom.style.right=Math.ceil(biteRight+8)+'px';
