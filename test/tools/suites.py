@@ -15,7 +15,7 @@ GROUPS = {
     '할 일(처음부터 끝까지)': ['qa_flow'],
     '디자인 자동 검사': ['qa_design', 'qa_b67', 'qa_place', 'qa_msg'],
     '지도·흐름선·항내 추정': ['qa_realshape', 'qa_full', 'qa_sim', 'qa_stage1', 'qa_stage2', 'qa_stage4', 'qa_stage5',
-                          'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
+                          'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_reclist_1224', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
                           'qa_near', 'qa_precalc', 'qa_trap', 'qa_eddy', 'qa_edge_rim', 'qa_fine12', 'qa_coast12', 'qa_slide', 'qa_realat_edge'],
     '조석·물때': ['qa_tidechip', 'qa_newapi', 'qa_tide_cast', 'qa_edge4_1224', 'qa_edge5_1224', 'qa_edge6_1224'],
     '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_more'],

@@ -129,7 +129,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(500)
         t = page.locator('#restList li').inner_text()
         check(T + 'F20 기압 줄과 수치 차이', '1018 hPa' in t and '수온이 2.0℃ 낮았어요.' in t and '느렸어요.' in t and '기압이 3 hPa 높았어요.' in t, t)
-        check(T + 'F21 3번 미만이면 참고만', '2번뿐이라 참고만 하세요.' in t, t)
+        check(T + 'F21 3번 미만이면 횟수를 알림', '이 자리 유속 기록은 2번뿐이에요.' in t, t)
         page.locator('#restList').scroll_into_view_if_needed()
         page.screenshot(path=str(QA_DIR / f'feat_rest_{width}.png'))
         page.evaluate("l=>{const a=JSON.parse(localStorage.getItem('fishmap.log.v1'));a.push(JSON.parse(l));localStorage.setItem('fishmap.log.v1',JSON.stringify(a));}", json.dumps(dict(base, t=ms - 864e5 * 30, sp=.5)))

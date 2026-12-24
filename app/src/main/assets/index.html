@@ -485,7 +485,11 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .cbRow{display:flex;gap:6px}
 .cbRow input{flex:1;min-width:0}
 .cbBtn{flex:none;min-width:64px;min-height:48px;padding:0 var(--space-2);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
-.cbList{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);overflow:hidden}
+/* 펼친 목록은 입력칸과 달라 보여야 한다: 단추를 채우고, 목록은 안으로 들여 강조 테두리·그림자·바탕색을 준다 */
+.cbBtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.cbList{list-style:none;margin:4px 0 var(--space-4) var(--space-4);padding:0;border:2px solid var(--accent);border-radius:var(--radius-md);background:var(--panel-sunk);box-shadow:0 6px 16px rgba(0,0,0,.22);overflow:hidden}
+.cbList li[aria-selected="true"]{background:var(--accent);color:var(--panel);font-weight:700}
+.cbList li[aria-selected="true"]::after{content:"✓";margin-inline-start:auto}
 .cbList[hidden]{display:none}
 .cbList li{min-height:44px;display:flex;align-items:center;padding:0 var(--space-3);cursor:pointer;border-top:1px solid var(--line);font-size:calc(16px*var(--fs))}
 .cbList li:first-child{border-top:0}
@@ -627,13 +631,22 @@ html[data-fs=l] #logList .l2.main .n i{text-align:right}
 #restPanel .restChips .btn{height:auto;min-height:44px;min-width:44px}
 #restPanel .restChips .btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 #restBox h2{margin:var(--space-4) 6px var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
-#restList li{display:block}
-#restList .restTop{display:flex;justify-content:space-between;gap:var(--space-2);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
-#restList .restWhyLn{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
-#restList table{width:100%;border-collapse:collapse;margin:var(--space-2) 0;font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
-#restList th,#restList td{text-align:left;padding:2px var(--space-1) 2px 0;font-weight:400;vertical-align:top}
+/* 쉬어간 날도 입질 기록과 같은 카드: 머리줄 · 이유 딱지 · 3칸 값(견줄 입질이 있으면 두 열 표) · 작은 지우기 (2026-12-24) */
+#restList li{display:block;border:1px solid var(--line)!important;border-radius:var(--radius-lg);padding:var(--space-3)!important;margin:var(--space-3) 0!important;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#restList .restTop{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-2);font-weight:700;font-size:calc(16px*var(--fs))}
+#restList .restTop .restFishName{flex:none;font-weight:400;color:var(--text-muted)}
+#restList .restWhyLn{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-2) 0 0}
+#restList .restWhyLn span{border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--space-hair) var(--space-2);background:var(--panel-sunk);font-size:calc(var(--fs-note,12px)*var(--fs));font-weight:600}
+#restList .restGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin:var(--space-2) 0 0}
+#restList .restGrid div{min-width:0;line-height:1.3;font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
+#restList .restGrid dt{color:var(--text-muted)}
+#restList .restGrid dd{margin:0}
+#restList table{width:100%;border-collapse:collapse;margin:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs));font-variant-numeric:tabular-nums}
+#restList th,#restList td{text-align:left;padding:var(--space-1);font-weight:400;vertical-align:top;border-top:1px solid var(--line)}
+#restList tr:first-child th{border-top:0;font-weight:700;color:var(--text)}
 #restList th{color:var(--text-muted)}
-#restList .btn{height:auto;min-height:44px}
+#restList .restFoot{display:flex;justify-content:flex-end;margin-top:var(--space-2)}
+#restList .btn{height:auto;min-height:44px;background:transparent;border:1px solid var(--line-control-contrast)}
 #logPinRow{display:flex;align-items:center;gap:var(--space-2);min-height:44px;font-size:calc(var(--fs-body)*var(--fs))}
 #logPinRow input{width:22px;height:22px;flex:none}
 #logMng{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line);display:flex;gap:var(--space-2);flex-wrap:wrap}
@@ -691,7 +704,7 @@ html[data-theme=light] .tideCast input{color-scheme:light}
 #tideCastRows small{font-size:inherit;color:var(--text-muted)}
 #tideCastFish{margin:var(--space-3) 0 0;line-height:1.5}
 #speciesAim{width:100%;height:auto;min-height:48px;margin-top:var(--space-3);white-space:normal}
-#restList .restDiff{margin:var(--space-1) 0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
+#restList .restDiff{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-sunk);font-size:calc(var(--fs-body)*var(--fs));line-height:1.5}
 #restList .restDiff .ts{display:block}
 .samplebadge{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:var(--status-sample-bg);color:var(--status-sample);border:1px solid var(--line-sample)}
 /* 하단 시트 */
@@ -1555,7 +1568,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .fishRecent[hidden]{display:none}
 .frHead{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2)}
 .frHead h2{margin:0;font-size:calc(var(--fs-body)*var(--fs))}
-#fishRecentAll{background:none;border:0;color:var(--text-accent);font-weight:700;min-height:48px;padding:0 var(--space-1);font-size:calc(var(--fs-note,12px)*var(--fs));cursor:pointer}
+#fishRecentAll{background:none;border:0;color:var(--accent);font-weight:700;min-height:48px;padding:0 var(--space-1);font-size:calc(var(--fs-note,12px)*var(--fs));cursor:pointer}
 #fishRecentList{list-style:none;margin:0;padding:0}
 #fishRecentList li{display:flex;gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--line)}
 #fishRecentList .frT{flex:none;min-width:5.2em}
@@ -6002,10 +6015,12 @@ function comboHtml(id,field,label,val){const lure=field==='lure', cur=val==null?
     +`<input type="text" id="${id}" data-cb="${field}" ${lure?'inputmode="decimal"':''} autocomplete="off" maxlength="20" placeholder="${lure?'고르거나 숫자로 쓰기':'고르거나 직접 쓰기'}" value="${attrH(cur)}">`
     +`<button type="button" class="cbBtn" aria-expanded="false" aria-controls="${id}List" aria-label="${label} 목록 열기">목록 ${uiI('dn')}</button></div>`
     +`<ul class="cbList" id="${id}List" role="listbox" aria-label="${label}" hidden>`+items.map(o=>`<li role="option" tabindex="-1" data-v="${attrH(o)}">${escH(o)}</li>`).join('')+`</ul></div>`;}
-function cbCloseAll(except){document.querySelectorAll('.cb').forEach(cb=>{const l=cb.querySelector('.cbList'), b=cb.querySelector('.cbBtn'); if(l===except)return; l.hidden=true; b.setAttribute('aria-expanded','false'); b.innerHTML='목록 '+uiI('dn');});}
+function cbCloseAll(except){document.querySelectorAll('.cb').forEach(cb=>{const l=cb.querySelector('.cbList'), b=cb.querySelector('.cbBtn'); if(l===except)return; l.hidden=true; cbBtnSet(b,false);});}
+function cbBtnSet(b,open){b.setAttribute('aria-expanded',String(open)); b.setAttribute('aria-label',b.closest('.cb').querySelector('label').textContent+' 목록 '+(open?'닫기':'열기')); b.innerHTML=(open?'닫기 ':'목록 ')+uiI(open?'up':'dn');}
 document.addEventListener('click',e=>{
   const b=e.target.closest('.cbBtn'); if(b){const l=b.closest('.cb').querySelector('.cbList'), open=l.hidden; cbCloseAll(open?l:null);
-    if(open){l.hidden=false;b.setAttribute('aria-expanded','true');b.innerHTML='목록 '+uiI('up');} else {l.hidden=true;b.setAttribute('aria-expanded','false');b.innerHTML='목록 '+uiI('dn');} return;}
+    l.hidden=!open; cbBtnSet(b,open);
+    if(open){const v=b.closest('.cb').querySelector('input').value.trim()||'안 적음'; for(const li of l.children)li.setAttribute('aria-selected',String(li.dataset.v===v)); l.scrollIntoView({block:'nearest'});} return;}
   const o=e.target.closest('.cbList li'); if(o){const cb=o.closest('.cb'), inp=cb.querySelector('input'), v=o.dataset.v; cbCloseAll();
     if(v==='직접 쓰기'){inp.focus(); try{inp.select();}catch(x){}} else {inp.value=v==='안 적음'?'':v; cb.querySelector('.cbBtn').focus();} return;}
   if(!e.target.closest('.cb'))cbCloseAll();},true);
@@ -10031,7 +10046,9 @@ function fishRecentRender(place){
     return `<li><div class="frT"><b>${hhmm(r.t)}</b><small>${ago(Math.floor((now-r.t)/60000))}</small></div><div class="frC">${chips}</div></li>`;}).join('');
   const list=$('#fishRecentList'); if(list.innerHTML!==html)list.innerHTML=html;
 }
-$('#fishRecentAll').onclick=()=>{haptic('tick'); showMain('record',true);};
+// '전체 기록'이므로 마지막에 고른 어종 필터는 푼다(입질 기록은 어종이 비어 있어 필터에 걸리면 통째로 안 보인다). 요약이 아니라 목록부터 보인다
+$('#fishRecentAll').onclick=()=>{haptic('tick'); showMain('record',true); const had=fltGet().length; if(had){fltSet([]); toast('어종 필터를 풀었어요',2000);}
+  $('#logListRow').scrollIntoView({block:'start'});};
 function renderFish(){
   const place=fishSession, now=Date.now(), th=nowMin()/60;
   const coastal=coastPlace(place);
@@ -10268,7 +10285,7 @@ function restDiff(r,near,log){
   if(p!=null)out.push(`기압이 ${Math.round(Math.abs(p))} hPa ${p<0?'낮았어요':'높았어요'}.`);
   const sp=log.map(x=>x.sp).filter(x=>x!=null);
   if(sp.length>=3)out.push(`이 자리 입질 ${sp.length}번의 유속은 ${spdText(Math.min(...sp))}~${spdText(Math.max(...sp))}였어요.`);
-  else out.push(sp.length?`유속이 남은 이 자리 입질은 ${sp.length}번뿐이라 참고만 하세요.`:'이 자리 입질에는 유속이 남은 기록이 없어요.');
+  else out.push(sp.length?`이 자리 유속 기록은 ${sp.length}번뿐이에요.`:'이 자리 입질에는 유속이 남은 기록이 없어요.');
   return `<p class="restDiff">${out.map(x=>`<span class="ts">${escH(x)}</span>`).join('')}</p>`;
 }
 // 같은 자리(600m)에서 입질이 났던 가장 가까운 때와 나란히 보여 준다. 원인 판단 문장은 쓰지 않는다.
@@ -10278,13 +10295,14 @@ function renderRest(){
   const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>restWt(r)==null?'':restWt(r)+'℃'],['기압',r=>r.pa==null?'':Math.round(r.pa)+' hPa'],['바람',r=>r.wind==null?'':`${r.wdir} ${r.wind}m/s`]];
   $('#restList').innerHTML=a.map((r,i)=>{
     const same=log.filter(x=>x.src!=='photo'&&distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t)), near=same[0];
-    const head=near?`<tr><th></th><th>이날</th><th>${escH(dstr(near.t))} 입질</th></tr>`:'';
-    const body=rows.map(([k,f])=>{const v=f(r)||'', w=near?f(near)||'':''; if(!v&&!w)return '';
-      return `<tr><th>${k}</th><td>${escH(v||'-')}</td>${near?`<td>${escH(w||'-')}</td>`:''}</tr>`;}).join('');
-    const why=[r.fish,...(r.why||[])].filter(Boolean).join(' · ');
-    return `<li><div class="restTop"><span>${escH(dstr(r.t))} ${escH(hhmm(r.t))} · ${escH(r.name||'이름 없는 자리')}</span></div>`
-      +(why?`<p class="restWhyLn">${escH(why)}</p>`:'')+(body?`<table>${head}${body}</table>`:'')+(near?restDiff(r,near,same):'')
-      +`<button type="button" class="btn" data-rest-del="${i}">지우기</button></li>`;}).join('');
+    const vals=rows.map(([k,f])=>[k,f(r)||'',near?f(near)||'':'']).filter(([,v,w])=>v||w);
+    // 견줄 입질이 없으면 입질 카드와 같은 3칸, 있으면 두 열 표
+    const body=!vals.length?'':near?`<table><tr><th></th><th>이날</th><th>${escH(dstr(near.t))} 입질</th></tr>${vals.map(([k,v,w])=>`<tr><th>${k}</th><td>${escH(v||'-')}</td><td>${escH(w||'-')}</td></tr>`).join('')}</table>`
+      :`<dl class="restGrid">${vals.map(([k,v])=>`<div><dt>${k}</dt><dd>${escH(v)}</dd></div>`).join('')}</dl>`;
+    const why=r.why||[];
+    return `<li><div class="restTop"><span>${escH(dstr(r.t))} ${escH(hhmm(r.t))} · ${escH(r.name||'이름 없는 자리')}</span>${r.fish?`<span class="restFishName">${chartIcon('fish')} ${escH(r.fish)}</span>`:''}</div>`
+      +(why.length?`<p class="restWhyLn">${why.map(x=>`<span>${escH(x)}</span>`).join('')}</p>`:'')+body+(near?restDiff(r,near,same):'')
+      +`<div class="restFoot"><button type="button" class="btn" data-rest-del="${i}">지우기</button></div></li>`;}).join('');
 }
 const restGone={list:[],btn:null};
 $('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest-del]'); if(!b)return;

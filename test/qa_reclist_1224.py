@@ -1,0 +1,40 @@
+"""낚시 중 '전체 기록 보기'에 이번 입질이 보이는지, 편집의 '목록'이 열린 것으로 보이는지 (2026-12-24)."""
+import json
+from playwright.sync_api import sync_playwright
+from qa_browser import launch_chromium
+
+exec(open('test/qa_redesign_map.py', encoding='utf-8').read().split('def map_geometry')[0])
+OLD = [{'t': 1765000000000 + i * 3600000, 'lat': 34.9, 'lng': 128.0, 'name': '옛 자리', 'mul': '8물',
+        'fish': '갑오징어', 'gear': '에깅'} for i in range(3)]
+
+with sync_playwright() as p:
+    br = launch_chromium(p)
+    page = br.new_page(viewport={'width': 360, 'height': 780})
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    open_page(page, today_point=True)
+    page.evaluate("o=>{localStorage.setItem('fishmap.log.v1',JSON.stringify(o));localStorage.setItem('fishmap.fishflt.v1','[\"갑오징어\"]')}", OLD)
+    page.evaluate("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='알겠어요'); if(b)b.click();})()")
+    page.locator('[data-main-tab=today]').click()
+    page.locator('#fishStart').click()
+    page.wait_for_timeout(800)
+    page.locator('#fishBite').click()
+    page.wait_for_timeout(900)
+    page.locator('#fishRecentAll').click()
+    page.wait_for_timeout(900)
+    check('R1 어종 필터가 있어도 전체 기록에 이번 입질이 보임', page.locator('#logList>li').count() == 4)
+    top = page.evaluate("document.querySelector('#logListRow').getBoundingClientRect().top")
+    check('R2 요약이 아니라 기록 목록부터 보임', -2 <= top < 120, top)
+    page.locator('#logList [data-edit]').first.click()
+    btn = page.locator('#logList .cbBtn').first
+    off = btn.evaluate('e=>getComputedStyle(e).backgroundColor')
+    btn.click()
+    page.wait_for_timeout(400)
+    look = page.evaluate("""()=>{const b=document.querySelector('#logList .cbBtn'), l=b.closest('.cb').querySelector('.cbList'), s=getComputedStyle(l);
+      return [getComputedStyle(b).backgroundColor, b.textContent.trim(), s.borderTopWidth, l.querySelectorAll('[aria-selected=true]').length]}""")
+    check('R3 열면 단추 색·글이 바뀌고 목록에 테두리와 고른 값 표시', look[0] != off and look[1] == '닫기' and look[2] == '2px' and look[3] == 1, look)
+    btn.click()
+    check('R4 다시 누르면 닫히고 글이 목록', btn.inner_text().strip() == '목록' and page.locator('#logList .cbList:visible').count() == 0)
+    check('R5 스크립트 오류 없음', not errs, errs[:3])
+    br.close()
+print(f'결과: {sum(results)}/{len(results)}')
