@@ -3449,6 +3449,20 @@ async function coast12Override(m,cw,ch,size,id){
       m[j*cw+i]=t[(cy&511)*512+(cx&511)]===0?1:0; n++;}}
   return n;
 }
+// 지도 그림을 못 받은 칸(2)만 전국 바다·뭍 자료(약 190m 칸, coast-low.bin, tools/make_coast_low.py)로 채운다. 넓게 본 화면에서 뭍까지 바다로 치지 않게(2026-12-24)
+const LOWC={x0:147840,y0:67008,w:3584,h:3328,PX:192,d:undefined,p:null};
+function lowReady(){
+  if(LOWC.d||LOWC.p)return LOWC.p||Promise.resolve(LOWC.d);
+  LOWC.p=(async()=>{try{const r=await fetch('coast-low.bin'); if(!r.ok)throw 0;
+      const a=new Uint8Array(await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+      if(a.length!==LOWC.w*LOWC.h/8)throw 0; LOWC.d=a;}catch(e){LOWC.d=null;} LOWC.p=null; return LOWC.d;})();
+  return LOWC.p;}
+function lowFill(m,cw,ch,size){
+  const a=map.project(map.containerPointToLatLng([0,0]),17), b=map.project(map.containerPointToLatLng([size.x,size.y]),17), kx=(b.x-a.x)/size.x, ky=(b.y-a.y)/size.y; let n=0;
+  for(let j=0;j<ch;j++){const Y=Math.floor((a.y+(j+.5)*MS*ky)/LOWC.PX)-LOWC.y0; if(Y<0||Y>=LOWC.h)continue;
+    for(let i=0;i<cw;i++){if(m[j*cw+i]!==2)continue; const X=Math.floor((a.x+(i+.5)*MS*kx)/LOWC.PX)-LOWC.x0; if(X<0||X>=LOWC.w)continue;
+      m[j*cw+i]=(LOWC.d[(Y*LOWC.w+X)>>3]>>(7-(X&7)))&1; n++;}}
+  return n;}
 let maskPartial=false;   // 지도 그림을 (일부라도) 못 받아 바다인지 뭍인지 모르는 칸이 있었다
 function buildMask(){
   clearTimeout(maskTimer);
@@ -3490,8 +3504,9 @@ function buildMaskNow(id){
     // 해안선만 12m 정밀 타일 기준으로(2026-12-18, 영종도 갯벌이 육지로 읽히던 문제): 타일이 있는 칸은 타일의 바다/육지로 덮어쓰고, 없는 칸은 위 지도 색 그대로.
     try{ MASKSTAT.c12=await coast12Override(m,cw,ch,size,id); }catch(e){MASKSTAT.c12=-1;}
     if(id!==maskId)return;
-    if(!d&&!(MASKSTAT.c12>0)){maskState='fail';return;}
     maskPartial=m.includes(2);
+    if(maskPartial){const low=await lowReady(); if(id!==maskId)return; MASKSTAT.low=low?lowFill(m,cw,ch,size):0;}
+    if(!d&&!(MASKSTAT.c12>0)&&!(MASKSTAT.low>0)){maskState='fail';return;}
     if(maskPartial)for(let i=0;i<m.length;i++)if(m[i]===2)m[i]=0; // 모르는 칸은 비운다
     rockCarve(m,cw,ch,view);
     mask=m; mW=cw; mH=ch; window.__bridgeView=view; bridgeLoad();
@@ -9867,9 +9882,15 @@ function fmMaskBuild(pos){
     if(ty<0||ty>=n)continue;
     jobs.push(tileImg(`https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png`).then(im=>{if(!im)return 0; cx.drawImage(im,(tx*256-nw.x)/FM_MS,(ty*256-nw.y)/FM_MS,256/FM_MS+0.5,256/FM_MS+0.5); return 1;}));
   }
-  Promise.all(jobs).then(ok=>{
+  Promise.all(jobs).then(async ok=>{
     if(key!==FM.maskKey)return;
-    if(!ok.some(Boolean)){FM.mask=null; FM.maskState='fail'; return;}   // 타일을 못 받음 → 메인 지도처럼 전부 바다로 본다
+    if(!ok.some(Boolean)){ // 지도 그림을 못 받음 → 정밀 해안선으로. 그 자료도 없는 곳만 전부 바다로 본다
+      const idx=await fineReady(), mk=new Uint8Array(cw*ch), tl=new Map(); let n=0;
+      if(idx instanceof Set)for(let bx=Math.floor(nw.x/1536);bx<=Math.floor((nw.x+FM.w)/1536);bx++)for(let by=Math.floor(nw.y/1536);by<=Math.floor((nw.y+FM.h)/1536);by++)tl.set(bx+'_'+by,await fineTile(bx,by));
+      if(key!==FM.maskKey)return;
+      for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const X=Math.floor((nw.x+(i+.5)*FM_MS)/3),Y=Math.floor((nw.y+(j+.5)*FM_MS)/3),t=tl.get(Math.floor(X/512)+'_'+Math.floor(Y/512)); if(!t)continue; mk[j*cw+i]=t[(Y&511)*512+(X&511)]===0?1:0; n++;}
+      if(n===cw*ch){FM.mask=mk; FM.mw=cw; FM.maskState='ready'; FM.parts=[]; fmDrawStill(); return;}
+      FM.mask=null; FM.maskState='fail'; return;}
     try{const d=cx.getImageData(0,0,cw,ch).data, mk=new Uint8Array(cw*ch); for(let i=0;i<cw*ch;i++)if(isWaterRGB(d[i*4],d[i*4+1],d[i*4+2]))mk[i]=1; FM.mask=mk; FM.mw=cw; FM.maskState='ready';}
     catch(e){FM.mask=null; FM.maskState='fail';}
     FM.parts=[]; fmDrawStill();

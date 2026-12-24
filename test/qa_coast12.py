@@ -18,6 +18,12 @@ P=json.load(open('test/tools/coast12_points.json',encoding='utf-8'))['점']; got
 good=sum((c>0)==(w>0) for w,c,_,_ in use); wet=[g[2:] for g in use if g[0]==1 and g[1]==0]
 ck('C3 전국 무작위 점이 지도와 98% 넘게 맞음',len(use)>1850 and good>=len(use)*.98,[good,len(use)])
 ck('C4 뭍을 바다로 본 곳이 0.6% 아래',len(wet)<=len(use)*.006,[len(wet),wet[:8]])
+LOW=zlib.decompress(open('app/src/main/assets/coast-low.bin','rb').read())
+def low(la,lo):
+    n=2**25/192; X=int((lo+180)/360*n)-147840; s=math.sin(math.radians(la)); Y=int((0.5-math.log((1+s)/(1-s))/(4*math.pi))*n)-67008
+    return None if not(0<=X<3584 and 0<=Y<3328) else LOW[(Y*3584+X)>>3]>>(7-(X&7))&1
+lu=[(w,low(a,b)) for a,b,w in P]; lu=[g for g in lu if g[1] is not None]; lg=sum((c==0)==(w>0) for w,c in lu); v=[low(35.5,127.6),low(36.5,128.0),low(34.0,127.9),low(36.5,125.6),low(33.38,126.55)]
+ck('C8 줄인 바다·뭍 자료가 지도와 94% 넘게 맞고, 내륙·한라산은 뭍, 먼바다는 바다',lg>=len(lu)*.94 and v==[0,0,1,1,0],[lg,len(lu),v])
 if DIR!='app/src/main/assets/coast12': print(f"결과: {sum(pre)}/{len(pre)}"); sys.exit()
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
 exec(src+'''
@@ -35,6 +41,12 @@ exec(src+'''
         check('C5 '+n+': 흐름선 바다 판정 — 곶·섬은 뭍, 물목은 바다', E(w%(la,lo)) is False and E(w%(sa,so)) is True, [E(w%(la,lo)),E(w%(sa,so))])
         r=E("(()=>{const p=_map.project([%f,%f],15); for(const k of __QA.SIM.view){const T=__QA.SIM.tiles.get(k); if(!T||!T.solid)continue; const i=Math.floor((p.x-T.ox)/12),j=Math.floor((p.y-T.oy)/12); if(i>=0&&j>=0&&i<T.gx&&j<T.gy)return T.solid[j*T.gx+i];} return null;})()"%(la,lo))
         check('C6 '+n+': 유속 계산도 그 자리를 벽으로 봄', r==1, r)
+    pg.route('**/tile.openstreetmap.org/**',lambda r:r.abort())   # 지도 그림을 하나도 못 받는 때
+    for z,(la,lo),sea in ((8,(35.5,127.6),(34.55,127.95)),(10,(36.35,127.4),None),(11,(33.38,126.55),None),(9,(35.05,127.75),(34.55,127.95))):
+        go(z,la+.01,lo+.01,1500); pg.wait_for_timeout(1200)
+        w="(()=>{const p=_map.latLngToContainerPoint([%f,%f]); return __QA.isWater(p.x,p.y);})()"
+        got=[E(w%(la,lo)),E(w%sea) if sea else None]
+        check(f'C9 지도 그림 없이 확대 {z}: 뭍에는 흐름선 없음, 바다에는 있음', got[0] is False and got[1] in (True,None), got)
     check('C7 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
