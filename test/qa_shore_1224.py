@@ -30,6 +30,10 @@ exec(src + r'''
     check('S4 많이 줄인 지도에서는 거리를 말하지 않음', r is None, r)
     go(16, 34.90, 128.0, 1500); r = shore(34.90, 128.0)
     check('S5 가까이 뭍이 없으면 말하지 않음', r is None, r)
+    # 지도 그림 가운데 일부만 못 받음: 빈 조각을 뭍으로 읽으면 안 된다
+    pg.route('**/tile.openstreetmap.org/15/**', lambda route: route.abort() if int(route.request.url.split('/')[-2]) % 2 else route.fallback())
+    go(15, la, lo, 1800); r = shore(la, lo); part = E("__QA.maskPart()")
+    check('S7 지도 조각을 일부 못 받으면 방향을 말하지 않음', r is None and part[0] is True and 0 < part[1] < part[2], [r, part])
     check('S6 오류 없음', not errs, errs[:2])
     br.close()
 print(f'결과: {sum(res)}/{len(res)}')
