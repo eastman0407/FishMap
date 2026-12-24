@@ -2065,7 +2065,7 @@ html[data-theme=night] #pointDlg{
     <h4 class="fishmapLayerTitle">지도 표시</h4>
     <div class="lchecks">
       <label title="보라색 화살표로 조류예보 지점을 보여줘요"><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><svg class="ui cfArrow" viewBox="0 0 24 24"><path d="M5 17 19 7m0 0h-7m7 0v7"/></svg></span>조류예보 지점</span><small id="cfSwitchHint">10단계 이상</small></label>
-      <label title="갯벌 범위를 점선으로 보여줘요 · 일부 지역만"><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><i class="dotLine"></i></span>갯벌 범위 점선</span><small id="tidalSwitchHint">11단계 이상</small></label>
+      <label title="서해·남해 갯벌 범위를 점선으로 보여줘요 · 영종도 북쪽은 자료가 없어요"><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><i class="dotLine"></i></span>갯벌 범위 점선</span><small id="tidalSwitchHint">11단계 이상</small></label>
     </div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
     <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span><span data-chart-icon="settings"></span> 설정 · 키 · 백업</span><span class="lgo">›</span></button>
@@ -4688,7 +4688,8 @@ $('#flowBtn').onclick=e=>{showFlow=!showFlow;syncToggle($('#flowBtn'),showFlow);
 // ================= 간출암·노출암 (국립해양조사원 전자해도 자료, 앱에 내장) =================
 // 간출암: 썰물 때만 드러나는 바위 — 낚시 자리이자 밀물 때 위험. 노출암: 항상 드러난 바위.
 // 모양으로 가른다(C-06-5, 밤낚시 모드에서 색이 한 색이 돼도 남는다): 채운 주황 원=지금 드러남 · 속 빈 파란 원=지금 잠김 · 작은 흰 점=노출암.
-// ── 갯벌 범위 (국립해양조사원 조간대 구역 → tidal.json: [남,서,북,동,[[위,경,위,경…] 바깥, 구멍…]]) ──
+// ── 갯벌 범위 (tidal.json: [남,서,북,동,[[위,경,위,경…] 바깥, 구멍…]]) ──
+// 112곳은 국립해양조사원 조간대 구역, 여섯째 값이 1인 것은 수심 자료로 추정한 곳(tools/make_tidal_flats.py, 2026-12-24)
 const TIDAL={on:true,data:null,loading:false,MIN:11};
 const tidalPane=map.createPane('tidal'); tidalPane.style.zIndex=410; tidalPane.style.pointerEvents='none';
 const tidalRenderer=L.canvas({padding:0.3,pane:'tidal'});
