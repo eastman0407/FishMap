@@ -10,7 +10,7 @@
 <script>if(!window.L)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>');</script>
 <style>
 /* hidden은 언제나 숨긴다: flex·grid·block을 주는 규칙이 이겨서 숨긴 단추가 남던 일(선택창의 '적용')을 막는다 */
-[hidden]{display:none!important}
+[hidden]:not([data-swipe-view]){display:none!important}
 :root {
   /* Typography, spacing, shape and elevation */
   /* C-05-4(build-119): 단계 사이가 고르지 않았다 — 11→13→16은 1.18·1.23배로 거의 같아 보이고
@@ -526,7 +526,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fpTabs{display:flex;gap:var(--space-2);overflow-x:auto;padding:var(--space-1) 0 var(--space-2)}
 .fpTab{flex:none;min-height:44px;height:auto;border-radius:999px;padding:0 14px;font-weight:700}
 .fpTab.on{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
-.fpHead{position:sticky;top:0;z-index:1;background:var(--panel);padding-bottom:var(--space-1)}
+.fpHead{position:sticky;top:0;z-index:var(--z-local-overlay);background:var(--panel);padding-bottom:var(--space-1)}
 .fpHead [hidden]{display:none}
 @media (max-height:560px){.fpHead{position:static}}
 #fpQ{box-sizing:border-box;width:100%;min-height:48px;padding:0 var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font:inherit;font-size:calc(16px*var(--fs))}
@@ -542,7 +542,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fpCard b{font-size:calc(16px*var(--fs))}.fpCard small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 .fpCard:active{opacity:.72}
 .fsRow{padding:var(--space-2) 0;border-top:1px solid var(--line)}
-.fsHd{display:flex;align-items:center;gap:var(--space-2)}.fsHd b{flex:1}.fsHd em{font-style:normal;font-weight:800}.fsHd img{width:32px;height:32px;object-fit:cover;border-radius:8px}
+.fsHd{display:flex;align-items:center;gap:var(--space-2)}.fsHd b{flex:1}.fsHd em{font-style:normal;font-weight:800}.fsHd img{width:32px;height:32px;object-fit:cover;border-radius:8px}.fsHd img.art{width:56px;object-fit:contain;background:#fff}
 .fsBar{height:10px;border-radius:5px;background:var(--panel2);margin:6px 0}.fsBar i{display:block;height:10px;border-radius:5px;background:var(--accent)}
 .fsRow small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 /* r19: 어종 필터 */
@@ -5744,7 +5744,7 @@ function fishStatsBlock(records){const by=new Map(); for(const r of records){con
   if(!arr.length)return box; const mx=arr[0][1].length;
   const top=(rs,key,skip)=>{const c=new Map(); for(const r of rs){const v=key(r); if(v&&v!==skip)c.set(v,(c.get(v)||0)+1);} const a=[...c].sort((x,y)=>y[1]-x[1]); return a.length&&a[0][1]>=2?a[0][0]:null;};
   for(const [f,rs] of arr.slice(0,6)){const n=rs.length, row=document.createElement('div'); row.className='fsRow';
-    const hd=document.createElement('div'); hd.className='fsHd'; if(FISH_IMG[f]){const im=document.createElement('img'); im.src=FISH_IMG[f]; im.alt=''; im.width=32; im.height=32; hd.append(im);}
+    const hd=document.createElement('div'); hd.className='fsHd'; const src=FISH_IMG[f]||SPECIES.cards?.get(normSpecies(f))?.thumb; if(src){const im=document.createElement('img'); im.src=src; im.alt=''; im.width=32; im.height=32; if(!FISH_IMG[f])im.className='art'; hd.append(im);}
     const nm=document.createElement('b'); nm.textContent=f; const ct=document.createElement('em'); ct.textContent=n+'건'; hd.append(nm,ct);
     const bar=document.createElement('i'); bar.style.width=Math.max(6,Math.round(n/mx*100))+'%'; bar.setAttribute('aria-hidden','true'); const bw=document.createElement('div'); bw.className='fsBar'; bw.append(bar);
     const note=document.createElement('small'); if(n>=3){const m=top(rs,r=>r.mul,''), p=top(rs,r=>{const g=phaseGroup(r.phase,r.sp); return g==="들물"||g==="날물"?g:null}); const bits=[m,p].filter(Boolean); note.textContent=bits.length?bits.join(' · ')+' 많음':'물때는 아직 고르지 않아요';} else note.textContent='3건 이상 모이면 잘 나온 물때를 알려 드려요';
@@ -9323,7 +9323,7 @@ function myPattern(a){a=a||(sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())
   const sp=a.map(r=>r.sp).filter(v=>v!=null).sort((x,y)=>x-y), wt=a.map(r=>r.wt).filter(v=>v!=null).sort((x,y)=>x-y);
   const hr=new Array(24).fill(0); a.forEach(r=>hr[new Date(r.t).getHours()]++); let bh=0,bv=-1; for(let h=0;h<24;h++){const v=hr[h]+hr[(h+1)%24]; if(v>bv){bv=v;bh=h;}}
   const mc={}; a.forEach(r=>{if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1;}); const mul=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0]);
-  const fc={}; a.forEach(r=>{if(r.fish)fc[r.fish]=(fc[r.fish]||0)+1;}); const fish=Object.entries(fc).sort((x,y)=>y[1]-x[1]).slice(0,3);
+  const fc={}; a.forEach(r=>{const f=fishCanon(r.fish); if(f)fc[f]=(fc[f]||0)+1;}); const fish=Object.entries(fc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   return {n,ready:true,g,exc:patEstOn()?0:a.filter(r=>r.ep).length,...gearStats(a),spR:sp.length>=5?[q(sp,.25),q(sp,.75)]:null,wtR:wt.length>=5?[q(wt,.25),q(wt,.75)]:null,hR:bv>=3?[bh,(bh+2)%24,bv]:null,mul,fish};}
 const patOn=()=>pref('patOn','')==='1';
 // 추천 점수 보정(켰을 때만): 유속이 내 범위면 +0.05(아니면 −0.03), 승부 시간이 내 시간대면 +0.03 → 보이는 점수 최대 +10점
