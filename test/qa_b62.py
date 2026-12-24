@@ -27,6 +27,7 @@ exec(src+r'''
         const cs=getComputedStyle(e), fg=P(cs.color), bg=bgOf(e); if(!bg||(fg.length>3&&fg[3]<0.3))continue; if(parseFloat(cs.opacity)<0.6)continue; if(e.closest('button:disabled,.past'))continue;
         const L1=lum(fg),L2=lum(bg), cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05), fs=parseFloat(cs.fontSize), big=fs>=24||(fs>=18.66&&+cs.fontWeight>=700);
         if(cr<(big?3:4.5))o.push([e.id||e.className||e.tagName,+cr.toFixed(2),t.trim().slice(0,10)]);} return o;"""
+    pg.wait_for_timeout(400)   # 단추 색이 바뀌는 0.16초 동안에 재면 중간색이 잡힌다
     v1=E("(()=>{"+D3+"})()")
     E("_map.fire('click',{latlng:_map.containerPointToLatLng([200,470])})"); pg.wait_for_timeout(700); v2=E("(()=>{"+D3+"})()"); E("__QA.pointView('none')")
     E("document.querySelector('#layersBtn').click(); document.querySelector('#setBtn').click()"); pg.wait_for_timeout(300); v3=E("(()=>{"+D3+"})()")

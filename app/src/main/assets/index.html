@@ -544,7 +544,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .fpCard b{font-size:calc(16px*var(--fs))}.fpCard small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 .fpCard:active{opacity:.72}
 .fsRow{padding:var(--space-2) 0;border-top:1px solid var(--line)}
-.fsHd{display:flex;align-items:center;gap:var(--space-2)}.fsHd b{flex:1}.fsHd em{font-style:normal;font-weight:800}.fsHd img{width:64px;height:32px;object-fit:cover;border-radius:8px}
+.fsHd{display:flex;align-items:center;gap:var(--space-2)}.fsHd b{flex:1}.fsHd em{font-style:normal;font-weight:800}.fsHd img{width:64px;height:32px;object-fit:cover;border-radius:8px}.fsNo{flex:none;width:64px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--panel-sunk);color:var(--text-muted)}.fsNo svg{width:28px;height:28px}
 .fsBar{height:10px;border-radius:5px;background:var(--panel2);margin:6px 0}.fsBar i{display:block;height:10px;border-radius:5px;background:var(--accent)}
 .fsRow small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 /* r19: 어종 필터 */
@@ -1695,7 +1695,11 @@ html[data-theme=night] :is(.mainPage,.mainNav,#fishResume){
   --status-warn-bg:#54211a;--status-score:#ffbd96;--text-accent-soft:#ff9c83;--danger-outline:#f07b6c;--danger-text:#ff9e91;
   --forecast-window:var(--status-score);
   --line-focus:#ffbd96;
+  --panel-control:#3d1510;--panel-sunk:#1c0705;--text-hi:#ffe7df;--text-hi-info:#ffbd96;
 }
+/* 밤낚시: 눈이 어둠에 익은 채로 있게 사진과 체크 칸에도 푸른빛·흰빛을 남기지 않는다 */
+html[data-theme=night] .mainPage :is(img,input[type=checkbox],input[type=radio]){filter:var(--nightF)}
+html[data-theme=night] .mainPage #fishMini{background:var(--panel-sunk)}
 html[data-theme=night] .mapbox>:is(.side,#biteFab,#mapCredits),html[data-theme=night] .legend>:not(.bar){filter:none}
 html[data-theme=night] :is(.side,#biteFab,.legend,#mapCredits){
   --panel:#260a08;--surf:38,10,8;--text:#ffd9cf;--accent:#ffd9cf;--line:#653028;--line-control-contrast:#a16257;
@@ -5768,7 +5772,7 @@ function fishStatsBlock(records){const by=new Map(); for(const r of records){con
   if(!arr.length)return box; const mx=arr[0][1].length;
   const top=(rs,key,skip)=>{const c=new Map(); for(const r of rs){const v=key(r); if(v&&v!==skip)c.set(v,(c.get(v)||0)+1);} const a=[...c].sort((x,y)=>y[1]-x[1]); return a.length&&a[0][1]>=2?a[0][0]:null;};
   for(const [f,rs] of arr.slice(0,6)){const n=rs.length, row=document.createElement('div'); row.className='fsRow';
-    const hd=document.createElement('div'); hd.className='fsHd'; const src=fishThumb(f); if(src){const im=document.createElement('img'); im.src=src; im.alt=''; im.width=64; im.height=32; hd.append(im);}
+    const hd=document.createElement('div'); hd.className='fsHd'; const src=fishThumb(f); if(src){const im=document.createElement('img'); im.src=src; im.alt=''; im.width=64; im.height=32; hd.append(im);} else {const im=document.createElement('span'); im.className='fsNo'; im.setAttribute('aria-hidden','true'); im.innerHTML=FISH_ICON; hd.append(im);}   // 사진 없는 어종도 줄이 맞게
     const nm=document.createElement('b'); nm.textContent=f; const ct=document.createElement('em'); ct.textContent=n+'건'; hd.append(nm,ct);
     const bar=document.createElement('i'); bar.style.width=Math.max(6,Math.round(n/mx*100))+'%'; bar.setAttribute('aria-hidden','true'); const bw=document.createElement('div'); bw.className='fsBar'; bw.append(bar);
     const note=document.createElement('small'); if(n>=3){const m=top(rs,r=>r.mul,''), p=top(rs,r=>{const g=phaseGroup(r.phase,r.sp); return g==="들물"||g==="날물"?g:null}); const bits=[m,p].filter(Boolean); note.textContent=bits.length?bits.join(' · ')+' 많음':'물때는 아직 고르지 않아요';} else note.textContent='3건 이상 모이면 잘 나온 물때를 알려 드려요';
