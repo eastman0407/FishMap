@@ -75,7 +75,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        readShare(getIntent());
+        // 화면이 다시 만들어지거나(메모리 정리) 최근 앱에서 다시 열 때는 앞서 받은 공유를 또 열지 않는다
+        if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) readShare(getIntent());
         assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();

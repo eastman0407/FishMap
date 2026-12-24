@@ -64,9 +64,20 @@ with sync_playwright() as pw:
     page.evaluate(f"__QA.riseCheck({A[0]-.0001},{A[1]},true)")
     b3 = page.evaluate("window.__riseBuzz")
     check('1-5 다른 바위로 바뀌면 다시 울리고, 같은 바위로는 또 울리지 않는다', b2 == 2 and b3 == 2 and key.startswith(f'{B[0]:.5f}'), [b2, b3, key])
+    # 잠김 추정이 몇 분 흔들려도 확인한 경고가 다시 울리지 않는다 (예전에는 3시간 단위 반올림 경계에서 다시 울렸다)
+    r = page.evaluate(f"""(()=>{{const T=__QA.TIDE.cur.ser, keep=Date.now, base=Math.ceil(keep()/(108e5))*108e5+54e5, out=[]; __QA.RISE.seen.clear();
+      for(const off of [-70,-10,50]){{const now=base-20*60000+off*1000; Date.now=()=>now; T.t=[];T.h=[]; for(let k=-18;k<=40;k++){{T.t.push(base+k*600000);T.h.push(1.0+k*.1);}} T.at=now;
+        const e=__QA.riseFind({A[0]-.0001},{A[1]},now); out.push(e&&e.key);}} Date.now=keep; return out;}})()""")
+    check('1-5b 같은 바위의 잠김 추정이 조금 흔들려도 같은 경고로 본다', r[0] and r[0] == r[1] == r[2], r)
+    page.evaluate(RISE_SET); page.evaluate(f"__QA.riseCheck({A[0]-.0001},{A[1]},true)")
+    # 길 안내 선택창이 떠 있어도 경고가 맨 위에 보이고 단추가 눌린다
+    page.evaluate(f"document.querySelector('#navDlg').showModal(); __QA.riseCheck({A[0]-.0001},{A[1]},true)")
+    top = page.evaluate("(()=>{const b=document.querySelector('#riseOk').getBoundingClientRect(), e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return [!document.querySelector('#navDlg').open,!!e&&e.id==='riseOk',document.activeElement.id];})()")
+    check('1-5c 길 안내 선택창이 떠 있어도 경고가 맨 위에 뜨고 확인 단추를 누를 수 있다', top[0] and top[1], top)
     # 신호가 끊김
-    page.evaluate("__err(3)")
+    page.evaluate("__QA.RISE.ev.shore={m:120,dir:'북'}; __err(3)")
     page.evaluate("__tick()")
+    check('1-6b 위치를 잃으면 뭍의 방향은 지우고 들어온 길만 안내한다', page.locator('#riseShore').inner_text().strip().endswith('들어온 길로 바로 나오세요'), page.locator('#riseShore').inner_text())
     check('1-6 GPS가 끊겨도 뜬 경고는 잠길 시각까지 남는다', warn(page) and page.evaluate("__QA.RISE.pos===null"))
     page.evaluate("__QA.RISE.ev.ms=Date.now()-1; __tick()")
     check('1-7 잠길 시각이 지나면 내려간다', not warn(page))
@@ -76,6 +87,8 @@ with sync_playwright() as pw:
     page.evaluate(RISE_SET)
     page.evaluate(f"__QA.followStart(true); __fix({A[0]-.0001},{A[1]},15); __QA.ROCK.data=[[{A[0]},{A[1]},1,-1.0]]; __QA.RISE.at=Date.now()-11*60000; __tick()")
     check('1-8 10분 넘게 새 위치가 없으면 그 자리로 새 경고를 켜지 않는다', not warn(page) and page.evaluate("__QA.RISE.pos===null"))
+    page.evaluate(f"__fix({A[0]-.0001},{A[1]},15); __fix({A[0]+.01},{A[1]},150)")
+    check('1-8b 부정확해도 자리를 옮긴 것이 확실하면 앞 자리로 판단하지 않는다', page.evaluate("__QA.RISE.pos===null"))
     page.evaluate("__err(1)")
     check('1-9 권한이 거절되면 따라가기가 꺼진다', page.evaluate("__QA.FOLLOW_SET().on") is False)
     page.close()
@@ -132,6 +145,30 @@ with sync_playwright() as pw:
     a = page.evaluate("__QA.recCond()")
     page.evaluate("__QA.setPref('recKm','10')")
     check('3-3 계산 중 조건이 바뀐 것을 알아챈다', a != page.evaluate("__QA.recCond()"))
+    page.close()
+
+    # 하루를 못 받은 조석: 앞뒤 날을 이어 거짓 물높이를 만들지 않는다
+    page = opened()
+    r = page.evaluate("""async()=>{const get=AndroidBridge.httpGet, d0=__QA.tideDay(), D=864e5; __QA.TIDE.series.clear();
+      const ymd=ms=>new Date(ms+9*36e5).toISOString().slice(0,10).replaceAll('-',''), miss=ymd(d0+D);
+      AndroidBridge.httpGet=function(u,id,m){if(u.includes('tideFcstHghLw')&&u.includes('reqDate='+miss)){setTimeout(()=>window.__nativeCb(id,-1,'x'),2);return;} return get.call(AndroidBridge,u,id,m);};
+      const s=await __QA.tideSeries('DT_0061',d0,0), noon=D/2; const a=[!!s.part,__QA.tideAtMs(s,d0+noon)!=null,__QA.tideAtMs(s,d0+D+noon)===null];
+      __QA.REC.ex=new Map(); await __QA.recStationWins('DT_0061',d0+D); a.push(__QA.REC.ex.size===0);
+      AndroidBridge.httpGet=get; await __QA.recStationWins('DT_0061',d0+D); a.push(__QA.REC.ex.size===1); return a;}""")
+    check('3-4 못 받은 날의 물높이는 비우고, 일부만 받은 승부 시간은 기억하지 않는다', r == [True] * 5, r)
+    # 금지 구역 경계와 시행일
+    r = page.evaluate("""()=>{const keep=__QA.BAN.data, z={k:'해상',n:'시험',p:[[35,129],[35.01,129],[35.01,129.01],[35,129.01]]}; __QA.BAN.data={zones:[z]};
+      const n=(a,b)=>__QA.banMatches(a,b).length, out=[n(35,129),n(35.01,129.01),n(35.005,129),n(35.005,129.005),n(35.005,128.9998),n(35.0102,129.005)]; __QA.BAN.data=keep; return out;}""")
+    check('3-5 금지 구역의 꼭짓점·변 위도 구역으로 알리고 20m 밖은 아니다', r == [1, 1, 1, 1, 0, 0], r)
+    # 주소: 실패를 기억하지 않는다
+    r = page.evaluate("""async()=>{const get=AndroidBridge.httpGet; let n=0, ok=false; __QA.setPref('vworldKey','시험');
+      AndroidBridge.httpGet=(u,id)=>{n++; setTimeout(()=>window.__nativeCb(id,ok?200:-1,ok?JSON.stringify({response:{status:'OK',result:[{type:'parcel',text:'실안동 1'}]}}):'x'),2);};
+      const a=await __QA.addrOf(34.9,128.1); ok=true; const b=await __QA.addrOf(34.9,128.1), c=await __QA.addrOf(34.9,128.1); AndroidBridge.httpGet=get; __QA.setPref('vworldKey',''); return [a,b&&b.parcel,n];}""")
+    check('3-6 주소를 못 받았으면 다시 열 때 또 묻고, 받은 것은 기억한다', r == [None, '실안동 1', 2], r)
+    # 물때 방식을 바꾸면 이미 연 7일 예보의 이름도 바뀐다
+    r = page.evaluate("""async()=>{const p={lat:34.92,lng:128.07,name:'실안'}, a=await __QA.weekLoad(p), nm=()=>a.days.map(d=>d.md.name).join(); const x=nm();
+      document.querySelector('#mulSeg [data-m="7"]').click(); const y=nm(); document.querySelector('#mulSeg [data-m="8"]').click(); return [x!==y,nm()===x];}""")
+    check('3-7 물때 방식을 바꾸면 이미 연 7일 예보의 물때 이름도 바뀐다', r == [True, True], r)
     page.close()
 
     # 4. 위성 수온: 끄고 다시 켠 뒤 늦게 온 앞 응답
