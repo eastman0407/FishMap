@@ -80,17 +80,41 @@ with sync_playwright() as pw:
     check('1-9 권한이 거절되면 따라가기가 꺼진다', page.evaluate("__QA.FOLLOW_SET().on") is False)
     page.close()
 
-    page = opened()
-    near = page.evaluate(f"(()=>{{const s=__QA.nearestStation({A[0]},{A[1]});return s&&[s.la,s.lo]}})()")
-    page.evaluate(RISE_SET, {'n': '인천', 'c': 'FAR', 'la': 37.45, 'lo': 126.6})
-    far = page.evaluate(f"__QA.riseTide({A[0]},{A[1]},Date.now())===__QA.TIDE.cur")
-    page.evaluate(RISE_SET, {'n': '근처', 'c': 'NEAR', 'la': A[0] + .02, 'lo': A[1]})
-    close = page.evaluate(f"__QA.riseTide({A[0]},{A[1]},Date.now())===__QA.TIDE.cur")
-    check('1-10 멀리 있는 관측소의 조석으로는 판단하지 않고, 10km 안이면 쓴다', close and (not far or near is None), [near, far, close])
+    page = opened('window.noTide=true;')
+    page.evaluate(RISE_SET)
+    far, close = page.evaluate(f"""[[37.45,126.6],[{A[0]}+.02,{A[1]}]].map(([la,lo])=>{{const t=__QA.TIDE.cur; t.la=la; t.lo=lo; return __QA.riseTide({A[0]},{A[1]},Date.now())===t;}})""")
+    check('1-10 멀리 있는 바다의 조석으로는 판단하지 않고, 10km 안이면 쓴다', close and not far, [far, close])
+    # 받아 둔 조석이 6시간을 넘겨도 경고는 뜨고, 오래된 예보라고 적는다
+    page.evaluate(RISE_SET)
+    page.evaluate(f"__QA.TIDE.cur.ser.at=Date.now()-8*36e5; __QA.ROCK.data=[[{A[0]},{A[1]},1,-1.0]]; __QA.followStart(true); __fix({A[0]-.0001},{A[1]},15)")
+    est = page.locator('#riseEst').inner_text()
+    check('1-11 신호가 없어 8시간 전에 받은 예보로도 경고하고, 언제 받았는지 적는다', page.locator('#riseWarn').is_visible() and '8시간 전에 받은' in est, est)
     page.close()
 
-    # 2. 7일 예보: 먼저 연 뒤 늦게 온 날씨
+    # 받는 방식이 바뀌는 사이: 정밀 조위 ↔ 관측소
     page = opened()
+    page.wait_for_timeout(1500)
+    r = page.evaluate("""()=>{const la=34.92,lo=128.07,now=Date.now(),t=[],h=[]; for(let k=-18;k<=40;k++){t.push(now+k*600000);h.push(1);}
+      __QA.setPref('tideMode','auto'); const mk=(st,at)=>({st,ser:{t,h,unit:1,at},k:0}), T=__QA.TIDE, out=[]; const keep=T.cur;
+      __QA.TB.bad=now; const obs=mk(__QA.nearestStation(la,lo),now-6e5); __QA.TB.bad=0; const bed=mk(__QA.nearestStation(la,lo),now-12e5);
+      const put=(m,d)=>{T.cur=m; __QA.fishData.tide=d; __QA.fishData.gpsTide=null;}, p={lat:la,lng:lo};
+      out.push(!obs.st.bed&&bed.st.bed===true);
+      put(obs,null); __QA.TB.bad=0;   out.push(__QA.fishTideAt(p,now)===obs, __QA.tideWanted(obs,la,lo,now)===true);
+      put(bed,null); __QA.TB.bad=now; out.push(__QA.fishTideAt(p,now)===bed, __QA.tideWanted(bed,la,lo,now)===true);
+      put(obs,bed);  __QA.TB.bad=0;   out.push(__QA.fishTideAt(p,now)===bed);
+      put(obs,bed);  __QA.TB.bad=now; out.push(__QA.fishTideAt(p,now)===obs);
+      put(bed,null); out.push(__QA.fishTideAt({lat:35.1,lng:129.03},now)===null);
+      put(keep,null); __QA.TB.bad=0; return out;}""")
+    check('1-12 받는 방식이 바뀌어도 이 자리 조석은 계속 쓰고, 다른 바다의 것은 쓰지 않는다', all(r) and len(r) == 8, r)
+    # 멀리 옮긴 뒤 못 받으면 앞 바다의 조석을 지운다
+    r = page.evaluate("""async()=>{const T=__QA.TIDE, w=ms=>new Promise(r=>setTimeout(r,ms)), get=AndroidBridge.httpGet; for(let k=0;k<40&&!T.cur;k++)await w(100);
+      if(!T.cur)return 'no tide'; const first=T.cur; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,-1,'x'),2); T.series.clear();
+      first.la+=.05; first.st={...first.st,c:'다른 칸'}; await __QA.tideEnsure(); const near=T.cur===first; first.la+=2; await __QA.tideEnsure(); const out=[near,T.cur,T.err]; AndroidBridge.httpGet=get; return out;}""")
+    check('1-13 가까이 옮기면 받아 둔 조석을 두고, 20km 넘게 옮겨 못 받으면 지우고 알린다', r[0] is True and r[1] is None and '못했어요' in r[2], r)
+    page.close()
+    page = opened()
+
+    # 2. 7일 예보: 먼저 연 뒤 늦게 온 날씨
     r = page.evaluate("""async()=>{const p={lat:34.92,lng:128.07,name:'실안'}, keep=__QA.WX.data; __QA.WX.data=null;
       const a=await __QA.weekLoad(p); if(!a)return 'no tide'; const first=a.c.wx; const wx={grid:__QA.kmaGrid(p.lat,p.lng),times:[Date.now()],wav:[1.2]}; __QA.WX.data=wx;
       const b=await __QA.weekLoad(p); __QA.WX.data=keep; return [first===null||first!==wx, b===a, b.c.wx===wx];}""")
@@ -116,7 +140,7 @@ with sync_playwright() as pw:
       const body=v=>JSON.stringify({table:{columnNames:['time','latitude','longitude','analysed_sst'],rows:[['2026-12-06T09:00:00Z',34.9,128.0,v],['2026-12-06T09:00:00Z',34.9,128.1,v+1],['2026-12-06T09:00:00Z',35.0,128.0,v],['2026-12-06T09:00:00Z',35.0,128.1,v+1]]}});
       const w=ms=>new Promise(r=>setTimeout(r,ms)); __QA.sstSet(true); await w(60); const first=hold.length; __QA.sstSet(false); __QA.sstSet(true); await w(60);
       window.__nativeCb(hold[0],200,body(5)); await w(120); const stale=!!__QA.SST.g; const second=hold.length;
-      window.__nativeCb(hold[hold.length-1],200,body(15)); for(let k=0;k<30&&!__QA.SST.g;k++)await w(60); const g=__QA.SST.g?__QA.SST.g.mn:[__QA.SST.err,__QA.SST.on,__QA.SST.busy,hold.length]; __QA.sstSet(false); AndroidBridge.httpGet=get; return [first,stale,second>first,g];}""")
+      for(let k=0,i=1;k<40&&!__QA.SST.g;k++){while(i<hold.length)window.__nativeCb(hold[i++],200,body(15)); await w(60);} const g=__QA.SST.g?__QA.SST.g.mn:[__QA.SST.err,__QA.SST.on,__QA.SST.busy,hold.length]; __QA.sstSet(false); AndroidBridge.httpGet=get; return [first,stale,second>first,g];}""")
     check('4-1 껐다 켠 뒤 늦게 온 앞 응답은 버리고 새로 받은 것을 그린다', r == [1, False, True, 15], r)
 
     # 5. 재생이 끝에 닿으면 막대도 끝에 닿는다

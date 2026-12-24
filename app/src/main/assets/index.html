@@ -5011,9 +5011,18 @@ async function tideStations(){
   todayQueue();
   return TIDE.st;
 }
-function nearestStation(la,lo,g){if(tbUse())return tbStation(la,lo,g||0.05);
+function nearestStation(la,lo,g){return tbUse()?tbStation(la,lo,g||0.05):obsStation(la,lo);}
+function obsStation(la,lo){
   let b=null,bd=1e9;for(const s of TIDE.st||[]){const d=(s.la-la)**2+((s.lo-lo)*0.82)**2;if(d<bd){bd=d;b=s;}}
   return b?{...b,km:Math.sqrt(bd)*111}:null;}
+// 받아 둔 조석이 이 자리 것인가. 정밀 조위(TideBED)가 안 되면 관측소 방식으로 바꿔 쓰고 30분마다 다시 시도하는데,
+// 그때마다 받아 둔 것을 '없음'으로 보면 물 차오름 경고까지 꺼진다. 어느 방식으로 받았든 이 자리 것이면 계속 쓴다.
+const tideCovers=(t,la,lo)=>!!t&&!!t.st&&(t.st.bed?tbStation(la,lo,0.05):obsStation(la,lo))?.c===t.st.c;
+// 새로 받을 때인가: 없거나 6시간이 지났거나, 지금 쓰는 방식의 것이 아닐 때
+// 이 자리 것이 여럿이면: 6시간 안에 받은 것 → 지금 쓰는 방식의 것 → 나중에 받은 것
+function tidePick(list,la,lo,now){const c=nearestStation(la,lo)?.c;
+  return list.filter(t=>tideCovers(t,la,lo)).sort((a,b)=>fishTideFresh(b,now)-fishTideFresh(a,now)||(b.st.c===c)-(a.st.c===c)||b.ser.at-a.ser.at)[0]||null;}
+const tideWanted=(t,la,lo,now)=>!fishTideFresh(t,now)||nearestStation(la,lo)?.c!==t.st.c;
 // ── TideBED 예측 조위 (11-19, REQ-52): 좌표를 넣으면 가장 가까운 기준항 값을 이 자리에 맞게 보정한 물높이(10분 간격) ──
 // 관측소 166곳을 하나씩 확인하던 과정이 없어짐. 실패하면 30분 동안 예전 관측소 방식으로 자동 전환. ⚙️에서 예전 방식 고정 가능
 const TB_URL='https://apis.data.go.kr/1192136/tidebed/GetTidebedApiService';
@@ -5099,21 +5108,21 @@ async function tideSeries(code,d0=t0.getTime(),K=VDAY.k){
 function tideAtMs(ser,ms){const T=ser.t;if(!T||!T.length||ms<T[0]||ms>T[T.length-1])return null;
   let lo=0,hi=T.length-1;while(hi-lo>1){const m=(lo+hi)>>1;T[m]<=ms?lo=m:hi=m;}
   const f=(ms-T[lo])/(T[hi]-T[lo]);return (ser.h[lo]+(ser.h[hi]-ser.h[lo])*f)*ser.unit;}
-let tideBusy=false;
+let tideBusy=false; const TIDE_FAR=20000;
 async function tideEnsure(){
   if(!CONF.realData||tideBusy)return;
   tideBusy=true;
   todayQueue();
-  const origin=map.getCenter(), K=VDAY.k;
+  const origin=map.getCenter(), K=VDAY.k; let lost=true;
   try{
     for(let pass=0;pass<2;pass++){
       if(!(await tideStations())||K!==VDAY.k)return;
       const c=map.getCenter(),st=nearestStation(c.lat,c.lng); if(!st)return;
-      if(TIDE.cur&&TIDE.cur.st.c===st.c&&(TIDE.cur.k||0)===VDAY.k&&Date.now()-TIDE.cur.ser.at<=6*3600e3)return;
+      if(TIDE.cur&&TIDE.cur.st.c===st.c&&(TIDE.cur.k||0)===VDAY.k&&Date.now()-TIDE.cur.ser.at<=6*3600e3){lost=false;return;}
       const ser=await tideSeries(st.c,t0.getTime(),K);
       if(K!==VDAY.k)return;
       if(ser){
-        TIDE.cur={st:nearestStation(c.lat,c.lng)||st,ser,k:K};TIDE.err='';drawRocks();todayQueue();drawTideStation();if(sel)updateUI();
+        lost=false; TIDE.cur={st:nearestStation(c.lat,c.lng)||st,ser,k:K,la:c.lat,lo:c.lng};TIDE.err='';drawRocks();todayQueue();drawTideStation();if(sel)updateUI();
         if(fishSession&&RISE.pos)riseCheck(RISE.pos[0],RISE.pos[1],true);
         return;
       }
@@ -5121,7 +5130,9 @@ async function tideEnsure(){
     }
   }catch(e){}finally{
     tideBusy=false; todayQueue();
-    const c=map.getCenter();
+    const c=map.getCenter(), t=TIDE.cur;
+    if(lost&&t&&t.la!=null&&distM(c.lat,c.lng,t.la,t.lo)>TIDE_FAR){   // 멀리 옮겼는데 못 받음: 앞 바다의 물높이를 이 바다 것처럼 보이지 않게
+      TIDE.cur=null; TIDE.err='이 바다의 조석 예보를 받지 못했어요'; drawRocks(); drawTideStation(); if(sel)updateUI();}
     if(c.lat!==origin.lat||c.lng!==origin.lng||K!==VDAY.k)tideEnsure();
   }
 }
@@ -5141,11 +5152,6 @@ const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMin
 // 조석 칩·물 상태·조석표는 '실제 지금' 기준 (11-15 요청). 아래 정보카드 물높이·그래프만 시간 막대 기준
 function tideDay(){const d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 // 지금 물 상태: 직전·다음 만조/간조 사이를 셋으로 나눠 초·중·끝 들물/날물, 전후 20분은 만조·간조 무렵
-function tidePhase(at){
-  if(!TIDE.cur)return null;
-  const now=at??Date.now();
-  return tidePhaseFrom(tideExtremes(TIDE.cur.ser,now-14*3600e3,now+14*3600e3),now);
-}
 function tidePhaseFrom(ex,now){
   let prev=null,next=null; for(const e of ex){if(e.ms<=now)prev=e;else if(!next)next=e;}
   if(!prev||!next)return null;
@@ -9002,13 +9008,13 @@ const mapDayK=k=>k+Math.round((tideDay()-new Date(t0).setHours(0,0,0,0))/DAY);
 // 위치 따라가기 중, 서 있는 곳 50m 안 간출암(썰물에만 드러나는 바위)이 30분 안에 잠기면 → 화면 전체 경고 + 긴 진동 3번
 // 확인하면 지도 위 빨간 띠로 남음(남은 분). 바위에서 50m 넘게 멀어지거나 잠긴 시각이 지나면 사라짐. 계산은 가까운 조위관측소 예보 기준 추정
 const RISE={R:50,LEAD:30*60000,ACC:100,AGE:10*60000,at:0,ev:null,ack:'',snooze:0,mini:false,pos:null,lastChk:0,rung:new Set()};
-// 낚시 중이 아닐 때는 GPS 자리의 예보를 받는 동안, 지도 자리의 관측소가 10km 안이면 그 예보로 먼저 판단한다
+// 낚시 중이 아닐 때는 GPS 자리의 예보를 받는 동안, 지도 자리가 10km 안이면 그 예보로 먼저 판단한다
 function riseTide(la,lo,now){const g=fishTideAt({lat:la,lng:lo},now), t=TIDE.cur; if(g||fishSession||!t)return g;
-  const st=nearestStation(la,lo); return !st||t.st?.la==null||distM(st.la,st.lo,t.st.la,t.st.lo)<10000?t:null;}
+  return t.la==null||distM(la,lo,t.la,t.lo)<10000?t:null;}
 function riseFind(la,lo,now){
   // 지도의 관측소가 바뀌어도 경고는 GPS 위치의 조석 예보를 쓴다.
   const tide=riseTide(la,lo,now);
-  if(!tide||!ROCK.data||(fishSession&&!fishTideFresh(tide,now)))return null;
+  if(!tide||!ROCK.data)return null;   // 만조·간조 예보는 천문 계산이라 받은 지 오래돼도 값이 같다. 신호 없는 바다에서 경고를 끄지 않는다
   const ser=tide.ser; let best=null;
   for(const r of ROCK.data){if(r[2]!==1||r[3]==null||r[3]>=0)continue; if(Math.abs(r[0]-la)>0.001||Math.abs(r[1]-lo)>0.0013)continue;
     const dm=distM(la,lo,r[0],r[1]); if(dm>RISE.R)continue; if(rockExposed(r[3],tideAtMs(ser,now))!==true)continue;
@@ -9048,7 +9054,8 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   $('#riseMin').textContent='약 '+min;
   $('#riseTide').innerHTML=`🌊 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m ${h2!=null&&h!=null&&h2>h?uiI('arup'):''}</b> 들어오는 중${hiT?' · '+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
   $('#riseShore').innerHTML='🧭 들어온 길로 바로 나오세요'+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
-  $('#riseEst').textContent=`ℹ️ ${e.tide.st.n} 조위 예보로 계산한 추정이에요. 실제 물이 더 빨리 찰 수 있어요.`;
+  const old=Math.floor((now-ser.at)/3600e3);
+  $('#riseEst').textContent=`ℹ️ ${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조위 예보로 계산한 추정이에요. 실제 물이 더 빨리 찰 수 있어요.`;
   $('#riseBandT').textContent=`잠기기 ${min}분 전`; $('#riseBandS').textContent=[sh,hiT].filter(Boolean).join(' · ');
   $('#risePillT').textContent=min+'분';
   const warn=RISE.ack!==e.key&&!(RISE.snoozeKey===e.key&&now<RISE.snooze);
@@ -9058,7 +9065,7 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   riseSpace();}
 function riseCheck(la,lo,force){const now=Date.now(); if(!force&&now-RISE.lastChk<15000&&RISE.pos&&distM(la,lo,RISE.pos[0],RISE.pos[1])<10)return; RISE.lastChk=now; RISE.pos=[la,lo];
   if(!FOLLOW.on){RISE.ev=null;riseHide();return;}
-  if(!fishTideFresh(fishTideAt({lat:la,lng:lo},now),now))fishGpsTide(la,lo);
+  if(tideWanted(fishTideAt({lat:la,lng:lo},now),la,lo,now))fishGpsTide(la,lo);
   const e=riseFind(la,lo,now); const was=RISE.ev; if(!e){RISE.ev=null; riseHide(); return;}
   e.shore=riseShore(la,lo); RISE.ev=e;
   const warnNow=RISE.ack!==e.key&&!(RISE.snoozeKey===e.key&&now<RISE.snooze), warnBefore=was&&!$('#riseWarn').hidden&&RISE.rung.has(e.key);   // 같은 경고창이라도 처음 보는 바위면 다시 울린다
@@ -9216,7 +9223,7 @@ recLoad().then(()=>{
   $('#cfChk').onchange=()=>{CF.on=$('#cfChk').checked; setPref('cfOn',CF.on?'1':'0'); cfEnsure(); if(SIM.view.length)simTimeChanged(true);
     if(CF.on)toast(map.getZoom()<CF.MIN?`조류예보 지점은 ${CF.MIN}단계 이상 확대하면 보여요`:'보라색 화살표 = 조류예보 지점 (실측 기반 예보)',3000);};
   $('#tbChk').checked=pref('tideMode','auto')!=='hl'; $('#tbTest').onclick=tbTest; $('#scBtn').onclick=renderScoreCheck;
-  $('#tbChk').onchange=()=>{setPref('tideMode',$('#tbChk').checked?'auto':'hl'); TB.bad=0; TIDE.cur=null; TIDE.err=''; tideEnsure();
+  $('#tbChk').onchange=()=>{setPref('tideMode',$('#tbChk').checked?'auto':'hl'); TB.bad=0; TIDE.cur=null; TIDE.err=''; todayData.tide=fishData.tide=fishData.gpsTide=null; todayData.retryAt=0; tideEnsure();
     toast($('#tbChk').checked?'조석: 이 자리 좌표로 보정한 예측(TideBED)을 써요':'조석: 예전처럼 가까운 관측소 값을 써요',3000);};
   DEPTH.on=pref('depthOn','1')==='1'; $('#depthChk').checked=DEPTH.on;
   $('#depthChk').onchange=()=>{DEPTH.on=$('#depthChk').checked; setPref('depthOn',DEPTH.on?'1':'0');
@@ -9553,10 +9560,7 @@ function forecastMissing(source,loading){
 
 function todayTideAt(place){
   if(!CONF.realData||!place)return null;
-  const st=nearestStation(place.lat,place.lng);
-  const mapTide=st?.c===TIDE.cur?.st.c?TIDE.cur:null;
-  const fixedTide=st?.c===todayData.tide?.st.c?todayData.tide:null;
-  return fixedTide&&(!mapTide||fixedTide.ser.at>mapTide.ser.at)?fixedTide:mapTide||null;
+  return tidePick([TIDE.cur,todayData.tide],place.lat,place.lng,Date.now());
 }
 function refreshTodayData(place){
   if(!CONF.realData)return;
@@ -9569,7 +9573,7 @@ function refreshTodayData(place){
   todayData=data;
   Promise.allSettled([
     (async()=>{
-      if(fishTideFresh(data.tide,now)||!await tideStations())return;
+      if(!tideWanted(data.tide,lat,lng,now)||!await tideStations())return;
       for(let pass=0;pass<2;pass++){
         const st=nearestStation(lat,lng);
         if(!st)return;
@@ -9667,17 +9671,18 @@ function fishSameGrid(data,place){
 }
 function fishTideAt(place,now){
   if(!CONF.realData)return null;
-  const station=nearestStation(place.lat,place.lng);
-  const covers=t=>t&&station?.c===t.st.c&&tideAtMs(t.ser,now)!=null;
-  const mapTide=covers(TIDE.cur)?TIDE.cur:null, fixedTide=covers(fishData.tide)?fishData.tide:null;
-  const best=fixedTide&&(!mapTide||fixedTide.ser.at>mapTide.ser.at)?fixedTide:mapTide, g=covers(fishData.gpsTide)?fishData.gpsTide:null;
-  return g&&(!best||g.ser.at>best.ser.at)?g:best;
+  return tidePick([TIDE.cur,fishData.tide,fishData.gpsTide].filter(t=>t&&tideAtMs(t.ser,now)!=null),place.lat,place.lng,now);
 }
 async function fishGpsTide(la,lo){
   if(!CONF.realData)return;
-  const ses=fishSession; if(!(await tideStations()))return; const st=nearestStation(la,lo); if(!st)return;
-  const ask=fishData.gpsAsk||(fishData.gpsAsk={}); if(Date.now()<(ask[st.c]||0))return; ask[st.c]=Date.now()+60000;
-  const ser=await tideSeries(st.c,tideDay(),0); if(ser&&fishSession===ses&&RISE.pos&&nearestStation(RISE.pos[0],RISE.pos[1])?.c===st.c){fishData.gpsTide={ser,st}; if(RISE.pos)riseCheck(RISE.pos[0],RISE.pos[1],true);}
+  const ses=fishSession, ask=fishData.gpsAsk||(fishData.gpsAsk={});
+  for(let pass=0;pass<2;pass++){
+    if(!(await tideStations()))return; const st=nearestStation(la,lo); if(!st)return;
+    if(Date.now()<(ask[st.c]||0))return; ask[st.c]=Date.now()+60000;
+    const ser=await tideSeries(st.c,tideDay(),0); if(fishSession!==ses||!RISE.pos)return;
+    if(ser){const t={ser,st}; if(tideCovers(t,RISE.pos[0],RISE.pos[1])){fishData.gpsTide=t; riseCheck(RISE.pos[0],RISE.pos[1],true);} return;}
+    if(!st.bed)return;   // 정밀 조위가 안 되면 관측소 방식으로 한 번 더
+  }
 }
 function fishTideFresh(tide,now){return !!tide&&now-tide.ser.at<=FISH_TIDE_AGE;}
 function fishWindAt(place,now){
@@ -9687,7 +9692,7 @@ function fishWindAt(place,now){
 async function refreshFishData(place,now){
   if(!CONF.realData||fishData.pending||now<fishData.checkAt)return;
   fishData.checkAt=now+60000;
-  const pending={tide:!fishTideFresh(fishTideAt(place,now),now),wind:!fishWindAt(place,now)};
+  const pending={tide:tideWanted(fishTideAt(place,now),place.lat,place.lng,now),wind:!fishWindAt(place,now)};
   if(!pending.tide&&!pending.wind)return;
   fishData.pending=pending;
   try{
@@ -9824,7 +9829,7 @@ function fishMiniUpdate(pos,v,th){
 function renderFishLocation(){
   if(!fishSession)return;
   const me=FOLLOW.fix, far=me&&distM(fishSession.lat,fishSession.lng,me.lat,me.lng)>BITE_NEAR_M;
-  const now=Date.now(), noTide=me&&!fishTideFresh(fishTideAt(me,now),now);
+  const now=Date.now(), noTide=me&&!fishTideAt(me,now);
   const basis='';   // r42: 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내는 뺀다
   const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요.\n물 차오름 경고가 안 뜹니다.':
     FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요.\n물 차오름 경고가 안 뜹니다.':

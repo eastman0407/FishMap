@@ -339,7 +339,11 @@ with sync_playwright() as playwright:
     check('C25 현재 시각을 포함해도 오래된 조석 자료로 안전 시간을 보여주지 않음',
           read(page, '#fishTime') == '—' and '오래됐어요' in read(page, '#fishTimeInfo')
           and '잠김 알림이 없어요' in read(page, '#fishSafety')
-          and '경고가 안 뜹니다' in read(page, '#fishLocation') and not visible(page, '#riseWarn'))
+          and '경고가 안 뜹니다' not in read(page, '#fishLocation'))
+    # 2026-12-24: 물 차오름 경고는 오래된 예보로도 뜬다(천문 계산이라 값이 같다). 받은 때를 함께 적는다.
+    check('C25b 신호가 없어 예보가 오래돼도 물 차오름 경고는 뜨고 받은 때를 적음',
+          visible(page, '#riseWarn') and '7시간 전에 받은' in read(page, '#riseEst'))
+    page.locator('#riseOk').click()
     page.evaluate('__QA.TIDE.cur=null')
     tab(page, 'today')
     page.locator('#fishResume').click()

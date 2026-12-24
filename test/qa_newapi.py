@@ -22,6 +22,7 @@ MOCK=r"""  const q=new URL(url).searchParams, p2=v=>String(v).padStart(2,'0'), k
     for(let y=Math.ceil(y0/0.00135)*0.00135;y<=y1;y+=0.00135)for(let x=Math.ceil(x0/0.0016)*0.0016;x<=x1;x+=0.0016)all.push({lat:y.toFixed(5),lot:x.toFixed(5),dpwt:(y>mid?2:20).toFixed(3)});
     const pg=+q.get('pageNo')||1; return ok(all.slice((pg-1)*300,pg*300),all.length);}
 """
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""",
   MOCK+"""  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""")
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
@@ -44,11 +45,11 @@ exec(src+'''
     err=max(min(abs(g[0]-x[0]) for x in ext if x[1]==g[1]) for g in got) if got else 99
     hs=[g[2] for g in got]
     check('N3 10분 곡선에서 만조·간조 시각 찾기 (조시차 반영된 곡선 그대로, 3분 이내, 높이 2.8m/0.2m)', len(got)>=3 and err<=3 and all(abs(h-2.8)<0.05 or abs(h-0.2)<0.05 for h in hs), f'{len(got)}개, 최대 오차 {err:.1f}분, 높이 {hs}')
-    E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.updateTideChips()")
-    # build-118 검증 기록: 합쳐진 조석 칩과 물때 이름이 옮겨간 시간 막대를 읽는다.
-    chip=E("document.querySelector('#tideChip').textContent"); ph=E("document.querySelector('#timeLabel').textContent")
-    check('N4 조석 칩·시간 막대 물때 이름 정상', '삼천포' in chip and ('만조' in chip or '간조' in chip) and ('물' in ph or '조금' in ph or '무시' in ph), [chip,ph])
-    E("document.querySelector('#tideChip').click()"); pg.wait_for_timeout(300)
+    E(f"Date.now=()=>{D0}+(14*60+40)*60000; __QA.renderToday()"); main_tab('today')
+    # 2026-12-24: 지도 위 조석 칩은 없어졌다. 오늘 탭의 조석 단추와 시간 막대의 물때 이름을 읽는다.
+    chip=E("['#todayMul','#todayNext'].map(q=>document.querySelector(q).textContent)"); ph=E("document.querySelector('#timeLabel').textContent")
+    check('N4 조석 단추·시간 막대 물때 이름 정상', chip[1]=='삼천포 기준' and ('들물' in chip[0] or '날물' in chip[0] or '무렵' in chip[0]) and ('물' in ph or '조금' in ph or '무시' in ph), [chip,ph])
+    E("document.querySelector('#todayTide').click()"); pg.wait_for_timeout(300)
     sub=E("document.querySelector('#tideSub').textContent")
     check('N5 조석표에 보정 정보(기준항·시간차·높이비) 표시', '기준항 삼천포' in sub and '-14분' in sub and '0.98' in sub, sub)
     E("window.__onBack()")
