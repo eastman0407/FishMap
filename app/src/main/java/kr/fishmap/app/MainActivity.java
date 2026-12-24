@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     private static final int REQ_CAM = 72;
     private Uri camUri = null;
     private volatile String pickLost = "";   // 카메라·파일 창을 연 동안 앱이 정리돼 고른 것을 화면에 넘기지 못했을 때: "cam" / "photo" / "csv" / "bak"
-    private volatile File lostCam = null;     // 그때 찍은 사진. 화면이 lostPhoto()로 이어받는다
+    private boolean camTold = false;          // 이어 넣기 안내를 이번 실행에서 했는지
     private String pickKind = "photo";        // 파일 창을 연 목적(다시 열렸을 때 어디로 안내할지)
     private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
         if (fileCb == null && (code == REQ_CAM || code == REQ_FILE)) {   // 그사이 앱이 정리됐다: 화면이 기다리던 통로가 없다
             boolean picked = result == Activity.RESULT_OK && (code == REQ_FILE || (camFile != null && camFile.length() > 0));
             if (picked) {
-                if (code == REQ_CAM) { lostCam = camFile; saveCameraOriginalToGallery(camFile); }
+                if (code == REQ_CAM) { pick().edit().putString("cam", camFile.getPath()).apply(); camTold = false; saveCameraOriginalToGallery(camFile); }
                 pickLost = code == REQ_CAM ? "cam" : pickKind;
                 if (web != null) web.evaluateJavascript("window.__pickLost&&window.__pickLost()", null);   // 화면이 아직 안 떴으면 뜬 뒤에 스스로 가져간다
             }
@@ -287,6 +287,17 @@ public class MainActivity extends Activity {
         fileCb = null;
     }
 
+    private SharedPreferences pick() { return getSharedPreferences("fishmap_pick", Context.MODE_PRIVATE); }
+    /** 이어받지 못한 사진(한 시간 안). 앱이 또 정리돼도 잊지 않게 자리를 저장해 둔다. 없으면 null */
+    private File lostCam() {
+        String p = pick().getString("cam", "");
+        if (p.isEmpty()) return null;
+        File f = new File(p);
+        if (f.length() > 0 && System.currentTimeMillis() - f.lastModified() < 3600000L) return f;
+        pick().edit().remove("cam").apply();
+        return null;
+    }
+
     @Override
     public void onBackPressed() {   // 안드 12 이하
         handleBack();
@@ -294,7 +305,14 @@ public class MainActivity extends Activity {
 
     /** 화면(자바스크립트)에서 부르는 기능들 */
     // U-47 손전등: 앱이 뒤로 가면 꼭 끔 (배터리·안전)
-    private boolean torchOn = false;
+    private boolean torchOn = false, torchWant = false;
+    private final android.hardware.camera2.CameraManager.TorchCallback torchCb = new android.hardware.camera2.CameraManager.TorchCallback() {
+        @Override public void onTorchModeChanged(String id, boolean enabled) {   // 앱이 켠 뒤 빠른 설정·카메라 앱이 끄거나 켜면 단추도 맞춘다
+            if (!torchWant || torchOn == enabled || !id.equals(torchId())) return;
+            torchOn = enabled;
+            if (web != null) web.post(() -> web.evaluateJavascript("window.__torchIs&&window.__torchIs(" + enabled + ")", null));
+        }
+    };
     private void safetyNotificationsChanged() {
         if (web != null) web.post(() -> web.evaluateJavascript(
             "window.__safetyNotificationsChanged&&window.__safetyNotificationsChanged()", null));
@@ -303,6 +321,7 @@ public class MainActivity extends Activity {
         super.onResume();
         AlarmReceiver.rearm(this);
         safetyNotificationsChanged();
+        try { ((android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE)).registerTorchCallback(torchCb, new android.os.Handler(android.os.Looper.getMainLooper())); } catch (Exception ignored) { }
     }
     private String torchId() {
         try { android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE);
@@ -313,6 +332,8 @@ public class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         super.onPause();
+        torchWant = false;
+        try { ((android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE)).unregisterTorchCallback(torchCb); } catch (Exception ignored) { }
         if (torchOn) { try { ((android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE)).setTorchMode(torchId(), false); } catch (Exception ignored) { } torchOn = false;
             if (web != null) web.post(() -> web.evaluateJavascript("window.__torchOff&&window.__torchOff()", null)); }
     }
@@ -425,7 +446,7 @@ public class MainActivity extends Activity {
         /** U-47 손전등 켜기/끄기 (CameraManager.setTorchMode — 카메라 권한 필요 없음, API 23+) → "ok" / "no" / "err:…" */
         @JavascriptInterface public String torch(boolean on) {
             try { String id = torchId(); if (id.isEmpty()) return "no";
-                ((android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE)).setTorchMode(id, on); torchOn = on; return "ok";
+                ((android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE)).setTorchMode(id, on); torchOn = on; torchWant = on; return "ok";
             } catch (Exception e) { return "err:" + e.getMessage(); }
         }
         @JavascriptInterface public String getPref(String k) { return prefs().getString(k, ""); }
@@ -477,14 +498,20 @@ public class MainActivity extends Activity {
         public void dropCache(String url) { cacheFile(url).delete(); }
 
         /** 카메라·파일 창을 연 동안 앱이 정리돼 넘기지 못한 것이 있으면 "cam"/"photo"/"csv"/"bak"을 한 번 알려 준다. 없으면 "" */
-        @JavascriptInterface public String takePickLost() { String w = pickLost; pickLost = ""; return w; }
-        /** 그때 찍은 사진(JPEG)을 base64로 한 번 넘긴다. 없거나 못 읽으면 "" */
+        @JavascriptInterface public String takePickLost() {
+            String w = pickLost; pickLost = "";
+            if ("cam".equals(w) || (w.isEmpty() && !camTold && lostCam() != null)) { if (camTold) return ""; camTold = true; return "cam"; }
+            return w;
+        }
+        /** 그때 찍은 사진(JPEG)을 base64로 넘긴다. 없거나 못 읽으면 "". 화면이 받았다고 알릴 때(lostPhotoDone)까지 남겨 둔다 */
         @JavascriptInterface public String lostPhoto() {
-            File f = lostCam; lostCam = null;
-            if (f == null || !f.exists()) return "";
+            File f = lostCam();
+            if (f == null) return "";
             try { return android.util.Base64.encodeToString(java.nio.file.Files.readAllBytes(f.toPath()), android.util.Base64.NO_WRAP); }
             catch (Exception | OutOfMemoryError e) { return ""; }
         }
+
+        @JavascriptInterface public void lostPhotoDone() { pick().edit().remove("cam").apply(); }
 
         /** U-26: 받은 공유 글을 한 번 넘겨주고 비움 (없으면 "") */
         @JavascriptInterface
@@ -540,8 +567,15 @@ public class MainActivity extends Activity {
                     File dir = new File(getCacheDir(), "share");
                     if (!dir.isDirectory() && !dir.mkdirs()) return "err:folder";
                     File[] old = dir.listFiles();
-                    if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
-                    File f = new File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                    if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 86400000L) {
+                        File[] in = x.listFiles();
+                        if (in != null) for (File y : in) y.delete();
+                        x.delete();
+                    }
+                    // 보낼 때마다 따로 둔다: 받는 앱이 앞 파일을 아직 읽는 중일 수 있다
+                    File one = new File(dir, String.valueOf(System.currentTimeMillis()));
+                    if (!one.mkdirs()) return "err:folder";
+                    File f = new File(one, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
                     try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
                     Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
                     i.setType(name.endsWith(".csv") ? "text/csv" : name.endsWith(".json") ? "application/json" : "text/plain");

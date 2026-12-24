@@ -90,7 +90,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (v == null) return false;
         long at = 0;
         try { at = Long.parseLong(v.substring(0, v.indexOf('\n'))); } catch (Exception ignore) { }
-        if (at > System.currentTimeMillis() + 5000) return false;   // 시각을 바꾸기 직전에 떠난 옛 방송 — 새 예약을 써 버리지 않는다
+        if (at > System.currentTimeMillis() + 5000) {   // 시각을 바꾸기 직전에 떠난 옛 방송이거나 폰 시계가 뒤로 갔다 — 울리지 않고 저장한 시각으로 다시 건다
+            String[] p = v.split("\n", 3);
+            if (p.length == 3) set(c, id, at, p[1], p[2]);
+            return false;
+        }
         long until = store(c).getLong("u" + id, 0);
         cancel(c, id);   // 저장과 남은 쪽 예약(정확·예비)을 함께 걷는다
         return until == 0 || System.currentTimeMillis() <= until;
