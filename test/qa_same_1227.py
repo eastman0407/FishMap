@@ -30,5 +30,20 @@ with sync_playwright() as playwright:
     check('W5 앞 사진에서 따라온 이름이 다음 사진에 직접 쓴 이름을 지우지 않는다', r is True, r)
     r = page.evaluate("""async()=>{const f=window.fetch; let asked=0; const B=window.AndroidBridge, g=B.httpGet; B.httpGet=(u,...x)=>{if(/vworld|nominatim/.test(u))asked++; return g.call(B,u,...x);}; const out=[]; for(const t of ['34.9300,128.0800','우리 갯바위 (34.93, 128.08)','감성돔 자리 34.9300,128.0800 경남 사천시 서금동 101-1']){const R=await __QA.shareLocate(t); out.push([R.la,R.lo,R.name,R.src]);} B.httpGet=g; return [out,asked,__QA.shareParse('0800').name,__QA.shareParse('삼천포항').name];}""")
     check('W7 글에 적힌 좌표를 그대로 쓰고, 숫자 조각을 장소 이름으로 찾지 않는다', [x[:2] for x in r[0]] == [[34.93, 128.08]] * 3 and r[0][0][2] == '' and r[0][1][2] == '우리 갯바위' and r[1:] == [0, '', '삼천포항'], r)
+    r = page.evaluate("""()=>['북위 35°13′30″ 동경 129°13′40.8″','북위 35.225 동경 129.228','129.228 35.225','35.225, 129.228','N35.225° E129.228°','35도 13분 30초, 129도 13분 40.8초','우럭 35.225 129.228','35.225','139.2 35.2'].map(t=>{const x=__QA.typedCoords(t); return x&&[+x.la.toFixed(3),+x.lo.toFixed(3)];})""")
+    check('W8 여러 모양으로 적은 좌표를 읽고, 다른 글이나 나라 밖은 좌표로 보지 않는다', r == [[35.225, 129.228]] * 6 + [None] * 3, r)
+
+    r = page.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)), q=document.querySelector('#q'), go=async t=>{q.value=t; document.querySelector('#sform').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})); await w(300);};
+      localStorage.setItem('fishmap.favs.v1',JSON.stringify([{name:'내방파제27',lat:34.9,lng:128.1,at:1}])); __QA.showMain('map'); await go('방파제27'); const hit=document.querySelector('#results').innerText.includes('★ 내방파제27');
+      __QA.setPref('serverUrl',''); await go(__QA.xferMake({fav:true})); const box=document.querySelector('#xferAsk').style.display; document.querySelector('#xferNo').click(); return [hit,box];}""")
+    check('W9 저장한 자리를 이름으로 찾고, 옮기기 링크를 받으면 가져오기를 묻는다', r == [True, 'flex'], r)
+
+    r = page.evaluate("""()=>{const now=Date.now(), H=36e5, T=(...a)=>({ex:a.map(([h,hi])=>({ms:now+h*H,h:1,hi})),unit:1}), mk=skip=>{const t=[],h=[]; for(let m=-120;m<=1200;m+=10){if(skip&&m>60&&m<600)continue; t.push(now+m*6e4); h.push(Math.cos((m-180)/372.5*Math.PI));} return {t,h,unit:1};};
+      const n=s=>{const x=__QA.tideNext(s,now); return x&&+((x.ms-now)/H).toFixed(1);}, p=a=>__QA.tidePhaseFrom(a.map(([h,hi])=>({ms:now+h*H,h:1,hi})),now)?.name||null;
+      return [n(T([-2,true],[4,false],[10,true])),n(T([-2,true],[10.4,true])),n(mk(false)),n(mk(true)),p([[-3,true],[3,false]]),p([[-6,true],[6.3,true]]),p([[-.2,true],[12,true]])];}""")
+    check('W10 만조나 간조를 못 받았으면 그다음 것을 다음 물돌이라 하거나 들물·날물을 말하지 않는다', r == [4, None, 3, None, '중날물', None, '만조 무렵'], r)
+
+    r = page.evaluate("""async()=>{const R=await __QA.shareLocate('포구 https://x.test/?center=35.1,129.1'); return [R.src||'',R.la||0];}""")
+    check('W11 링크에 붙은 지도 가운데 좌표는 이름·주소로 못 찾을 때만 쓴다', r in (['글 속 좌표', 35.1], ['장소 이름', r[1]]), r)
     check('W6 화면 오류 없음', not errors, errors)
     browser.close()

@@ -5423,11 +5423,17 @@ const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMin
 // 조석 칩·물 상태·조석표는 '실제 지금' 기준 (11-15 요청). 아래 정보카드 물높이·그래프만 시간 막대 기준
 function tideDay(){const d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 // 지금 물 상태: 직전·다음 만조/간조 사이를 셋으로 나눠 초·중·끝 들물/날물, 전후 20분은 만조·간조 무렵
+// 다음 만조·간조. 그사이 자료가 비면 건너뛴 극치를 '다음'이라 하지 않는다
+function tideNext(ser,now){
+  const n=tideExtremes(ser,now+1,now+DAY)[0]; if(!n)return null;
+  if(ser.ex){const p=ser.ex.filter(e=>e.ms<=now).at(-1); return p&&(p.hi===n.hi||n.ms-p.ms>TIDE_HALF)?null:n;}
+  let last=now; for(const t of ser.t){if(t<=now)continue; if(t-last>TIDE_GAP)return null; if(t>=n.ms)break; last=t;} return n;}
 function tidePhaseFrom(ex,now){
   let prev=null,next=null; for(const e of ex){if(e.ms<=now)prev=e;else if(!next)next=e;}
   if(!prev||!next||next.ms-prev.ms>TIDE_HALF)return null;   // 사이에 못 받은 날이 있으면 들물·날물을 말하지 않는다
   if(now-prev.ms<=20*60000)return {name:prev.hi?'만조 무렵':'간조 무렵',prev,next};
   if(next.ms-now<=20*60000)return {name:next.hi?'만조 무렵':'간조 무렵',prev,next};
+  if(prev.hi===next.hi)return null;   // 사이의 만조나 간조를 못 받았다
   const f=(now-prev.ms)/(next.ms-prev.ms), k=f<1/3?'초':f<2/3?'중':'끝';
   return {name:k+(prev.hi?'날물':'들물'),prev,next};
 }
@@ -5814,7 +5820,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">${chartIcon('map')} 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
-  $('#pdMap').onclick=()=>{const mk=bw?mapDayOf(bw.s):mapDayK(k), at=bw?mapMinOf(bw.s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
+  $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 async function buildPlan(){
@@ -8488,9 +8494,9 @@ $('#sform').addEventListener('submit',async e=>{
   e.preventDefault(); const q=$('#q').value.trim(); if(!q){++searchSeq; showResults(''); $('#q').focus(); return;}   // 빈칸으로 누르면 바로 쓸 수 있게
   const seq=++searchSeq; shareCancel();
   // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
-  const m=/^(\d{2}(?:\.\d+)?)\s*[,\s]\s*(\d{3}(?:\.\d+)?)$/.exec(q), la=m&&+m[1], lo=m&&+m[2];
-  if(m&&la>32.8&&la<38.9&&lo>124&&lo<132.2){showResults(''); $('#q').blur(); $('#q').value=''; map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
-  if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
+  const xy=typedCoords(q);
+  if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
+  if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
   const norm=s=>s.replace(/\s/g,'');
   const term=norm(q);
   const [data]=await Promise.all([fishingData().catch(()=>null),speciesData()]);
@@ -8508,6 +8514,7 @@ $('#sform').addEventListener('submit',async e=>{
   const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(matchesSpecies)));
   const local=SPOTS.filter(s=>norm(s[0]).includes(term));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind,p.lat,p.lng,p.id)).join(''):'';
+  const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
   if(card)html=`<div class="hd">어종 카드</div><button type="button" class="btn speciesResult" data-species="${attrH(card.id)}" aria-haspopup="dialog">${escH(card.name)}</button>`+html;
   if(species.length){
     html+='<div class="hd">'+escH(q)+' 자리</div>'+species.map(p=>{
@@ -8556,6 +8563,12 @@ function coordsIn(str,typed=false){const t=String(str||''); let d=t; try{d=decod
   for(m of d.matchAll(new RegExp(`${pre}${A}\\s*,\\s*${O}${end}`,'g'))){const xy=ok(+m[1],+m[2]); if(xy)return xy;}
   for(m of d.matchAll(new RegExp(`${pre}${O}\\s*,\\s*${A}${end}`,'g'))){const xy=ok(+m[2],+m[1]); if(xy)return xy;}
   return null;}
+// 사람이 적은 좌표 한 쌍: 35.1,129.1 · 129.1 35.1 · 북위 35.1 동경 129.1 · 35°13′30″ 129°13′40″. 다른 글이 섞이면 null
+function typedCoords(str){
+  const s=String(str||'').replace(/(?<![\d.])(\d{2,3})\s*[°도]\s*(\d{1,2}(?:\.\d+)?)\s*(?:['′’분]\s*(?:(\d{1,2}(?:\.\d+)?)\s*(?:["″”초]|''|′′)?)?|(?=[^\d.]|$))/g,(_,d,m,c)=>` ${+d+m/60+(c||0)/3600} `)
+    .replace(/북위|동경|위도|경도|latitude|longitude|lat|lng|lon|[NE](?![a-z])|[°도,;:=()\/]/gi,' ').trim();
+  const m=/^(\d{2,3}(?:\.\d+)?)\s+(\d{2,3}(?:\.\d+)?)$/.exec(s); if(!m)return null;
+  const la=Math.min(+m[1],+m[2]), lo=Math.max(+m[1],+m[2]); return la>32.8&&la<38.9&&lo>124&&lo<132.2?{la,lo}:null;}
 // 안드: 짧은 링크를 끝까지 따라감 (앱 쪽 Bridge.resolveUrl). 웹은 다른 사이트 이동을 못 읽어 건너뜀
 function linkResolve(url){if(!NATIVE||!NATIVE.resolveUrl)return Promise.resolve(null);
   return new Promise(res=>{const id='r'+Date.now()+Math.random(); const tm=setTimeout(()=>{delete nativeCbs[id];res(null);},15000);
@@ -8578,17 +8591,21 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
     else{L('링크 따라감: '+(r.chain||[]).join(' → ').slice(0,400)); const xy=coordsIn((r.chain||[]).join(' '))||coordsIn(r.body);
       L('링크 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음'));
       if(xy)return Object.assign(P,xy,{src:'링크 좌표'});}}
-  {const xy=coordsIn(text,true); if(xy){L('글 속 좌표'); return Object.assign(P,xy,{src:'글 속 좌표'});}}   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다
+  const typed=()=>{L('글 속 좌표'); return Object.assign(P,xy0,{src:'글 속 좌표'});}, plain=String(text||'').replace(/https?:\/\/\S+/g,' ');
+  let xy0=coordsIn(plain,true); if(!xy0&&(xy0=typedCoords(plain)))P.name=''; if(xy0)return typed();   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다. 링크에 붙은 지도 가운데 좌표는 맨 나중이다
   if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(vwApiKey()?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
+  if(xy0=coordsIn(text,true))return typed();
   return Object.assign(P,{fail:true});}
 function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
   const t=$('#toast'); if(t.textContent.startsWith('받은 위치를 찾는 중')){clearTimeout(t._h); t.style.display='none';}}
-async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
+async function shareIn(text,choice=null){
+  let x=null; try{x=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(x){xferAsk(x); return;}   // 설정·자리 옮기기 링크
+  toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!vwApiKey()?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
-  const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);};
+  const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm,{todayPoint:choice});};
   const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
   if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open(); ask();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open(); ask();}
@@ -10532,7 +10549,7 @@ function renderFish(){
   }
   const rock=rocks.length?place.rock:null, passed=rock&&rock.ms<=now;
   const submerged=water!=null&&(rock?rockExposed(rock.d,water)===false:rocks.some(r=>rockExposed(r[3],water)===false));
-  const next=fresh?tideExtremes(tide.ser,now+1,now+DAY)[0]:null;
+  const next=fresh?tideNext(tide.ser,now):null;
   let title='다음 물돌이까지', time='—', unit='', info='', safety='';
   if(passed||submerged){
     title='바위 잠김';
@@ -10848,7 +10865,7 @@ function todayPlot(ser,d0,ex,win,rock){
   const line=rock&&rockHeight>=low&&rockHeight<=high?`<path d="M10 ${y(rockHeight)}H310" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 4"/>`:'';
   const dots=ex.map(e=>`<circle cx="${x(e.ms)}" cy="${y(e.h)}" r="3.5" fill="var(--text-accent-soft)" stroke="var(--panel)"/>`).join('');
   const labels=ex.map(e=>`<li><strong>${e.hi?'만조':'간조'} ${hhmm(e.ms)}</strong><span class="todayNote">${e.h.toFixed(2)} m</span></li>`).join('');
-  return `<figure class="todayPlot" aria-label="오늘 물높이 곡선${win?`, 승부시간 ${hhmm(Math.max(win.s,d0))}부터 ${hhmm(Math.min(win.t,end))}까지`:''}">
+  return `<figure class="todayPlot" aria-label="오늘 물높이 곡선${win?`, 승부시간 ${hhmm(Math.max(win.s,d0))}부터 ${win.t>=end?'24:00':hhmm(win.t)}까지`:''}">
     <svg viewBox="0 0 320 105" data-bw="${bw.toFixed(2)}" aria-hidden="true"><path d="M10 18H310 M10 57H310 M10 96H310" stroke="var(--line-control-contrast)" opacity=".45"/>
       ${range}${line}${curves}${dots}</svg>
     <div class="todayAxis todayNote" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
@@ -11158,7 +11175,7 @@ function exSeries(ex){
 function weekCtx(place){
   const grid=kmaGrid(place.lat,place.lng), same=d=>d?.grid?.nx===grid.nx&&d.grid.ny===grid.ny;
   const tg=todayData.place&&kmaGrid(todayData.place.lat,todayData.place.lng), local=tg&&tg.nx===grid.nx&&tg.ny===grid.ny?todayData:{};
-  return {wx:same(WX.data)?WX.data:local.wx||null, rain:local.rain||{obs:same(WX.data)?RAIN.obs:null}, wind:same(WIND.data)?WIND.data:local.wind||null};
+  return {wx:same(WX.data)?WX.data:local.wx||null, rain:{...(local.rain||{obs:same(WX.data)?RAIN.obs:null})}, wind:same(WIND.data)?WIND.data:local.wind||null};
 }
 // 보고 있는 7일에 조석이 비었나. 먼 주의 빈칸 때문에 계속 묻지 않게 한다
 function weekGap(res){if(!res.part)return false; const a=res.d0+WEEK.off*7*DAY, b=a+7*DAY; for(let t=a+6*3600e3;t<b;t+=12*3600e3)if(tideAtMs(res.ser,t)==null)return true; return false;}
