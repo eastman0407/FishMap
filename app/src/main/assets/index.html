@@ -5113,7 +5113,7 @@ async function sstFetch(b){let last='';
   for(const h of SST_HOSTS){try{const r=await nget(sstUrl(h,b,b.st),360); if(r.status===200&&r.text){const g=sstParse(r.text); g.host=h; return g;} last='응답 '+r.status;}catch(e){last=e.message;}}
   throw new Error(last||'받지 못함');}
 async function sstLoad(force){if(!SST.on)return; const b=sstBox(), key=[b.s,b.n,b.w,b.e,b.st].join(',');
-  if(!force&&key===SST.key&&SST.g)return; if(SST.busy){SST.again=true;return;} SST.busy=true; sstLegend();
+  if(!force&&key===SST.key&&SST.g)return; if(SST.busy){if(force||key!==SST.ask)SST.again=true;return;} SST.busy=true; SST.ask=key; sstLegend();
   const id=SST.req||0; try{const g=await sstFetch(b); if(!SST.on||id!==(SST.req||0)||SST.again)return;   // 그사이 지도를 옮겼으면 앞 화면 것은 그리지 않고 새로 받는다
     SST.g=g; SST.err=''; SST.key=key; sstDraw(g); if(sel)updateUI();}
   catch(e){if(id!==(SST.req||0)||SST.again)return; SST.err=e.message; if(SST.g&&!sstAtView()){if(SST.ov)map.removeLayer(SST.ov); SST.ov=null; SST.g=null; SST.key='';}   // 이 화면 것이 아닌 범례를 남기지 않는다
@@ -5136,7 +5136,8 @@ $('#sstBtn').onclick=()=>sstSet(!SST.on);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]'); if(!b)return; const i=$('#'+b.dataset.eye); i.type=i.type==='password'?'text':'password'; b.style.opacity=i.type==='text'?'1':'.7';});
 // C-03-2(build-124): 이제 이 줄이 켜고 끄기를 다 한다. 켜기만 되면 끄려고 지도 보기 시트를 또 찾아야 한다.
 $('#iMore').addEventListener('click',e=>{if(e.target.closest('[data-sst]')){e.stopPropagation();const on=!SST.on;sstSet(on);if(sel)updateUI();toast(on?'지도에 수온 경계를 켰어요':'수온 경계를 껐어요');}});
-map.on('moveend',()=>{if(!SST.on)return; clearTimeout(SST._t); SST._t=setTimeout(()=>sstLoad(),700);});
+map.on('moveend',()=>{if(!SST.on)return; if(SST.busy){const b=sstBox(); if([b.s,b.n,b.w,b.e,b.st].join(',')!==SST.ask)SST.again=true;}   // 옮기기 전 화면의 답은 바로 무효
+  clearTimeout(SST._t); SST._t=setTimeout(()=>sstLoad(),700);});
 setTimeout(()=>{if(pref('sstOn','0')==='1')sstSet(true);},1200);
 $('#sstTest').onclick=async()=>{const out=$('#tbOut'); out.style.display='block'; out.textContent='위성 수온 물어보는 중…'; const b=sstBox(), t0=performance.now(), lines=[];
   for(const h of SST_HOSTS){const u=sstUrl(h,b,b.st); try{const r=await nget(u,0); let info='';
@@ -5388,6 +5389,7 @@ async function tideEnsure(){
     if(cur&&(cur.st.c===st.c||tideStand(cur,st.c))&&(cur.k||0)===K&&!tideDue(cur.ser)){lost=false;return;}
     const d0=t0.getTime(), t=await tideGet(c.lat,c.lng,d0,K,K?[d0+K*DAY+6*3600e3,d0+K*DAY+18*3600e3]:tideNeed());
     if(!t||!same())return;   // 그사이 조석 방식이나 보는 날을 바꿨으면 늦게 온 답을 버리고 아래에서 다시 받는다
+    {const n=map.getCenter(), at=distM(n.lat,n.lng,c.lat,c.lng)>TIDE_FAR&&nearestStation(n.lat,n.lng); if(at&&at.c!==st.c)return;}   // 받는 사이 다른 바다로 옮겼으면 그곳 것을 새로 받는다
     lost=false; TIDE.cur={...t,k:K,la:c.lat,lo:c.lng};TIDE.err='';drawRocks();todayQueue();drawTideStation();if(sel)updateUI();
     if(fishSession&&RISE.pos)riseCheck(RISE.pos[0],RISE.pos[1],true);
   }catch(e){}finally{
@@ -5605,8 +5607,10 @@ async function cfEnsure(){
     const vis=CF.st.filter(s=>inB(b,s.la,s.lo)).sort((a,b2)=>distM(c.lat,c.lng,a.la,a.lo)-distM(c.lat,c.lng,b2.la,b2.lo)).slice(0,12);
     let got=false; for(const s of vis){const before=CF.ser.get(s.c); if(before&&before.t&&Date.now()-before.at<6*3600e3)continue; if(await cfSeries(s.c))got=true;}
     if(got&&SIM.view.length){for(const T of SIM.tiles.values())T.farVer=-1;SIM.pendingAt=0;simTimeChanged(true);}
-  }catch(e){CF.err=e.message||String(e);}finally{CF.busy=false;cfDraw();}
+  }catch(e){CF.err=e.message||String(e);}finally{CF.busy=false;cfDraw(); if(CF.again){CF.again=false; cfRetry();}}
 }
+// 연결이 돌아오면 못 받은 지점을 쉬는 시간 없이 다시 묻는다
+function cfRetry(){if(CF.busy){CF.again=true;return;} for(const [k,v] of CF.ser)if(!v.busy&&!v.t?.length)CF.ser.delete(k); cfEnsure();}
 function cfDraw(){
   if(!CF.layer)CF.layer=L.layerGroup().addTo(map); CF.layer.clearLayers();
   scheduleForecastLabels();
@@ -6582,7 +6586,8 @@ function drawLogPins(){logPinLayer.clearLayers(); mapFltDraw(); if(pref('logPins
   if(!SPECIES.cards&&loadLog().length)speciesData();   // 오면 다시 그린다
   loadLog().filter(r=>hasPos(r)&&wayIn(r)&&fltIn(r,fl)).forEach(r=>{const f=(r.fish||'').trim(), im=fishThumb(f), boat=r.way==='b';
     L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="logpin ph" role="img" aria-label="잡은 기록${f?' · '+attrH(f):''}${WAYS[r.way]?' · '+WAYS[r.way]:''}" style="overflow:visible">${im?`<img src="${im}" alt="" style="border-radius:50%">`:FISH_ICON}${boat?`<i class="pinBoat">${BOAT_ICON}</i>`:''}</div>`,iconSize:[36,36],iconAnchor:[18,18]})})
-    .on('click',ev=>{L.DomEvent.stopPropagation(ev); recCardOpen(r.t,ev);}).addTo(logPinLayer);});}
+    .on('click',ev=>{L.DomEvent.stopPropagation(ev); recCardOpen(r.t,ev);}).addTo(logPinLayer);});
+  const open=$('#recCard')?._t; if(open!=null&&!loadLog().some(r=>r.t===open&&wayIn(r)&&fltIn(r,fl)))recCardClose();}   // 골라보기에서 빠진 기록의 카드를 남기지 않는다
 // 지도 기록 표시를 누르면 뜨는 카드. 저절로 사라지지 않고 ×나 지도를 눌러 닫는다
 function recCardClose(){const c=$('#recCard'); if(c){c.hidden=true; c._t=null;} $('#map').querySelectorAll?.('.logpin.sel').forEach(e=>e.classList.remove('sel'));}
 function recCardOpen(t,ev){const r=loadLog().find(x=>x.t===t), c=$('#recCard'); if(!r)return;
@@ -8790,7 +8795,7 @@ async function compareWx(p){
 // 한쪽에만 있는 날씨 항목은 둘 다 빼고 견준다
 function compareSame(w,ms){   // ms = 자리마다 점수를 내는 시각
   const at=w.map((x,i)=>x.wx&&ms[i]!=null?wxAt((ms[i]-t0.getTime())/3600000,x.wx):null), has=k=>at.every(x=>x?.[k]!=null), rain=w.every(x=>x.rain.obs!=null), m=rainMem(), mem=w.every(x=>x.wx?.grid&&m[x.wx.grid.nx+','+x.wx.grid.ny]);   // mem: 오늘 앞 시각의 비를 두 칸 다 적어 두었을 때만 더한다
-  return w.map(x=>({wx:x.wx&&{...x.wx,...(mem&&has('pcp')?{}:{grid:null}),...Object.fromEntries(['wav','wsp','pcp'].filter(k=>!has(k)).map(k=>[k,x.wx.times.map(()=>null)]))},rain:rain?x.rain:{obs:null}}));
+  return w.map(x=>({wx:x.wx&&{...x.wx,...(mem?{}:{grid:null}),...Object.fromEntries(['wav','wsp','pcp'].filter(k=>!has(k)).map(k=>[k,x.wx.times.map(()=>null)]))},rain:rain?x.rain:{obs:null}}));
 }
 async function compareScore(p,w){
   try{
@@ -9715,7 +9720,7 @@ function flowColorsApply(){
   COLORS=flowColors(); SLACK.alpha=document.documentElement.dataset.theme==='night'?0.3:(mode==='street'?0.55:0.9);
   try{legendBar(); drawLegend();}catch(e){}
   try{if(sel)drawTide();}catch(e){}   // 물때 그래프 막대도 같은 띠를 쓰는데, 부르는 쪽(themeApply)이 바로 위에서 이미 다시 그린다
-  try{if(flowMotion.matches){stillFlowAt=-1e9; drawStillFlow(performance.now());}}catch(e){}
+  try{if(flowMotion.matches&&showFlow){stillFlowAt=-1e9; drawStillFlow(performance.now());}}catch(e){}
 }
 // 🔴 한 번 = 밤낚시, 다시 = 원래 모드(시스템·밝게·어둡게)
 function setNight(on){THEME.night=!!on; setPref('nightOn',on?'1':''); themeApply(); haptic('tick');}
@@ -9757,7 +9762,7 @@ function loop(now=performance.now()){frame++;
   if(!mapSeen()){if(SIM.view.length&&!moving&&maskState!=='loading'&&SIM.wantT!==sT())simTimeChanged();   // 낚시 화면의 유속도 이 계산을 쓰므로 시각은 계속 따라간다
     setTimeout(()=>requestAnimationFrame(loop),250); return;}   // 안 보이는 지도에 물살을 그리지 않는다(배터리)
   if(playing){tMin+=0.5;if(tMin>=TR()[1]){tMin=TR()[1];setPlaying(false);updateUI();}else if(frame%6===0)updateUI();
-    if(!playing||frame%30===0)updateWxChip();}   // 재생 중에도 파고·강풍 경고가 보는 시각을 따라간다
+    if(!playing||frame%30===0){updateWxChip();cfDrawSoon();}}   // 재생 중에도 파고·강풍 경고가 보는 시각을 따라간다
   stepFlow(now); requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>map.invalidateSize());
 resizeFlow(); drawFavPins(); updateUI(); loop();
@@ -11255,6 +11260,7 @@ window.addEventListener('online',()=>{
   TIDE.fail.clear(); TB.bad=0; setPref('tideScanFailAt2','0');   // 끊겨서 실패한 것이면 쉬는 시간을 기다리지 않는다
   tideEnsure();windRequest();todayQueue(); weekRetry(true);
   if(SST.on&&SST.err)sstLoad(true);
+  cfRetry();
   if(REC.today?.err&&NOWREC.request){REC.todayKey=null; nowRecRender(true);}
   else if(REC.today?.noTide&&NOWREC.request){REC.today.at=0; nowRecRender(true);}
   fishData.checkAt=0;

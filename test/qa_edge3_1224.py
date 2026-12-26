@@ -180,6 +180,14 @@ with sync_playwright() as pw:
       for(let k=0,i=1;k<40&&!__QA.SST.g;k++){while(i<hold.length)window.__nativeCb(hold[i++],200,body(15)); await w(60);} const g=__QA.SST.g?__QA.SST.g.mn:[__QA.SST.err,__QA.SST.on,__QA.SST.busy,hold.length]; __QA.sstSet(false); AndroidBridge.httpGet=get; return [first,stale,second>first,g];}""")
     check('4-1 껐다 켠 뒤 늦게 온 앞 응답은 버리고 새로 받은 것을 그린다', r == [1, False, True, 15], r)
 
+    page.wait_for_timeout(1500)   # 켜고 1.2초 뒤 수온을 되살리는 동작과 겹치지 않게
+    r = page.evaluate("""async()=>{const get=AndroidBridge.httpGet, hold=[]; AndroidBridge.httpGet=function(u,id,m){if(/sst/i.test(u)){hold.push(id);return;} return get.call(AndroidBridge,u,id,m);};
+      const body=v=>JSON.stringify({table:{columnNames:['time','latitude','longitude','analysed_sst'],rows:[['2026-12-06T09:00:00Z',34.9,128.0,v],['2026-12-06T09:00:00Z',34.9,128.1,v+1],['2026-12-06T09:00:00Z',35.0,128.0,v],['2026-12-06T09:00:00Z',35.0,128.1,v+1]]}});
+      const w=ms=>new Promise(r=>setTimeout(r,ms)), m=__QA.map, gb=m.getBounds; __QA.sstSet(true); await w(60); m.fire('moveend'); const still=!!__QA.SST.again;
+      const B=gb.call(m), s=B.getSouth()+2, n=B.getNorth()+2, e=B.getEast(), x=B.getWest(); m.getBounds=()=>({getSouth:()=>s,getNorth:()=>n,getEast:()=>e,getWest:()=>x,pad(){return this;},contains:()=>true});
+      __QA.SST.again=false; m.dispatchMoved?.(); m.fire('moveend'); window.__nativeCb(hold[0],200,body(5)); await w(150); const stale=!!__QA.SST.g, asked=hold.length; m.getBounds=gb; __QA.sstSet(false); AndroidBridge.httpGet=get; return [still,stale,asked>1];}""")
+    check('4-2 지도를 옮기자마자 온 앞 화면의 수온은 버리고 새 화면 것을 묻는다', r == [False, False, True], r)
+
     # 5. 재생이 끝에 닿으면 막대도 끝에 닿는다
     end = page.evaluate("__QA.TR()[1]")
     bad = []

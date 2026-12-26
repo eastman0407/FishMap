@@ -61,6 +61,10 @@ with sync_playwright() as pw:
       for(let k=0;k<60&&!__QA.TIDE.cur;k++)await __w(30); await __w(200); const a=__QA.TIDE.cur; c.checked=true; c.onchange(); for(let k=0;k<60&&!__QA.TIDE.cur;k++)await __w(30); const b=__QA.TIDE.cur; return [a&&a.st.c,b&&b.st.c.slice(0,2)];}""")
     check('1-2 받는 중에 설정에서 방식을 바꾸면 늦은 답은 버리고 새 방식으로 다시 받는다', r == ['DT_0061', 'TB'], r)
 
+    r = page.evaluate("""async()=>{__reset('auto'); const m=__QA.map, was=m.getCenter(), seen=[]; __net.hold=true; m._c={lat:34.92,lng:128.07}; __QA.tideEnsure(); await __w(30); m._c={lat:36.5,lng:126.3}; __net.free();
+      for(let k=0;k<80;k++){if(__QA.TIDE.cur)seen.push(__QA.TIDE.cur.la); await __w(15);} const c=__QA.TIDE.cur; m._c=was; return [seen.includes(34.92),c&&c.la];}""")
+    check('1-3 받는 중에 먼 바다로 옮기면 앞 바다의 물높이를 새 바다에 쓰지 않고 새로 받는다', r == [False, 36.5], r)
+
     # 2. 정밀 조위에서 오늘만 못 받음
     r = page.evaluate("""async()=>{__reset('auto'); const day=__QA.tideDay(), now=Date.now(); __net.bed=d=>d===day?'no':'ok'; const t=await __QA.tideGet(34.92,128.07,day,0,[now,now+18e5]);
       __net.obs=()=>'no'; __QA.TIDE.series.delete('DT_0061'); for(const k of [...__QA.TIDE.series.keys()])if(k.startsWith('DT'))__QA.TIDE.series.delete(k); const u=await __QA.tideGet(34.92,128.07,day,0,[now,now+18e5]);
