@@ -3,6 +3,7 @@ import json
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlsplit
@@ -199,6 +200,61 @@ class Test(unittest.TestCase):
         self.assertEqual(self.get()[2], "HIT")
         self.assertEqual(fs.prefetch_once(self.core, cfg), (0, 0))
         self.assertEqual(len(self.fake.calls), n)
+
+    def test_popular_places_are_prefetched(self):
+        """앱이 어제 본 바다를 서버가 오늘 미리 받아 두면, 앱은 기다리지 않고 저장본을 받는다. 미리 받기 자신은 세지 않는다."""
+        tide = [("type", "json"), ("numOfRows", "10"), ("obsCode", "DT_0061"), ("reqDate", "20270115")]
+        self.core.get(ROMS, BOX, allow=lambda: True)
+        self.core.get(TIDE, tide, allow=lambda: True)
+        self.core.get(TIDE, [("type", "json"), ("numOfRows", "1"), ("obsCode", "DT_0001"), ("reqDate", "20270115")], allow=lambda: True)
+        fs.prefetch_once(self.core, {"days": 2})
+        self.now += 86400
+        n = len(self.fake.calls)
+        self.assertEqual(fs.prefetch_once(self.core, {"days": 2})[1], 0)
+        self.assertNotIn("DT_0001", [c.get("obsCode") for c in self.fake.calls[n:]])
+        n = len(self.fake.calls)
+        day = fs.dt.datetime.fromtimestamp(self.now, fs.KST).strftime("%Y%m%d")
+        self.assertEqual(self.core.get(ROMS, BOX)[2], "HIT")
+        self.assertEqual(self.core.get(TIDE, [*tide[:3], ("reqDate", day)])[2], "HIT")
+        self.assertEqual(len(self.fake.calls), n)
+        self.now += 5 * 86400  # 아무도 안 보면 더 받지 않는다
+        self.assertEqual(fs.prefetch_once(self.core, {}), (0, 0))
+
+    def test_gzip_only_when_asked(self):
+        srv = fs.make_server(self.core, port=0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d%s?%s" % (srv.server_address[1], ROMS, urllib.parse.urlencode(BOX))
+        plain = urllib.request.urlopen(url)
+        body = plain.read()
+        self.assertIsNone(plain.headers["Content-Encoding"])
+        z = urllib.request.urlopen(urllib.request.Request(url, headers={"Accept-Encoding": "gzip"}))
+        packed = z.read()
+        self.assertEqual(z.headers["Content-Encoding"], "gzip")
+        self.assertEqual(fs.gzip.decompress(packed), body)
+        self.assertLess(len(packed), len(body) / 5)
+        srv.shutdown()
+        srv.server_close()
+
+    def test_upstream_not_flooded(self):
+        """한꺼번에 많은 요청이 와도 원본에는 여덟 개씩만 보낸다."""
+        real, now, peak, lock = fs.urllib.request.urlopen, [0], [0], threading.Lock()
+
+        def slow(*a, **k):
+            with lock:
+                now[0] += 1
+                peak[0] = max(peak[0], now[0])
+            fs.time.sleep(0.05)
+            with lock:
+                now[0] -= 1
+            return real(*a, **k)
+        fs.urllib.request.urlopen = slow
+        try:
+            with fs.ThreadPoolExecutor(30) as ex:
+                res = list(ex.map(lambda i: self.core.get(TIDE, [("numOfRows", "1"), ("obsCode", "DT_%04d" % i)])[0], range(30)))
+        finally:
+            fs.urllib.request.urlopen = real
+        self.assertEqual(res, [200] * 30)
+        self.assertLessEqual(peak[0], 8)
 
     def test_http_and_rate_limit(self):
         srv = fs.make_server(self.core, port=0, bucket=fs.Bucket(rate=0, burst=1))

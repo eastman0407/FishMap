@@ -6,7 +6,9 @@
 - 키는 환경변수에만 둔다. 응답·로그에서 가린다
 - 저장본이 조금 지났으면 먼저 주고 뒤에서 새로 받는다 (ROMS 예보는 회차가 섞이지 않게 제외)
 """
+import collections
 import datetime as dt
+import gzip
 import http.client
 import json
 import logging
@@ -73,6 +75,12 @@ MAX_AGE = {"GetRomsApiService": 24 * HOUR, "GetWaterDepthApiService": 180 * DAY,
            "getVilageFcst": 6 * HOUR, "getWthrDataList": 2 * DAY, "/nifs": 3 * HOUR}
 for _n, _rt in ROUTES.items():
     _rt["max_age"] = MAX_AGE.get(_n.rsplit("/", 1)[-1], MAX_AGE.get(_n, 0))
+
+# 최근 사흘 동안 앱이 물은 곳을 미리 받는다: 경로 → (많아야 몇 곳, 세는 최소 줄 수). 줄 수가 작은 것은 관측소 훑기라 뺀다
+POPULAR = {"/data/1192136/roms/GetRomsApiService": (20, 300),
+           "/data/1192136/tideFcstHghLw/GetTideFcstHghLwApiService": (15, 10),
+           "/data/1192136/tidebed/GetTidebedApiService": (10, 300),
+           "/data/1192136/crntFcstTime/GetCrntFcstTimeApiService": (10, 300)}
 
 BASES = {"data": "https://apis.data.go.kr", "nifs": "https://www.nifs.go.kr/OpenAPI_json",
          "vworld": "https://api.vworld.kr"}
@@ -161,6 +169,7 @@ class Cache:
         self.lock = threading.Lock()
         with self.lock, self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS c(k TEXT PRIMARY KEY, body BLOB, at REAL, empty INT)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS u(name TEXT, tpl TEXT, day TEXT, n INT, PRIMARY KEY(name, tpl, day))")
             self.db.execute("CREATE TABLE IF NOT EXISTS q(day TEXT, name TEXT, n INT, PRIMARY KEY(day, name))")
 
     def get(self, k):
@@ -187,6 +196,20 @@ class Cache:
             self.db.execute("UPDATE q SET n=n+1 WHERE day=? AND name=?", (day, name))
             return self.db.execute("SELECT n FROM q WHERE day=? AND name=?", (day, name)).fetchone()[0]
 
+    def add_use(self, day, oldest, uses):
+        """어느 바다·관측소를 몇 번 물었는지 하루 단위로만 더한다(누가 물었는지는 남기지 않는다)."""
+        with self.lock, self.db:
+            for (name, tpl), n in uses.items():
+                self.db.execute("INSERT OR IGNORE INTO u VALUES(?,?,?,0)", (name, tpl, day))
+                self.db.execute("UPDATE u SET n=n+? WHERE name=? AND tpl=? AND day=?", (n, name, tpl, day))
+            self.db.execute("DELETE FROM u WHERE day<?", (oldest,))
+
+    def top_use(self, name, since, limit):
+        with self.lock:
+            return [t for t, in self.db.execute(
+                "SELECT tpl FROM u WHERE name=? AND day>=? GROUP BY tpl ORDER BY COUNT(*) DESC, SUM(n) DESC, tpl LIMIT ?",
+                (name, since, limit))]
+
     def purge(self, older_than):
         with self.lock, self.db:
             self.db.execute("DELETE FROM c WHERE at<?", (older_than,))
@@ -206,6 +229,25 @@ class Core:
         self.refreshing, self.ref_lock = set(), threading.Lock()
         self.pool = ThreadPoolExecutor(4)
         self.bg = ThreadPoolExecutor(2)
+        # 원본에 한꺼번에 몰리면 연결을 끊는다(2026-12-27 실측: 새로 켠 앱 한 대가 180건 중 12건 실패)
+        self.gates = {b: threading.BoundedSemaphore(8) for b in self.bases}
+        self.uses, self.use_lock = collections.Counter(), threading.Lock()
+
+    def note_use(self, name, params):
+        """자주 보는 곳을 미리 받으려고 요청 모양만 센다. 날짜는 뺀다."""
+        if name not in POPULAR or int(params.get("numOfRows", 0)) < POPULAR[name][1]:
+            return
+        skip = ("reqDate", "pageNo") if ROUTES[name]["group"] else ("reqDate",)
+        tpl = urlencode(sorted((k, v) for k, v in params.items() if k not in skip))
+        with self.use_lock:
+            if len(self.uses) < 5000 or (name, tpl) in self.uses:
+                self.uses[(name, tpl)] += 1
+
+    def flush_use(self):
+        with self.use_lock:
+            uses, self.uses = self.uses, collections.Counter()
+        today = dt.datetime.fromtimestamp(self.clock(), KST).date()
+        self.cache.add_use(today.strftime("%Y%m%d"), (today - dt.timedelta(days=7)).strftime("%Y%m%d"), uses)
 
     def mask(self, text):
         for k in filter(None, self.keys.values()):
@@ -227,7 +269,7 @@ class Core:
                 raise Refused(429, "오늘 서버 호출 한도를 다 씀")
             self.used[(day, name)] = n
             try:
-                with urllib.request.urlopen(url, timeout=12) as r:
+                with self.gates[rt["base"]], urllib.request.urlopen(url, timeout=12) as r:
                     status, body = r.status, r.read(8_000_000)
                 break
             except urllib.error.HTTPError as e:
@@ -316,6 +358,8 @@ class Core:
         if rt["group"]:
             params.setdefault("pageNo", "1")
         k = self.ck(name, params)
+        if allow:  # 사용자가 물은 것만 센다
+            self.note_use(name, params)
 
         def saved(allow_stale):
             row = self.cache.get(k) if rt["ttl"] else None
@@ -391,8 +435,14 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
         timeout = 30
 
         def send(self, status, body, extra=()):
+            zipped = len(body) > 1400 and "gzip" in self.headers.get("Accept-Encoding", "")
+            if zipped:
+                body = gzip.compress(body, 5)
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Vary", "Accept-Encoding")
+            if zipped:
+                self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Access-Control-Allow-Origin", "*")
             for k, v in extra:
@@ -426,6 +476,8 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
                 self.send(status, body, (("X-Cache", how), ("Age", str(int(age)))))
             except Refused as e:
                 self.send(e.status, json.dumps({"error": str(e)}, ensure_ascii=False).encode())
+            except ConnectionError:  # 앱이 기다리다 끊음. 받은 자료는 이미 저장됐다
+                self.close_connection = True
             except Exception as e:
                 log.error("%s: %s", u.path, core.mask(repr(e)))
                 self.send(500, b'{"error":"server"}')
@@ -454,10 +506,26 @@ def prefetch_jobs(cfg, today):
                    {"type": "json", "numOfRows": "300", "min": "60", "obsCode": c, "reqDate": d})
 
 
+def popular_jobs(core, today, days):
+    """최근 사흘 동안 앱이 물은 바다·관측소를 많이 찾은 순서로."""
+    since = (today - dt.timedelta(days=2)).strftime("%Y%m%d")
+    for name, (limit, _) in POPULAR.items():
+        for tpl in core.cache.top_use(name, since, limit):
+            params = dict(parse_qsl(tpl))
+            if ROUTES[name]["group"]:
+                yield name, {**params, "pageNo": "1"}
+                continue
+            for i in range(days):
+                yield name, {**params, "reqDate": (today + dt.timedelta(days=i)).strftime("%Y%m%d")}
+
+
 def prefetch_once(core, cfg):
     done = failed = 0
+    core.flush_use()
+    today = dt.datetime.fromtimestamp(core.clock(), KST).date()
+    jobs = list(prefetch_jobs(cfg, today)) + list(popular_jobs(core, today, int(cfg.get("days", 3))))
     every = float(cfg.get("every_hours", 5)) * HOUR
-    for name, params in prefetch_jobs(cfg, dt.datetime.fromtimestamp(core.clock(), KST).date()):
+    for name, params in jobs:
         try:
             params = canon(ROUTES[name], params.items())
             row = core.cache.get(core.ck(name, params))
