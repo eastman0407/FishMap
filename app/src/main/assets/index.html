@@ -5792,7 +5792,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   daySpill(R.days,d);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
-  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">오늘 남은 승부 시간이 없어요</div>';
+  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부 시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wc=planWx(b), wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
   const ch=[`${CURRENT_ICON} ${numHtml(fl==='after'||fl==null?'유속 예보 전':`유속 최대 ${spdText(fl)}`)}`,
     `${WIND_ICON} ${numHtml(wd!=null?`바람 최대 ${wd.toFixed(0)}m/s`:'바람 예보 전')}`];
@@ -5805,7 +5805,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">${chartIcon('map')} 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const mk=bw?mapDayOf(bw.s):mapDayK(k), at=bw?mapMinOf(bw.s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
-  $('#pdRec').onclick=()=>{if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
+  $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 async function buildPlan(){
   if(PLAN.busy){PLAN.again=true; $('#planCal').innerHTML=''; $('#planDay').innerHTML=''; return;} const bases=planBases(), k=$('#planBase').value||'center', b=bases.find(x=>x.k===k)||bases[0];
@@ -5887,14 +5887,14 @@ function fishPickOpen(id,mode,opener){fishPickMode=mode||'one'; fishPickTarget=f
   fishPickLoad();
   setTimeout(()=>{const f=$('#fpGrid button'); if(f&&!$('#fishPick').contains(document.activeElement))f.focus({preventScroll:true});},60);}
 function fishPickLoad(){speciesData().then(()=>{if($('#fishPick').classList.contains('show'))fishPickDraw();});}
-function fishPickClose(){$('#fishPick').classList.remove('show'); const t=fishPickTarget&&$('#'+fishPickTarget), back=fltOpener; fishPickTarget=null; fishPickMode='one'; fltOpener=null; if(t)t.focus(); else if(back&&document.contains(back))back.focus();}
+function fishPickClose(chosen){$('#fishPick').classList.remove('show'); const t=fishPickTarget&&$('#'+fishPickTarget), back=fltOpener; fishPickTarget=null; fishPickMode='one'; fltOpener=null; if(t&&(chosen||!back||!document.contains(back)))t.focus(); else if(back&&document.contains(back))back.focus();}
 function fishPickChoose(v){const mode=fishPickMode, opener=fltOpener; haptic('tick');
-  if(mode==='one'){const inp=fishPickTarget&&$('#'+fishPickTarget); if(inp){inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}));} fishPickClose(); return;}
+  if(mode==='one'){const inp=fishPickTarget&&$('#'+fishPickTarget); if(inp){inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}));} fishPickClose(true); return;}
   fishPickClose();
   if(mode==='target'){$('#fishTargetSel').value=v; $('#fishTargetSel').onchange();}
   else if(mode==='dex')speciesOpen(v,opener);
   else if(mode==='rest')restPickFish(v);}
-document.addEventListener('click',e=>{const o=e.target.closest('[data-fishpick]'); if(o){fishPickOpen(o.dataset.fishpick,'one'); return;}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-fishpick]'); if(o){fishPickOpen(o.dataset.fishpick,'one',o); return;}
   const fb=e.target.closest('[data-fishflt]'); if(fb){fishPickOpen(null,'multi',fb); return;}
   const sb=e.target.closest('[data-fishstat]'); if(sb){fishPickOpen(null,'radio',sb); return;}
   if(e.target.closest('[data-statall]')){sfSet(''); return;}
@@ -5910,7 +5910,7 @@ $('#fpQ').oninput=()=>{fishPickQ=$('#fpQ').value.trim(); fishPickDraw();};
 $('#fpClear').onclick=()=>{fishPickSel.clear(); fishPickDraw();};
 $('#fpApply').onclick=()=>{const v=[...fishPickSel], m=fishPickMode; fishPickClose(); if(m==='radio')sfSet(v[0]||''); else fltSet(v);
   setTimeout(()=>document.querySelector(m==='radio'?'[data-fishstat]':'#fishFlt [data-fishflt]')?.focus({preventScroll:true}),0);};
-$('#fishPickClose').onclick=fishPickClose; $('#fishPick').addEventListener('click',e=>{if(e.target.id==='fishPick')fishPickClose();});
+$('#fishPickClose').onclick=()=>fishPickClose(); $('#fishPick').addEventListener('click',e=>{if(e.target.id==='fishPick')fishPickClose();});
 // 어종별 입질 막대: 3건 이상이면 많이 나온 물때·들날물을 한 줄로
 function fishStatsBlock(records){const by=new Map(); for(const r of records){const f=fishCanon(r.fish); if(!f)continue; if(!by.has(f))by.set(f,[]); by.get(f).push(r);}
   const arr=[...by].sort((a,b)=>b[1].length-a[1].length), none=records.length-arr.reduce((u,x)=>u+x[1].length,0), box=document.createElement('div'); box.className='csGear';
@@ -7396,7 +7396,7 @@ setTimeout(drawLogPins,0);   // 핀은 아래에서 만드는 어종 자료(SPEC
 $('#planBase').onchange=buildPlan;
 $('#planClose').onclick=()=>$('#planPanel').classList.remove('show');
 $('#planPanel').addEventListener('click',e=>{if(e.target.id==='planPanel'){$('#planPanel').classList.remove('show');return;}
-  const pc=e.target.closest('#planCal .pc'); if(pc&&!pc.disabled){PLAN.sel=+pc.dataset.pi; renderPlan(); haptic('tick');}});
+  const pc=e.target.closest('#planCal .pc'); if(pc&&!pc.disabled){PLAN.sel=+pc.dataset.pi; renderPlan(); $('#planCal').querySelector(`[data-pi="${PLAN.sel}"]`)?.focus({preventScroll:true}); haptic('tick');}});
 $('#tidePanel').onclick=e=>{if(e.target.id==='tidePanel')$('#tidePanel').classList.remove('show');};
 // 지금(슬라이더 시각) 조위(m, 약최저저조면 기준). 없으면 null
 function tideNow(){return TIDE.cur?tideAtMs(TIDE.cur.ser,t0.getTime()+tMin*60000):null;}
@@ -7565,9 +7565,9 @@ function mulddae(ms,west){
   return {ld,name};
 }
 
-// 서해(대략 경도 126.6 서쪽, 위도 34.4 북쪽)는 7물때식, 그 밖은 8물때식
+// 서해는 7물때식, 그 밖은 8물때식. 남해와 갈리는 위도 35 아래만 경도 126.6에서 나누고, 그 위로는 군산·평택처럼 안쪽 항구도 서해로 본다(2026-12-27)
 const MULSYS={v:'auto'}; // H-7(11-22): ⚙️ 물때 이름 방식 — 자동(위치)·7물식·8물식
-function isWestSea(lat,lon){if(MULSYS.v==='7')return true; if(MULSYS.v==='8')return false; return lon<126.6&&lat>34.4;}
+function isWestSea(lat,lon){if(MULSYS.v==='7')return true; if(MULSYS.v==='8')return false; return lat>34.4&&lon<(lat>35?127.3:126.6);}
 function mulText(ms,lat,lon){const r=mulddae(ms,isWestSea(lat,lon));return `음 ${r.ld}일 · ${r.name}`;}
 
 // ================= 고른 자리 정보 =================
@@ -8789,8 +8789,8 @@ async function compareWx(p){
 }
 // 한쪽에만 있는 날씨 항목은 둘 다 빼고 견준다
 function compareSame(w,ms){   // ms = 자리마다 점수를 내는 시각
-  const at=w.map((x,i)=>x.wx&&ms[i]!=null?wxAt((ms[i]-t0.getTime())/3600000,x.wx):null), has=k=>at.every(x=>x?.[k]!=null), rain=w.every(x=>x.rain.obs!=null);
-  return w.map(x=>({wx:x.wx&&{...x.wx,...Object.fromEntries(['wav','wsp','pcp'].filter(k=>!has(k)).map(k=>[k,x.wx.times.map(()=>null)]))},rain:rain?x.rain:{obs:null}}));
+  const at=w.map((x,i)=>x.wx&&ms[i]!=null?wxAt((ms[i]-t0.getTime())/3600000,x.wx):null), has=k=>at.every(x=>x?.[k]!=null), rain=w.every(x=>x.rain.obs!=null), m=rainMem(), mem=w.every(x=>x.wx?.grid&&m[x.wx.grid.nx+','+x.wx.grid.ny]);   // mem: 오늘 앞 시각의 비를 두 칸 다 적어 두었을 때만 더한다
+  return w.map(x=>({wx:x.wx&&{...x.wx,...(mem&&has('pcp')?{}:{grid:null}),...Object.fromEntries(['wav','wsp','pcp'].filter(k=>!has(k)).map(k=>[k,x.wx.times.map(()=>null)]))},rain:rain?x.rain:{obs:null}}));
 }
 async function compareScore(p,w){
   try{
@@ -11219,7 +11219,7 @@ $('#weekBody').addEventListener('click',e=>{
   const place=todayLocation(), res=WEEK.cur;
   if(!place||!res)return;
   const chip=e.target.closest('[data-wi]');
-  if(chip){WEEK.sel=+chip.dataset.wi;WEEK.open=false;haptic('tick');weekDraw(place,res);return;}
+  if(chip){WEEK.sel=+chip.dataset.wi;WEEK.open=false;haptic('tick');weekDraw(place,res);$('#weekBody').querySelector(`[data-wi="${WEEK.sel}"]`)?.focus({preventScroll:true});return;}
   if(e.target.closest('[data-wscore]')){WEEK.open=!WEEK.open;haptic('tick');weekDraw(place,res);return;}
   const day=res.days[WEEK.sel], k=Math.round((day.d-tideDay())/DAY);
   if(e.target.closest('[data-wmap]')){
