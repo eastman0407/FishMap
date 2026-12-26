@@ -25,6 +25,8 @@ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 log = logging.getLogger("fishmap")
 MIN, HOUR, DAY = 60, 3600, 86400
+ROMS = "/data/1192136/roms/GetRomsApiService"
+WAIT = 19  # 사용자 요청 하나가 원본을 기다리는 시간(초). 마지막 한 번의 읽기(10초)가 더해져도 앱이 끊는 30초를 넘지 않는다
 KST = dt.timezone(dt.timedelta(hours=9))
 
 NUM = r"-?\d{1,3}(\.\d{1,8})?"
@@ -191,9 +193,11 @@ class Cache:
         with self.lock, self.db:
             self.db.executemany("INSERT OR REPLACE INTO c VALUES(?,?,?,?)", rows)
 
-    def drop(self, keys):
+    def swap(self, keys, rows):
+        """옛것을 지우고 새것을 넣기를 한 번에. 도중에 전원이 나가거나 저장이 안 되면 옛것이 그대로 남는다."""
         with self.lock, self.db:
             self.db.executemany("DELETE FROM c WHERE k=?", [(k,) for k in keys])
+            self.db.executemany("INSERT OR REPLACE INTO c VALUES(?,?,?,?)", rows)
 
     def trim(self, max_bytes):
         with self.lock, self.db:
@@ -267,7 +271,16 @@ class Core:
                 text = text.replace(form, "***")
         return text
 
-    def upstream(self, name, params):
+    @staticmethod
+    def left(until, most):
+        if until is None:
+            return most
+        t = until - time.monotonic()
+        if t < 0.5:
+            raise Refused(504, "원본이 느림")
+        return min(most, t)
+
+    def upstream(self, name, params, until=None):
         rt = ROUTES[name]
         key = self.keys[rt["key"]]
         if not key:
@@ -276,16 +289,23 @@ class Core:
         url += "?" + urlencode({rt["keyname"]: key, **params})
         for attempt in range(3):  # 공공데이터포털은 가끔 연결을 끊는다 (2026-12-26 실측)
             try:
-                if not self.gates[rt["base"]].acquire(timeout=30):
+                if not self.gates[rt["base"]].acquire(timeout=self.left(until, 30)):
                     raise Refused(503, "원본 요청이 밀림")
                 try:
                     day = dt.datetime.fromtimestamp(self.clock(), KST).strftime("%Y%m%d")
-                    n = self.cache.count(day, name)  # 실제로 보내기 직전에만 센다
+                    try:
+                        n = self.cache.count(day, name)  # 실제로 보내기 직전에만 센다
+                    except sqlite3.Error as e:  # 저장 공간이 없어도 자료는 내준다
+                        log.error("count: %s", e)
+                        n = self.used.get((day, name), 0) + 1
                     if n > self.limit:
                         raise Refused(429, "오늘 서버 호출 한도를 다 씀")
                     self.used[(day, name)] = n
-                    with urllib.request.urlopen(url, timeout=12) as r:
-                        status, body = r.status, r.read(8_000_000)
+                    with urllib.request.urlopen(url, timeout=self.left(until, 10)) as r:
+                        status, body = r.status, b""
+                        while len(body) < 8_000_000 and (part := r.read1(65536)):  # 조금씩만 와도 정한 시간을 넘기지 않게
+                            body += part
+                            self.left(until, 1)
                 finally:
                     self.gates[rt["base"]].release()
                 break
@@ -302,10 +322,10 @@ class Core:
     def ck(name, params):
         return name + "?" + urlencode(sorted(params.items()))
 
-    def fetch(self, name, params):
+    def fetch(self, name, params, until=None):
         """원본에서 받아 저장. ROMS는 한 칸의 모든 쪽을 함께 받아 한 번에 바꾼다(회차 섞임 방지)."""
         rt = ROUTES[name]
-        status, body = self.upstream(name, params if not rt["group"] else {**params, "pageNo": "1"})
+        status, body = self.upstream(name, params if not rt["group"] else {**params, "pageNo": "1"}, until)
         ok, empty, total = verdict(body)
         if status == 200 and not ok and name in NO_PLACE and place_refused(body):  # 정밀 조위가 없는 자리: 답을 기억해 매번 되묻지 않는다
             self.cache.put([(self.ck(name, params), body, self.clock(), 2)])
@@ -318,7 +338,7 @@ class Core:
             rows = 300
             last = min(96, -(-total // rows))
             nums = [str(n) for n in range(2, last + 1)]
-            for n, res in zip(nums, self.pool.map(lambda n: self.upstream(name, {**params, "pageNo": n}), nums)):
+            for n, res in zip(nums, self.pool.map(lambda n: self.upstream(name, {**params, "pageNo": n}, until), nums)):
                 if res[0] != 200 or not verdict(res[1])[0]:
                     raise Refused(502, "일부 쪽을 못 받음")
                 pages[n] = res
@@ -334,10 +354,12 @@ class Core:
                 raise Refused(502, "쪽마다 예보 회차가 다름")
         if rt["ttl"]:
             now = self.clock()
-            if rt["group"]:  # 앞서 받은 남는 쪽이 섞이지 않게
-                self.cache.drop([self.ck(name, {**params, "pageNo": str(n)}) for n in range(1, 101)])
-            self.cache.put([(self.ck(name, {**params, "pageNo": n} if rt["group"] else params), b, now, int(empty))
-                            for n, (_, b) in pages.items()])
+            old = [self.ck(name, {**params, "pageNo": str(n)}) for n in range(1, 101)] if rt["group"] else []  # 앞서 받은 남는 쪽이 섞이지 않게
+            try:
+                self.cache.swap(old, [(self.ck(name, {**params, "pageNo": n} if rt["group"] else params), b, now, int(empty))
+                                      for n, (_, b) in pages.items()])
+            except sqlite3.Error as e:  # 저장은 못 했어도 받은 자료는 내준다
+                log.error("save: %s", e)
         return pages, True
 
     def group_lock(self, name, params):
@@ -408,23 +430,48 @@ class Core:
         finally:
             self.waiting.release()
 
+    def bundle(self, query, allow=None):
+        """조류 예보 한 칸의 모든 쪽을 한 번에. 쪽 본문은 원본 그대로 이어 붙인다 → get과 같은 꼴"""
+        query = [(k, v) for k, v in query if k != "pageNo"] + [("pageNo", "1")]
+        params = canon(ROUTES[ROMS], query)
+        for _ in range(2):
+            status, body, how, age = self.get(ROMS, query, allow)
+            ok, _, total = verdict(body)
+            if status != 200 or not ok:
+                return status, b'{"pages":[' + body + b"]}", how, age
+            last = min(96, -(-total // 300))
+            rows = [self.cache.get(self.ck(ROMS, {**params, "pageNo": str(n)})) for n in range(1, last + 1)]
+            # 읽는 사이 새 회차로 바뀌었으면(저장 시각이 다름) 처음부터 다시 읽는다
+            if last <= 1 or all(rows) and len({r[1] for r in rows}) == 1 and rows[0][0] == body:
+                return 200, b'{"pages":[' + b",".join([body] if last <= 1 else [r[0] for r in rows]) + b"]}", how, age
+        raise Refused(409, "쪽을 다 모으지 못함")  # 앱은 쪽마다 묻는 길로 돌아간다
+
     def get_new(self, rt, name, params, k, saved, allow):
-        with self.group_lock(name, params):  # 같은 요청이 몰리면 한 번만 받는다
+        until = time.monotonic() + WAIT  # 앱이 30초를 기다리다 끊기 전에 저장본이나 오류로 답한다
+        lock = self.group_lock(name, params)
+        if not lock.acquire(timeout=WAIT):  # 같은 요청이 몰리면 한 번만 받는다
+            old = self.old(name, k)
+            if old:
+                return old
+            raise Refused(504, "원본이 느림")
+        try:
             hit = saved(False)
             if hit:
                 return hit
             if allow and not allow():
                 raise Refused(429, "새 자료 요청이 너무 잦음")
             try:
-                pages, ok = self.fetch(name, params)
+                pages, ok = self.fetch(name, params, until)
             except Refused:
+                if until - time.monotonic() < 0.5:  # 시간이 다 됐으면 뒤에서 마저 받아 다음 물음에 준다
+                    self.refresh_later(name, params)
                 old = self.old(name, k)
                 if old:  # 원본 장애·한도 초과
                     return old
                 raise
             res = pages.get(params.get("pageNo", "1"))
             if res is None:  # 마지막 쪽 너머: 그 쪽을 그대로 물어 빈 대답을 돌려준다
-                res = self.upstream(name, params) if ok else next(iter(pages.values()))
+                res = self.upstream(name, params, until) if ok else next(iter(pages.values()))
             if not ok:
                 old = self.old(name, k)
                 if old:
@@ -437,12 +484,14 @@ class Core:
                 if not known:
                     raise Refused(502, "원본 응답 오류")
             return res[0], res[1], "MISS", 0
+        finally:
+            lock.release()
 
 
 class Bucket:
     """접속자별 요청 제한: 한 번에 burst개, 초당 rate개씩 다시 참."""
 
-    def __init__(self, rate=5.0, burst=200):
+    def __init__(self, rate=30.0, burst=1500):  # 앱이 바다를 넓게 보면 저장본을 한 번에 400번 넘게 묻는다(2026-12-27 실측). 통신사 주소는 여럿이 함께 쓴다
         self.rate, self.burst, self.d, self.lock = rate, burst, {}, threading.Lock()
 
     def ok(self, who):
@@ -504,7 +553,8 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
             try:
                 if not bucket.ok(who):
                     raise Refused(429, "요청이 너무 잦음")
-                status, body, how, age = core.get(u.path, parse_qsl(u.query), lambda: miss.ok(who))
+                ask, allow = parse_qsl(u.query), lambda: miss.ok(who)
+                status, body, how, age = core.bundle(ask, allow) if u.path == "/bundle/roms/cell" else core.get(u.path, ask, allow)
                 self.send(status, body, (("X-Cache", how), ("Age", str(int(age)))))
             except Refused as e:
                 self.send(e.status, json.dumps({"error": str(e)}, ensure_ascii=False).encode())

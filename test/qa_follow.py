@@ -47,7 +47,9 @@ with sync_playwright() as p:
     check("F7 낚시 중 지도를 끌면 지도 따라가기 표시가 꺼진다", not on())
     check("F8 그래도 위치 추적(경고)은 켜져 있고(꺼지면 '내 위치'가 된다), 단추는 누르면 일어날 일을 말한다", g("document.querySelector('#locBtn').getAttribute('aria-label')==='지도 다시 따라가기'"))
     pane = lambda: g("document.querySelector('.leaflet-map-pane').style.transform")
-    before = pane()
+    for _ in range(30):   # 끌던 관성이 끝난 뒤의 위치와 견준다
+        before = pane(); pg.wait_for_timeout(300)
+        if pane() == before: break
     ctx.set_geolocation({"latitude": 34.99, "longitude": 128.06}); pg.wait_for_timeout(2200)
     check("F9 새 위치가 멀리 와도 지도가 되돌아오지 않는다(지도 이동값 그대로)", pane() == before and not on())
     pg.click("#locBtn"); pg.wait_for_timeout(600)

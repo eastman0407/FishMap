@@ -7,7 +7,7 @@ STATIONS = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/stations.
 NGET = """async ([key,code,http])=>{const B=window.AndroidBridge, get=B.httpGet, seen=[];
   B.httpGet=(u,id,m)=>{if(!u.includes('/x/y'))return get.call(B,u,id,m); seen.push(u.startsWith('https://srv.test')?'서버':'직접'); setTimeout(()=>window.__nativeCb(id,u.startsWith('https://srv.test')?http:200,JSON.stringify({response:{header:{resultCode:u.startsWith('https://srv.test')?code:'00'}}})),1);};
   const old=B.getPref('serverUrl'); B.setPref('serverUrl','https://srv.test');
-  const r=await __QA.nget('https://apis.data.go.kr/x/y?serviceKey='+key+'&type=json',0); B.httpGet=get; B.setPref('serverUrl',old); return [seen,r.status];}"""
+  const r=await __QA.nget('https://apis.data.go.kr/x/y?serviceKey='+key+'&type=json',0); B.httpGet=get; B.setPref('serverUrl',old); window.__stale=r.stale; return [seen,r.status];}"""
 
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
@@ -23,8 +23,36 @@ with sync_playwright() as playwright:
     check('V4 내 키가 없으면 원본을 부르지 않는다', all(x[0] == ['서버'] for x in r), r)
 
     page.evaluate('__QA.NET.staleMin=0')
-    r = [ask('mine', '00', 1500), page.evaluate('__QA.NET.staleMin'), ask('server', '00', 1500), page.evaluate('__QA.NET.staleMin')]
+    r = [ask('mine', '00', 1500), page.evaluate('__stale'), ask('server', '00', 1500), page.evaluate('__stale')]
     check('V4b 서버가 원본 장애로 옛 저장본을 주면 내 키가 있을 때만 직접 받아 본다', r == [[['서버', '직접'], 200], 0, [['서버'], 200], 500], r)
+
+    check('V4c 바람·조석의 옛 저장본은 조류 예보의 나이로 세지 않는다', page.evaluate('__QA.NET.staleMin') == 0)
+    r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet, R=__QA.ROMS, out=[], b={w:120.1,e:120.15,s:30.1,n:30.15}; let mode='busy', n=0;
+      const rows=(d,c)=>Array.from({length:c},(_,j)=>j+(c<300?300:0)).map(i=>({lat:'30.11',lot:'120.11',predcDt:new Date(Date.UTC(2026,11,d,i%178)).toISOString().slice(0,19).replace('T',' '),crsp:'10',crdir:'90'}));
+      B.httpGet=(u,id,m)=>{if(!u.includes('GetRomsApiService'))return get.call(B,u,id,m); n++; const p=+/pageNo=(\\d+)/.exec(u)[1];
+        const ok=(d,c)=>JSON.stringify({header:{resultCode:'00'},body:{totalCount:356,items:{item:rows(d,c)}}});
+        const a=mode==='busy'?[429,'{"error":"한도"}']:mode==='old'?[1500,ok(27,p===1?300:56)]:[200,p===1?ok(mode==='mix'&&n===1?26:27,300):ok(27,56)]; setTimeout(()=>window.__nativeCb(id,a[0],a[1]),0);};
+      const run=async(k)=>{n=0; R.mem.delete(k); try{const a=await R.loadCell(k,b,20); return [a.length,n,!!R.stat[k]?.retried];}catch(e){return String(e.message);}};
+      const was=R.run; R.run=0; __QA.NET.staleMin=0; out.push(await run('t1'),R.mem.has('t1')); mode='mix'; out.push(await run('t2')); mode='ok'; out.push(await run('t3'),__QA.NET.staleMin); mode='old'; out.push(await run('t4'),__QA.NET.staleMin);
+      for(const k of ['t1','t2','t3','t4'])R.mem.delete(k); R.run=was; __QA.NET.staleMin=0; B.httpGet=get; return out;}""")
+    check('V4d 한도·혼잡 답을 자료 없음으로 기억하지 않는다', '429' in str(r[0]) and r[1] is False, r[:2])
+    check('V4e 쪽마다 예보 회차가 다르면 한 번 새로 받고, 같으면 그대로 쓴다', r[2] == [356, 4, True] and r[3] == [356, 2, False], r[2:4])
+    check('V4f 조류 예보가 옛 저장본이면 그 나이를 센다', r[4] == 0 and r[6] == 500, r[4:])
+
+    r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet, R=__QA.ROMS, old=B.getPref('serverUrl'), key=B.getPref('dataKey'), b={w:120.1,e:120.15,s:30.1,n:30.15}, run0=R.run; let mode='ok', seen=[];
+      const rows=(a,c)=>Array.from({length:c},(_,j)=>j+a).map(i=>({lat:'30.11',lot:'120.11',predcDt:new Date(Date.UTC(2026,11,27,i%178)).toISOString().slice(0,19).replace('T',' '),crsp:'10',crdir:'90'}));
+      const pg=p=>({header:{resultCode:'00'},body:{totalCount:356,items:{item:p===1?rows(0,300):rows(300,56)}}});
+      B.httpGet=(u,id,m)=>{if(!u.includes('30.15'))return get.call(B,u,id,m); const z=u.includes('/bundle/'), srv=u.startsWith('https://srv.test'); seen.push(z?'묶음':srv?'쪽':'직접');
+        const a=z?{ok:[200,{pages:[pg(1),pg(2)]}],none:[404,{error:'x'}],busy:[503,{error:'x'}],off:[-1,'x'],old:[1500,{pages:[pg(1),pg(2)]}],land:[200,{pages:[{header:{resultCode:'03'}}]}]}[mode]:[200,pg(+/pageNo=(\\d+)/.exec(u)[1])];
+        setTimeout(()=>window.__nativeCb(id,a[0],JSON.stringify(a[1])),0);};
+      const go=async(m,k='')=>{mode=m; seen=[]; R.run=0; R.noBundle=''; R.bundleAt=0; __QA.NET.staleMin=0; B.setPref('dataKey',k); B.setPref('serverUrl','https://srv.test'); R.mem.delete('z'); let n; try{n=(await R.loadCell('z',b,20)).length;}catch(e){n=String(e.message);} return [n,seen.join('·'),__QA.NET.staleMin];};
+      const out={ok:await go('ok'),none:await go('none'),busy:await go('busy'),off:await go('off'),old:await go('old'),oldMine:await go('old','mine'),land:await go('land')};
+      mode='none'; R.noBundle=''; R.bundleAt=0; seen=[]; for(const k of ['z1','z2']){await R.loadCell(k,b,20); R.mem.delete(k);} out.once=seen.filter(x=>x==='묶음').length;
+      R.mem.delete('z'); R.run=run0; R.noBundle=''; R.bundleAt=0; __QA.NET.staleMin=0; B.httpGet=get; B.setPref('serverUrl',old); B.setPref('dataKey',key); return out;}""")
+    check('V4g 서버에는 한 칸을 한 번만 묻는다', r['ok'] == [356, '묶음', 0], r['ok'])
+    check('V4h 묶음이 없는 서버·연결 실패면 쪽마다 묻고, 없는 서버에는 다시 묶음을 묻지 않는다', r['none'] == r['off'] == [356, '묶음·쪽·쪽', 0] and r['once'] == 1, r)
+    check('V4i 묶음이 바쁘다고 해도 쪽마다 받아 둔 것을 쓰고, 육지 칸은 빈 칸으로 다룬다', r['busy'] == [356, '묶음·쪽·쪽', 0] and r['land'][0] == 0, [r['busy'], r['land']])
+    check('V4j 옛 저장본이면 그 나이를 세고, 내 키가 있으면 새것을 받아 본다', r['old'] == [356, '묶음', 500] and r['oldMine'][0] == 356 and '쪽' in r['oldMine'][1], [r['old'], r['oldMine']])
 
     page.route('**/stations.json', lambda rt: rt.fulfill(status=200, content_type='application/json', body=STATIONS))
     r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet; let n=0; __QA.stationReset(); for(const k of ['dtSt1','tideSt2','cfSt1'])B.setPref(k,'');

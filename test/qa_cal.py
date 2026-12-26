@@ -24,6 +24,7 @@ exec(source + r'''
         __QA.PLAN.res={base:{la:34.92,lo:128.07},st:{n:'삼천포',km:1},days};
         __QA.renderPlan();
     }""")
+    E("Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>0)")   # 창이 올라오는 동안에는 크기가 어긋난다
     for width in (360,390,411):
         pg.set_viewport_size({'width':width,'height':860})
         for scale in (1,1.7):

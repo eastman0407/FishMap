@@ -109,6 +109,86 @@ class Test(unittest.TestCase):
             res = self.get(query=BOX + [("pageNo", p)])
             self.assertEqual((res[2], self.run_of(res)), ("OLD", 1))
 
+    def test_failed_save_keeps_old_copy(self):
+        """저장 도중 멈추면 옛것이 남고, 받은 자료는 내준다."""
+        self.get()
+        k = self.core.ck(ROMS, fs.canon(fs.ROUTES[ROMS], BOX + [("pageNo", "1")]))
+        with self.assertRaises(fs.sqlite3.Error):
+            self.core.cache.swap([k], [("only-two", 1)])
+        self.assertIsNotNone(self.core.cache.get(k))
+
+        def full(*a):
+            raise fs.sqlite3.OperationalError("database or disk is full")
+        swap, count = self.core.cache.swap, self.core.cache.count
+        self.core.cache.swap = self.core.cache.count = full
+        self.fake.run, self.now = 2, self.now + 7 * fs.HOUR
+        self.assertEqual(self.run_of(self.get()), 2)
+        self.core.cache.swap, self.core.cache.count = swap, count
+
+    def test_answers_before_app_gives_up(self):
+        """원본이 느리면 앱이 끊기 전에 저장본이나 오류로 답하고, 뒤에서 마저 받는다."""
+        real, wait, slow = fs.urllib.request.urlopen, fs.WAIT, [True]
+
+        def stuck(url, timeout):
+            if slow[0]:
+                fs.time.sleep(min(timeout, 1))
+                raise TimeoutError("slow")
+            return real(url, timeout=timeout)
+        self.get()
+        self.now += 7 * fs.HOUR
+        fs.urllib.request.urlopen, fs.WAIT = stuck, 1.2
+        try:
+            t = fs.time.monotonic()
+            self.assertEqual(self.get()[2], "OLD")
+            with self.assertRaises(fs.Refused):
+                self.get(TIDE, [("numOfRows", "1"), ("obsCode", "DT_0001")])
+            self.assertLess(fs.time.monotonic() - t, 6)
+            slow[0], self.fake.run = False, 2
+            self.settle()
+            self.assertEqual((self.get()[2], self.run_of(self.get())), ("HIT", 2))
+        finally:
+            fs.urllib.request.urlopen, fs.WAIT = real, wait
+
+    def test_bundle_gives_every_page_of_one_run(self):
+        """한 칸의 모든 쪽을 한 번에 준다. 쪽 본문은 따로 받을 때와 같다."""
+        def pages(res):
+            return [(p["body"]["page"], p["body"]["run"]) for p in json.loads(res[1])["pages"]]
+        res = self.core.bundle(BOX)
+        self.assertEqual((res[2], pages(res)), ("MISS", [("1", 1), ("2", 1), ("3", 1)]))
+        self.assertEqual(json.loads(res[1])["pages"][1], json.loads(self.get(query=BOX + [("pageNo", "2")])[1]))
+        self.assertEqual((self.core.bundle(BOX)[2], len(self.fake.calls)), ("HIT", 3))
+        self.fake.mode, self.now = "down", self.now + 7 * fs.HOUR
+        self.assertEqual((self.core.bundle(BOX)[2], len(pages(self.core.bundle(BOX)))), ("OLD", 3))
+        self.fake.mode = "quota"
+        self.now += 40 * fs.HOUR
+        self.assertIn(b'"22"', self.core.bundle(BOX)[1])
+        self.fake.mode, self.fake.total, self.now = "ok", 200, self.now + fs.HOUR
+        self.assertEqual(pages(self.core.bundle(BOX)), [("1", 1)])
+
+    def test_trickling_answer_is_cut(self):
+        real, wait = fs.urllib.request.urlopen, fs.WAIT
+
+        class Drip:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                pass
+
+            def read1(self, n):
+                fs.time.sleep(0.1)
+                return b"x"
+        fs.urllib.request.urlopen, fs.WAIT = lambda url, timeout: Drip(), 1
+        try:
+            t = fs.time.monotonic()
+            with self.assertRaises(fs.Refused):
+                self.core.fetch(TIDE, {"obsCode": "DT_0001"}, t + 1)
+            self.assertLess(fs.time.monotonic() - t, 3)
+        finally:
+            fs.urllib.request.urlopen, fs.WAIT = real, wait
+
     def test_page_past_end(self):
         res = self.get(query=BOX + [("pageNo", "5")])
         self.assertEqual(json.loads(res[1])["body"]["page"], "5")

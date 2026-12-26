@@ -88,7 +88,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 String[] p = String.valueOf(e.getValue()).split("\n", 3);
                 int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
                 long until = store(c).getLong("u" + id, at + 60000);
-                if (p.length == 3 && (at > now || until > now + 10000)) set(c, id, Math.max(at, now + 5000), p[1], p[2]);
+                if (p.length == 3 && (at > now || until > now)) set(c, id, Math.max(at, Math.min(now + 5000, until - 1000)), p[1], p[2]);   // 위험 시각이 코앞이면 바로 울린다
                 else cancel(c, id);
             } catch (Exception ignore) { }
         }

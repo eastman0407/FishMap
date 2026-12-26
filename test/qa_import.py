@@ -76,6 +76,7 @@ exec(src+r'''
 
     # ── I4 전체 교체 + 되돌리기 ──
     one=csvText.split('\n')[0]+'\n'+csvText.split('\n')[1]
+    if one.count('"')%2: one+='"'   # 메모 안 줄바꿈에서 잘렸으면 따옴표를 닫는다(덜 닫힌 표는 앱이 받지 않는다)
     paste(one)
     check('I4 가져온 것으로 전체가 바뀜 (2건 → 1건)', len(stored())==1, len(stored()))
     label=E("(b=>b&&b.style.display!=='none'?b.textContent:'')(document.getElementById('logUndoImp'))")
