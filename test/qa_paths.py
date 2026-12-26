@@ -1,6 +1,7 @@
 # 묶음지원: 브라우저 시험의 생성물·로그 경로
 """브라우저 QA의 생성물과 로그 경로."""
 import os
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,6 +10,11 @@ QA_DIR = (ROOT / _configured).resolve()
 WEB_HTML = QA_DIR / "web" / "fishmap.html"
 APP_URL = os.environ.get("QA_APP_URL", "http://localhost:8094") + "/index.html"
 MOCK_URL = os.environ.get("QA_MOCK_URL", "http://localhost:9098")
+
+
+def no_server(html):
+    """시험 페이지에서 실제 중계 서버 주소를 비운다. 시험이 운영 중인 파이를 부르지 않게."""
+    return re.sub(r"SERVER_DEF='[^']*'", "SERVER_DEF=''", html)
 
 
 def real_leaflet():
