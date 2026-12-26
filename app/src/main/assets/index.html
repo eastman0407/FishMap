@@ -5764,8 +5764,8 @@ function planDays(ex,d0,n,lat,lon){
   return days;
 }
 // 자정을 넘겨 이어지는 어젯밤 승부시간을 오늘 칸에도 넣는다(오늘 화면과 같게)
-function daySpill(days,d){const i=days.indexOf(d); if(i<1||d.d!==tideDay()||d.spill)return; d.spill=true;
-  const a=days[i-1].wins.filter(w=>w.t>Date.now()); if(a.length){d.wins=[...a,...d.wins]; d.rankedKey=null;}}
+function daySpill(days,d,prev){const i=days.indexOf(d); if(i<0||!i&&!prev||d.d!==tideDay()||d.spill)return; d.spill=true;
+  const a=(i?days[i-1]:prev).wins.filter(w=>w.t>Date.now()); if(a.length){d.wins=[...a,...d.wins]; d.rankedKey=null;}}
 // 대표 승부 시간: ⭐ 겹침 > 낮(06~19시) > 아무거나
 function bestWin(d){const now=Date.now(),W=d.wins.some(w=>w.t>now)?d.wins.filter(w=>w.t>now):d.wins; // 오늘은 아직 안 지난 것 중에서
   return W.find(w=>w.gold)||W.find(w=>{const h=new Date(w.x.ms).getHours();return h>=6&&h<=19;})||W[0]||null;}
@@ -5799,7 +5799,7 @@ function renderPlan(){
 // 달력 ⭐: 만조·간조(물 도는 때)가 해 뜰 때·질 때 ±30분 안인 날만 (승부 시간 겹침 ⭐는 거의 매일이라 달력에선 구분이 안 됨)
 const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Math.abs(x.ms-d.sun.set)<=30*60000);
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
-  daySpill(R.days,d);
+  daySpill(R.days,d,R.prev);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
   const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부 시간이 없어요')+'</div>';
@@ -5827,7 +5827,7 @@ async function buildPlan(){
     if(!st){$('#planSub').textContent='조석: '+(TIDE.err||'관측소를 못 찾았어요');return;}
     if(ex.length<4){$('#planSub').textContent='조석 예보를 받지 못했어요 (인터넷 확인)';return;}
     if(PLAN.again)return;
-    PLAN.res={base:b,st,days:planDays(ex,d0,PLAN.days,b.la,b.lo)}; renderPlan();
+    PLAN.res={base:b,st,days:planDays(ex,d0,PLAN.days,b.la,b.lo),prev:planDays(ex,d0-DAY,1,b.la,b.lo)[0]}; renderPlan();
   }finally{PLAN.busy=false; if(PLAN.again){PLAN.again=false; buildPlan();}}
 }
 // ── 어종 고르기: 다섯 곳(기록·사진·낚시 대상·쉬어간 날·도감)이 함께 쓰는 창. 검색(이름·별명·초성) · 워킹/선상 · 묶음 · 한 줄에 한 어종.
@@ -6474,7 +6474,7 @@ function exifRead(buf){const v=new DataView(buf); if(v.byteLength<12||v.getUint1
     if(m===0xFFE1&&v.getUint32(p+4)===0x45786966)return exifTiff(v,p+10,Math.min(v.byteLength,p+2+len)); p+=2+len;} return null;}
 const PHOTO_ST={url:null,gps:null,places:[],thumb:null,manual:false,queue:[],n:0,saved:0,near:null}, PHOTO_BATCH=20;
 const fmtLocal=ms=>{const d=new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;};
-function photoReset(){PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoChoose').hidden=false; if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[]; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoDupHide(); photoCountShow();
+function photoReset(){if(PHOTO_ST.lost){PHOTO_ST.lost=false; try{NATIVE.lostPhotoDone?.();}catch(e){}} PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoChoose').hidden=false; if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[]; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoDupHide(); photoCountShow();
   $('#photoBody').hidden=true; $('#photoErr').hidden=true; $('#photoFile').value=''; $('#photoThumb').removeAttribute('src');}
 function photoOpen(){localStorage.removeItem(PICK_FOR); photoReset(); $('#photoWay').innerHTML=wayField(fishSession?.way,'id="photoWayV"'); $('#photoPanel').classList.add('show');}
 function photoClose(){endAfterPhoto=0; const left=PHOTO_ST.queue.length-PHOTO_ST.n, done=PHOTO_ST.saved, many=PHOTO_ST.queue.length>1; $('#photoPanel').classList.remove('show'); photoReset();
@@ -6495,7 +6495,7 @@ function photoBuildBody(info){
   PHOTO_ST.places.forEach((p,k)=>opts.push(`<option value="p${k}">${escH(p.name)}</option>`));
   opts.push(`<option value="map">지금 지도 가운데</option>`); if(me)opts.push(`<option value="me">내 위치</option>`);
   $('#photoPlace').innerHTML=opts.join(''); if(PHOTO_ST.gps)$('#photoPlace').value='gps';
-  $('#photoName').value=''; $('#photoFish').value=''; $('#photoMemo').value='';
+  $('#photoName').value=PHOTO_ST.autoName=''; $('#photoFish').value=''; $('#photoMemo').value='';
   const fr=gearFreqFish(); $('#photoFishChips').innerHTML=fr.map(f=>`<button type="button" class="btn chipBtn" data-fish="${attrH(f)}">${escH(f)}</button>`).join('');
   $('#photoCombos').innerHTML=comboHtml('pG','gear','낚시 방식',null)+comboHtml('pL','lure','에기 호수(호)',null)+comboHtml('pC','bc','에기·미끼 색',null);
   $('#photoTimeMsg').textContent=PHOTO_ST.manual?'지금 시각으로 넣었어요. 지난 일이면 고쳐 주세요.':info&&info.t?'사진에 남은 시각을 넣었어요. 틀리면 고쳐 주세요.':'사진에 찍은 시각이 없어요. 시각을 직접 골라 주세요.';
@@ -6764,7 +6764,7 @@ const logGone={list:[],btn:null}, logGoneLive=()=>!!(logGone.btn&&logGone.btn.is
 $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>li'); if(!li)return; const {i}=logAt(li); if(i<0){renderLog();return;}
   if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r)){$('#phViewImg').src=phGet(m,r); $('#phView').classList.add('show');} return;}
   if(e.target.closest('[data-phpick]')){const r=loadLog()[i]; if(r)try{localStorage.setItem(PICK_FOR,JSON.stringify({k:logKey(r),at:Date.now()}));}catch(e){} li.querySelector('[data-phfile]').click(); return;}
-  if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){li._ph=null; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}
+  if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){li._phN=(li._phN||0)+1; li.querySelector('[data-esave]').disabled=false; li._ph=null; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}
   if(e.target.closest('[data-esave]')){logEditSave(li);return;}
   if(e.target.closest('[data-ecancel]')){logEditClose(li);return;}
   if(e.target.closest('[data-edit]')){if(li.classList.contains('editing'))logEditClose(li); else logEditOpen(li); return;}
@@ -8610,7 +8610,7 @@ function pickAgain(){const w=jparse(localStorage.getItem(PICK_FOR),null); localS
 function lostPhotoPut(){let b=''; try{b=NATIVE.lostPhoto?.()||'';}catch(e){} photoOpen();
   let f=null; try{if(b)f=new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],'camera.jpg',{type:'image/jpeg'});}catch(e){}
   if(!f){toast('찍은 사진을 읽지 못했어요\n앨범에서 골라 주세요','안내'); return;}
-  try{NATIVE.lostPhotoDone?.();}catch(e){}
+  PHOTO_ST.lost=true;   // 기록에 넣거나 창을 닫을 때까지 남겨 둔다(그 전에 앱이 또 정리될 수 있다)
   PHOTO_ST.queue=[f]; PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; photoLoad();}
 setTimeout(window.__pickLost,1700);
 $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.trim(); out.style.display='block'; if(!t){out.textContent='지도 앱에서 공유 → 복사한 글을 위 칸에 붙여넣어 주세요';return;}
@@ -8882,7 +8882,7 @@ async function openComparison(){
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot(p,at)));
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(await Promise.all(rows.map(compareWx)),rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
-      for(const [i,r] of rows.entries())r.sc=await compareScore(r,both?w[i]:null);}
+      for(const [i,r] of rows.entries())r.sc=await compareScore(r,both||w[i].rain?.obs!=null?w[i]:null);}
     if(run===compareRun&&panel.classList.contains('show'))box.replaceChildren(compareView(rows,at));
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
@@ -11168,12 +11168,12 @@ async function weekLoad(place){
     hit.c={wx:c.wx||hit.c.wx,rain:c.rain||hit.c.rain,wind:c.wind||hit.c.wind}; hit.days.forEach(d=>{d.rankedKey=null;}); return hit;}
   const {st,ex}=await tideExAt(place.lat,place.lng,d0,PLAN.days); if(!st||ex.length<6)return null;
   const days=planDays(ex,d0,PLAN.days,place.lat,place.lng);
-  const res={at:Date.now(),d0,st,ser:exSeries(ex),days,c:weekCtx(place),area:sggOf(place.lat,place.lng),place};
+  const res={at:Date.now(),d0,st,ser:exSeries(ex),days,prev:planDays(ex,d0-DAY,1,place.lat,place.lng)[0],c:weekCtx(place),area:sggOf(place.lat,place.lng),place};
   if(ex.every((e,i)=>!i||e.ms-ex[i-1].ms<=TIDE_HALF)&&ex[0].ms-d0<=TIDE_HALF&&d0+PLAN.days*DAY-ex.at(-1).ms<=TIDE_HALF)WEEK.cache.set(key,res); else res.part=true; return res;   // 다시 받을지는 보이는 주만 보고 정한다(weekGap)   // 빠진 날이 있으면 다음에 열 때 다시 받는다
 }
 // 그날의 대표 승부시간: 점수가 가장 높은 것 (오늘은 아직 안 지난 것만)
 function weekBest(res,day,now){
-  daySpill(res.days,day);
+  daySpill(res.days,day,res.prev);
   const key=`${RD.times.length}|${RD.times[RD.times.length-1]||0}|${RD.pts.length}`;
   if(!day.ranked||day.rankedKey!==key)day.rankedKey=key, day.ranked=res.area?todayRankedWindows(res.area,res.place,day,day.d,{wx:res.c.wx,rain:res.c.rain}):[];
   const k=Math.round((day.d-tideDay())/DAY), rows=day.ranked.filter(r=>k>0||r.win.t>=now), pool=rows.length?rows:day.ranked;
@@ -11233,10 +11233,12 @@ async function weekShow(){
   weekDraw(place,res);
 }
 // 못 받은 채 열려 있으면 연결될 때, 그리고 1·2·4…분(30분까지) 뒤에 다시 받는다
+function weekWeather(res,place){const c=weekCtx(place), o=res.c, n={wx:c.wx||o.wx,rain:c.rain?.obs!=null?c.rain:o.rain,wind:c.wind||o.wind};
+  if(n.wx===o.wx&&n.wind===o.wind&&n.rain?.obs===o.rain?.obs)return false; res.c=n; res.days.forEach(d=>{d.rankedKey=null;}); return true;}
 function weekRetry(now){
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.day!==tideDay()){WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;weekShow();return;}   // 열어 둔 채 날이 바뀌면 오늘부터 다시
-  if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.shown!=null&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났으면 오늘 카드를 다시 그린다
-    if(d&&p&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
+  if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났거나 새 날씨를 받았으면 다시 그린다
+    if(d&&p&&(weekWeather(WEEK.cur,p)|(WEEK.shown!=null&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)))){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
       if(k)((k!=='wi'&&$('#weekBody').querySelector(`[data-${k}]:not(:disabled)`))||$('#weekBody').querySelector(`[data-wi="${at}"]`))?.focus({preventScroll:true});}}
   if(WEEK.err&&!WEEK.busy&&!document.hidden&&$('#weekPanel').classList.contains('show')&&(now||navigator.onLine!==false&&Date.now()-WEEK.errAt>=Math.min(30,2**(WEEK.err-1))*60000-1000))weekShow();}
 $('#todayWeek').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};

@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
 
     private void readShare(Intent it) {
         if (it == null || !Intent.ACTION_SEND.equals(it.getAction())) return;
-        String sub = it.getStringExtra(Intent.EXTRA_SUBJECT), txt = it.getStringExtra(Intent.EXTRA_TEXT);
+        CharSequence sub = it.getCharSequenceExtra(Intent.EXTRA_SUBJECT), txt = it.getCharSequenceExtra(Intent.EXTRA_TEXT);   // 서식 있는 글(SpannableString)도 받는다
         String all = ((sub != null ? sub + "\n" : "") + (txt != null ? txt : "")).trim();
         if (!all.isEmpty()) pendingShare = all;
     }
@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         // 화면이 다시 만들어지거나(메모리 정리) 최근 앱에서 다시 열 때는 앞서 받은 공유를 또 열지 않는다
         if (savedInstanceState == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) readShare(getIntent());
+        if (savedInstanceState != null && pendingShare == null) pendingShare = savedInstanceState.getString("share");   // 화면이 가져가기 전에 앱이 정리됐던 공유
         assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -236,6 +237,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         if (camFile != null) out.putString("camFile", camFile.getPath());
         out.putString("pickKind", pickKind);
+        if (pendingShare != null) out.putString("share", pendingShare);
         if (!webGone) web.saveState(out);
     }
 

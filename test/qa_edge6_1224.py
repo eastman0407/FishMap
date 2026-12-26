@@ -67,8 +67,8 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     check('B12 확인 창을 열어 둔 사이 기한이 지난 링크는 저장하지 않는다', r == [0, True], r)
     # A2 이어받은 사진을 화면이 넣었을 때만 앱이 잊는다
     r = page.evaluate("""async()=>{const cv=document.createElement('canvas'); cv.width=cv.height=40; const b64=cv.toDataURL('image/jpeg').split(',')[1], b=()=>document.querySelector('#toast button'); window.__done=0; AndroidBridge.lostPhoto=()=>''; window.__lost='cam'; window.__pickLost(); await __w(20); b().click(); await __w(50); const miss=window.__done; document.querySelector('#photoClose').click();
-      AndroidBridge.lostPhoto=()=>b64; window.__lost='cam'; window.__pickLost(); await __w(20); b().click(); await __w(400); const ok=window.__done; document.querySelector('#photoClose').click(); return [miss,ok];}""")
-    check('A2 사진을 읽지 못하면 앱이 그 사진을 잊지 않는다', r == [0, 1], r)
+      AndroidBridge.lostPhoto=()=>b64; window.__lost='cam'; window.__pickLost(); await __w(20); b().click(); await __w(400); const kept=window.__done; document.querySelector('#photoClose').click(); return [miss,kept,window.__done];}""")
+    check('A2 사진을 읽지 못했거나 아직 기록에 넣지 않았으면 앱이 그 사진을 잊지 않는다', r == [0, 0, 1], r)
     check('99 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')
