@@ -1,7 +1,7 @@
 // 앱의 서버 연결 코드(index.html)를 진짜 server/fishmap_server.py에 붙여 시험: node test/qa_server.js
 const fs=require('fs'), path=require('path'), http=require('http'), {spawn}=require('child_process');
 const root=path.join(__dirname,'..'), html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
-const cut=html.slice(html.indexOf('// ── 중계 서버(server/)'), html.indexOf('async function webGet('));
+const cut=html.slice(html.indexOf('// ── 중계 서버(server/)'), html.indexOf('async function webGet(')).replace(/SERVER_DEF='[^']*'/,"SERVER_DEF=''");
 const prefs={}, seen=[], direct=[];
 const pref=(k,d)=>k in prefs?prefs[k]:d;
 let fail=false;

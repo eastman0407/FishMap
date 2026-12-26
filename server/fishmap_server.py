@@ -66,6 +66,14 @@ for _n in ("address", "search"):
     ROUTES["/vworld/" + _n] = dict(path="req/" + _n, ttl=0, stale=0, base="vworld", key="VWORLD_KEY",
                                    keyname="key", params=_VW, bbox=None, group=False)
 
+# 원본 장애·한도 초과 때 옛 저장본을 내줄 수 있는 최대 나이. 넘으면 오류를 돌려준다(옛 값을 최신처럼 보이지 않게)
+MAX_AGE = {"GetRomsApiService": 24 * HOUR, "GetWaterDepthApiService": 180 * DAY,
+           "GetDTRecentApiService": 2 * HOUR, "GetTideFcstHghLwApiService": 7 * DAY,
+           "GetTidebedApiService": 7 * DAY, "GetCrntFcstTimeApiService": 7 * DAY,
+           "getVilageFcst": 6 * HOUR, "getWthrDataList": 2 * DAY, "/nifs": 3 * HOUR}
+for _n, _rt in ROUTES.items():
+    _rt["max_age"] = MAX_AGE.get(_n.rsplit("/", 1)[-1], MAX_AGE.get(_n, 0))
+
 BASES = {"data": "https://apis.data.go.kr", "nifs": "https://www.nifs.go.kr/OpenAPI_json",
          "vworld": "https://api.vworld.kr"}
 
@@ -115,6 +123,18 @@ def find(obj, name):
     return None
 
 
+def values(obj, name):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == name:
+                yield str(v)
+            else:
+                yield from values(v, name)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from values(v, name)
+
+
 def verdict(body):
     """(저장해도 되나, 빈 대답인가, totalCount)"""
     try:
@@ -126,7 +146,7 @@ def verdict(body):
         code = None if code is None else int(code)
     except (TypeError, ValueError):
         return False, False, 0
-    if code not in (None, 0, 3):
+    if code not in (0, 3):
         return False, False, 0
     try:
         total = int(find(js, "totalCount") or 0)
@@ -141,6 +161,7 @@ class Cache:
         self.lock = threading.Lock()
         with self.lock, self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS c(k TEXT PRIMARY KEY, body BLOB, at REAL, empty INT)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS q(day TEXT, name TEXT, n INT, PRIMARY KEY(day, name))")
 
     def get(self, k):
         with self.lock:
@@ -149,6 +170,22 @@ class Cache:
     def put(self, rows):
         with self.lock, self.db:
             self.db.executemany("INSERT OR REPLACE INTO c VALUES(?,?,?,?)", rows)
+
+    def drop(self, keys):
+        with self.lock, self.db:
+            self.db.executemany("DELETE FROM c WHERE k=?", [(k,) for k in keys])
+
+    def trim(self, max_bytes):
+        with self.lock, self.db:
+            while (self.db.execute("SELECT IFNULL(SUM(LENGTH(body)),0) FROM c").fetchone()[0]) > max_bytes:
+                self.db.execute("DELETE FROM c WHERE k IN (SELECT k FROM c ORDER BY at LIMIT 500)")
+
+    def count(self, day, name):
+        """오늘 원본 호출 수를 1 올리고 돌려준다. 다시 켜도 남는다."""
+        with self.lock, self.db:
+            self.db.execute("INSERT OR IGNORE INTO q VALUES(?,?,0)", (day, name))
+            self.db.execute("UPDATE q SET n=n+1 WHERE day=? AND name=?", (day, name))
+            return self.db.execute("SELECT n FROM q WHERE day=? AND name=?", (day, name)).fetchone()[0]
 
     def purge(self, older_than):
         with self.lock, self.db:
@@ -161,10 +198,10 @@ class Core:
         # 포털의 '인코딩' 키와 '디코딩' 키 어느 쪽을 넣어도 되게 한 번 푼다
         self.keys = {k: unquote(env.get(k, "").strip()) for k in ("DATA_KEY", "NIFS_KEY", "VWORLD_KEY")}
         self.bases = {**BASES, **(bases or {})}
-        self.limit = daily_limit if daily_limit is not None else int(env.get("DAILY_LIMIT", "900"))
+        self.limit = daily_limit if daily_limit is not None else int(env.get("DAILY_MAX", "8000"))
         self.cache = Cache(db)
         self.clock = clock
-        self.used, self.used_lock = {}, threading.Lock()
+        self.used = {}
         self.locks = [threading.Lock() for _ in range(64)]
         self.refreshing, self.ref_lock = set(), threading.Lock()
         self.pool = ThreadPoolExecutor(4)
@@ -181,14 +218,14 @@ class Core:
         key = self.keys[rt["key"]]
         if not key:
             raise Refused(503, "서버에 키가 없음: " + rt["key"])
-        day = (dt.datetime.fromtimestamp(self.clock(), KST).date(), name)
-        with self.used_lock:
-            if self.used.get(day, 0) >= self.limit:
-                raise Refused(429, "오늘 서버 호출 한도를 다 씀")
-            self.used[day] = self.used.get(day, 0) + 1
         url = self.bases[rt["base"]] + ("/" + rt["path"] if rt["path"] else "")
         url += "?" + urlencode({rt["keyname"]: key, **params})
         for attempt in range(3):  # 공공데이터포털은 가끔 연결을 끊는다 (2026-12-26 실측)
+            day = dt.datetime.fromtimestamp(self.clock(), KST).strftime("%Y%m%d")
+            n = self.cache.count(day, name)
+            if n > self.limit:
+                raise Refused(429, "오늘 서버 호출 한도를 다 씀")
+            self.used[(day, name)] = n
             try:
                 with urllib.request.urlopen(url, timeout=12) as r:
                     status, body = r.status, r.read(8_000_000)
@@ -223,22 +260,46 @@ class Core:
                 if res[0] != 200 or not verdict(res[1])[0]:
                     raise Refused(502, "일부 쪽을 못 받음")
                 pages[n] = res
+            firsts = set()
+            for _, b in pages.values():
+                js = json.loads(b)
+                if int(find(js, "totalCount") or 0) != total:
+                    raise Refused(502, "쪽마다 자료 개수가 다름")
+                dates = list(values(js, "predcDt"))
+                if len(dates) >= rows:  # 꽉 찬 쪽에는 반드시 첫 시각이 들어 있다
+                    firsts.add(min(dates))
+            if len(firsts) > 1:
+                raise Refused(502, "쪽마다 예보 회차가 다름")
         if rt["ttl"]:
             now = self.clock()
+            if rt["group"]:  # 앞서 받은 남는 쪽이 섞이지 않게
+                self.cache.drop([self.ck(name, {**params, "pageNo": str(n)}) for n in range(1, 101)])
             self.cache.put([(self.ck(name, {**params, "pageNo": n} if rt["group"] else params), b, now, int(empty))
                             for n, (_, b) in pages.items()])
         return pages, True
 
+    def group_lock(self, name, params):
+        group = {**params, "pageNo": "1"} if ROUTES[name]["group"] else params
+        return self.locks[hash(self.ck(name, group)) % len(self.locks)]
+
+    def old(self, name, k):
+        """장애 때 내줄 옛 저장본. 너무 오래됐으면 없음."""
+        row = self.cache.get(k)
+        if row and self.clock() - row[1] < ROUTES[name]["max_age"]:
+            return 200, row[0], "STALE", self.clock() - row[1]
+        return None
+
     def refresh_later(self, name, params):
         k = self.ck(name, {**params, "pageNo": "1"} if ROUTES[name]["group"] else params)
         with self.ref_lock:
-            if k in self.refreshing:
+            if k in self.refreshing or len(self.refreshing) >= 32:
                 return
             self.refreshing.add(k)
 
         def work():
             try:
-                self.fetch(name, params)
+                with self.group_lock(name, params):
+                    self.fetch(name, params)
             except Exception as e:  # 뒤에서 도는 일: 기록만 하고 저장본 유지
                 log.warning("refresh %s: %s", name, self.mask(str(e)))
             finally:
@@ -246,7 +307,7 @@ class Core:
                     self.refreshing.discard(k)
         self.bg.submit(work)
 
-    def get(self, name, query):
+    def get(self, name, query, allow=None):
         """→ (status, body, 'HIT'|'STALE'|'MISS', 저장 후 지난 초)"""
         rt = ROUTES.get(name)
         if rt is None:
@@ -255,7 +316,6 @@ class Core:
         if rt["group"]:
             params.setdefault("pageNo", "1")
         k = self.ck(name, params)
-        group = {**params, "pageNo": "1"} if rt["group"] else params
 
         def saved(allow_stale):
             row = self.cache.get(k) if rt["ttl"] else None
@@ -274,24 +334,33 @@ class Core:
         hit = saved(True)
         if hit:
             return hit
-        with self.locks[hash(self.ck(name, group)) % len(self.locks)]:  # 같은 요청이 몰리면 한 번만 받는다
+        with self.group_lock(name, params):  # 같은 요청이 몰리면 한 번만 받는다
             hit = saved(False)
             if hit:
                 return hit
+            if allow and not allow():
+                raise Refused(429, "새 자료 요청이 너무 잦음")
             try:
                 pages, ok = self.fetch(name, params)
             except Refused:
-                old = self.cache.get(k)
-                if old:  # 원본 장애·한도 초과: 옛 저장본이라도
-                    return 200, old[0], "STALE", self.clock() - old[1]
+                old = self.old(name, k)
+                if old:  # 원본 장애·한도 초과
+                    return old
                 raise
             res = pages.get(params.get("pageNo", "1"))
             if res is None:  # 마지막 쪽 너머: 그 쪽을 그대로 물어 빈 대답을 돌려준다
                 res = self.upstream(name, params) if ok else next(iter(pages.values()))
             if not ok:
-                old = self.cache.get(k)
+                old = self.old(name, k)
                 if old:
-                    return 200, old[0], "STALE", self.clock() - old[1]
+                    return old
+                # 원본의 오류 번호(한도 초과·키 오류)는 앱이 읽는다. 그 밖의 본문은 내보내지 않는다
+                try:
+                    known = rt["base"] == "vworld" or find(json.loads(res[1]), "resultCode") is not None
+                except ValueError:
+                    known = False
+                if not known:
+                    raise Refused(502, "원본 응답 오류")
             return res[0], res[1], "MISS", 0
 
 
@@ -305,7 +374,8 @@ class Bucket:
         now = time.monotonic()
         with self.lock:
             if len(self.d) > 5000:
-                self.d.clear()
+                for k in sorted(self.d, key=lambda k: self.d[k][1])[:2500]:
+                    del self.d[k]
             n, t = self.d.get(who, (self.burst, now))
             n = min(self.burst, n + (now - t) * self.rate)
             self.d[who] = (n - 1 if n >= 1 else n, now)
@@ -314,6 +384,8 @@ class Bucket:
 
 def make_server(core, host="127.0.0.1", port=8080, bucket=None):
     bucket = bucket or Bucket()
+    miss = Bucket(rate=0.2, burst=400)  # 저장본이 없어 원본을 부르는 요청 (앱의 조류 지점 훑기가 약 230번)
+    slots = threading.BoundedSemaphore(64)
 
     class H(BaseHTTPRequestHandler):
         timeout = 30
@@ -329,9 +401,20 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
             self.wfile.write(body)
 
         def do_GET(self):
+            if not slots.acquire(blocking=False):
+                return self.send(503, b'{"error":"busy"}')
+            try:
+                self.handle_get()
+            finally:
+                slots.release()
+
+        def handle_get(self):
             u = urlsplit(self.path)
             if u.path == "/healthz":
-                return self.send(200, json.dumps({"ok": True, "keys": {k: bool(v) for k, v in core.keys.items()}}).encode())
+                info = {"ok": True}
+                if not self.headers.get("X-Forwarded-For"):  # 파이 안에서 물을 때만 키 설정 여부를 알려 준다
+                    info["keys"] = {k: bool(v) for k, v in core.keys.items()}
+                return self.send(200, json.dumps(info).encode())
             # Funnel은 이 기기 안에서 넘겨주므로, 그때만 X-Forwarded-For를 믿는다
             who = self.client_address[0]
             if who == "127.0.0.1":
@@ -339,7 +422,7 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
             try:
                 if not bucket.ok(who):
                     raise Refused(429, "요청이 너무 잦음")
-                status, body, how, age = core.get(u.path, parse_qsl(u.query))
+                status, body, how, age = core.get(u.path, parse_qsl(u.query), lambda: miss.ok(who))
                 self.send(status, body, (("X-Cache", how), ("Age", str(int(age)))))
             except Refused as e:
                 self.send(e.status, json.dumps({"error": str(e)}, ensure_ascii=False).encode())
@@ -380,7 +463,8 @@ def prefetch_once(core, cfg):
             row = core.cache.get(core.ck(name, params))
             if row and core.clock() - row[1] < min(every, ROUTES[name]["ttl"]) - 10 * MIN:
                 continue
-            ok = core.fetch(name, params)[1]
+            with core.group_lock(name, params):
+                ok = core.fetch(name, params)[1]
             done, failed = done + ok, failed + (not ok)
         except Refused as e:
             failed += 1
@@ -396,15 +480,25 @@ def prefetch_loop(core, path):
             with open(path, encoding="utf-8") as f:
                 cfg = json.load(f)
             log.info("prefetch done=%d failed=%d", *prefetch_once(core, cfg))
-            core.cache.purge(core.clock() - 60 * DAY)
         except Exception as e:
             log.error("prefetch: %s", core.mask(repr(e)))
         time.sleep(30 * MIN)  # 새것은 건너뛰므로 자주 돌아도 호출은 늘지 않는다
 
 
+def clean_loop(core):
+    while True:
+        try:
+            core.cache.purge(core.clock() - 180 * DAY)
+            core.cache.trim(500_000_000)
+        except Exception as e:
+            log.error("clean: %s", e)
+        time.sleep(HOUR)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     core = Core(db=os.environ.get("CACHE_DB", "cache.sqlite"))
+    threading.Thread(target=clean_loop, args=(core,), daemon=True).start()
     cfg = os.environ.get("PREFETCH", "prefetch.json")
     if os.path.exists(cfg):
         threading.Thread(target=prefetch_loop, args=(core, cfg), daemon=True).start()

@@ -13,6 +13,9 @@ i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
 base="SIM,RD,VIEW,CONF,TIDE,WIND,FOLLOW,EV:()=>EV,sel:()=>sel,tMin:()=>tMin,flowAt,baseAt,isWater,W:()=>W,H:()=>H,mode:()=>mode,ROMS,parts:()=>parts,loadFavs,mulddae,tideNow,tH,runDiag,TIDAL,tidalLayer,setRealData,simTimeChanged,bucket,simCache,SIMDB,tideExtremes,tideDay,mulWord,updateTideChips,tideSt:()=>tideStMarker,PLAN,openPlan,sunTimes,select,"
 extra=' '.join((T / 'tools/qa_exports.txt').read_text(encoding='utf-8').split())
 L.insert(i,"window.__QA={"+base+extra+"};")
+# 시험은 실제 중계 서버를 부르지 않는다
+import re
+L=[re.sub(r"SERVER_DEF='[^']*'", "SERVER_DEF=''", x) for x in L]
 (OUT / 'index.html').write_text('\n'.join(L),encoding='utf-8')
 for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','banzones.json'):
     if (A / f).exists(): shutil.copy(A / f,OUT)

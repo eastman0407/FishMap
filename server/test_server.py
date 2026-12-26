@@ -30,8 +30,12 @@ class Fake:
                     self.wfile.write(("fail " + q.get("serviceKey", "")).encode())
                     return
                 code = "22" if fake.mode == "quota" else "00"
+                run = fake.run + (1 if fake.mode == "mixed" and q.get("pageNo") == "2" else 0)
                 body = json.dumps({"header": {"resultCode": code, "echo": q.get("serviceKey")},
-                                   "body": {"totalCount": fake.total, "run": fake.run, "page": q.get("pageNo")}})
+                                   "body": {"totalCount": fake.total, "run": run, "page": q.get("pageNo"),
+                                            "item": [{"predcDt": "2026-12-%02d 00:00:00" % (10 + run)}] * 300}})
+                if fake.mode == "noheader":
+                    body = json.dumps({"oops": "internal"})
                 self.send_response(200)
                 self.end_headers()
                 self.wfile.write(body.encode())
@@ -68,7 +72,9 @@ class Test(unittest.TestCase):
         self.assertEqual(self.fake.calls[0]["serviceKey"], KEY)
         self.assertNotIn("SECRET", body)
         self.fake.mode = "down"
-        self.assertNotIn("SECRET", self.get(TIDE, [("obsCode", "DT_0001")])[1].decode())
+        with self.assertRaises(fs.Refused) as e:  # 원본 오류 본문은 내보내지 않는다
+            self.get(TIDE, [("obsCode", "DT_0001")])
+        self.assertNotIn("SECRET", str(e.exception))
 
     def test_all_pages_then_hits(self):
         self.assertEqual(self.get()[2], "MISS")
@@ -112,8 +118,40 @@ class Test(unittest.TestCase):
 
     def test_old_copy_when_upstream_down(self):
         self.get()
-        self.fake.mode, self.now = "down", self.now + 3 * fs.DAY
+        self.fake.mode, self.now = "down", self.now + 20 * fs.HOUR
         self.assertEqual(self.get()[::2], (200, "STALE"))
+
+    def test_too_old_copy_is_not_served(self):
+        self.get()
+        self.fake.mode, self.now = "down", self.now + 25 * fs.HOUR
+        with self.assertRaises(fs.Refused):
+            self.assertEqual(self.get()[0], 200)
+
+    def test_mixed_runs_rejected(self):
+        self.fake.mode = "mixed"
+        with self.assertRaises(fs.Refused):
+            self.get()
+
+    def test_unknown_body_hidden(self):
+        self.fake.mode = "noheader"
+        with self.assertRaises(fs.Refused):
+            self.get(TIDE, [("obsCode", "DT_0001")])
+
+    def test_count_survives_restart(self):
+        self.get(TIDE, [("obsCode", "DT_0001")])
+        other = fs.Core(env={"DATA_KEY": KEY}, bases={"data": self.fake.url}, daily_limit=1,
+                        clock=lambda: self.now)
+        other.cache = self.core.cache
+        with self.assertRaises(fs.Refused):
+            other.get(TIDE, [("obsCode", "DT_0002")])
+
+    def test_miss_limit_and_trim(self):
+        with self.assertRaises(fs.Refused):
+            self.core.get(TIDE, [("obsCode", "DT_0001")], lambda: False)
+        self.get(TIDE, [("obsCode", "DT_0001")])
+        self.assertEqual(self.core.get(TIDE, [("obsCode", "DT_0001")], lambda: False)[2], "HIT")
+        self.core.cache.trim(0)
+        self.assertEqual(self.get(TIDE, [("obsCode", "DT_0001")])[2], "MISS")
 
     def test_errors_not_cached(self):
         self.fake.mode = "quota"
