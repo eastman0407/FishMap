@@ -188,8 +188,22 @@ class Cache:
             self.db.execute("CREATE TABLE IF NOT EXISTS q(day TEXT, name TEXT, n INT, PRIMARY KEY(day, name))")
 
     def get(self, k):
+        try:
+            with self.lock:
+                return self.db.execute("SELECT body, at, empty FROM c WHERE k=?", (k,)).fetchone()
+        except sqlite3.Error as e:  # 저장소를 못 읽어도 원본에서 받아 준다
+            log.error("read: %s", e)
+            return None
+
+    def newest_run(self):
+        """저장된 조류 예보 가운데 가장 새 회차와 그것을 처음 받은 때. 없으면 ('', 0)"""
+        best, since = "", 0.0
         with self.lock:
-            return self.db.execute("SELECT body, at, empty FROM c WHERE k=?", (k,)).fetchone()
+            for body, at in self.db.execute("SELECT body, at FROM c WHERE k LIKE ? AND k LIKE '%pageNo=1&%'", (ROMS + "?%",)):
+                run = min(values(json.loads(body), "predcDt"), default="")
+                if run > best or run and run == best and at < since:
+                    best, since = run, at
+        return best, since
 
     def put(self, rows):
         with self.lock, self.db:
@@ -246,6 +260,12 @@ class Core:
         self.limit = daily_limit if daily_limit is not None else int(env.get("DAILY_MAX", "8000"))
         self.cache = Cache(db)
         self.clock = clock
+        self.run_lock, self.run_seen = threading.Lock(), 0.0
+        try:
+            self.run, self.run_at = self.cache.newest_run()
+        except (sqlite3.Error, ValueError) as e:
+            log.error("run: %s", e)
+            self.run, self.run_at = "", 0.0
         self.used = {}
         self.locks = [threading.Lock() for _ in range(64)]
         self.refreshing, self.ref_lock = set(), threading.Lock()
@@ -272,6 +292,15 @@ class Core:
             uses, self.uses = self.uses, collections.Counter()
         today = dt.datetime.fromtimestamp(self.clock(), KST).date()
         self.cache.add_use(today.strftime("%Y%m%d"), (today - dt.timedelta(days=7)).strftime("%Y%m%d"), uses)
+
+    def see_run(self, run):
+        """받은 조류 예보의 회차를 적는다. 새 회차가 나왔으면 앞서 받은 칸은 모두 옛것이 된다 → 저장 시각으로 쓸 값"""
+        with self.run_lock:
+            now = self.run_seen = self.clock()
+            if run > self.run:
+                log.info("new run %s", run)
+                self.run, self.run_at = run, now
+            return now if run == self.run or not run else self.run_at - 1  # 원본이 이 칸만 아직 옛 회차면 다음에 다시 묻는다
 
     def mask(self, text):
         for k in filter(None, self.keys.values()):
@@ -368,8 +397,9 @@ class Core:
                     firsts.add(min(dates))
             if len(firsts) > 1:
                 raise Refused(502, "쪽마다 예보 회차가 다름")
+            stamp = self.see_run(min(values(json.loads(pages["1"][1]), "predcDt"), default=""))
         if rt["ttl"]:
-            now = self.clock()
+            now = stamp if rt["group"] else self.clock()
             old = [self.ck(name, {**params, "pageNo": str(n)}) for n in range(1, 101)] if rt["group"] else []  # 앞서 받은 남는 쪽이 섞이지 않게
             try:
                 self.cache.swap(old, [(self.ck(name, {**params, "pageNo": n} if rt["group"] else params), b, now, int(empty))
@@ -425,6 +455,8 @@ class Core:
                 return None
             body, at, empty = row
             age = self.clock() - at
+            if rt["group"] and at < self.run_at:  # 새 회차가 나온 뒤에는 앞 회차를 새것으로 주지 않는다. 앱은 두 회차를 섞지 못한다
+                return None
             ttl, stale = (6 * HOUR, 0) if empty == 2 else (10 * MIN, 0) if empty else (rt["ttl"], rt["stale"])
             if age < ttl:
                 return 200, body, "HIT", age
@@ -482,6 +514,9 @@ class Core:
             if not going:
                 return self.crowded(name, k)
             if allow and not allow():
+                old = self.old(name, k)
+                if old:  # 새로 받을 몫을 다 썼어도 저장본은 준다
+                    return old
                 raise Refused(429, "새 자료 요청이 너무 잦음")
             try:
                 pages, ok = self.fetch(name, params, until)
@@ -632,11 +667,23 @@ def prefetch_once(core, cfg):
     today = dt.datetime.fromtimestamp(core.clock(), KST).date()
     jobs = list(prefetch_jobs(cfg, today)) + list(popular_jobs(core, today, int(cfg.get("days", 3))))
     every = float(cfg.get("every_hours", 5)) * HOUR
+    skip = set()
+    probe = next((p for n, p in jobs if n == ROMS), None)
+    if probe and core.run and core.clock() - core.run_seen > 25 * MIN:  # 한 칸의 첫 쪽만 물어 새 회차가 나왔는지 본다(30분에 한 번)
+        try:
+            res = core.upstream(ROMS, canon(ROUTES[ROMS], probe.items()), time.monotonic() + BG_WAIT)
+            if res[0] == 200 and verdict(res[1])[0]:
+                core.see_run(min(values(json.loads(res[1]), "predcDt"), default=""))
+        except Refused as e:
+            log.warning("probe: %s", e)
     for name, params in jobs:
+        if name in skip:
+            continue
         try:
             params = canon(ROUTES[name], params.items())
             row = core.cache.get(core.ck(name, params))
-            if row and core.clock() - row[1] < min(every, ROUTES[name]["ttl"]) - 10 * MIN:
+            fresh = row and not (ROUTES[name]["group"] and row[1] < core.run_at)
+            if fresh and core.clock() - row[1] < min(every, ROUTES[name]["ttl"]) - 10 * MIN:
                 continue
             with core.group_lock(name, params):
                 ok = core.fetch(name, params, time.monotonic() + BG_WAIT)[1]
@@ -644,8 +691,8 @@ def prefetch_once(core, cfg):
         except Refused as e:
             failed += 1
             log.warning("prefetch: %s", e)
-            if e.status in (429, 503):
-                break
+            if e.status in (429, 503):  # 한도나 키는 자료마다 따로다
+                skip.add(name)
     return done, failed
 
 

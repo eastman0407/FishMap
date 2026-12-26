@@ -2604,6 +2604,7 @@ function toast(msg,kind,favUndo=false,forceMs=0){const t=$('#toast');
 // 검토 11 (build-117): 알림 띠에 영문 오류 글(Failed to fetch, Unexpected token …)이 그대로 뜨던 걸 사람 말로 바꾼다.
 // 원문은 버리지 않는다 — 설정 → 문제 해결에 그대로 남겨 두니 원인은 거기서 본다.
 function errText(e){const m=String((e&&e.message)||e||'');
+  if(/회차/.test(m))return '새 예보로 바뀌는 중이라 곧 다시 받아요';
   if(/abort|timeout|시간/i.test(m))return '시간이 너무 걸려서 멈췄어요';
   if(/429|quota|limit|초과/i.test(m))return '오늘 받을 수 있는 양을 넘었어요';
   if(/401|403|key|인증|권한/i.test(m))return '자료 열쇠(인증키)가 없거나 안 맞아요';
@@ -2715,10 +2716,10 @@ const RELAY={s:'',until:0, down:()=>RELAY.s===serverUrl()&&Date.now()<RELAY.unti
   async get(via,maxAge){const s=serverUrl(), t=performance.now(), r=await rawGet(via,maxAge);
     if(r.status===-1||r.stale&&performance.now()-t>12000){RELAY.s=s;RELAY.until=Date.now()+60000;} else if(r.status===200&&!r.cached&&RELAY.s===s)RELAY.until=0; return r;}};   // 서버가 안 되면 1분 동안 자기 키가 있는 사람은 원본에 먼저 묻는다
 async function nget(url,maxAge){const via=directOnly?null:serverRoute(url); if(!via)return rawGet(url,maxAge);
-  if(ownKey(url)&&RELAY.down()){const d=await rawGet(url,maxAge); if(d.status===200&&!d.stale&&!apiFail(d.text))return d;}
+  let d=null; if(ownKey(url)&&RELAY.down()){d=await rawGet(url,maxAge); if(d.status===200&&!d.stale&&!apiFail(d.text))return d;}
   const r=await RELAY.get(via,maxAge); if(!ownKey(url)||r.status===200&&!r.stale&&!apiFail(r.text))return r;   // 서버가 옛 저장본만 주면 내 키로 새것을 받아 본다
-  const d=await rawGet(url,maxAge); return d.status===200&&(!r.stale||!d.stale&&!apiFail(d.text))?d:r;}
-const rawDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
+  d=d||await rawGet(url,maxAge); return d.status===200&&(!r.stale||!d.stale&&!apiFail(d.text))?d:r;}
+const rawDrop=u=>{NGET_NOW.delete(u); if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
 const cacheDrop=u=>{rawDrop(u); const via=serverRoute(u); if(via)rawDrop(via);};
 const srvAge=r=>Math.max(0,(+r.headers.get('Age')||0)/60);   // 서버가 원본에서 받은 지 몇 분 됐나
 async function webGet(url,maxAge){
@@ -2734,7 +2735,12 @@ async function webGet(url,maxAge){
   finally{clearTimeout(late);}
 }
 const NGET_MAX=300000;   // 앱은 네 개씩 차례로 받으므로 줄 서는 시간까지 넉넉히
+const NGET_NOW=new Map();   // 받고 있는 주소. 같은 자료를 여러 화면이 함께 물으면 한 번만 받는다
 function rawGet(url,maxAge){
+  if(!(maxAge>0))return rawAsk(url,maxAge);
+  const had=NGET_NOW.get(url); if(had&&had.age<=maxAge)return had.p;   // 더 새것을 바라는 물음은 따로 받는다
+  const p=rawAsk(url,maxAge).finally(()=>{if(NGET_NOW.get(url)?.p===p)NGET_NOW.delete(url);}); NGET_NOW.set(url,{p,age:maxAge}); return p;}
+function rawAsk(url,maxAge){
   if(!NATIVE) return webGet(url,maxAge||0);
   return new Promise(res=>{const id='c'+Date.now()+Math.random();
     const late=setTimeout(()=>{delete nativeCbs[id]; res({status:-1,text:'timeout',stale:0});},NGET_MAX);   // 대답이 끝내 안 와도 '받는 중'에 묶이지 않게
@@ -2857,7 +2863,7 @@ const ROMS={
     // 빈 대답은 저장하지 않음 (다음에 다시 물어봄), 기억도 10분만
     if(f.total!=null&&f.all.length<f.total)throw new Error('예보 블록 일부만 수신');
     if(!f.all.length)f.urls.forEach(u=>cacheDrop(u));
-    if(run&&run<ROMS.run)throw new Error('이전 회차의 예보 응답');
+    if(run&&run<ROMS.run){f.urls.forEach(u=>cacheDrop(u)); throw new Error('이전 회차의 예보 응답');}   // 다음에 물을 때 이 옛 답을 다시 꺼내지 않게
     if(run>ROMS.run){ // 새 회차 등장 → 옛 회차 칸은 버림 (다음 화면 갱신 때 새로 받음)
       const old=ROMS.run; ROMS.run=run;
       if(old){for(const [k,v] of ROMS.mem)if(v.run&&v.run<run){ROMS.mem.delete(k);ROMS.memRev++;} RD.have=null; ROMS.newRun=true;}
@@ -3182,6 +3188,14 @@ function viewWaterAt(lat,lon){ // 화면 안이면 바다판별 결과(true/fals
   for(let dy=-6;dy<=6;dy+=6)for(let dx=-6;dx<=6;dx+=6)if(isWater(p.x+dx,p.y+dy))return true;
   return false;
 }
+// 못 받은 칸은 화면을 움직이지 않아도 5초·20초·60초 뒤에 스스로 다시 받는다
+const RETRY_S=[5,20,60];
+function realRetry(){
+  clearTimeout(RD.retryT);
+  if(!RD.failed?.length){RD.retryN=0; return;}
+  const s=RETRY_S[RD.retryN||0]; if(s==null)return;
+  RD.retryT=setTimeout(()=>{if(document.hidden)return; RD.retryN=(RD.retryN||0)+1; requestReal();},s*1000);   // 화면이 꺼져 있으면 다시 볼 때 받는다
+}
 function requestReal(){
   if(!CONF.realData)return;
   clearTimeout(realTimer);
@@ -3205,15 +3219,15 @@ function requestReal(){
       NET.staleMin=0;
       const res=await ROMS.load(cells,(part,done,tot)=>{ if(id!==RD.reqId)return; RD.prog=`${done}/${tot}`; apply(ROMS.pool(nb)); updateBadge(); });
       if(id!==RD.reqId)return; const items=ROMS.pool(nb);
-      // 실패한 칸은 '받음'에 넣지 않음 → 다음에 화면을 움직이면 다시 받음
+      // 실패한 칸은 '받음'에 넣지 않음 → 화면을 움직이거나 realRetry 때 다시 받음
       RD.staleMin=NET.staleMin; RD.receivedAt=Date.now()-(RD.staleMin||0)*60000; RD.failed=res.failed; RD.have=new Set(cells.map(c=>c.key).filter(k=>!res.failed.includes(k)));
       if(ROMS.newRun){ROMS.newRun=false;RD.have=null;toast('새 조류 예보를 받는 중이에요',3000);setTimeout(requestReal,500);}
-      if(res.failed.length)toast(`조류 ${res.failed.length}칸을 못 받았어요\n화면을 움직이면 다시 받아요`,5000);
+      if(res.failed.length)toast(`조류 ${res.failed.length}칸을 못 받았어요\n잠시 뒤 다시 받아요`,5000);
       if(RD.staleMin)toast(`인터넷이 안 돼요\n저장된 예보를 보여줘요\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
       apply(items);
       if(sel){computeEvents();updateUI();}
     }catch(e){ if(id===RD.reqId){RD.failed=cells.map(c=>c.key); toast('조류 예보를 받지 못했어요 · '+errText(e),5000);} }   // 못 받았는데 딱지가 초록 '실제'로 남던 것
-    finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();} }
+    finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';realRetry();if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();} }
   },350);
 }
 const staleText=m=>m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`;
@@ -3978,7 +3992,7 @@ function simViewTiles(lv){
 //   숫자·카드·기록은 평균값(cur.u/v) 그대로. 따로 만든 모양은 없다 — 계산에서 나온 값만.
 const EDDY={on:true,steps:4000,w:null,job:null,id:0};
 function eddyPump(){
-  if(!EDDY.on||EDDY.job||!simWorker||document.hidden)return;
+  if(!EDDY.on||EDDY.job||!simWorker||document.hidden||!mapSeen())return;
   if(moving||simLevel()!==FINE_LV)return;
   const t=sT(), T=SIM.view.map(k=>SIM.tiles.get(k)).find(T=>T&&T.lv===FINE_LV&&T.solid&&T.cur&&T.cur.done&&T.cur.prov==null&&T.cur.t===t&&!T.cur.eu&&simTileInView(T));
   if(!T)return;
@@ -8330,7 +8344,7 @@ $('#nowBtn').onclick=()=>{setPlaying(false); if(VDAY.k)vdaySet(0); NOWF.on=true;
 // H-14: 지금 모드면 1분마다 시각을 따라감 (15초마다 확인)
 function nowFollow(){if(!document.hidden&&NOWF.on&&!playing&&!VDAY.k){const m=nowMin(); if(m!==tMin&&m>=0&&m<=2880)setT(m);}}
 setInterval(nowFollow,15000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)eddyStop(); else{nowFollow(); eddyPump();}});   // 화면이 꺼진 동안에는 그림 계산을 쉬고, 다시 보면 바로 지금으로 맞춘다
+document.addEventListener('visibilitychange',()=>{if(document.hidden)eddyStop(); else{nowFollow(); eddyPump(); if(RD.failed?.length){RD.retryN=0; requestReal();}}});   // 화면이 꺼진 동안에는 그림 계산을 쉬고, 다시 보면 바로 지금으로 맞춘다
 // 앱을 켠 채 날이 바뀌면 '오늘' 기준(t0)이 어제에 머물러, 막대가 새벽을 '내일'로 적고 이틀 뒤엔 '지금'이 멈춘다.
 // 계산 묶음까지 모두 t0 기준이라 옮겨 끼우지 않고 화면을 새로 연다: 다시 볼 때는 바로, 보는 중이면 30초 넘게 손대지 않았을 때.
 const ROLLK='fishmap.roll'; let lastTouch=0;
@@ -8607,7 +8621,7 @@ async function shareIn(text,choice=null){
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!vwApiKey()?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm,{todayPoint:choice});};
-  const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{if(choice){showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true};} else SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
+  const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{if(choice){showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true,move:true};} else SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
   if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open(); ask();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open(); ask();}
 window.__shareIn=()=>{try{const t=NATIVE&&NATIVE.takeShare&&NATIVE.takeShare(); if(t)shareIn(t);}catch(e){}};
@@ -9521,7 +9535,7 @@ window.__onBack=()=>{
   }
   if(!$('#recCard').hidden){recCardClose();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
-  if(SHARE.move){SHARE.move=null; toast('옮기기를 그만뒀어요');return true;}
+  if(SHARE.move||todayMapChoice?.move){SHARE.move=null; if(todayMapChoice?.move)todayMapChoice=null; toast('옮기기를 그만뒀어요');return true;}
   if(document.body.dataset.main==='record'){showMain(recFromFish&&fishSession?'fish':'today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
@@ -9940,7 +9954,7 @@ function showMain(tab,focus=false,swiping=false){
   if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
   document.body.dataset.main=tab;
-  if(tab==='map'&&!fromMap)setTimeout(simPrefetchPump,1000);
+  if(tab==='map'&&!fromMap){setTimeout(simPrefetchPump,1000); setTimeout(eddyPump,1000);}
   mainMap.inert=tab!=='map';
   for(const id of ['today','record']){
     const page=$(`#${id}Page`);

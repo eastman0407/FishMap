@@ -33,5 +33,23 @@ with sync_playwright() as playwright:
 
     r = page.evaluate("()=>['35°99′00″ 129°13′40″','35°13′75″ 129°13′40″'].map(t=>__QA.typedCoords(t))")
     check('N4 60을 넘는 분·초는 좌표로 보지 않는다', r == [None, None], r)
+    r = page.evaluate("""async()=>{const B=window.AndroidBridge, G=B.httpGet; let n=0; const u='https://example.test/qa-same';
+      B.httpGet=function(x,id,age){if(!String(x).includes('qa-same'))return G.apply(this,arguments); n++; const k=n; setTimeout(()=>window.__nativeCb(id,200,'{"n":'+k+'}'),150);};
+      try{const a=await Promise.all([__QA.rawGet(u,60),__QA.rawGet(u,60),__QA.rawGet(u,90)]); const one=n; const b=await Promise.all([__QA.rawGet(u+'b',60),__QA.rawGet(u+'b',1)]); return [one,new Set(a.map(x=>x.text)).size,n-one,a[0].status,b[1].status];}finally{B.httpGet=G;}}""")
+    check('N6 같은 자료를 함께 물으면 한 번만 받고, 더 새것을 바라면 따로 받는다', r == [1, 1, 2, 200, 200], r)
+    # 새 회차가 막 나온 때: 가까운 칸만 새 회차이고 나머지는 앞 회차를 받는다
+    page.evaluate("""()=>{const R=__QA.ROMS, D=__QA.RD; window.phase=1; window.asks=0; window.realFetch=R.fetchCell; R.mem.clear(); D.have=null; D.pts=[]; D.retryN=0;
+      const p=n=>String(n).padStart(2,'0'), day=(d,h)=>{const x=new Date(Date.now()+d*864e5); return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(h)+':00:00';};
+      let first=null; R.fetchCell=async b=>{window.asks++; const k=b.w+','+b.s; first??=k; const d0=window.phase===1&&k!==first?-1:0, all=[]; await new Promise(r=>setTimeout(r,k===first?5:120));
+        for(let d=d0;d<3;d++)for(let h=0;h<24;h++)for(const [i,j] of [[.02,.02],[.05,.05],[.08,.02],[.02,.08]])all.push({predcDt:day(d,h),lat:b.s+i,lot:b.w+j,crdir:90,crsp:.5,wtem:10});
+        return {all,total:all.length,pages:1,cached:false,ageMin:0,urls:[],mixed:false};};
+      __QA.showMain('map'); __QA.requestReal();}""")
+    page.wait_for_function("__QA.RD.failed.length>0&&!__QA.RD.loading", timeout=15000)
+    a = page.evaluate("[__QA.RD.failed.length,window.asks,__QA.errText(new Error('이전 회차의 예보 응답'))]")
+    page.evaluate("window.phase=2")
+    page.wait_for_function("__QA.RD.failed.length===0&&!__QA.RD.loading&&__QA.RD.pts.length>0", timeout=30000)
+    check('N7 새 예보로 바뀌는 사이 못 받은 칸을 화면을 움직이지 않아도 다시 받는다', a[0] > 0 and '새 예보' in a[2], a)
+    r = page.evaluate("async()=>{const n=window.asks; await new Promise(r=>setTimeout(r,6500)); return window.asks-n;}")
+    check('N8 다 받으면 더 묻지 않는다', r == 0, r)
     check('N5 화면 오류 없음', not errors, errors)
     browser.close()

@@ -303,6 +303,72 @@ class Test(unittest.TestCase):
         self.assertEqual(fs.prefetch_once(self.core, cfg), (0, 0))
         self.assertEqual(len(self.fake.calls), n)
 
+    def test_new_run_replaces_saved_cells(self):
+        """새 회차가 나오면, 6시간이 안 지난 앞 회차 칸도 새것으로 주지 않는다. 앱은 두 회차를 섞지 못한다."""
+        other = [*BOX[:4], ("xmin", "128.1"), ("xmax", "128.2")]
+        self.get()
+        self.get(query=other)
+        self.now += fs.HOUR
+        self.assertEqual(self.get()[2], "HIT")
+        self.fake.run = 2
+        third = [*BOX[:4], ("xmin", "128.2"), ("xmax", "128.3")]
+        self.assertEqual(self.run_of(self.get(query=third)), 2)
+        for q in (BOX, other):
+            res = self.get(query=q)
+            self.assertEqual((res[2], self.run_of(res)), ("MISS", 2))
+            self.assertEqual(self.get(query=q)[2], "HIT")
+
+    def test_prefetch_notices_new_run(self):
+        """미리 받기는 30분마다 한 쪽만 물어 새 회차를 알아채고, 정해 둔 바다를 바로 새로 받는다."""
+        cfg = {"areas": [[128.0, 34.9, 128.2, 35.0]]}
+        self.assertEqual(fs.prefetch_once(self.core, cfg), (2, 0))
+        self.now += 30 * fs.MIN
+        n = len(self.fake.calls)
+        self.assertEqual(fs.prefetch_once(self.core, cfg), (0, 0))
+        self.assertEqual(len(self.fake.calls), n + 1)
+        self.fake.run, self.now = 2, self.now + 30 * fs.MIN
+        self.assertEqual(fs.prefetch_once(self.core, cfg), (2, 0))
+        self.assertEqual((self.get()[2], self.run_of(self.get())), ("HIT", 2))
+
+    def test_run_is_remembered_after_restart(self):
+        """다시 켜도 저장된 칸에서 가장 새 회차를 알아내, 앞 회차 칸을 새것으로 주지 않는다."""
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            make = lambda: fs.Core(db=os.path.join(d, "c.sqlite"), env={"DATA_KEY": KEY}, bases={"data": self.fake.url},
+                                   daily_limit=50, clock=lambda: self.now)
+            self.core = make()
+            self.get()
+            self.fake.run, self.now = 2, self.now + fs.HOUR
+            self.get(query=[*BOX[:4], ("xmin", "128.2"), ("xmax", "128.3")])
+            self.core.cache.db.close()
+            self.core = make()
+            self.assertEqual(self.core.run, "2026-12-12 00:00:00")
+            self.assertEqual(self.get()[2], "MISS")
+            self.core.cache.db.close()
+
+    def test_unreadable_store_still_serves(self):
+        """저장소를 못 읽어도 원본에서 받아 준다."""
+        self.get()
+        self.core.cache.db.close()
+        res = self.get(TIDE, [("obsCode", "DT_0001")])
+        self.assertEqual((res[0], res[2]), (200, "MISS"))
+
+    def test_saved_copy_when_share_is_used_up(self):
+        """새로 받을 몫을 다 쓴 접속자에게도 저장본은 준다."""
+        self.get()
+        self.now += 7 * fs.HOUR
+        res = self.core.get(ROMS, list(BOX), allow=lambda: False)
+        self.assertEqual((res[0], res[2]), (200, "OLD"))
+
+    def test_one_limit_does_not_stop_other_prefetch(self):
+        """조류 예보의 하루 한도를 다 써도 조석은 미리 받는다."""
+        day = fs.dt.datetime.fromtimestamp(self.now, fs.KST).strftime("%Y%m%d")
+        for _ in range(50):
+            self.core.cache.count(day, ROMS)
+        done, failed = fs.prefetch_once(self.core, {"areas": [[128.0, 34.9, 128.2, 35.0]], "tide_stations": ["DT_0001"], "days": 2})
+        self.assertEqual((done, failed), (2, 1))
+
     def test_popular_places_are_prefetched(self):
         """앱이 어제 본 바다를 서버가 오늘 미리 받아 두면, 앱은 기다리지 않고 저장본을 받는다. 미리 받기 자신은 세지 않는다."""
         tide = [("type", "json"), ("numOfRows", "10"), ("obsCode", "DT_0061"), ("reqDate", "20270115")]
