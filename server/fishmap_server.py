@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import re
+import socket
 import sqlite3
 import threading
 import time
@@ -27,6 +28,7 @@ log = logging.getLogger("fishmap")
 MIN, HOUR, DAY = 60, 3600, 86400
 ROMS = "/data/1192136/roms/GetRomsApiService"
 WAIT = 19  # 사용자 요청 하나가 원본을 기다리는 시간(초). 마지막 한 번의 읽기(10초)가 더해져도 앱이 끊는 30초를 넘지 않는다
+BG_WAIT = 180  # 뒤에서 받는 일의 한도(초). 원본이 조금씩만 보내도 일꾼이 묶이지 않는다
 KST = dt.timezone(dt.timedelta(hours=9))
 
 NUM = r"-?\d{1,3}(\.\d{1,8})?"
@@ -211,6 +213,10 @@ class Cache:
             self.db.execute("UPDATE q SET n=n+1 WHERE day=? AND name=?", (day, name))
             return self.db.execute("SELECT n FROM q WHERE day=? AND name=?", (day, name)).fetchone()[0]
 
+    def uncount(self, day, name):
+        with self.lock, self.db:
+            self.db.execute("UPDATE q SET n=n-1 WHERE day=? AND name=? AND n>0", (day, name))
+
     def add_use(self, day, oldest, uses):
         """어느 바다·관측소를 몇 번 물었는지 하루 단위로만 더한다(누가 물었는지는 남기지 않는다)."""
         with self.lock, self.db:
@@ -218,6 +224,7 @@ class Cache:
                 self.db.execute("INSERT OR IGNORE INTO u VALUES(?,?,?,0)", (name, tpl, day))
                 self.db.execute("UPDATE u SET n=n+? WHERE name=? AND tpl=? AND day=?", (n, name, tpl, day))
             self.db.execute("DELETE FROM u WHERE day<?", (oldest,))
+            self.db.execute("DELETE FROM q WHERE day<?", (oldest,))
 
     def top_use(self, name, since, limit):
         with self.lock:
@@ -300,6 +307,7 @@ class Core:
                         n = self.used.get((day, name), 0) + 1
                     if n > self.limit:
                         raise Refused(429, "오늘 서버 호출 한도를 다 씀")
+                    self.used = {k: v for k, v in self.used.items() if k[0] == day} if (day, name) not in self.used else self.used
                     self.used[(day, name)] = n
                     with urllib.request.urlopen(url, timeout=self.left(until, 10)) as r:
                         status, body = r.status, b""
@@ -313,6 +321,11 @@ class Core:
                 status, body = e.code, e.read(100_000)
                 break
             except (OSError, ValueError, http.client.HTTPException) as e:
+                if isinstance(getattr(e, "reason", None), (socket.gaierror, ConnectionRefusedError)):  # 인터넷이 끊겨 보내지 못한 것은 한도에서 뺀다
+                    try:
+                        self.cache.uncount(day, name)
+                    except sqlite3.Error as err:
+                        log.error("uncount: %s", err)
                 if attempt == 2:
                     raise Refused(502, "원본 서버 연결 실패: " + self.mask(str(e))[:120])
                 time.sleep(0.5 * (attempt + 1))
@@ -383,7 +396,7 @@ class Core:
         def work():
             try:
                 with self.group_lock(name, params):
-                    self.fetch(name, params)
+                    self.fetch(name, params, time.monotonic() + BG_WAIT)
             except Exception as e:  # 뒤에서 도는 일: 기록만 하고 저장본 유지
                 log.warning("refresh %s: %s", name, self.mask(str(e)))
             finally:
@@ -614,7 +627,7 @@ def prefetch_once(core, cfg):
             if row and core.clock() - row[1] < min(every, ROUTES[name]["ttl"]) - 10 * MIN:
                 continue
             with core.group_lock(name, params):
-                ok = core.fetch(name, params)[1]
+                ok = core.fetch(name, params, time.monotonic() + BG_WAIT)[1]
             done, failed = done + ok, failed + (not ok)
         except Refused as e:
             failed += 1

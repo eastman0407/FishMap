@@ -366,6 +366,27 @@ class Test(unittest.TestCase):
         self.assertEqual(res, [200] * 30)
         self.assertLessEqual(peak[0], 8)
 
+    def test_offline_does_not_use_up_the_day(self):
+        """인터넷이 끊겨 보내지 못한 요청은 하루 한도에서 빼고, 지난 날짜의 수는 지운다."""
+        real, sleep = fs.urllib.request.urlopen, fs.time.sleep
+
+        def offline(*a, **k):
+            raise urllib.error.URLError(fs.socket.gaierror(-3, "no dns"))
+        fs.urllib.request.urlopen, fs.time.sleep = offline, lambda s: None
+        try:
+            for _ in range(5):
+                with self.assertRaises(fs.Refused):
+                    self.get()
+        finally:
+            fs.urllib.request.urlopen, fs.time.sleep = real, sleep
+        rows = lambda: self.core.cache.db.execute("SELECT SUM(n), COUNT(*) FROM q").fetchone()
+        self.assertEqual(rows()[0], 0)
+        self.assertEqual(self.get()[2], "MISS")
+        self.assertEqual(rows(), (len(self.fake.calls), 1))  # 실제로 보낸 수만 센다
+        self.now += 9 * fs.DAY
+        self.core.flush_use()
+        self.assertEqual(rows()[1], 0)
+
     def test_http_and_rate_limit(self):
         srv = fs.make_server(self.core, port=0, bucket=fs.Bucket(rate=0, burst=1))
         threading.Thread(target=srv.serve_forever, daemon=True).start()

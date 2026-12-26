@@ -42,6 +42,10 @@ with sync_playwright() as playwright:
     r = page.evaluate("""async()=>{const B=window.AndroidBridge, s=B.scheduleAlarm; let n=0; B.scheduleAlarm=function(){return ++n===1?'err':s.apply(B,arguments);}; const p=__QA.fishSession(), H=36e5, now=Date.now(), t0=now-now%6e5-30*H, T=[...Array(500)].map((_,i)=>t0+i*6e5), tide={k:0,st:{n:'시험',km:1},ser:{at:now,got:now,t:T,h:T.map(t=>150+100*Math.cos((t-now)/H*2*Math.PI/12.4-3)),unit:.01}}; p.rock={ms:now+3*H,dm:20,d:-1};
       AndroidBridge.setPref('alertSet','null'); await __QA.toggleAlert(p,tide,()=>true); B.scheduleAlarm=s; const out=[n,document.querySelector('#toast').textContent]; if(__QA.loadAlert())await __QA.toggleAlert(p,tide,()=>true); return out;}""")
     check('U7 알림 일부를 예약하지 못하면 빠진 알림을 이름으로 알린다', r[0] >= 2 and '예약하지 못했어요' in r[1] and '→' in r[1], r)
+    r = page.evaluate("""()=>{const now=Date.now(), s=__QA.fishSession(), a={id:-1,kind:'hi',ms:now+6e5,at:now+3000,deadline:__QA.safetyTime(now+6e5),title:'시험',text:'시험'}; const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide; const al=()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}');
+      const go=()=>{__QA.fishSession().alarms=[{...a}]; document.querySelector('#fishEnd').click(); T.cur=null; d.tide=null; document.querySelector('#toast .undo').click(); T.cur=c; d.tide=t; return al()['-1'];};
+      const one=go(), was=AndroidBridge.getPref('alertSet'); AndroidBridge.setPref('alertSet',JSON.stringify({lat:s.lat,lng:s.lng,name:'시험',items:[{...a,id:777}]})); const two=go(); AndroidBridge.setPref('alertSet',was||'null'); return [one?.at===a.at,two===undefined];}""")
+    check('U5c 되살린 알림은 걸어 둔 시각 그대로이고, 직접 켠 같은 알림과 겹치지 않는다', r == [True, True], r)
     page.evaluate("document.querySelector('#fishEnd').click()")
     check('U8 화면 오류 없음', not errors, errors)
     browser.close()

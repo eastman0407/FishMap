@@ -6825,8 +6825,8 @@ function cancelSafetyAlarm(id){
   if(NATIVE?.cancelAlarm)NATIVE.cancelAlarm(id);
   else if(window.__alarms)delete window.__alarms[id];
 }
-function scheduleSafetyAlarm(e,id,now){
-  const deadline=safetyTime(e.ms), at=Math.max(deadline,now+5000);
+function scheduleSafetyAlarm(e,id,now,keep){   // keep: 앞서 걸어 둔 시각 그대로 다시 걸 때
+  const deadline=safetyTime(e.ms), at=keep??Math.max(deadline,now+5000);
   const text=e.kind==='rock'?rockLeaveText(e,now,hhmm)+' '+e.text:e.text;   // 알림은 나중에 울리므로 '내일'을 쓰지 않는다(자정을 넘겨 울리면 하루 늦게 읽힌다)
   let mode;
   if(NATIVE?.scheduleAlarm){
@@ -10759,7 +10759,8 @@ $('#fishEnd').onclick=()=>{
   if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
   const was={...fishSession}; fishFinish();
   toastUndo('낚시를 끝냈어요',()=>{if(fishSession)return false; const now=Date.now();
-    was.alarms=(was.alarms||[]).filter(x=>x.at>now).map(x=>scheduleSafetyAlarm(x,x.id,now)).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
+    const mine=alertHere(was.lat,was.lng)?.items||[];
+    was.alarms=(was.alarms||[]).filter(x=>x.at>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>scheduleSafetyAlarm(x,x.id,now,x.at)).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
     startFish(was);});   // 잘못 눌러 안전 알림까지 꺼진 채로 두지 않게
 };
 function fishFinish(){

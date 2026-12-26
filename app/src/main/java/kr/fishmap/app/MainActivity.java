@@ -368,9 +368,9 @@ public class MainActivity extends Activity {
         private SharedPreferences prefs() { return getSharedPreferences("fishmap", Context.MODE_PRIVATE); }
 
         @JavascriptInterface public String locationGranted() {
-            // 정밀 위치만 본다: WebView 위치 콜백(onGeolocationPermissionsShowPrompt)이 정밀 위치만 허락으로 치기 때문에,
-            // 대략적 위치만 허락한 기기에서 'yes'라 하면 근처 안내가 위치를 물을 때 권한 창이 뜬다(켤 때 묻지 않는다는 약속 위반).
-            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ? "yes" : "no";
+            // WebView 위치 콜백(onGeolocationPermissionsShowPrompt)과 같은 기준: 둘 중 하나면 권한 창 없이 위치를 받는다
+            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ? "yes" : "no";
         }
 
         /** 앱 버전 (진단용): "1.19 (20)" */
