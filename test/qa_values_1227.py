@@ -44,6 +44,11 @@ with sync_playwright() as playwright:
     r = [first['title'], page.evaluate(AL)['title'], read(page, '#fishTime')]
     check('V9 먼저 잠긴 바위가 있어도 더 늦게 잠길 바위의 알림을 예약한다', '11:25' in r[0] and '11:25' not in r[1] and r[2] == '예상 시각 지남', r)
 
+    r = page.evaluate('''async()=>{const R=__QA.ROCK, d=R.data, F=__QA.fishData, p=JSON.parse(localStorage.getItem('qa:fishingSession')), al=()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}')[-2]?.title||'';
+      const was=al(); R.data=null; F.nextRock=null; F.tide={...F.tide}; __QA.renderFish(); await new Promise(r=>setTimeout(r,300)); const mid=al();
+      R.data=d; F.tide={...F.tide}; __QA.renderFish(); await new Promise(r=>setTimeout(r,300)); return [was,mid,al()];}''')
+    check('V11 바위 자료를 읽기 전에도 걸어 둔 바위 알림은 그대로다', r[0] and r[0] == r[1] == r[2], r)
+
     before = page.evaluate(AL)
     page.evaluate("""()=>{window.alarmFailure=true; const s=document.querySelector('#alertLead'); s.value='30'; s.dispatchEvent(new Event('change'));}""")
     page.wait_for_timeout(1500)

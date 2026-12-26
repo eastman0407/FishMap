@@ -31,10 +31,11 @@ class Fake:
                     self.wfile.write(("fail " + q.get("serviceKey", "")).encode())
                     return
                 code = {"quota": "22", "noplace": "10"}.get(fake.mode, "00")
+                n = 0 if fake.mode == "empty" else max(0, min(300, fake.total - 300 * (int(q.get("pageNo", 1)) - 1)))
                 run = fake.run + (1 if fake.mode == "mixed" and q.get("pageNo") == "2" else 0)
                 body = json.dumps({"header": {"resultCode": code, "echo": q.get("serviceKey")},
                                    "body": {"totalCount": fake.total, "run": run, "page": q.get("pageNo"),
-                                            "item": [{"predcDt": "2026-12-%02d 00:00:00" % (10 + run)}] * 300}})
+                                            "item": [{"predcDt": "2026-12-%02d 00:00:00" % (10 + run)}] * n}})
                 if fake.mode == "noheader":
                     body = json.dumps({"oops": "internal"})
                 self.send_response(200)
@@ -212,6 +213,27 @@ class Test(unittest.TestCase):
         self.fake.mode = "mixed"
         with self.assertRaises(fs.Refused):
             self.get()
+
+    def test_empty_success_does_not_replace_saved_copy(self):
+        self.get()
+        self.now += 7 * 3600
+        self.fake.mode = "empty"
+        res = self.get()
+        self.assertEqual(res[2], "OLD")
+        self.assertEqual(self.run_of(res), 1)
+        self.assertTrue(json.loads(res[1])["body"]["item"])
+
+    def test_same_cell_crowd_leaves_room_for_others(self):
+        lock = self.core.group_lock(ROMS, fs.canon(fs.ROUTES[ROMS], BOX + [("pageNo", "1")]))
+        with lock:
+            crowd = [threading.Thread(target=self.get) for _ in range(60)]
+            for t in crowd:
+                t.start()
+            threading.Event().wait(0.5)
+            if self.core.group_lock(TIDE, {"obsCode": "DT_0001"}) is not lock:
+                self.assertEqual(self.get(TIDE, [("obsCode", "DT_0001")])[2], "MISS")
+        for t in crowd:
+            t.join()
 
     def test_unknown_body_hidden(self):
         self.fake.mode = "noheader"

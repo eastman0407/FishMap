@@ -494,9 +494,10 @@ public class MainActivity extends Activity {
                 String body;
                 File cache = cacheFile(url);
                 try {
-                    if (maxAgeMin > 0 && cache.exists() && System.currentTimeMillis() - cache.lastModified() < maxAgeMin * 60000L) {
+                    long age = System.currentTimeMillis() - cache.lastModified();   // 폰 시계를 뒤로 돌리면 음수가 된다 → 새로 묻는다
+                    if (maxAgeMin > 0 && cache.exists() && age >= 0 && age < maxAgeMin * 60000L) {
                         // 2000000 + 경과 분 = '기간 안의 저장본'이라는 표시 (진단·빈 대답 재확인용)
-                        code = 2000000 + (int) ((System.currentTimeMillis() - cache.lastModified()) / 60000L);
+                        code = 2000000 + (int) (age / 60000L);
                         body = read(new FileInputStream(cache));
                     } else {
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
@@ -509,8 +510,9 @@ public class MainActivity extends Activity {
                         try { body = in == null ? "" : read(in, until); } catch (Exception e) { c.disconnect(); throw e; }
                         // 중계 서버가 원본에서 받은 지 얼마나 됐는지(Age)를 조류 예보의 저장 시각에 반영하고, 원본 장애로 준 옛 저장본(OLD)은 옛것으로 알린다
                         long ageSec = code == 200 ? Math.max(0, c.getHeaderFieldInt("Age", 0)) : 0;
-                        if (code == 200 && maxAgeMin > 0) saveCache(cache, body, url.contains("/roms/") ? ageSec : 0);
-                        if (code == 200 && "OLD".equals(c.getHeaderField("X-Cache"))) code = 1000 + (int) Math.min(Math.max(1, ageSec / 60), 500000L);
+                        boolean old = "OLD".equals(c.getHeaderField("X-Cache"));
+                        if (code == 200 && maxAgeMin > 0) saveCache(cache, body, old || url.contains("/roms/") ? ageSec : 0);
+                        if (code == 200 && old) code = 1000 + (int) Math.min(Math.max(1, ageSec / 60), 500000L);
                         c.disconnect();
                     }
                 } catch (Exception e) {

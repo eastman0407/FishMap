@@ -253,7 +253,8 @@ class Core:
         self.bg = ThreadPoolExecutor(2)
         # 원본에 한꺼번에 몰리면 연결을 끊는다(2026-12-27 실측: 새로 켠 앱 한 대가 180건 중 12건 실패)
         self.gates = {b: threading.BoundedSemaphore(8) for b in self.bases}
-        self.waiting = threading.BoundedSemaphore(56)  # 원본을 기다리는 요청 수. 다 차도 저장본은 바로 내준다
+        self.waiting = threading.BoundedSemaphore(56)  # 원본을 부르는 요청 수. 다 차도 저장본은 바로 내준다
+        self.queue = threading.BoundedSemaphore(160)  # 같은 자료를 먼저 물은 요청을 기다리는 것까지 합친 수. 나머지 자리는 저장본 몫
         self.uses, self.use_lock = collections.Counter(), threading.Lock()
 
     def note_use(self, name, params):
@@ -356,11 +357,13 @@ class Core:
                     raise Refused(502, "일부 쪽을 못 받음")
                 pages[n] = res
             firsts = set()
-            for _, b in pages.values():
+            for n, (_, b) in pages.items():
                 js = json.loads(b)
                 if int(find(js, "totalCount") or 0) != total:
                     raise Refused(502, "쪽마다 자료 개수가 다름")
                 dates = list(values(js, "predcDt"))
+                if len(dates) != max(0, min(rows, total - (int(n) - 1) * rows)):  # 성공이라면서 비었거나 모자란 답으로 저장본을 덮지 않는다
+                    raise Refused(502, "쪽의 자료 수가 모자람")
                 if len(dates) >= rows:  # 꽉 찬 쪽에는 반드시 첫 시각이 들어 있다
                     firsts.add(min(dates))
             if len(firsts) > 1:
@@ -433,15 +436,18 @@ class Core:
         hit = saved(True)
         if hit:
             return hit
-        if not self.waiting.acquire(blocking=False):
-            old = self.old(name, k)
-            if old:
-                return old
-            raise Refused(503, "잠시 붐빔")
+        if not self.queue.acquire(blocking=False):
+            return self.crowded(name, k)
         try:
             return self.get_new(rt, name, params, k, saved, allow)
         finally:
-            self.waiting.release()
+            self.queue.release()
+
+    def crowded(self, name, k):
+        old = self.old(name, k)
+        if old:
+            return old
+        raise Refused(503, "잠시 붐빔")
 
     def bundle(self, query, allow=None):
         """조류 예보 한 칸의 모든 쪽을 한 번에. 쪽 본문은 원본 그대로 이어 붙인다 → get과 같은 꼴"""
@@ -467,10 +473,14 @@ class Core:
             if old:
                 return old
             raise Refused(504, "원본이 느림")
+        going = False
         try:
             hit = saved(False)
             if hit:
                 return hit
+            going = self.waiting.acquire(blocking=False)
+            if not going:
+                return self.crowded(name, k)
             if allow and not allow():
                 raise Refused(429, "새 자료 요청이 너무 잦음")
             try:
@@ -498,6 +508,8 @@ class Core:
                     raise Refused(502, "원본 응답 오류")
             return res[0], res[1], "MISS", 0
         finally:
+            if going:
+                self.waiting.release()
             lock.release()
 
 

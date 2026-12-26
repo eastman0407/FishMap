@@ -22,6 +22,10 @@ with sync_playwright() as playwright:
     r = [ask('server', '22', 200), ask('server', '00', 502)]
     check('V4 내 키가 없으면 원본을 부르지 않는다', all(x[0] == ['서버'] for x in r), r)
 
+    r = [ask('mine', '00', -1), ask('mine', '00', 200), ask('server', '00', 200), ask('mine', '00', 200)]
+    check('V4k 서버에 연결이 안 되면 1분 동안 내 키로 먼저 묻고, 서버가 답하면 바로 서버로 돌아간다',
+          [x[0] for x in r] == [['서버', '직접'], ['직접'], ['서버'], ['서버']], r)
+
     page.evaluate('__QA.NET.staleMin=0')
     r = [ask('mine', '00', 1500), page.evaluate('__stale'), ask('server', '00', 1500), page.evaluate('__stale')]
     check('V4b 서버가 원본 장애로 옛 저장본을 주면 내 키가 있을 때만 직접 받아 본다', r == [[['서버', '직접'], 200], 0, [['서버'], 200], 500], r)
@@ -45,10 +49,10 @@ with sync_playwright() as playwright:
       B.httpGet=(u,id,m)=>{if(!u.includes('30.15'))return get.call(B,u,id,m); const z=u.includes('/bundle/'), srv=u.startsWith('https://srv.test'); seen.push(z?'묶음':srv?'쪽':'직접');
         const a=z?{ok:[200,{pages:[pg(1),pg(2)]}],none:[404,{error:'x'}],busy:[503,{error:'x'}],off:[-1,'x'],old:[1500,{pages:[pg(1),pg(2)]}],land:[200,{pages:[{header:{resultCode:'03'}}]}]}[mode]:[200,pg(+/pageNo=(\\d+)/.exec(u)[1])];
         setTimeout(()=>window.__nativeCb(id,a[0],JSON.stringify(a[1])),0);};
-      const go=async(m,k='')=>{mode=m; seen=[]; R.run=0; R.noBundle=''; R.bundleAt=0; __QA.NET.staleMin=0; B.setPref('dataKey',k); B.setPref('serverUrl','https://srv.test'); R.mem.delete('z'); let n; try{n=(await R.loadCell('z',b,20)).length;}catch(e){n=String(e.message);} return [n,seen.join('·'),__QA.NET.staleMin];};
+      const go=async(m,k='')=>{mode=m; seen=[]; R.run=0; R.noBundle=''; R.bundleAt=0; __QA.RELAY.until=0; __QA.NET.staleMin=0; B.setPref('dataKey',k); B.setPref('serverUrl','https://srv.test'); R.mem.delete('z'); let n; try{n=(await R.loadCell('z',b,20)).length;}catch(e){n=String(e.message);} return [n,seen.join('·'),__QA.NET.staleMin];};
       const out={ok:await go('ok'),none:await go('none'),busy:await go('busy'),off:await go('off'),old:await go('old'),oldMine:await go('old','mine'),land:await go('land')};
       mode='none'; R.noBundle=''; R.bundleAt=0; seen=[]; for(const k of ['z1','z2']){await R.loadCell(k,b,20); R.mem.delete(k);} out.once=seen.filter(x=>x==='묶음').length;
-      R.mem.delete('z'); R.run=run0; R.noBundle=''; R.bundleAt=0; __QA.NET.staleMin=0; B.httpGet=get; B.setPref('serverUrl',old); B.setPref('dataKey',key); return out;}""")
+      R.mem.delete('z'); R.run=run0; R.noBundle=''; R.bundleAt=0; __QA.RELAY.until=0; __QA.NET.staleMin=0; B.httpGet=get; B.setPref('serverUrl',old); B.setPref('dataKey',key); return out;}""")
     check('V4g 서버에는 한 칸을 한 번만 묻는다', r['ok'] == [356, '묶음', 0], r['ok'])
     check('V4h 묶음이 없는 서버·연결 실패면 쪽마다 묻고, 없는 서버에는 다시 묶음을 묻지 않는다', r['none'] == r['off'] == [356, '묶음·쪽·쪽', 0] and r['once'] == 1, r)
     check('V4i 묶음이 바쁘다고 해도 쪽마다 받아 둔 것을 쓰고, 육지 칸은 빈 칸으로 다룬다', r['busy'] == [356, '묶음·쪽·쪽', 0] and r['land'][0] == 0, [r['busy'], r['land']])

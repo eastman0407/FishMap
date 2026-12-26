@@ -2711,18 +2711,22 @@ function serverRoute(url){const s=serverUrl(); if(!s)return null;
 const ownKey=url=>{const m=String(url).match(/[?&](?:serviceKey|key)=([^&]+)/); return !!m&&m[1]!==NOKEY;};
 let directOnly=false;   // 설정의 '연결 시험'이 넣은 키를 서버를 거치지 않고 직접 시험할 때만 켠다
 const apiFail=t=>{const m=/resultCode["'>:\s]*"?(\d+)/.exec(String(t||'').slice(0,3000)); return !!m&&![0,3,10].includes(+m[1]);};   // 0=정상, 3=자료 없음, 10=제공하지 않는 자리(직접 물어도 같은 답)
+const RELAY={s:'',until:0, down:()=>RELAY.s===serverUrl()&&Date.now()<RELAY.until,
+  async get(via,maxAge){const s=serverUrl(), t=performance.now(), r=await rawGet(via,maxAge);
+    if(r.status===-1||r.stale&&performance.now()-t>12000){RELAY.s=s;RELAY.until=Date.now()+60000;} else if(!r.cached&&RELAY.s===s)RELAY.until=0; return r;}};   // 서버가 안 되면 1분 동안 자기 키가 있는 사람은 원본에 먼저 묻는다
 async function nget(url,maxAge){const via=directOnly?null:serverRoute(url); if(!via)return rawGet(url,maxAge);
-  const r=await rawGet(via,maxAge); if(!ownKey(url)||r.status===200&&!r.stale&&!apiFail(r.text))return r;   // 서버가 옛 저장본만 주면 내 키로 새것을 받아 본다
+  if(ownKey(url)&&RELAY.down()){const d=await rawGet(url,maxAge); if(d.status===200&&!d.stale&&!apiFail(d.text))return d;}
+  const r=await RELAY.get(via,maxAge); if(!ownKey(url)||r.status===200&&!r.stale&&!apiFail(r.text))return r;   // 서버가 옛 저장본만 주면 내 키로 새것을 받아 본다
   const d=await rawGet(url,maxAge); return d.status===200&&(!r.stale||!d.stale&&!apiFail(d.text))?d:r;}
 const rawDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
 const cacheDrop=u=>{rawDrop(u); const via=serverRoute(u); if(via)rawDrop(via);};
 const srvAge=r=>Math.max(0,(+r.headers.get('Age')||0)/60);   // 서버가 원본에서 받은 지 몇 분 됐나
 async function webGet(url,maxAge){
   const c=await WEBCACHE.get(url), age=c?(Date.now()-c.t)/60000:1e9;
-  if(c&&maxAge>0&&age<maxAge)return {status:200,text:c.b,stale:0,cached:true,ageMin:Math.round(age)}; // 기간 안의 저장본
+  if(c&&maxAge>0&&age>=0&&age<maxAge)return {status:200,text:c.b,stale:0,cached:true,ageMin:Math.round(age)}; // 기간 안의 저장본
   const stop=new AbortController(), late=setTimeout(()=>stop.abort(),45000);   // 앱과 같이 끝없이 기다리지 않는다(연결 15초+읽기 30초)
   try{const r=await fetch(url,{cache:'no-store',signal:stop.signal});const text=await r.text();
-    if(r.status===200&&text&&!/SERVICE_KEY_IS_NOT|NODATA_ERROR|"resultCode"\s*:\s*"0?3"/.test(text))WEBCACHE.put(url,text,url.includes('/roms/')?srvAge(r):0);   // 조류 예보는 회차가 바뀌므로 서버가 받은 때부터 센다
+    if(r.status===200&&text&&!/SERVICE_KEY_IS_NOT|NODATA_ERROR|"resultCode"\s*:\s*"0?3"/.test(text))WEBCACHE.put(url,text,url.includes('/roms/')||r.headers.get('X-Cache')==='OLD'?srvAge(r):0);   // 조류 예보는 회차가 바뀌므로 서버가 받은 때부터 센다
     if(r.status===200&&r.headers.get('X-Cache')==='OLD'){const st=Math.max(1,Math.round(srvAge(r))); return {status:200,text,stale:st,cached:true,ageMin:st};}
     return {status:r.status,text,stale:0};}
   catch(e){if(c){const st=Math.max(1,Math.round(age));return {status:200,text:c.b,stale:st,cached:true,ageMin:st};} // 인터넷 없을 때 저장본
@@ -2812,8 +2816,8 @@ const ROMS={
   // 서버에는 한 칸의 모든 쪽을 한 번에 묻는다(칸마다 최대 열 번 묻던 것). 안 되면 null → 쪽마다 묻는 길로
   noBundle:'', bundleAt:0,
   async bundle(b,maxAge){
-    const s=serverUrl(), mine=!!pref('dataKey',''); if(!s||directOnly||ROMS.noBundle===s||Date.now()<ROMS.bundleAt||ROMS.url()!==ROMS.DEF_URL)return null;
-    const url=`${s}/bundle/roms/cell?type=json&numOfRows=300&ymin=${b.s}&ymax=${b.n}&xmin=${b.w}&xmax=${b.e}`, r=await rawGet(url,maxAge);
+    const s=serverUrl(), mine=!!pref('dataKey',''); if(!s||directOnly||ROMS.noBundle===s||Date.now()<ROMS.bundleAt||mine&&RELAY.down()||ROMS.url()!==ROMS.DEF_URL)return null;
+    const url=`${s}/bundle/roms/cell?type=json&numOfRows=300&ymin=${b.s}&ymax=${b.n}&xmin=${b.w}&xmax=${b.e}`, r=await RELAY.get(url,maxAge);
     if(r.status===404)ROMS.noBundle=s;   // 묶음이 없는 서버
     if(r.status===-1)ROMS.bundleAt=Date.now()+60000;   // 연결이 안 되면 1분 동안은 두 번씩 기다리지 않는다
     if(mine&&(r.stale||apiFail(r.text)))return null;   // 내 키로 새것을 받아 본다
@@ -10202,7 +10206,7 @@ function fishAlertStatus(reason='',warning=true){
 }
 // 휴대폰에 예약할 다음 바위. 화면의 '지난 잠김'과 따로, 지금부터 잠길 것을 찾는다
 function fishNextRock(place,tide,now){
-  if(!place.rock||place.rock.ms>now)return place.rock; const n=fishData.nextRock;
+  if(!ROCK.data||!place.rock||place.rock.ms>now)return place.rock; const n=fishData.nextRock;   // 바위 자료를 읽기 전의 '없음'은 기억하지 않는다
   if(n?.ser===tide.ser&&n.place===place&&!(n.rock?.ms<=now))return n.rock;
   const rock=alertRock(alertRocks(place.lat,place.lng),place.lat,place.lng,now,tide); fishData.nextRock={ser:tide.ser,place,rock}; return rock;
 }
@@ -10223,7 +10227,7 @@ async function syncFishAlerts(place,tide,tideReason){
     else fishAlertStatus(tideReason);
     return;
   }
-  const now=Date.now(), lead=alertLeadMs(), rock=fishNextRock(place,tide,now);
+  const now=Date.now(), lead=alertLeadMs(), early=!ROCK.data, rock=fishNextRock(place,tide,now);
   const old=fishAlertRequest;
   if(old?.tide===tide&&old.rock===rock&&old.lead===lead&&now<old.until)return;
   const request={tide,rock,lead,until:Infinity,failed:false};
@@ -10240,6 +10244,7 @@ async function syncFishAlerts(place,tide,tideReason){
       if(item)items.push(item);
       else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
     }
+    if(early)items.push(...previous.filter(x=>x.kind==='rock'&&x.at>Date.now()&&!items.some(y=>y.id===x.id)));   // 바위 자료를 읽기 전에는 걸어 둔 바위 알림을 지우지 않는다
     for(const item of previous)if(!items.some(x=>x.id===item.id))cancelSafetyAlarm(item.id);
     place.alarms=items;
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
@@ -10251,7 +10256,7 @@ async function syncFishAlerts(place,tide,tideReason){
     else fishAlertStatus(items.some(x=>x.mode==='inexact')?'휴대폰 알림이 몇 분 늦을 수 있어요.':'',false);
   }catch(e){
     if(fishSession!==place||fishAlertRequest!==request)return;
-    request.failed=true;
+    request.failed=true; request.until=Date.now()+60000;
     fishAlertStatus('안전 알림을 예약하지 못했어요.');
   }
 }
@@ -11224,7 +11229,8 @@ async function weekShow(){
 function weekRetry(now){
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.day!==tideDay()){WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;weekShow();return;}   // 열어 둔 채 날이 바뀌면 오늘부터 다시
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.shown!=null&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났으면 오늘 카드를 다시 그린다
-    if(d&&p&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)){const at=document.activeElement?.dataset?.wi; weekDraw(p,WEEK.cur); if(at!=null)$('#weekBody').querySelector(`[data-wi="${at}"]`)?.focus({preventScroll:true});}}
+    if(d&&p&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
+      if(k)((k!=='wi'&&$('#weekBody').querySelector(`[data-${k}]:not(:disabled)`))||$('#weekBody').querySelector(`[data-wi="${at}"]`))?.focus({preventScroll:true});}}
   if(WEEK.err&&!WEEK.busy&&!document.hidden&&$('#weekPanel').classList.contains('show')&&(now||navigator.onLine!==false&&Date.now()-WEEK.errAt>=Math.min(30,2**(WEEK.err-1))*60000-1000))weekShow();}
 $('#todayWeek').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
 $('#weekClose').onclick=()=>$('#weekPanel').classList.remove('show');
