@@ -54,6 +54,14 @@ with sync_playwright() as playwright:
     check('V4i 묶음이 바쁘다고 해도 쪽마다 받아 둔 것을 쓰고, 육지 칸은 빈 칸으로 다룬다', r['busy'] == [356, '묶음·쪽·쪽', 0] and r['land'][0] == 0, [r['busy'], r['land']])
     check('V4j 옛 저장본이면 그 나이를 세고, 내 키가 있으면 새것을 받아 본다', r['old'] == [356, '묶음', 500] and r['oldMine'][0] == 356 and '쪽' in r['oldMine'][1], [r['old'], r['oldMine']])
 
+    r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet; let now=0, peak=0, n=0;
+      B.httpGet=(u,id,m)=>{if(!u.includes('ZZ_0001'))return get.call(B,u,id,m); n++; now++; peak=Math.max(peak,now); const d=/reqDate=(\\d{8})/.exec(u)[1], day=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6), wait=80-n*15;
+        const items=u.includes('crntFcst')?[0,6,12,18].map(h=>({lat:'34.9',predcDt:day+' '+String(h).padStart(2,'0')+':00',crdir:'90',crsp:String(h+1)})):[[1,3,300],[2,9,50],[3,15,310],[4,21,60]].map(([s,h,v])=>({lat:'34.9',predcDt:day+' '+String(h).padStart(2,'0')+':00',predcTdlvVl:v,extrSe:s}));
+        setTimeout(()=>{now--; window.__nativeCb(id,200,JSON.stringify({header:{resultCode:'00'},body:{items:{item:items}}}));},wait);};
+      const c=await __QA.cfSeries('ZZ_0001'), p1=peak, n1=n; if(!c){B.httpGet=get; return ['null',p1,n1,__QA.CF?.last,String(__QA.cfSeries)];} now=peak=n=0; const t=await __QA.tideSeries('ZZ_0001'); B.httpGet=get;
+      const up=a=>a.every((x,i)=>!i||x>a[i-1]); return [p1,n1,c.t.length,up(c.t),peak,n,t.ex.length,up(t.t)];}""")
+    check('V4k 여러 날의 조류·조석은 함께 묻고, 답이 뒤섞여 와도 시간 순서대로 쓴다', r[0] != 'null' and r[:4] == [4, 4, 16, True] and r[4] == r[5] >= 4 and r[6] == 4 * r[5] and r[7], r)
+
     page.route('**/stations.json', lambda rt: rt.fulfill(status=200, content_type='application/json', body=STATIONS))
     r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet; let n=0; __QA.stationReset(); for(const k of ['dtSt1','tideSt2','cfSt1'])B.setPref(k,'');
       __QA.DTO.st=__QA.TIDE.st=__QA.CF.st=null; B.httpGet=(u,id,m)=>{if(/numOfRows=1&/.test(u))n++; return get.call(B,u,id,m);};
