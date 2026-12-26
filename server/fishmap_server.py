@@ -28,7 +28,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 NUM = r"-?\d{1,3}(\.\d{1,8})?"
 COMMON = {"type": r"json", "dataType": r"JSON", "numOfRows": r"\d{1,4}", "pageNo": r"\d{1,3}"}
 BBOX = {"ymin": NUM, "ymax": NUM, "xmin": NUM, "xmax": NUM}
-STATION = {"obsCode": r"[A-Za-z0-9_]{2,16}", "reqDate": r"\d{8}", "min": r"\d{1,3}"}
+STATION = {"obsCode": r"[A-Za-z0-9_-]{2,16}", "reqDate": r"\d{8}", "min": r"\d{1,3}"}
 
 
 def route(path, ttl, stale, params, **more):

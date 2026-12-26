@@ -173,6 +173,9 @@ class Test(unittest.TestCase):
         finally:
             fs.urllib.request.urlopen = real
 
+    def test_hyphen_station_code(self):
+        self.assertEqual(self.get(TIDE, [("obsCode", "01MP-2")])[0], 200)
+
     def test_refuses(self):
         for name, query in [("/data/../etc", []), (ROMS, BOX + [("url", "x")]), (ROMS, []),
                             (ROMS, [(k, "130" if k == "xmax" else v) for k, v in BOX]),

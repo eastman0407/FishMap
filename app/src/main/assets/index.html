@@ -6365,7 +6365,7 @@ recLoad().then(updateCenterName);
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
-  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
+  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ if(serverUrl()){const sp=o.querySelectorAll('.onbB>span'); sp[2].innerHTML='🌊 <b>키 입력 없이</b>'; sp[3].textContent='실제 예보를 바로 받아요'; sp[4].remove(); sp[5].remove();} o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
   else toast(CONF.realData?'지도를 확대하면 국립해양조사원 실제 조류 예보가 보여요':'지금은 샘플(예시)이에요 — 실제 조류·추천이 아니니 출조 판단은 하지 마세요. ⚙️ 설정에 공공데이터 키를 넣으면 실제로 바뀌어요',5000);
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
