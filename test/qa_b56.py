@@ -15,8 +15,9 @@ exec(src+r'''
             pg.wait_for_timeout(100)
         return snaps,json.loads(E(PT))
     E("const s=document.querySelector('#slider');s.value=620;s.dispatchEvent(new Event('input'))")
+    E("document.querySelector('#flowBtn').click()")  # 2026-12-26: 흐름선+항내 추정은 기본 켜짐 → 끈 상태에서 시작
     go(13,34.882,128.096,0)
-    s13,f13=run(lambda:E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()"))
+    s13,f13=run(lambda:E("document.querySelector('#flowBtn').classList.contains('on')||document.querySelector('#flowBtn').click()"))
     # build-80: 계산 중엔 빈 바다가 아니라 예보 방향을 흰 선으로 보여준다(4번째 값 pend=true). 완료되면 색(pend=false)으로 바뀐다.
     forecast_shown=any(all(v is not None for v in row) and any(v[3] for v in row if v) for row in s13)
     check('H1 계산 중에도 예보 방향(흰 선)을 표시 — 빈 바다 아님', forecast_shown, s13[0])

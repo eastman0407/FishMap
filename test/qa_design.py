@@ -109,7 +109,7 @@ exec(src+r'''
     print('알려진 위반(대기 목록):', {'U-15':0 if d7['sheet-name'] else 1})
     missing_vs16=re.findall(r'[⚠👁🌡🌧⏸](?!\uFE0F|\\u[Ff][Ee]0[Ff])',css)
     check('D9 그림 글자 FE0F 누락 없음', not missing_vs16, missing_vs16)
-    ids=['flowBtn','windBtn','simBtn','sstBtn','rockBtn']
+    ids=['flowBtn','windBtn','sstBtn','rockBtn']
     switch_ok=E("""() => [...document.querySelectorAll('#layerPanel input[role=switch]')].map(e=>{
         const initial=e.checked;
         e.closest('label').querySelector('span').click();

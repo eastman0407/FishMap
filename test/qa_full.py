@@ -83,6 +83,7 @@ with sync_playwright() as p:
     # ===== B. 실제 예보 모드 =====
     print('\n[B] 실제 예보 모드 (키 있음)')
     pg,errs=page(br,{'dataKey':'TESTKEY'})
+    E(pg,"__QA.SIMMODE.on=false; _map.fire('moveend')")  # 2026-12-26: 항내 추정이 기본 → B절은 기본 예보를 재므로 계산만 끈다(D절이 계산을 잰다)
     try:
         # 2026-12-06: 딱지 글귀가 '실제 예보' → '실제'로 짧아졌다(한 줄 규칙). '샘플'과 한 쌍이다.
         pg.wait_for_function("document.querySelector('.samplebadge').textContent === '실제'", timeout=30000)
@@ -160,7 +161,7 @@ with sync_playwright() as p:
     # ===== D. 항내 추정 =====
     print('\n[D] 항내 추정 (REQ-09/11)')
     pg,errs=page(br,{'dataKey':'TESTKEY'})
-    tool('#simBtn')  # build-20: 항내 추정은 명시적으로 켜고 그 결과를 재야 한다.
+    E(pg,"document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")  # 흐름선과 함께 기본 켜짐. 꺼져 있으면 켠다.
     E(pg,"_map._z=16;_map.fire('moveend')")
     done=False
     for k in range(50):
@@ -176,13 +177,13 @@ with sync_playwright() as p:
     check('D2 조금 이동해도 같은 곳 결과 동일(재현성)', E(pg,PT)==u, u)
     # build-66: 화면의 고정 격자에서 실제 추정값이 나온 지점을 눌러 표시를 확인한다.
     est=E(pg,"""()=>{
-      const {W,H,tH,isWater,flowAt}=__QA;
+      const {W,H,tH,isWater,flowSee}=__QA;
       for(let row=1;row<12;row++)for(let col=1;col<12;col++){
         const x=col*W()/12,y=row*H()/12;
         if(!isWater(x,y))continue;
         const latlng=_map.containerPointToLatLng([x,y]);
-        const v=flowAt(latlng.lat,latlng.lng,tH());
-        if(v?.est&&!v.pend){_map.fire('click',{latlng});return latlng;}
+        const v=flowSee(latlng.lat,latlng.lng,tH());
+        if(v?.est&&!v.pend&&!v.stuck){_map.fire('click',{latlng});return latlng;}
       }
       return null;
     }""")

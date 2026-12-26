@@ -14,7 +14,7 @@ exec(src+r'''
             pg.wait_for_timeout(250)
         return False
 
-    E("document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     go(15,34.924,128.045,1500)   # 사천 동서동 앞 — 0.00 m/s 신고가 온 자리
     ok=wait("(()=>{const s=__QA.SIM;return s.view.some(k=>{const T=s.tiles.get(k);return T&&T.solid&&T.trapped})})()",90)
 

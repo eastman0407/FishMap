@@ -9,7 +9,7 @@ exec(src+'''
             if E(js): return time.time()-t
             pg.wait_for_timeout(300)
         return None
-    E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     n=until("__QA.FINE.index instanceof Set",20); size=E("__QA.FINE.index&&__QA.FINE.index.size")
     check('F1 12m 타일 목록을 읽음', n is not None and size>500, size)
     go(17,34.9465,128.0395,500)

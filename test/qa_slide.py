@@ -25,7 +25,7 @@ exec(src+'''
     MET="""(()=>{const W=__QA.W(),H=__QA.H(),P=__QA.parts(),c={};let edge=0;for(const p of P){if(p.x<3||p.y<3||p.x>W-3||p.y>H-3)edge++;const k=(p.x>>3)+','+(p.y>>3);c[k]=(c[k]||0)+1;}const v=Object.values(c);return {n:P.length,edge,max:Math.max(...v),crowd:v.filter(n=>n>=6).reduce((a,b)=>a+b,0)};})()"""
     for z in (16,17):
         go(z,34.9336,128.0325,6000)
-        E("if(document.querySelector('#simBtn').getAttribute('aria-pressed')!=='true'&&!__QA.SIM.on)document.querySelector('#simBtn').click()")
+        E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
         pg.wait_for_timeout(1500); wait("__QA.SIM.on&&__QA.SIM.done",180)
         best=E("""(()=>{let bt=0,bv=-1;for(let m=0;m<=1440;m+=60){const c=_map.getCenter(),v=__QA.baseAt(c.lat,c.lng,m/60);const s=v?Math.hypot(v.vE,v.vN):0;if(s>bv){bv=s;bt=m;}}return [bt,bv];})()""")
         E(f"const s=document.querySelector('#slider');s.value={best[0]};s.dispatchEvent(new Event('input'))")

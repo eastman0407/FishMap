@@ -45,7 +45,7 @@ exec(src+'''
           and sizes==[[48,48]]*4 and shared and widths[0]==widths[1], [side,inset,gaps,sizes,shared,widths])
     E("document.querySelector('#layersBtn').click()")
     ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
-    check('U2 보기 시트에 밤낚시 포함 토글 9개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
+    check('U2 보기 시트에 밤낚시 포함 토글 8개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
     pg.screenshot(path=shot('ui_layer.png'))
     on0=E("document.querySelector('#flowBtn').classList.contains('on')"); E("document.querySelector('#flowBtn').click()"); on1=E("document.querySelector('#flowBtn').classList.contains('on')")
     E("document.querySelector('#flowBtn').click()")

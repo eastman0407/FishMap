@@ -10,7 +10,7 @@ exec(src+'''
             if E(js): return round(time.time()-t,1)
             pg.wait_for_timeout(300)
         return None
-    E("document.querySelector('#simBtn').click()"); go(13,34.882,128.096,500); wait("__QA.SIM.on&&__QA.SIM.done",180)
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()"); go(13,34.882,128.096,500); wait("__QA.SIM.on&&__QA.SIM.done",180)
     # 섬 남쪽 바다의 예보 점을 반경 약 6km 지워 '예보 모델에 점이 없는 만' 상황을 만듦
     HOLE=(34.875,128.10)
     # 🔴 2026-12-06 고장탐구: 여기서 `RD.pts`만 솎아 내고 있었다. 그런데 **실데이터 경로는 `RD`를 안 본다** —

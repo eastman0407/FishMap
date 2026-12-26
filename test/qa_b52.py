@@ -66,29 +66,30 @@ body=r'''
     check('B7 바다를 직접 찍어 연 시트는 내리면 지점 상태창(F28) 그대로', b7==[True,False], b7)
     E("__QA.pointView('none')")
     # ── U-38 ── (⚓ 계산을 켜고, 덜 된 결과가 들어오는 동안의 표시를 봄)
-    E("__QA.SIMDB.ok=false"); E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()")
+    E("__QA.SIMDB.ok=false"); E("document.querySelector('#flowBtn').classList.contains('on')||document.querySelector('#flowBtn').click()")
     go(16,34.882,128.096,0); E("__QA.SIM.tiles.clear();__QA.simCache.clear();__QA.SIM.lastTile=null;__QA.SIM.done=false;__QA.SIM.ready=false")
     E("(()=>{const c=__QA.map.getCenter();__QA.select(c.lat,c.lng,null);})()"); log=[]
     seen=set(); t_end=time.time()+180; done_txt=None; ck=False
     while time.time()<t_end:
         r=E("[document.querySelector('#iSpeed').textContent,document.querySelector('#iDir').textContent,document.querySelector('#iState').textContent,__QA.SIM.on&&__QA.SIM.done&&!__QA.SIM.rough]")
         if not log or log[-1]!=r[:3]: log.append(r[:3])
-        if '계산 중' in r[0]: seen.add(('calc',r[1],r[2]))
+        if '계산 중' in r[2]: seen.add((r[0],r[1],r[2]))
         if '✓' in r[0]: ck=True
-        if r[3] and '계산 중' not in r[0]:
+        if r[3] and '계산 중' not in r[2]:
             done_txt=r; break
         pg.wait_for_timeout(150)
     pg.wait_for_timeout(100); r2=E("document.querySelector('#iSpeed').textContent")
     if '✓' in r2: ck=True
-    calc=[x for x in seen if x[0]=='calc']; print('log',log[:8])
-    check('C1 계산이 덜 끝났을 때 유속 "🐟 계산 중…"·방향 "—"·상태 [계산 중]', calc and all(x[1]=='—' and '계산 중' in x[2] for x in calc), list(seen)[:3])
+    calc=list(seen); print('log',log[:8])
+    # 2026-12-26: 항내 추정이 기본 → 계산 중에는 빈 칸 대신 기본 예보 값을 '예보 값 · 계산 중'이라고 밝혀 보인다.
+    check('C1 계산이 덜 끝났을 때 기본 예보 값과 "예보 값 · 계산 중"', calc and all('m/s' in x[0] and '예보 값' in x[2] and '추정' not in x[2] for x in calc), calc[:3])
     check('C2 계산이 끝나면 숫자 (m/s)', done_txt and 'm/s' in done_txt[0] and '—' not in done_txt[1], done_txt)
     check('C3 끝나는 순간 ✓ 잠깐 보임', ck, r2)
     pg.wait_for_timeout(900); r3=E("document.querySelector('#iSpeed').textContent")
     check('C4 ✓는 0.6초 뒤 사라짐', '✓' not in r3 and 'm/s' in r3, r3)
     sm=E("document.querySelector('#iSum').textContent")
     check('C5 요약 줄에 ✓ 안 섞임', '✓' not in sm, sm)
-    E("document.querySelector('#simBtn').click()"); E("__QA.SIMDB.ok=true"); pg.wait_for_timeout(500)
+    E("document.querySelector('#flowBtn').click()"); E("__QA.SIMDB.ok=true"); pg.wait_for_timeout(500)
     r4=E("[document.querySelector('#iSpeed').textContent,document.querySelector('#iDir').textContent]")
     check('C6 ⚓ 끄면 "계산 중"이 남지 않음', '계산 중' not in r4[0] and r4[1]!='—', r4)
     check('Z 스크립트 오류 없음', not errs, errs[:3])

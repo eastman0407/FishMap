@@ -65,7 +65,7 @@ body = r'''
     # r33 A: 상세 보기 단추 — 채움 · ∧ 오른쪽 · 44px · 한 줄 · 대비 4.5 (360·130%에서도)
     GRAPH = """() => {
       const b=document.querySelector('#fcGraph'), v=b.querySelector('svg.chev'), r=b.getBoundingClientRect(), vr=v.getBoundingClientRect();
-      const range=document.createRange(); range.selectNodeContents(b); const lines=new Set([...range.getClientRects()].filter(x=>x.width).map(x=>Math.round(x.top/4)));
+      const lines=new Set(); for(const n of b.childNodes)if(n.nodeType===3){const range=document.createRange(); range.selectNode(n); for(const x of range.getClientRects())if(x.width)lines.add(Math.round(x.top));}   // 글자 줄만 센다(화살표 그림은 0.1px만 어긋나도 다른 줄로 세어졌다)
       const cs=getComputedStyle(b);
       const px=c=>c.match(/[\\d.]+/g).map(Number).slice(0,3);
       const L=c=>{const [r,g,bl]=px(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*bl};

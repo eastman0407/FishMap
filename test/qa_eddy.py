@@ -22,7 +22,7 @@ exec(src+'''
         return None
     pg.click('[data-main-tab=map]'); pg.wait_for_timeout(500)
     go(17,34.9336,128.0325,6000)
-    E("if(document.querySelector('#simBtn').getAttribute('aria-pressed')!=='true'&&!__QA.SIM.on)document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     pg.wait_for_timeout(1500)
     t=wait("__QA.SIM.on&&__QA.SIM.done",180)
     check('E1 확대 17: 12m 평균 계산이 끝남', t is not None and E("__QA.simLevel()===__QA.FINE_LV"), [t,E("__QA.simLevel()")])

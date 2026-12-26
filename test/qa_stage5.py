@@ -50,7 +50,8 @@ exec(src+'''
     # ── 확대 중 헛계산 없음 ──
     # 13단계의 출발값부터 두 Z3 표본까지 예보 시각의 자동 갱신을 끈다.
     follow, minute=E("(() => {const follow=__QA.NOWF.on; __QA.NOWF.on=false; return [follow,__QA.tMin()];})()")
-    E("document.querySelector('#simBtn').click()"); go(10,34.882,128.096,300)
+    E("document.querySelector('#flowBtn').click()")  # 2026-12-26: 흐름선+항내 추정은 기본 켜짐 → 끈 상태에서 시작
+    E("document.querySelector('#flowBtn').click()"); go(10,34.882,128.096,300)
     for z in (11,12,13,14):
         E(f"_map._z={z};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(250)
     go(13,34.882,128.096,0)
@@ -124,6 +125,9 @@ exec(src+'''
             const {CONF, PRE, SIMDB, RD}=__QA;
             CONF.realData=true;
             PRE.on=false;
+            // 2026-12-26: 항내 추정이 기본 → 측정 장치를 달기 전에 끄고 메모리 결과를 비운다(visit_z5가 다시 켠다)
+            if(__QA.SIMMODE.on)document.querySelector('#flowBtn').click();
+            __QA.SIM.tiles.clear(); __QA.simCache.clear(); __QA.SIM.jobsRun=0;
             const slider=document.querySelector('#slider');
             slider.value=minute;
             slider.dispatchEvent(new Event('input'));
@@ -164,7 +168,7 @@ exec(src+'''
     def visit_z5(limit):
         started=time.monotonic()
         go(16,34.882,128.096,0)
-        E("document.querySelector('#simBtn').classList.contains('on')||document.querySelector('#simBtn').click()")
+        E("document.querySelector('#flowBtn').classList.contains('on')||document.querySelector('#flowBtn').click()")
         try:
             pg.wait_for_function("""() => {
                 const {RD,SIM}=__QA;

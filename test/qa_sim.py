@@ -24,6 +24,9 @@ exec(src+'''
       if(!__QA.isWater(x,y))continue;const ll=_map.containerPointToLatLng([x,y]);const a=__QA.flowAt(ll.lat,ll.lng,th),b=__QA.baseAt(ll.lat,ll.lng,th);
       if(a&&b&&a.est&&Math.hypot(b.vE,b.vN)>0.05)o.push(Math.hypot(a.vE,a.vN)/Math.hypot(b.vE,b.vN));}return o;})()"""
     # 속도비는 정조(물 흐름이 거의 없는 때)에 재면 의미 없음 → 앞으로 24시간 중 예보 유속이 가장 센 시각으로 맞춤
+    first=E("[document.querySelector('#flowBtn').getAttribute('aria-pressed'),!!document.querySelector('#simBtn')]")
+    E("document.querySelector('#flowBtn').click()")  # 2026-12-26: 흐름선+항내 추정은 기본 켜짐 → 끈 상태에서 시작
+    E("__QA.SIM.tiles.clear()")
     go(13,34.882,128.096,6000)
     best=E("""(()=>{let bt=0,bv=-1;for(let m=0;m<=1440;m+=60){const th=m/60;let s=0,n=0;for(const p of __QA.RD.pts.slice(0,40)){const v=__QA.baseAt(p.lat,p.lon,th);if(v){s+=Math.hypot(v.vE,v.vN);n++;}}if(n&&s/n>bv){bv=s/n;bt=m;}}return [bt,bv];})()""")
     E(f"const s=document.querySelector('#slider');s.value={best[0]};s.dispatchEvent(new Event('input'))"); pg.wait_for_timeout(800)
@@ -32,7 +35,7 @@ exec(src+'''
     go(13,34.882,128.096,6000)
     check('S1 OFF·13단계: 항내 추정 꺼짐(기존 동작)', not E("__QA.SIM.on"), E("document.querySelector('.samplebadge').textContent"))
     # S2 ON 13단계: 화면 전체 계산
-    E("document.querySelector('#simBtn').click()"); t=wait("__QA.SIM.on&&__QA.SIM.done",120)
+    E("document.querySelector('#flowBtn').click()"); t=wait("__QA.SIM.on&&__QA.SIM.done",120)
     # D-10 판정(2026-12-06): F02를 **구역마다** 잰다. 전에는 '화면 바다 전체가 추정값'을 재서 48/56을 실패로 적었는데,
     #   앱은 **장애물이 하나도 없는 먼바다 판을 일부러 건너뛰고 예보값을 쓴다**(잰 차이 0.001 m/s · 0.1%, 2초 더 씀).
     #   그래서 ①건너뛴 구역은 까닭이 'open'(장애물 없는 먼바다)이어야 하고 ②나머지 구역은 계산이 끝나 있어야 하고
@@ -49,7 +52,7 @@ exec(src+'''
     check('S2 ON·13단계: 계산 완료 · 건너뛴 구역은 장애물 없는 먼바다뿐 · 화면 바다에 빈 자리 없음 (F02)',
           t is not None and wn and hole==0 and notdone==0 and not [k for k in why if k!='open'],
           f'{t}초, 단계 {E("__QA.SIM.sz")}, 추정 {h}/{wn}곳 · 빈 자리 {hole} · 구역 {nskip}/{ntile} 건너뜀{why} · 안 끝난 구역 {notdone}')
-    check('S3 ON 상태 저장(다음 실행 유지)', E("AndroidBridge.getPref('simMode')")=='1')
+    check('S3 처음 켜면 흐름선과 항내 추정이 함께 켜져 있음(따로 고르는 버튼 없음)', first==['true',False], first)
     r=sorted(E(RATIO)); check('S4 ON·13단계 추정/예보 속도비 0.75~1.33 (과속 수정)', r and 0.75<=S.median(r)<=1.33, f'중앙값 {S.median(r):.2f}, 10~90% {r[len(r)//10]:.2f}~{r[-len(r)//10]:.2f}, 표본 {len(r)}' if r else '표본 없음')
     # S5 16단계 섬 옆 속도비 (예전 1.69배)
     go(16,34.882,128.096,500); wait("__QA.SIM.on&&__QA.SIM.done",120)
@@ -71,7 +74,7 @@ exec(src+'''
     go(14,34.882,128.096,500); wait("__QA.SIM.on&&__QA.SIM.done",180); a2=E(PT)
     check('S6b 옮기거나 13→14단계로 확대해도 같은 곳 값 동일', a0==a1==a2 and 'null' not in a0, f'{a0} | {a1} | {a2}')
     # S7 OFF 되돌리기
-    E("document.querySelector('#simBtn').click()"); go(13,34.882,128.096,3000)
+    E("document.querySelector('#flowBtn').click()"); go(13,34.882,128.096,3000)
     check('S7 OFF로 되돌리면 13단계 계산 꺼짐', not E("__QA.SIM.on"))
     # S8~S10 받기 실패: 특정 칸 계속 실패 → 표시 → 복구 후 다시 받기
     E("__QA.ROMS.mem.clear(); window.__failN=0; window.__failBox=[34.70,34.80,128.20,128.30]")

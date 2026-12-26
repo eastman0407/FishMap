@@ -94,7 +94,7 @@ with sync_playwright() as p:
         return None
     # 2026-12-06: 새 시험 페이지는 항내 추정이 꺼진 채 뜬다. 안 켜고 `SIM.done`을 기다리면 **영원히 안 온다** —
     #   알려진 실패로 등록할 일이 아니라 켜 주면 되는 것이었다(다른 묶음은 전부 켜고 시작한다).
-    E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     go(16,34.898,128.096,500); t1=wait_sim(90)
     go(16,34.918,128.20,500); wait_sim(90)
     go(16,34.898,128.096,0); t0=time.time(); pg.wait_for_timeout(2500)  # 예보 다시 맞춘 뒤까지 포함

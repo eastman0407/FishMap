@@ -1819,6 +1819,7 @@ html[data-theme=night] #pointDlg{
 #fCard #fcStar{right:56px}
 #fCard #fcGraph,#fCard #fcNav,#fCard #fcNearRec{min-height:48px}
 #fCard #fcSetToday{height:48px;min-height:48px}
+#iNear,#detailNear{white-space:pre-line}
 </style>
 </head>
 <body data-main="today">
@@ -2114,7 +2115,6 @@ html[data-theme=night] #pointDlg{
     <div class="lgrid">
       <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" aria-pressed="true" title="흐름선">흐름선</button></div>
       <div class="lcell"><button class="ibtn btn btn--icon" id="windBtn" aria-pressed="false" title="바람 영향">바람</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="simBtn" aria-pressed="false" title="항내 추정 (섬·항구 주변 흐름 계산)">항내 추정</button></div>
       <div class="lcell"><button class="ibtn btn btn--icon" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
     </div>
     <h4 class="fishmapLayerTitle">낚시 정보</h4>
@@ -2618,7 +2618,7 @@ function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__ha
 // 진동 규칙(2026-12-17): ①화면 열기·②켜기끄기=tick, ③하나 고르기=selection, ④성공·확정=done(눌렀을 때 말고 성공했을 때),
 // ⑤닫기·취소·⑥입력·안내=없음. 아래 목록의 단추는 눌리면 자동으로 진동한다. 핸들러가 이미 진동했으면(setTimeout 0 뒤 카운터가 늘었으면) 또 하지 않는다.
 // 새 단추는 이 목록에 넣거나 data-hap="tick|selection|done" 을 달면 같은 규칙을 따른다.
-const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#simBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#fishRed,#fishCamera,#compareAdd,[data-hap=tick]';
+const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#fishRed,#fishCamera,#compareAdd,[data-hap=tick]';
 const HAP_SEL='.ptabs button,.seg button,#weekPrev,#weekNext,[data-hap=selection]';
 const HAP_DONE='[data-hap=done]';
 document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest||!e.isTrusted)return;   // 코드가 부른 click()은 제외(한 번 눌러 두 번 울림 방지)
@@ -3416,11 +3416,6 @@ function windText(th,data=WIND.data){ const w=windAt(th,data); if(!w)return ''; 
 function drawWindChip(){syncToggle($('#windBtn'),WIND.on);}
 let windTimer=null;
 function windRequest(){ if(!WIND.on&&!CONF.realData)return; clearTimeout(rainTimer); rainTimer=setTimeout(()=>{const c=map.getCenter();rainEnsure(c.lat,c.lng);},900); clearTimeout(windTimer); windTimer=setTimeout(()=>{const c=map.getCenter();windLoad(c.lat,c.lng);},500); }
-$('#simBtn').onclick=()=>{
-  SIMMODE.on=!SIMMODE.on; setPref('simMode',SIMMODE.on?'1':'0'); syncToggle($('#simBtn'),SIMMODE.on);
-  toast(SIMMODE.on?`항내 추정 ON: ${SIMMODE.MIN}단계 이상에서 화면 전체를 섬·항구 모양대로 계산해요`:'항내 추정 끔 · 기본 예보 표시',3500);
-  simEnsure(); requestReal(); updateBadge(); if(sel)updateUI();
-};
 $('#windBtn').onclick=()=>{
   WIND.on=!WIND.on; setPref('windOn',WIND.on?'1':'0');
   if(WIND.on){ if(!ROMS.key()){toast('바람은 키가 있어야 보여요\n설정에 키를 넣어 주세요',3500);} windRequest(); toast(CONF.realData?'바람 켬: 항내 추정 흐름에 바람 효과를 더해요':'바람 켬: 표층 흐름에 바람 효과를 더해요',3000);}
@@ -3439,6 +3434,19 @@ function flowAt(lat,lon,th){
   const L=lvNow(), p=map.project([lat,lon],L);
   return withLv(L,()=>currentAtWorld(p.x,p.y,lat,lon,th));
 }
+// 막힌 만·물가 안쪽(2026-12-26): 항내 계산은 물높이가 오르내리며 안쪽을 채우고 비우는 흐름을 담지 못해 0이 나온다.
+//   예보는 흐르는데 계산만 0이면 '정조'가 아니라 '계산이 어려운 곳'으로 알린다(stuck). 값은 만들지 않는다.
+const STUCK={est:0.02,base:0.2}; // 노트
+// 계산이 끝나기 전에는 기본 예보를 '예보 값 · 계산 중'으로 먼저 보인다(2026-12-26: 항내 추정이 기본이 되어 빈 '계산 중'이 매번 보이게 됨).
+// 지도 밖 화면(낚시 중·비교)은 화면 밖 자리가 계산 줄에 없어 '계산 중'이 안 끝날 수 있다.
+const flowSee=(lat,lon,th)=>stuckMark(flowAt(lat,lon,th),lat,lon,th);   // 화면에 보일 때만 '계산이 어려운 안쪽 물' 표시를 붙인다(flowAt의 계산은 그대로)
+function flowNow(lat,lon,th){const v=flowSee(lat,lon,th); if(!v||!v.pend)return v; const b=baseAt(lat,lon,th); return b&&!b.pend?Object.assign({},b,{wait:true}):v;}
+function stuckMark(v,lat,lon,th){
+  if(!v||!v.est||v.pend||Math.hypot(v.vE,v.vN)>=STUCK.est)return v;
+  const b=baseAt(lat,lon,th); if(!b||b.pend)return v;
+  const ref=Math.hypot(b.vE,b.vN); return ref>=STUCK.base?Object.assign(v,{stuck:true,ref}):v;
+}
+const STUCK_TEXT='안쪽 물 · 유속 계산이 어려워요';
 const tideAt=(m,th)=>m.tamp*sn(th)*Math.cos(OMEGA*th-PH-m.lag);
 const DIRS=['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'];
 const bearing=(e,n)=>(Math.atan2(e,n)*180/Math.PI+360)%360;
@@ -3700,7 +3708,7 @@ function fineHere(){
     v=FINE.index.has(Math.floor(cx/512)+'_'+Math.floor(cy/512));}
   FINE.memo={t:now,v}; return v;
 }
-function simLevel(){return simWorker&&SIMMODE.on&&map.getZoom()>=SIMMODE.MIN?(fineHere()?FINE_LV:FIELD_LEVEL):0;}
+function simLevel(){return simWorker&&SIMMODE.on&&CONF.realData&&map.getZoom()>=SIMMODE.MIN?(fineHere()?FINE_LV:FIELD_LEVEL):0;}
 let LVCTX=0; // 한 호출·한 프레임 안에서 좌표 단계와 구역 조회 단계를 같게 묶는다(50ms 기억이 중간에 바뀌어도)
 const lvNow=()=>LVCTX||simLevel()||FIELD_LEVEL;
 function withLv(L,fn){const o=LVCTX; LVCTX=L; try{return fn();}finally{LVCTX=o;}}
@@ -4336,6 +4344,7 @@ function simPump(){
 // 사용자가 움직이거나 시각을 바꾸면 simTimeChanged/simEnsure가 SIM.pre를 비우고, 돌던 미리계산 잡은 기존 로직이 취소.
 function simPrefetchPump(){
   if(!PRE.on||!simWorker||SIM.job||SIM.queue.length)return;
+  if(document.hidden||!mapSeen())return;                     // 지도를 안 볼 때는 앞 시각을 미리 계산하지 않는다(배터리). 돌아오면 showMain이 다시 부른다
   if(moving||!SIM.view.length||!SIM.done)return;            // 볼 것이 다 준비됐고 지도 안 움직일 때만
   if(CONF.realData&&RD.loading)return;
   if(SIM.pre.length){ simPrefetchStart(); return; }
@@ -4772,7 +4781,9 @@ $('#zoomButtonsChk').onchange=e=>{
 $('#zoomInBtn').onclick=()=>{map.zoomIn(1); haptic('tick');};
 $('#zoomOutBtn').onclick=()=>{map.zoomOut(1); haptic('tick');};
 map.on('zoomend',zoomBtns); zoomBtns();
-$('#flowBtn').onclick=e=>{showFlow=!showFlow;syncToggle($('#flowBtn'),showFlow);if(!showFlow)xF.clearRect(0,0,W,H);};
+// 흐름선과 항내 추정은 한 버튼이다(2026-12-26 사용자): 켜면 섬·항구 모양대로 계산한 흐름, 끄면 둘 다 끈다.
+$('#flowBtn').onclick=e=>{showFlow=!showFlow;SIMMODE.on=showFlow;syncToggle($('#flowBtn'),showFlow);if(!showFlow)xF.clearRect(0,0,W,H);
+  simEnsure(); requestReal(); updateBadge(); if(sel)updateUI();};
 
 
 // ================= 간출암·노출암 (국립해양조사원 전자해도 자료, 앱에 내장) =================
@@ -7943,8 +7954,9 @@ function drawTide(){
 // A-01(build-125): 어느 쪽 몇 m에서 가져온 값인지 같이 돌려준다.
 //   `(바로 앞바다)`만 적으면 **얼마나 가까운 앞바다인지**를 사람이 알 수 없다.
 //   50m와 100m는 물골에서 뜻이 다르다. k는 0부터 북쪽, 45도씩 시계 방향이므로 DIR16 칸은 k*2다.
-function nearFlow(la,lo,th){for(const m of [50,75,100])for(let k=0;k<8;k++){const a=k*Math.PI/4, dla=m*Math.cos(a)/111000, dlo=m*Math.sin(a)/(111000*Math.cos(la*Math.PI/180));
-    const v=flowAt(la+dla,lo+dlo,th); if(v&&!v.pend)return {v,k:'sea',m,dir:DIR16[k*2]};}
+function nearFlow(la,lo,th){let stuck=null; for(const m of [50,75,100])for(let k=0;k<8;k++){const a=k*Math.PI/4, dla=m*Math.cos(a)/111000, dlo=m*Math.sin(a)/(111000*Math.cos(la*Math.PI/180));
+    const v=flowSee(la+dla,lo+dlo,th); if(v&&!v.pend){const r={v,k:'sea',m,dir:DIR16[k*2]}; if(!v.stuck)return r; stuck=stuck||r;}}
+  if(stuck)return stuck; // 둘레가 모두 계산 어려운 물이면 옆 물을 누른 것과 같게 안내한다
   const b=baseAt(la,lo,th); return b?{v:b,k:'outer'}:null;}
 // ── U-12 움직임 (0.2~0.4초, 완료 순간에만, '움직임 줄이기'면 끔) ──
 const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
@@ -8036,7 +8048,7 @@ function renderOfficialSpot(){ const el=$('#officialSpot'); if(!el)return;
 function mapNowLine(){
   const el=$('#mnSpd'), st=$('#mnState'), nx=$('#mnNext'); if(!el||!st||!nx)return;
   const c=sel||map.getCenter(), la=c.lat, lo=c.lng!==undefined?c.lng:c.lon, th=tH();
-  const v0=flowAt(la,lo,th), nf=v0?null:nearFlow(la,lo,th), v=v0||(nf&&nf.v);
+  const v0=flowNow(la,lo,th), nf=v0?null:nearFlow(la,lo,th), v=v0||(nf&&nf.v);
   const ns=sel?EV.slack.find(x=>x>tMin):null;   // 선택을 풀면 EV는 지난 자리 것이라 '화면 가운데'에 붙이지 않는다
   // 이 숫자가 **어디 것인지**를 밝힌다. 아무 말이 없으면 사람은 '내가 있는 곳'으로 읽는다 —
   //   갯바위에서 그렇게 잘못 읽으면 위험한 쪽으로 틀린다.
@@ -8047,11 +8059,12 @@ function mapNowLine(){
   el.classList.toggle('pending',st.hidden);
   if(!v){el.textContent='—'; st.className='tag s'; st.textContent=CONF.realData?'이 자리 예보 없음':'샘플'; return;}
   if(v.pend){el.textContent='유속 계산 중…'; return;}
+  if(v.stuck){el.textContent='—'; st.className='tag s'; st.textContent=STUCK_TEXT; nx.innerHTML=''; return;}
   const sp=Math.hypot(v.vE,v.vN);
   el.textContent=(v.est?'약 ':'')+spdText(sp,displaySpeed(sp)<1?2:undefined);
-  if(isSlack(sp)){st.className='tag s'; st.textContent='정조 · 물 거의 안 움직임'+(v.est?' · 추정':'');}
+  if(isSlack(sp)){st.className='tag s'; st.textContent='정조 · 물 거의 안 움직임'+(v.wait?' · 계산 중':v.est?' · 추정':'');}
   else{st.className='tag '+(sp>=RED.kn?'e':sp>=VIEW.breaks[3]?'f':'s');
-    st.textContent=speedName(sp)+(v.est?' · 추정':'')+(nf?` · ${nf.k==='sea'?nf.dir+' '+nf.m+'m 앞바다 값':'바깥 바다 예보'}`:'');}
+    st.textContent=speedName(sp)+(v.wait?' · 예보 값 · 계산 중':v.est?' · 추정':'')+(nf?` · ${nf.k==='sea'?nf.dir+' '+nf.m+'m 앞바다 값':'바깥 바다 예보'}`:'');}
 }
 function updateUI(){
   const d=new Date(t0.getTime()+tMin*60000);
@@ -8074,7 +8087,7 @@ function updateUI(){
   {const name=escH(sel.name), co=sel.co&&sel.name!==sel.co?`<small class="co">${sel.co}</small>`:'';
     const tchip=`<button type="button" class="timeChip" data-timechip="1" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${fmt(tMin)} 기준 값이에요. 누르면 시각을 바꾸는 줄로 가요"><span>${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${fmt(tMin)} 기준 ›</span></button>`;
     const mul=`<span class="timeMul">${mulText(d.getTime(),sel.lat,sel.lng)}</span>`, trow=`<span class="timeRow">${tchip}${mul}</span>`;   // 재생바가 없어진 자리에서도 ‘음 N일 · 물때’는 계속 보인다
-    $('#iname').innerHTML=name+co+trow; $('#fcName').innerHTML=`<span class="fc-title">${name}</span>`+co+trow;} // U-16: 이름 + 좌표는 작게
+    const hi=name+co+trow, hf=`<span class="fc-title">${name}</span>`+co+trow; for(const [q,h] of [['#iname',hi],['#fcName',hf]]){const e=$(q); if(e._h!==h||!e.firstChild){e.innerHTML=h; e._h=h;}}} // U-16: 이름 + 좌표는 작게
   $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); wtEnsure(sel.lat,sel.lng,fcTempRefresh); // U-49
   // 저장·알림 버튼 상태는 유속 자료가 없는 곳에서도 갱신 (11-16: 자료 없는 곳에서 버튼이 안 바뀌던 문제)
   const fav=findFav(sel.lat,sel.lng); $('#starBtn').innerHTML=uiI('star')+'<span class="srOnly">'+(fav?'저장됨':'저장')+'</span>'; $('#starBtn').setAttribute('aria-label',fav?'저장됨':'저장'); $('#starBtn').classList.toggle('on',!!fav); $('#fcStar').classList.toggle('on',!!fav); $('#fcStar').setAttribute('aria-pressed',String(!!fav));
@@ -8096,7 +8109,7 @@ function updateUI(){
     const cells=[cell('가까운 유속 관측점',cf?numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`:'<small>500m 안에 없음</small>',chartIcon('pin')),
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'')),chartIcon('moon'))];
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
-  const v0=flowAt(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
+  const v0=flowNow(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
   //   이 자리에 유속 예보가 없어 **옆 칸 값을 빌려 왔다**는 뜻인데, 전에는 '바로 앞바다'라고만 해서
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
@@ -8110,12 +8123,17 @@ function updateUI(){
     const ns0=EV.slack.find(x=>x>tMin); $('#iSlack').textContent=ns0!=null?(Math.floor(ns0/1440)!==Math.floor(tMin/1440)?dayTag(ns0)+' ':'')+fmt(ns0):'-'; setSlackIn(ns0);
     $('#iTide').innerHTML=tideSummary(); renderDetailValues();
     $('#fcTide').innerHTML=tideShort(); updateUI._pend=sk; drawTide(); fcPlace(); return;}
-  const justDone=updateUI._pend===sk; updateUI._pend=null;
+  const justDone=updateUI._pend===sk&&!v.wait; updateUI._pend=v.wait?sk:null;
+  if(v.stuck){rollText($('#iSpeed'),'—'); $('#iDir').textContent='—'; $('#iState').innerHTML=`<span class="tag s">${STUCK_TEXT}</span>`;
+    $('#iNear').textContent=`안쪽 물이라 계산이 어려워요.\n큰 바다 예보는 ${spdText(v.ref)}예요.`; $('#iNear').style.display='';
+    $('#iSlack').textContent='-'; setSlackIn(null);
+    $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcFit(); fcPlace(); return;}
   const sp=Math.hypot(v.vE,v.vN), deg=bearing(v.vE,v.vN);
   // 상태 = 낚시 기준 고정 단계 이름(지도 색과 같음) + 추정 여부
   let st=speedName(sp)+(v.est?(v.low?' · 추정·자료 부족':' · 추정'):''), cls=sp>=RED.kn?'e':sp>=VIEW.breaks[3]?'f':'s';
   // B-01 (build-117): 만조·간조 그 순간은 유속이 0에 가깝다. 흐름선이 흐려진 이유를 글로도 알려 준다.
   if(isSlack(sp)){st='정조 · 물 거의 안 움직임'+(v.est?' · 추정':''); cls='s';}
+  if(v.wait)st+=' · 예보 값 · 계산 중';
   rollText($('#iSpeed'),(v.est?'약 ':'')+spdText(sp,displaySpeed(sp)<1?2:undefined));
   if(justDone){const el=$('#iSpeed'); el.insertAdjacentHTML('beforeend','<span class="okck" aria-label="계산 끝"> ✓</span>'); clearTimeout(updateUI._ck); updateUI._ck=setTimeout(()=>{const k=el.querySelector('.okck'); if(k)k.remove();},600);}
   $('#iDir').textContent=dirName(deg)+'쪽';
@@ -8617,8 +8635,8 @@ const pointId=p=>p.lat.toFixed(5)+':'+p.lng.toFixed(5);
 const timeText=ms=>dstr(ms)+' '+hhmm(ms);
 async function pointSnapshot(p,at){
   const th=(at-t0.getTime())/3600000;
-  const v=flowAt(p.lat,p.lng,th);
-  const speed=v&&!v.pend?Math.hypot(v.vE,v.vN):null;
+  const v=flowNow(p.lat,p.lng,th);
+  const speed=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
   const source=pointSource(v);
   const day=new Date(at).setHours(0,0,0,0);
   const [, tide]=await Promise.all([
@@ -9593,7 +9611,7 @@ recLoad().then(()=>{
   setupLayers(); updateBadge(); buildMask(); requestReal();
   WIND.on=pref('windOn','0')==='1'; drawWindChip(); windRequest();
   setTimeout(()=>cleanOld(false),3000); // 화면이 다 뜬 뒤 조용히
-  SIMMODE.on=pref('simMode','0')==='1'; syncToggle($('#simBtn'),SIMMODE.on);
+  SIMMODE.on=showFlow;
   setRed(pref('redKn','2.0')); syncSpeedSettings();
   $('#currentDisplayUnit').onchange=e=>{
     currentUnit=e.target.value;
@@ -9719,6 +9737,7 @@ function showMain(tab,focus=false,swiping=false){
   if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
   document.body.dataset.main=tab;
+  if(tab==='map'&&!fromMap)setTimeout(simPrefetchPump,1000);
   mainMap.inert=tab!=='map';
   for(const id of ['today','record']){
     const page=$(`#${id}Page`);
@@ -10355,13 +10374,13 @@ function renderFish(){
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
-  const v=coastal&&CONF.realData?flowAt(place.lat,place.lng,th):null;
+  const v=coastal&&CONF.realData?flowNow(place.lat,place.lng,th):null;
   $('#fishKey').hidden=CONF.realData;
   const text={
     fishPlace:place.name,fishTimingTitle:title,fishTimeValue:time,fishTimeUnit:unit,fishTimeInfo:info,fishSafety:safety,
     fishHeight:water==null?'':`물 ${water.toFixed(1)} m`,
     fishRockHeight:rock?`바위 ${(-rock.d).toFixed(1)} m`:'',
-    fishFlow:v?.pend?'계산 중':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)} ${dirName(bearing(v.vE,v.vN))}쪽`:
+    fishFlow:v?.pend?'계산 중':v?.stuck?'계산 어려움':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)} ${dirName(bearing(v.vE,v.vN))}쪽`:
       !coastal?blocked:forecastMissing('유속 예보',RD.loading),
     fishWind:wind?windText(th,wind):!coastal?blocked:forecastMissing('바람 예보',fishData.pending?.wind)
   };

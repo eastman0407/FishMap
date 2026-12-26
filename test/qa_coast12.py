@@ -34,7 +34,7 @@ exec(src+'''
             if E(js): return time.time()-t
             pg.wait_for_timeout(300)
         return None
-    E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     for n,(la,lo),(sa,so) in (('노량',(34.9437,127.8915),(34.9470,127.8840)),('비양도',(33.4095,126.2265),(33.4000,126.2300)),('거진 북쪽',(38.4600,128.4500),(38.4650,128.4560))):
         go(14,la,lo,800); until("__QA.SIM.done",150); pg.wait_for_timeout(500)
         w="(()=>{const p=_map.latLngToContainerPoint([%f,%f]); return __QA.isWater(p.x,p.y);})()"

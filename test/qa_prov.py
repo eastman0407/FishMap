@@ -15,7 +15,7 @@ exec(src+r'''
         return False
 
     # ---- 준비: 항내 추정을 켜고 진짜 결과 한 칸을 얻는다 (배열 길이를 알아야 가짜를 만든다) ----
-    E("document.querySelector('#simBtn').click()")
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     go(15,34.882,128.096,1500)
     ready=wait("(()=>{const s=__QA.SIM;return s.view.some(k=>{const T=s.tiles.get(k);return T&&T.cur&&T.cur.done&&T.cur.u&&T.cur.u.length})})()",90)
     info=E("(()=>{const s=__QA.SIM;for(const k of s.view){const T=s.tiles.get(k);"

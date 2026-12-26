@@ -123,9 +123,9 @@ exec(src+r'''
     E("document.querySelector('#fcClose').click()")
     # ── U-1 바로 앞바다 ──
     go(14,34.882,128.096,6000)
-    E("document.querySelector('#simBtn').click()"); t=wait("__QA.SIM.on&&__QA.SIM.done",150)
+    E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()"); t=wait("__QA.SIM.on&&__QA.SIM.done",150)
     pt=E("""(()=>{const th=__QA.tH(); for(let y=120;y<__QA.H()-60;y+=3)for(let x=20;x<__QA.W()-20;x+=3){if(__QA.isWater(x,y))continue; let near=false; for(const [dx,dy] of [[8,0],[-8,0],[0,8],[0,-8]])if(__QA.isWater(x+dx,y+dy))near=true;
-      if(!near)continue; const ll=_map.containerPointToLatLng([x,y]); if(__QA.flowAt(ll.lat,ll.lng,th)===null)return [x,y,ll.lat,ll.lng];} return null;})()""")
+      if(!near)continue; const ll=_map.containerPointToLatLng([x,y]); const nf=__QA.nearFlow(ll.lat,ll.lng,th); if(__QA.flowAt(ll.lat,ll.lng,th)===null&&!(nf&&nf.v.stuck))return [x,y,ll.lat,ll.lng];} return null;})()""")
     if pt:
         E(f"__QA.select({pt[2]},{pt[3]},'육지 칸')"); pg.wait_for_timeout(400)
         s1=E("[document.querySelector('#iState').textContent,document.querySelector('#iSpeed').textContent,document.querySelector('#iNear').textContent]")
@@ -138,7 +138,7 @@ exec(src+r'''
     else: check('N1 육지 칸(벽) 찾기', False, t)
     nf=E("(()=>{const r=__QA.nearFlow(34.5,129.5,__QA.tH()); return r?r.k:null})()")
     check('N2 근처에 바다 값이 없고 예보도 없으면 null → "자료 없음" 그대로', nf is None, nf)
-    E("document.querySelector('#simBtn').click()"); E("__QA.pointView('none')")
+    E("document.querySelector('#flowBtn').click()"); E("__QA.pointView('none')")
     # ── H-10 조석 시험 6가지 ──
     E("__QA.tbTest()"); wait("window.__tbRes&&window.__tbRes.length===6",20)
     out=E("document.querySelector('#tbOut').textContent"); cs=E("window.__tbCalls.slice(-6)")

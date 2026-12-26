@@ -37,7 +37,7 @@ exec(src+r'''
         go(13,34.882,128.096,6000)
         E(f"const s=document.querySelector('#slider');s.value={minute};s.dispatchEvent(new Event('input'))")
         pg.wait_for_timeout(800)
-        E("if(!__QA.SIM.on)document.querySelector('#simBtn').click()")
+        E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
         # 다시 연 직후에는 지난 판의 done이 아직 참일 수 있다 — 한 번 거짓이 되는 것을 보고 나서 센다
         t=time.time()
         while time.time()-t<20:

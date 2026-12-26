@@ -171,11 +171,17 @@ with sync_playwright() as playwright:
                   const waiting=[speed.textContent,state.hidden,getComputedStyle(state).display,
                     parseFloat(getComputedStyle(speed).fontSize),getComputedStyle(speed).color,
                     speed.scrollWidth<=speed.clientWidth,speed.getBoundingClientRect().right<=innerWidth];
+                  // 예보 값이 있으면 계산 중에도 그 값을 '예보 값 · 계산 중'으로 밝혀 보인다(2026-12-26)
+                  __QA.mapNowLineWithFlow({pend:true},{vE:0.6,vN:0});
+                  window.__waitLine=[speed.textContent,state.hidden,state.textContent,state.getBoundingClientRect().right<=innerWidth];
                   __QA.mapNowLineWithFlow({vE:0.6,vN:0});
                   return [waiting,speed.textContent,!state.hidden&&!!state.textContent,
                     parseFloat(getComputedStyle(speed).fontSize),getComputedStyle(speed).color];
                 }""")
                 waiting, speed, judged, size, color = current_line
+                wl = page.evaluate('window.__waitLine')
+                check(f'B1b {width}px · {percent}% · {theme} 계산 중에는 예보 값이라고 밝힌 숫자',
+                      wl[0]=='0.31 m/s' and not wl[1] and '예보 값' in wl[2] and '계산 중' in wl[2] and '추정' not in wl[2] and wl[3], wl)
                 check(f'B1a {width}px · {percent}% · {theme} 유속 계산 대기와 완료',
                       waiting[:3]==['유속 계산 중…',True,'none'] and waiting[3]<size
                       and waiting[4]!=color and all(waiting[5:])
