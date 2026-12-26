@@ -62,10 +62,32 @@ public class MainActivity extends Activity {
     private static String pendingShare = null;
 
     private void readShare(Intent it) {
-        if (it == null || !Intent.ACTION_SEND.equals(it.getAction())) return;
+        if (it == null) return;
+        boolean send = Intent.ACTION_SEND.equals(it.getAction());
+        if (!send && !Intent.ACTION_VIEW.equals(it.getAction())) return;
+        Uri file = send ? (Uri) it.getParcelableExtra(Intent.EXTRA_STREAM) : it.getData();
+        if (file != null) { readShareFile(file); return; }
+        if (!send) return;
         CharSequence sub = it.getCharSequenceExtra(Intent.EXTRA_SUBJECT), txt = it.getCharSequenceExtra(Intent.EXTRA_TEXT);   // 서식 있는 글(SpannableString)도 받는다
         String all = ((sub != null ? sub + "\n" : "") + (txt != null ? txt : "")).trim();
         if (!all.isEmpty()) pendingShare = all;
+    }
+
+    /** 백업 파일을 공유나 '열기'로 받음. 다른 앱이 넘긴 content 주소만 읽는다. 내용이 백업인지는 화면이 본다 */
+    private void readShareFile(final Uri u) {
+        if (!"content".equals(u.getScheme()) || (getPackageName() + ".cam").equals(u.getAuthority())) return;
+        pool.execute(() -> {
+            String t = "";
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[65536];
+                int n;
+                while (in != null && (n = in.read(b)) > 0 && o.size() < 30000000) o.write(b, 0, n);
+                t = new String(o.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (Exception | OutOfMemoryError e) { t = ""; }
+            pendingShare = "\u0001file\n" + t;
+            runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.__shareIn && window.__shareIn()", null); });
+        });
     }
 
     @Override
@@ -237,7 +259,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         if (camFile != null) out.putString("camFile", camFile.getPath());
         out.putString("pickKind", pickKind);
-        if (pendingShare != null) out.putString("share", pendingShare);
+        if (pendingShare != null && pendingShare.length() < 100000) out.putString("share", pendingShare);   // 큰 파일을 넣으면 앱을 내릴 때 멈춘다
         if (!webGone) web.saveState(out);
     }
 
@@ -602,7 +624,7 @@ public class MainActivity extends Activity {
         public String sendText(final String text, final String title, final String name) {
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
-                boolean big = text.length() > 50000;
+                boolean big = text.length() > 50000 || name.endsWith(".json") && text.length() > 3000;   // 긴 백업 글은 메신저가 접거나 자른다
                 if (big) {
                     File dir = new File(getCacheDir(), "share");
                     if (!dir.isDirectory() && !dir.mkdirs()) return "err:folder";

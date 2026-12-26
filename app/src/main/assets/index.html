@@ -1983,10 +1983,8 @@ html[data-theme=night] #pointDlg{
       <div><button type="button" class="todayButton" id="todayNearbyUse">여기로 보기</button><button type="button" class="todayButton" id="todayNearbyClose" aria-label="오늘은 근처 안내 닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
     </div>
     <section class="todayCard" id="todayFind" aria-labelledby="todayFindTitle" hidden>
-      <h1 id="todayFindTitle">어디서 낚시하세요?</h1>
-      <button type="button" class="todayButton fishPrimary" id="todayLocate">내 위치로 찾기</button>
-      <button type="button" class="todayButton" id="todaySearch">지역 이름으로 찾기</button>
-      <button type="button" class="todayButton" id="todayChoose" aria-haspopup="dialog" aria-controls="todayPlacePanel" aria-expanded="false">장소 고르기</button>
+      <h1 id="todayFindTitle" aria-live="polite">낚시할 곳을 골라 주세요</h1>
+      <button type="button" class="todayButton fishPrimary" id="todayChoose" aria-haspopup="dialog" aria-controls="todayPlacePanel" aria-expanded="false">장소 고르기</button>
     </section>
     <div class="todayCard todayRow forecastKey" id="todayKey" hidden>
       <p>인증키를 넣어야 예보가 나와요</p>
@@ -2632,7 +2630,7 @@ function haptic(k){if(pref('haptic','1')!=='1'||!canHaptic())return; window.__ha
 // 진동 규칙(2026-12-17): ①화면 열기·②켜기끄기=tick, ③하나 고르기=selection, ④성공·확정=done(눌렀을 때 말고 성공했을 때),
 // ⑤닫기·취소·⑥입력·안내=없음. 아래 목록의 단추는 눌리면 자동으로 진동한다. 핸들러가 이미 진동했으면(setTimeout 0 뒤 카운터가 늘었으면) 또 하지 않는다.
 // 새 단추는 이 목록에 넣거나 data-hap="tick|selection|done" 을 달면 같은 규칙을 따른다.
-const HAP_TAP='#todaySettings,#todaySearch,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#fishRed,#fishCamera,#compareAdd,[data-hap=tick]';
+const HAP_TAP='#todaySettings,#todayChoose,#todayKeyOpen,#todayPlace,#todayTide,#favBtn,#mapFavBtn,#setBtn,#fcGrip,#fcGraph,#fcNav,#fcNearRec,#fcStar,#starBtn,#todayOpenMap,#todayWeek,#todayPlan,#layersBtn,#planBtn,#dataMove,#logToToday,#favImportOpen,#nightBtn,#flowBtn,#windBtn,#sstBtn,#fishingLayerBtn,#rockBtn,#banBtn,#banRiskBtn,#rockSpotChk,#bwSpotChk,#portSpotChk,#safeSpotChk,#cfChk,#tidalChk,#fishRed,#fishCamera,#compareAdd,[data-hap=tick]';
 const HAP_SEL='.ptabs button,.seg button,#weekPrev,#weekNext,[data-hap=selection]';
 const HAP_DONE='[data-hap=done]';
 document.addEventListener('click',e=>{const t=e.target; if(!t||!t.closest||!e.isTrusted)return;   // 코드가 부른 click()은 제외(한 번 눌러 두 번 울림 방지)
@@ -8614,7 +8612,13 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
   return Object.assign(P,{fail:true});}
 function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
   const t=$('#toast'); if(t.textContent.startsWith('받은 위치를 찾는 중')){clearTimeout(t._h); t.style.display='none';}}
+// 백업을 앱으로 바로 공유받으면 설정의 가져오기를 열고, 저장은 사람이 고른 뒤에 한다
+const SHARE_FILE='\u0001file\n';
+function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bakBox').style.display='block'; $('#bakRestoreKeys').checked=false; $('#bakText').value=text; $('#bakApply').click(); $('#bakApply').scrollIntoView({block:'center'});}
 async function shareIn(text,choice=null){
+  const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
+  if(isBak(text)){bakOpenWith(text); return;}
+  if(file){toast(text?'바다흐름지도 백업 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
   let x=null; try{x=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(x){xferAsk(x); return;}   // 설정·자리 옮기기 링크
   toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;
@@ -8935,11 +8939,29 @@ function bakClean(r){
   for(const k of BAK_NUM)if(r[k]!=null&&!Number.isFinite(r[k])){const n=typeof r[k]==='string'&&r[k].trim()?Number(r[k]):NaN; if(Number.isFinite(n))r[k]=n; else delete r[k];}
   if(r.why!==undefined)r.why=Array.isArray(r.why)?r.why.filter(x=>typeof x==='string'):[];
 }
+// 메신저를 거치면 줄이 바뀌거나, 안 보이는 글자가 끼거나, 앞뒤에 다른 글이 붙거나, 뒤가 잘린다(2026-12-27 카톡으로 옮기다 실패)
+const BAK_CUT='백업 글의 뒤쪽이 잘렸어요\n백업을 파일로 다시 보내 주세요', BAK_BROKEN='백업 글이 옮기는 사이 깨졌어요\n백업을 파일로 다시 보내 주세요', BAK2='바다흐름지도-백업2:', BAK2_END='.끝';
+const bakBare=t=>String(t||'').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'');
+const isBak=t=>{const s=bakBare(t); return s.includes(BAK2)||/^[^{]{0,300}\{\s*["“]v["”]\s*:\s*1\b/.test(s)&&/["“]prefs["”]/.test(s);};
+async function bakPack(json){   // 글로 보낼 때: 눌러 담아 짧게, 메신저가 건드리지 않는 글자만
+  if(typeof CompressionStream!=='function')return json;
+  const z=new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let s=''; for(let i=0;i<z.length;i+=8192)s+=String.fromCharCode(...z.subarray(i,i+8192));
+  return BAK2+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+BAK2_END;}
+async function bakUnpack(txt){const s=bakBare(txt), i=s.indexOf(BAK2); if(i<0)return txt;
+  const e=s.indexOf(BAK2_END,i); if(e<0)throw new Error(BAK_CUT);
+  try{const b=atob(s.slice(i+BAK2.length,e).replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/')), z=Uint8Array.from(b,c=>c.charCodeAt(0));
+    return await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}catch(err){throw new Error(BAK_BROKEN);}}
+function bakJson(txt){   // 예전 앱이 보낸 글: 그대로 안 읽히면 메신저가 바꾼 것만 되돌려 다시 읽는다
+  const i=txt.indexOf('{'); if(i<0)throw new Error('백업 내용이 아니에요');
+  try{return JSON.parse(txt.slice(i));}catch(e){}
+  let s=bakBare(txt.slice(i)).replace(/[\r\n\t\u2028\u2029]/g,'').replace(/\u00a0/g,' '); if(!/^\{\s*"/.test(s))s=s.replace(/[“”]/g,'"');
+  let deep=0, str=false, end=-1; for(let k=0;k<s.length;k++){const c=s[k]; if(str){if(c==='\\')k++; else if(c==='"')str=false;} else if(c==='"')str=true; else if(c==='{'||c==='[')deep++; else if((c==='}'||c===']')&&!--deep){end=k+1;break;}}
+  if(end<0)throw new Error(BAK_CUT);
+  try{return JSON.parse(s.slice(0,end));}catch(e){throw new Error(BAK_BROKEN);}
+}
 function bakRead(txt){
-  txt=String(txt||'').trim();
-  const i=txt.indexOf('{');
-  if(i<0)throw new Error('백업 내용이 아니에요');
-  const o=JSON.parse(txt.slice(i));
+  const o=bakJson(String(txt||'').trim());
   if(o?.v!==1||!o.prefs||typeof o.prefs!=='object'||Array.isArray(o.prefs))throw new Error('백업 형식이 아니에요');
   const records=new Map();
   for(const k of BAK_LS){
@@ -8995,8 +9017,9 @@ let pendingBackup=null, bakSeq=0;   // 늦게 읽힌 파일이 그 뒤에 붙여
 // 백업을 읽다 난 이유는 우리가 쓴 우리말 그대로 보여 준다(뭉뚱그린 '문제가 생겼어요' 대신)
 const bakErr=e=>/[가-힣]/.test(e?.message||'')?e.message:errText(e);
 function resetBakPreview(){pendingBackup=null;$('#bakChoices').hidden=true;$('#bakPreview').textContent='';}
+const BAK_TEXT_MAX=3000;   // 이보다 길면 메신저가 접거나 자르므로 파일로 보낸다(MainActivity.sendText와 같은 값)
 $('#bakOut').onclick=async()=>{const t=bakMake(), name=`바다흐름지도_백업_${dayName()}.json`; window.__backup=t;
-  if(NATIVE&&NATIVE.shareText){const r=appShare(t,'백업 보내기',name); if(!r)return; markBackup();toast(`백업 ${r==='file'?'파일을':'글을'} 카톡에 보내 두어 주세요\n사진은 작은 크기로 들어가요`,3500);return;}
+  if(NATIVE&&NATIVE.shareText){const z=await bakPack(t).catch(()=>t), r=appShare(z.length<=BAK_TEXT_MAX?z:t,'백업 보내기',name); if(!r)return; markBackup();toast(`백업 ${r==='file'?'파일을':'글을'} 카톡에 보내 두어 주세요\n새 앱에서 그대로 가져올 수 있어요`,3500);return;}
   const r=await webShare(t,name,'application/json'); if(r===true)markBackup(); else if(!r)toast('보내지 못했어요\n폰 저장 공간을 확인해 주세요','실패');};
 const dayName=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};   // 파일 이름의 날짜(세계시로 적으면 아침 9시 전에는 하루 앞선다)
 function markBackup(){const d=new Date(); setPref('lastBak',`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`); setSums();}
@@ -9005,10 +9028,11 @@ $('#bakFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.tar
   try{const t=await f.text(); if(no===bakSeq)$('#bakText').value=t;}catch(err){if(no===bakSeq)$('#bakPreview').textContent='파일을 읽지 못했어요. 다시 고르거나 백업 글을 붙여넣어 주세요.';}};
 $('#bakText').addEventListener('input',()=>{bakSeq++; resetBakPreview();});
 $('#bakCancel').onclick=resetBakPreview;
-$('#bakApply').onclick=()=>{
-  resetBakPreview();
+$('#bakApply').onclick=async()=>{
+  resetBakPreview(); const no=++bakSeq;
   try{
-    const txt=$('#bakText').value, x=txt.includes('{')?null:xferParse(txt);   // 백업 속 메모에 적힌 링크를 옮기기 링크로 읽지 않는다
+    const txt=await bakUnpack($('#bakText').value); if(no!==bakSeq)return;
+    const x=txt.includes('{')?null:xferParse(txt);   // 백업 속 메모에 적힌 링크를 옮기기 링크로 읽지 않는다
     if(x){xferAsk(x);return;}
     pendingBackup=bakRead(txt);
     const n=k=>pendingBackup.records.get(k)?.length||0;
@@ -9030,8 +9054,9 @@ function xferMake(o){const d={v:1,exp:Date.now()+XFER_DAYS*864e5,p:{}};
   if(o.key&&pref('dataKey',''))d.p.dataKey=pref('dataKey',''); if(o.vw&&pref('vworldKey',''))d.p.vworldKey=pref('vworldKey','');
   if(o.fav){const f=loadFavs(); if(f.length)d.f=f.map(encodeFav);}
   return WEB_URL+'#cfg-'+b64u.enc(JSON.stringify(d));}
-function xferParse(txt){const m=String(txt||'').match(/#cfg-([A-Za-z0-9_-]+)/); if(!m)return null; let d;
-  try{d=JSON.parse(b64u.dec(m[1]));}catch(e){throw new Error('링크가 깨졌어요. 링크 전체를 다시 복사해 주세요');}
+function xferParse(txt){const s=bakBare(txt), m=s.match(/#cfg-([A-Za-z0-9_-]+)/); if(!m)return null; let d;
+  try{d=JSON.parse(b64u.dec(m[1]));}catch(e){try{d=JSON.parse(b64u.dec(s.slice(m.index+5).replace(/\s+/g,'').match(/^[A-Za-z0-9_-]+/)[0]));}catch(e2){}}   // 긴 링크가 줄이 바뀌어 왔을 때
+  if(d===undefined){throw new Error('링크가 깨졌어요. 링크 전체를 다시 복사해 주세요');}
   if(!d||d.v!==1)throw new Error('설정 옮기기 링크가 아니에요'); if(!(Date.now()<d.exp))throw new Error(`만료된 링크예요(${XFER_DAYS}일). 보낸 사람에게 새 링크를 받아 주세요`); return d;}
 function xferApply(d){let k=0,f=0,miss=0; if(d.f&&d.f.length){const a=loadFavs(); for(const x of d.f)if(!a.some(y=>Math.abs(y.lat-x.a)<1e-4&&Math.abs(y.lng-x.o)<1e-4)){a.push(withFavMemo({name:x.n,lat:x.a,lng:x.o},x.memo));f++;} if(f&&!saveFavs(a))return null;}
   for(const n of Object.keys(XFER_KEYS))if(d.p&&d.p[n]){if(setPref(n,String(d.p[n])))k++; else miss++;}
@@ -11133,7 +11158,30 @@ function startTodayLocation(returnToToday){
   todayMapChoice={kind:'location',returnToToday};
   $('#locBtn').click();
 }
-$('#todayLocate').onclick=()=>startTodayLocation(true);   // 고르면 오늘로 돌아온다(장소 고르기 창의 단추와 같게)
+// 처음 켰을 때(2026-12-27 사용자 결정): 묻는 화면 대신 위치로 가까운 바다를 잡는다. 못 잡으면 장소 목록을 바로 연다
+const AUTO_PLACE='autoPlaceAsked';
+async function autoTodayPlace(){
+  if(savedTodayPlace)return;
+  const again=pref(AUTO_PLACE,'')==='1';   // 한 번 거절한 사람에게 켤 때마다 다시 묻지 않는다
+  try{if(again&&!(NATIVE?NATIVE.locationGranted?.()==='yes':(await navigator.permissions?.query({name:'geolocation'}))?.state==='granted'))return;}catch(e){return;}
+  const idle=()=>!savedTodayPlace&&!todayMapChoice&&!pendingTodayPlace, title=$('#todayFindTitle'), was=title.textContent;
+  const give=()=>{title.textContent=was; if(!again)setPref(AUTO_PLACE,'1'); if(!again&&idle()&&document.body.dataset.main==='today'&&!document.querySelector('.panel.show'))$('#todayChoose').click();};
+  if(!navigator.geolocation){give();return;}
+  title.textContent='가까운 바다를 찾고 있어요';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    try{const {latitude:la,longitude:lo}=pos.coords; await recLoad(); const p=KOREA.contains([la,lo])?await nearSea(la,lo):null; if(!idle()){title.textContent=was; return;}
+      if(!p){give();return;}
+      title.textContent=was; saveTodayPlace(p); if(savedTodayPlace){setPref(AUTO_PLACE,'1'); map.setView([p.lat,p.lng],Math.max(12,map.getZoom()),{animate:false}); toast(`가까운 ${p.name}${josaRo(p.name)} 잡았어요\n위쪽 장소 이름을 누르면 바꿀 수 있어요`,5000);}
+    }catch(e){give();}
+  },()=>give(),{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+}
+// 바다 위면 그 자리, 뭍이면 가장 가까운 해안. 해안이 멀면(15 km 넘음) 가장 가까운 주요 항구
+async function nearSea(la,lo){
+  const c=coastPt(la,lo); let land=true;
+  try{const G=await depthGridReady(); if(G){const J=Math.round((lo-G.glon0)/G.dlon-0.5), I=Math.round((la-G.glat0)/G.dlat-0.5); await blkEnsure(G,blkKeyOf(G,I,J)); const v=cellAt(G,I,J); land=v===undefined||v===G.land;}}catch(e){}
+  if(c&&c.km<15){const lat=land&&c.km>0.3?c.la:la, lng=land&&c.km>0.3?c.lo:lo, name=placeName(lat,lng); if(name&&coastPlace({lat,lng}))return {lat,lng,name};}
+  const [name,lat,lng]=SPOTS.reduce((a,b)=>distM(la,lo,b[1],b[2])<distM(la,lo,a[1],a[2])?b:a); return {lat,lng,name};
+}
 function todaySearch(returnToToday){
   closeTodayPlaces(false);
   showMain('map',true);
@@ -11158,7 +11206,6 @@ $('#todayNearbyClose').onclick=()=>{
   renderTodayNearby(todayLocation());
   $('#todayPlace').focus();
 };
-$('#todaySearch').onclick=()=>todaySearch(true);
 $('#todaySettings').onclick=()=>{haptic('tick'); $('#setBtn').click();};
 $('#fishKeyOpen').onclick=$('#todayKeyOpen').onclick=()=>{
   $('#setBtn').click();
@@ -11345,7 +11392,7 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
   if(savedTodayPlace)map.flyTo([savedTodayPlace.lat,savedTodayPlace.lng],Math.max(12,map.getZoom()),{animate:false});
   showMain('today');
 }
-findTodayNearby();
+findTodayNearby(); autoTodayPlace();
 // 날이 바뀌어 새로 연 화면이면 보던 탭과 지도 자리로 돌아간다
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);
   if(r&&Date.now()-r.at<120000){if(Array.isArray(r.drafts))keptDrafts=r.drafts.map(d=>({...d,at:-1}));

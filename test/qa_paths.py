@@ -14,7 +14,10 @@ MOCK_URL = os.environ.get("QA_MOCK_URL", "http://localhost:9098")
 
 def no_server(html):
     """시험 페이지에서 실제 중계 서버 주소를 비운다. 시험이 운영 중인 파이를 부르지 않게."""
-    return re.sub(r"SERVER_DEF='[^']*'", "SERVER_DEF=''", html)
+    out = re.sub(r"SERVER_DEF='[^']*'", "SERVER_DEF=''", html)
+    a = '; autoTodayPlace();'   # 처음 켤 때의 위치 물음은 그것을 보는 시험(qa_start_1227)에서만
+    assert out.count(a) == 1 or 'autoTodayPlace' not in out
+    return out.replace(a, '; if(window.__qaAutoPlace)autoTodayPlace();')
 
 
 def real_leaflet():

@@ -5,7 +5,7 @@ exec(Path(__file__).with_name('qa_redesign_fishing.py').read_text(encoding='utf-
 STATIONS = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/stations.json').read_text(encoding='utf-8')
 
 NGET = """async ([key,code,http])=>{const B=window.AndroidBridge, get=B.httpGet, seen=[];
-  B.httpGet=(u,id,m)=>{if(!u.includes('/x/y'))return get.call(B,u,id,m); seen.push(u.startsWith('https://srv.test')?'서버':'직접'); setTimeout(()=>window.__nativeCb(id,u.startsWith('https://srv.test')?http:200,JSON.stringify({response:{header:{resultCode:u.startsWith('https://srv.test')?code:'00'}}})),1);};
+  B.httpGet=(u,id,m)=>{if(!u.includes('/x/y')){if(!u.startsWith('https://srv.test'))return get.call(B,u,id,m); setTimeout(()=>window.__nativeCb(id,500,''),1); return;} seen.push(u.startsWith('https://srv.test')?'서버':'직접'); setTimeout(()=>window.__nativeCb(id,u.startsWith('https://srv.test')?http:200,JSON.stringify({response:{header:{resultCode:u.startsWith('https://srv.test')?code:'00'}}})),1);};
   const old=B.getPref('serverUrl'); B.setPref('serverUrl','https://srv.test');
   const r=await __QA.nget('https://apis.data.go.kr/x/y?serviceKey='+key+'&type=json',0); B.httpGet=get; B.setPref('serverUrl',old); window.__stale=r.stale; return [seen,r.status];}"""
 
