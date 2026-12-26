@@ -30,7 +30,7 @@ class Fake:
                     self.end_headers()
                     self.wfile.write(("fail " + q.get("serviceKey", "")).encode())
                     return
-                code = "22" if fake.mode == "quota" else "00"
+                code = {"quota": "22", "noplace": "10"}.get(fake.mode, "00")
                 run = fake.run + (1 if fake.mode == "mixed" and q.get("pageNo") == "2" else 0)
                 body = json.dumps({"header": {"resultCode": code, "echo": q.get("serviceKey")},
                                    "body": {"totalCount": fake.total, "run": run, "page": q.get("pageNo"),
@@ -107,7 +107,7 @@ class Test(unittest.TestCase):
         self.fake.run, self.fake.mode, self.now = 2, "page2", self.now + 7 * fs.HOUR
         for p in "123":
             res = self.get(query=BOX + [("pageNo", p)])
-            self.assertEqual((res[2], self.run_of(res)), ("STALE", 1))
+            self.assertEqual((res[2], self.run_of(res)), ("OLD", 1))
 
     def test_page_past_end(self):
         res = self.get(query=BOX + [("pageNo", "5")])
@@ -120,7 +120,7 @@ class Test(unittest.TestCase):
     def test_old_copy_when_upstream_down(self):
         self.get()
         self.fake.mode, self.now = "down", self.now + 20 * fs.HOUR
-        self.assertEqual(self.get()[::2], (200, "STALE"))
+        self.assertEqual(self.get()[::2], (200, "OLD"))
 
     def test_too_old_copy_is_not_served(self):
         self.get()
@@ -234,6 +234,36 @@ class Test(unittest.TestCase):
         self.assertLess(len(packed), len(body) / 5)
         srv.shutdown()
         srv.server_close()
+
+    def test_saved_copy_served_while_upstream_is_stuck(self):
+        """원본이 느려 기다리는 요청이 꽉 차도, 저장된 자료는 바로 준다."""
+        self.get()
+        taken = 0
+        while self.core.waiting.acquire(blocking=False):
+            taken += 1
+        self.assertEqual(self.get()[2], "HIT")
+        with self.assertRaises(fs.Refused) as e:
+            self.get(TIDE, [("numOfRows", "1"), ("obsCode", "DT_0001")])
+        self.assertEqual(e.exception.status, 503)
+        self.now += 7 * fs.HOUR
+        self.assertEqual(self.get()[2], "OLD")
+        for _ in range(taken):
+            self.core.waiting.release()
+        self.assertEqual(self.get()[2], "MISS")
+
+    def test_place_without_precise_tide_is_remembered(self):
+        """정밀 조위가 없는 자리는 6시간 동안 되묻지 않는다. 다른 자료의 같은 오류는 기억하지 않는다."""
+        bed, q = "/data/1192136/tidebed/GetTidebedApiService", [("lat", "35.5"), ("lot", "127.6"), ("reqDate", "20261227")]
+        self.fake.mode = "noplace"
+        self.assertEqual([self.get(bed, q)[2] for _ in range(3)], ["MISS", "HIT", "HIT"])
+        self.assertEqual(len(self.fake.calls), 1)
+        self.now += 7 * fs.HOUR
+        self.fake.mode = "down"
+        with self.assertRaises(fs.Refused):
+            self.get(bed, q)
+        self.fake.mode = "noplace"
+        self.assertEqual(self.get(bed, q)[2], "MISS")
+        self.assertEqual([self.get()[2] for _ in range(2)], ["MISS", "MISS"])
 
     def test_upstream_not_flooded(self):
         """한꺼번에 많은 요청이 와도 원본에는 여덟 개씩만 보낸다."""

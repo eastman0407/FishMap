@@ -143,6 +143,17 @@ def values(obj, name):
             yield from values(v, name)
 
 
+NO_PLACE = ("/data/1192136/tidebed/GetTidebedApiService",)
+
+
+def place_refused(body):
+    """원본이 '잘못된 요청 값(10)'이라고 답했나. 좌표로 묻는 정밀 조위에서는 제공하지 않는 자리라는 뜻이다."""
+    try:
+        return str(find(json.loads(body), "resultCode")) == "10"
+    except ValueError:
+        return False
+
+
 def verdict(body):
     """(저장해도 되나, 빈 대답인가, totalCount)"""
     try:
@@ -231,6 +242,7 @@ class Core:
         self.bg = ThreadPoolExecutor(2)
         # 원본에 한꺼번에 몰리면 연결을 끊는다(2026-12-27 실측: 새로 켠 앱 한 대가 180건 중 12건 실패)
         self.gates = {b: threading.BoundedSemaphore(8) for b in self.bases}
+        self.waiting = threading.BoundedSemaphore(56)  # 원본을 기다리는 요청 수. 다 차도 저장본은 바로 내준다
         self.uses, self.use_lock = collections.Counter(), threading.Lock()
 
     def note_use(self, name, params):
@@ -263,14 +275,19 @@ class Core:
         url = self.bases[rt["base"]] + ("/" + rt["path"] if rt["path"] else "")
         url += "?" + urlencode({rt["keyname"]: key, **params})
         for attempt in range(3):  # 공공데이터포털은 가끔 연결을 끊는다 (2026-12-26 실측)
-            day = dt.datetime.fromtimestamp(self.clock(), KST).strftime("%Y%m%d")
-            n = self.cache.count(day, name)
-            if n > self.limit:
-                raise Refused(429, "오늘 서버 호출 한도를 다 씀")
-            self.used[(day, name)] = n
             try:
-                with self.gates[rt["base"]], urllib.request.urlopen(url, timeout=12) as r:
-                    status, body = r.status, r.read(8_000_000)
+                if not self.gates[rt["base"]].acquire(timeout=30):
+                    raise Refused(503, "원본 요청이 밀림")
+                try:
+                    day = dt.datetime.fromtimestamp(self.clock(), KST).strftime("%Y%m%d")
+                    n = self.cache.count(day, name)  # 실제로 보내기 직전에만 센다
+                    if n > self.limit:
+                        raise Refused(429, "오늘 서버 호출 한도를 다 씀")
+                    self.used[(day, name)] = n
+                    with urllib.request.urlopen(url, timeout=12) as r:
+                        status, body = r.status, r.read(8_000_000)
+                finally:
+                    self.gates[rt["base"]].release()
                 break
             except urllib.error.HTTPError as e:
                 status, body = e.code, e.read(100_000)
@@ -290,6 +307,9 @@ class Core:
         rt = ROUTES[name]
         status, body = self.upstream(name, params if not rt["group"] else {**params, "pageNo": "1"})
         ok, empty, total = verdict(body)
+        if status == 200 and not ok and name in NO_PLACE and place_refused(body):  # 정밀 조위가 없는 자리: 답을 기억해 매번 되묻지 않는다
+            self.cache.put([(self.ck(name, params), body, self.clock(), 2)])
+            return {params.get("pageNo", "1"): (status, body)}, True
         if status != 200 or not ok:
             return {params.get("pageNo", "1"): (status, body)}, False
         pages = {params.get("pageNo", "1"): (status, body)}
@@ -327,8 +347,8 @@ class Core:
     def old(self, name, k):
         """장애 때 내줄 옛 저장본. 너무 오래됐으면 없음."""
         row = self.cache.get(k)
-        if row and self.clock() - row[1] < ROUTES[name]["max_age"]:
-            return 200, row[0], "STALE", self.clock() - row[1]
+        if row and row[2] != 2 and self.clock() - row[1] < ROUTES[name]["max_age"]:  # '제공하지 않는 자리'는 옛것을 다시 쓰지 않는다
+            return 200, row[0], "OLD", self.clock() - row[1]  # 앱이 옛것으로 표시하고, 자기 키가 있으면 직접 묻는다
         return None
 
     def refresh_later(self, name, params):
@@ -350,7 +370,7 @@ class Core:
         self.bg.submit(work)
 
     def get(self, name, query, allow=None):
-        """→ (status, body, 'HIT'|'STALE'|'MISS', 저장 후 지난 초)"""
+        """→ (status, body, 'HIT'|'STALE'(뒤에서 새로 받는 중)|'OLD'(원본 장애)|'MISS', 저장 후 지난 초)"""
         rt = ROUTES.get(name)
         if rt is None:
             raise Refused(404, "없는 경로")
@@ -367,7 +387,7 @@ class Core:
                 return None
             body, at, empty = row
             age = self.clock() - at
-            ttl, stale = (10 * MIN, 0) if empty else (rt["ttl"], rt["stale"])
+            ttl, stale = (6 * HOUR, 0) if empty == 2 else (10 * MIN, 0) if empty else (rt["ttl"], rt["stale"])
             if age < ttl:
                 return 200, body, "HIT", age
             if allow_stale and age < ttl + stale:
@@ -378,6 +398,17 @@ class Core:
         hit = saved(True)
         if hit:
             return hit
+        if not self.waiting.acquire(blocking=False):
+            old = self.old(name, k)
+            if old:
+                return old
+            raise Refused(503, "잠시 붐빔")
+        try:
+            return self.get_new(rt, name, params, k, saved, allow)
+        finally:
+            self.waiting.release()
+
+    def get_new(self, rt, name, params, k, saved, allow):
         with self.group_lock(name, params):  # 같은 요청이 몰리면 한 번만 받는다
             hit = saved(False)
             if hit:
@@ -429,7 +460,7 @@ class Bucket:
 def make_server(core, host="127.0.0.1", port=8080, bucket=None):
     bucket = bucket or Bucket()
     miss = Bucket(rate=0.2, burst=400)  # 저장본이 없어 원본을 부르는 요청 (앱의 조류 지점 훑기가 약 230번)
-    slots = threading.BoundedSemaphore(64)
+    slots = threading.BoundedSemaphore(256)
 
     class H(BaseHTTPRequestHandler):
         timeout = 30
@@ -445,6 +476,7 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
                 self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Expose-Headers", "X-Cache, Age")
             for k, v in extra:
                 self.send_header(k, v)
             self.end_headers()

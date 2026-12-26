@@ -30,7 +30,7 @@ css = re.sub(r'url\(images/([^)]+)\)', data_uri, css)
 safe = lambda t: t.replace('</', '<\\/')  # 스크립트 안에서 </script> 끊김 방지
 head_old = re.search(r'<link rel="stylesheet" href="lib/leaflet\.min\.css"[^>]*>\s*<script src="lib/leaflet\.min\.js"></script>\s*<script>if\(!window\.L\)[^\n]*</script>', html)
 if not head_old: sys.exit('Leaflet 불러오는 부분을 못 찾음')
-emb = {n: json.load(open(os.path.join(A, n), encoding='utf-8')) for n in ('rocks.json', 'tidal.json', 'sgg.json', 'fishing-spots.json', 'species.json', 'official-rock-spots.json', 'coastal-points.json', 'lifesaving-points.json')}
+emb = {n: json.load(open(os.path.join(A, n), encoding='utf-8')) for n in ('rocks.json', 'tidal.json', 'sgg.json', 'fishing-spots.json', 'species.json', 'official-rock-spots.json', 'coastal-points.json', 'stations.json', 'lifesaving-points.json')}
 for card in emb['species.json']['species']:
     if card.get('photo'):
         with open(os.path.join(A, card['photo']), 'rb') as photo:

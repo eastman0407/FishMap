@@ -479,10 +479,14 @@ public class MainActivity extends Activity {
                         code = c.getResponseCode();
                         InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
                         body = in == null ? "" : read(in);
-                        c.disconnect();
                         if (code == 200 && maxAgeMin > 0) {
                             try (FileOutputStream o = new FileOutputStream(cache)) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
                         }
+                        // 중계 서버가 원본에서 받은 지 얼마나 됐는지(Age)를 조류 예보의 저장 시각에 반영하고, 원본 장애로 준 옛 저장본(OLD)은 옛것으로 알린다
+                        long ageSec = code == 200 ? Math.max(0, c.getHeaderFieldInt("Age", 0)) : 0;
+                        if (ageSec > 0 && maxAgeMin > 0 && url.contains("/roms/")) cache.setLastModified(System.currentTimeMillis() - ageSec * 1000L);
+                        if (code == 200 && "OLD".equals(c.getHeaderField("X-Cache"))) code = 1000 + (int) Math.min(Math.max(1, ageSec / 60), 500000L);
+                        c.disconnect();
                     }
                 } catch (Exception e) {
                     // 인터넷이 안 될 때(갯바위 등): 오래됐더라도 저장된 자료가 있으면 그걸 사용
