@@ -12,6 +12,7 @@ import gzip
 import http.client
 import json
 import logging
+import math
 import os
 import re
 import socket
@@ -63,7 +64,7 @@ ROUTES["/data/1192136/roms/GetRomsApiService"]["params"]["numOfRows"] = r"300"
 ROUTES["/data/1192136/waterDepth/GetWaterDepthApiService"].update(bbox=0.6)
 ROUTES["/nifs"] = dict(path="", ttl=10 * MIN, stale=20 * MIN, base="nifs", key="NIFS_KEY", keyname="key",
                        params={"id": r"risaCode|risaList", "use_yn": r"Y"}, bbox=None, group=False)
-# 브이월드 검색·주소는 저장하지 않는다(ttl 0). 지도 타일은 약관 확인 전이라 중계하지 않는다
+# 브이월드 검색·주소는 저장하지 않는다(ttl 0). 배경 지도는 /tile 에서 저장하지 않고 넘겨만 준다
 _VW = {"service": r"address|search", "request": r"getAddress|getcoord|search", "version": r"2\.0",
        "crs": r"(?i:epsg):4326", "point": r"[\d.,-]{3,40}", "format": r"json", "type": r"both|road|parcel|place",
        "zipcode": r"false", "simple": r"true|false", "refine": r"true", "size": r"\d{1,2}", "page": r"\d",
@@ -85,6 +86,18 @@ POPULAR = {"/data/1192136/roms/GetRomsApiService": (20, 300),
            "/data/1192136/tideFcstHghLw/GetTideFcstHghLwApiService": (15, 10),
            "/data/1192136/tidebed/GetTidebedApiService": (10, 300),
            "/data/1192136/crntFcstTime/GetCrntFcstTimeApiService": (10, 300)}
+
+# 브이월드 배경 지도(2026-12-27 사용자 결정). 약관상 저장이 안 되므로 서버에는 남기지 않고 그때그때 넘겨만 준다
+TILE = re.compile(r"/tile/(Satellite|Hybrid|Base)/(\d{1,2})/(\d{1,6})/(\d{1,6})")
+TILE_EXT = {"Satellite": "jpeg", "Hybrid": "png", "Base": "png"}
+
+
+def in_korea(z, y, x):
+    """앱이 보여 주는 바다(북위 31~41도, 동경 121~134도) 안의 조각인가."""
+    n = 1 << z
+    row = lambda lat: (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
+    return 6 <= z <= 19 and int((121 + 180) / 360 * n) <= x <= (134 + 180) / 360 * n and int(row(41)) <= y <= row(31)
+
 
 BASES = {"data": "https://apis.data.go.kr", "nifs": "https://www.nifs.go.kr/OpenAPI_json",
          "vworld": "https://api.vworld.kr"}
@@ -267,6 +280,8 @@ class Core:
             log.error("run: %s", e)
             self.run, self.run_at = "", 0.0
         self.used = {}
+        self.tile_gate = threading.BoundedSemaphore(48)  # 지도가 몰려도 예보 요청 자리를 차지하지 않는다
+        self.tile_max, self.tiles, self.tile_lock = int(env.get("TILE_MAX", "60000")), ("", 0), threading.Lock()
         self.locks = [threading.Lock() for _ in range(64)]
         self.refreshing, self.ref_lock = set(), threading.Lock()
         self.pool = ThreadPoolExecutor(4)
@@ -316,6 +331,37 @@ class Core:
         if t < 0.5:
             raise Refused(504, "원본이 느림")
         return min(most, t)
+
+    def tile(self, layer, z, y, x):
+        """배경 지도 한 조각 → (자료, 형식). 못 받으면 Refused: 앱이 그 조각만 다른 지도로 채운다."""
+        key = self.keys["VWORLD_KEY"]
+        if not key:
+            raise Refused(503, "서버에 키가 없음: VWORLD_KEY")
+        if not in_korea(z, y, x):
+            raise Refused(404, "없는 조각")
+        if not self.tile_gate.acquire(timeout=5):
+            raise Refused(503, "지도 요청이 밀림")
+        try:
+            day = dt.datetime.fromtimestamp(self.clock(), KST).strftime("%Y%m%d")
+            with self.tile_lock:
+                n = self.tiles[1] + 1 if self.tiles[0] == day else 1
+                if n > self.tile_max:
+                    raise Refused(429, "오늘 지도 한도를 다 씀")
+                self.tiles = (day, n)
+            url = "%s/req/wmts/1.0.0/%s/%s/%d/%d/%d.%s" % (self.bases["vworld"], key, layer, z, y, x, TILE_EXT[layer])
+            try:
+                with urllib.request.urlopen(url, timeout=8) as r:
+                    body = r.read(3_000_000)
+            except urllib.error.HTTPError as e:
+                raise Refused(404 if e.code == 404 else 502, "지도 응답 %d" % e.code) from None
+            except OSError:
+                raise Refused(502, "지도 연결 실패") from None
+        finally:
+            self.tile_gate.release()
+        kind = "image/jpeg" if body[:3] == b"\xff\xd8\xff" else "image/png" if body[:4] == b"\x89PNG" else None
+        if not kind:  # 키 오류도 200으로 오므로 그림인지 본다. 본문은 내보내지 않는다
+            raise Refused(502, "지도가 아닌 답")
+        return body, kind
 
     def upstream(self, name, params, until=None):
         rt = ROUTES[name]
@@ -570,6 +616,8 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
     bucket = bucket or Bucket()
     miss = Bucket(rate=0.2, burst=400)  # 저장본이 없어 원본을 부르는 요청 (앱의 조류 지점 훑기가 약 230번)
     slots = threading.BoundedSemaphore(256)
+    tiles = Bucket(rate=40, burst=2000)
+    tile_slots = threading.BoundedSemaphore(128)
 
     class H(BaseHTTPRequestHandler):
         timeout = 30
@@ -591,7 +639,39 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
             self.end_headers()
             self.wfile.write(body)
 
+        def who(self):
+            # Funnel은 이 기기 안에서 넘겨주므로, 그때만 X-Forwarded-For를 믿는다
+            w = self.client_address[0]
+            return (self.headers.get("X-Forwarded-For") or w).split(",")[-1].strip() if w == "127.0.0.1" else w
+
+        def send_tile(self, m):
+            if not tile_slots.acquire(blocking=False):
+                return self.send(503, b'{"error":"busy"}')
+            try:
+                if not tiles.ok(self.who()):
+                    raise Refused(429, "요청이 너무 잦음")
+                body, kind = core.tile(m[1], int(m[2]), int(m[3]), int(m[4]))
+                self.send_response(200)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=259200")  # 원본이 알려 주는 기간(3일)과 같다
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            except Refused as e:
+                self.send(e.status, json.dumps({"error": str(e)}, ensure_ascii=False).encode())
+            except ConnectionError:
+                self.close_connection = True
+            except Exception as e:
+                log.error("tile: %s", core.mask(repr(e)))
+                self.send(500, b'{"error":"server"}')
+            finally:
+                tile_slots.release()
+
         def do_GET(self):
+            m = TILE.fullmatch(self.path.split("?")[0])
+            if m:
+                return self.send_tile(m)
             if not slots.acquire(blocking=False):
                 return self.send(503, b'{"error":"busy"}')
             try:
@@ -606,10 +686,7 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
                 if not self.headers.get("X-Forwarded-For"):  # 파이 안에서 물을 때만 키 설정 여부를 알려 준다
                     info["keys"] = {k: bool(v) for k, v in core.keys.items()}
                 return self.send(200, json.dumps(info).encode())
-            # Funnel은 이 기기 안에서 넘겨주므로, 그때만 X-Forwarded-For를 믿는다
-            who = self.client_address[0]
-            if who == "127.0.0.1":
-                who = (self.headers.get("X-Forwarded-For") or who).split(",")[-1].strip()
+            who = self.who()
             try:
                 if not bucket.ok(who):
                     raise Refused(429, "요청이 너무 잦음")

@@ -2221,7 +2221,7 @@ html[data-theme=night] #pointDlg{
     <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (선택 — 서버가 안 될 때 사용)</div>
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
     <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
-    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택 — 비우면 Esri 위성지도)</div>
+    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택 — 비우면 서버로 받아요)</div>
     <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">수산과학원 수온 키 (선택 — 섬·만 안쪽 실측 보정)</div>
     <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
@@ -2534,14 +2534,19 @@ const map=L.map('map',{zoomControl:false,minZoom:6,maxBounds:KOREA.pad(0.15),max
 // 서버 설정 (서버 없이 파일로 열면 기본값: Esri 위성 + 샘플 흐름)
 let CONF={vworldKey:'',realData:false};
 let sat,satLabel,street,esriSat,esriLbl,mode='sat';
+const ESRI_SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const vwMap=()=>!!CONF.vworldKey||!!serverUrl();   // 자기 키가 없으면 서버가 브이월드 지도를 넘겨준다(2026-12-27 사용자 결정)
+// 서버에서 못 받은 조각은 비워 두지 않고 그 조각만 다른 지도로 채운다
+const tileSpare=(layer,url)=>layer.on('tileerror',e=>{const t=e.tile; if(t.dataset.spare)return; t.dataset.spare='1'; t.src=L.Util.template(url,{s:'a',...e.coords});});
 function setupLayers(){
   const k=CONF.vworldKey;
-  if(k){
+  if(vwMap()){
     // 브이월드 (국토교통부 공간정보 오픈플랫폼) — 국내 고해상도 위성영상, 한글 지명
-    const vw=(layer,ext)=>`https://api.vworld.kr/req/wmts/1.0.0/${k}/${layer}/{z}/{y}/{x}.${ext}`;
+    const vw=(layer,ext)=>k?`https://api.vworld.kr/req/wmts/1.0.0/${k}/${layer}/{z}/{y}/{x}.${ext}`:`${serverUrl()}/tile/${layer}/{z}/{y}/{x}`;
     sat=L.tileLayer(vw('Satellite','jpeg'),{maxZoom:19,minZoom:6,attribution:'지도 © 브이월드(국토교통부)'});
     satLabel=L.tileLayer(vw('Hybrid','png'),{maxZoom:19,minZoom:6});
     street=L.tileLayer(vw('Base','png'),{maxZoom:19,minZoom:6,attribution:'지도 © 브이월드(국토교통부)'});
+    if(!k){tileSpare(sat,ESRI_SAT); tileSpare(street,'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');}
   }else{
     sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'위성영상 © Esri, Maxar, Earthstar Geographics'});
     satLabel=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
@@ -2556,7 +2561,7 @@ function clearBase(){[sat,satLabel,street,esriSat,esriLbl].forEach(l=>{try{if(l)
 $('#layerBtn').onclick=()=>{
   clearBase();
   // 브이월드 키가 있으면: 브이월드 위성 → Esri 위성(빈 구역 없음) → 일반지도 순환
-  const order=CONF.vworldKey?['sat','esri','street']:['sat','street'];
+  const order=vwMap()?['sat','esri','street']:['sat','street'];
   mode=order[(order.indexOf(mode)+1)%order.length];
   if(mode==='sat'){sat.addTo(map);satLabel.addTo(map);$('#layerName').innerHTML='위성 '+uiI('rt');}
   else if(mode==='esri'){esriSat.addTo(map);esriLbl.addTo(map);$('#layerName').innerHTML='Esri 위성 '+uiI('rt');toast('Esri 위성이에요\n브이월드 사진이 빈 곳용이에요',2000);}

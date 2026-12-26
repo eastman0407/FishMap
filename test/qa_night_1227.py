@@ -51,5 +51,16 @@ with sync_playwright() as playwright:
     check('N7 새 예보로 바뀌는 사이 못 받은 칸을 화면을 움직이지 않아도 다시 받는다', a[0] > 0 and '새 예보' in a[2], a)
     r = page.evaluate("async()=>{const n=window.asks; await new Promise(r=>setTimeout(r,6500)); return window.asks-n;}")
     check('N8 다 받으면 더 묻지 않는다', r == 0, r)
+    # 브이월드 지도: 키가 없으면 서버가 넘겨준다. 못 받은 조각만 다른 지도로 채운다
+    r = page.evaluate("""()=>{const B=window.AndroidBridge, T=L.tileLayer, U=L.Util, old=B.getPref('serverUrl'), key=B.getPref('vworldKey'), made=[];
+      L.Util={...U,template:(s,o)=>s.replace(/\\{(\\w+)\\}/g,(_,k)=>o[k])};
+      L.tileLayer=(u,o)=>{const l={u,h:{},on(n,f){l.h[n]=f;return l;},addTo(){l.shown=true;return l;}}; made.push(l); return l;};
+      const go=(k,s)=>{made.length=0; B.setPref('vworldKey',k); B.setPref('serverUrl',s); __QA.rebuildLayers(); const names=[]; for(let i=0;i<3;i++){document.querySelector('#layerBtn').click(); names.push(__QA.mode());} return names;};
+      try{const names=go('','https://srv.test'), urls=made.map(l=>l.u), t={dataset:{},src:'a'}; made[0].h.tileerror({tile:t,coords:{z:14,x:3,y:7}}); const one=t.src; t.src='b'; made[0].h.tileerror({tile:t,coords:{z:14,x:3,y:7}});
+        const own=go('MYKEY','https://srv.test'), mine=made.map(l=>l.u); return {names,urls,one,again:t.src,own,mine,spare:!!made[0].h.tileerror};}
+      finally{L.tileLayer=T; L.Util=U; B.setPref('vworldKey',key); B.setPref('serverUrl',old); __QA.rebuildLayers();}}""")
+    check('N9 키가 없어도 서버로 브이월드 위성·지명·일반지도를 받는다', r['urls'][:3] == ['https://srv.test/tile/%s/{z}/{y}/{x}' % k for k in ('Satellite', 'Hybrid', 'Base')] and r['names'] == ['esri', 'street', 'sat'], [r['urls'][:3], r['names']])
+    check('N10 못 받은 조각은 Esri로 한 번만 채운다', r['one'].endswith('/World_Imagery/MapServer/tile/14/7/3') and r['again'] == 'b', [r['one'], r['again']])
+    check('N11 자기 키가 있으면 브이월드에 직접 묻는다', all(u.startswith('https://api.vworld.kr/req/wmts/1.0.0/MYKEY/') for u in r['mine'][:3]) and r['own'] == ['esri', 'street', 'sat'] and not r['spare'], r['mine'][:3])
     check('N5 화면 오류 없음', not errors, errors)
     browser.close()

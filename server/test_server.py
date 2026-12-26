@@ -18,11 +18,18 @@ BOX = [("type", "json"), ("numOfRows", "300"), ("ymin", "34.9"), ("ymax", "35"),
 
 class Fake:
     def __init__(self):
+        self.tiles = []
         self.calls, self.mode, self.run, self.total = [], "ok", 1, 700
         fake = self
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
+                if "/wmts/" in self.path:
+                    fake.tiles.append(self.path)
+                    self.send_response(500 if fake.mode == "down" else 200)
+                    self.end_headers()
+                    self.wfile.write(b"INVALID_KEY VKEY" if fake.mode in ("badkey", "down") else b"\xff\xd8\xffpicture")
+                    return
                 q = dict(parse_qsl(urlsplit(self.path).query))
                 fake.calls.append(q)
                 if fake.mode == "down" or (fake.mode == "page2" and q.get("pageNo") == "2"):
@@ -302,6 +309,37 @@ class Test(unittest.TestCase):
         self.assertEqual(self.get()[2], "HIT")
         self.assertEqual(fs.prefetch_once(self.core, cfg), (0, 0))
         self.assertEqual(len(self.fake.calls), n)
+
+    def test_map_tiles_pass_through(self):
+        """배경 지도: 키를 숨기고 넘겨만 준다. 저장하지 않고, 우리 바다 밖·없는 층·그림이 아닌 답은 거절한다."""
+        core = fs.Core(env={"VWORLD_KEY": "VKEY", "TILE_MAX": "5"}, bases={"vworld": self.fake.url}, clock=lambda: self.now)
+        srv = fs.make_server(core, port=0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+        def ask(path):
+            try:
+                r = urllib.request.urlopen("http://127.0.0.1:%d%s" % (srv.server_address[1], path))
+                return r.status, r.read(), r.headers["Content-Type"], r.headers["Cache-Control"]
+            except urllib.error.HTTPError as e:
+                return e.code, e.read()
+        ok = "/tile/Satellite/14/6494/14018"
+        self.assertEqual(ask(ok), (200, b"\xff\xd8\xffpicture", "image/jpeg", "public, max-age=259200"))
+        self.assertEqual(self.fake.tiles, ["/req/wmts/1.0.0/VKEY/Satellite/14/6494/14018.jpeg"])
+        self.assertEqual(core.cache.db.execute("SELECT COUNT(*) FROM c").fetchone()[0], 0)
+        for bad in ("/tile/Satellite/14/100/100", "/tile/Satellite/5/12/27", "/tile/midnight/14/6494/14018", "/tile/Satellite/14/../../x"):
+            self.assertEqual(ask(bad)[0], 404, bad)
+        self.assertEqual(len(self.fake.tiles), 1)
+        for mode in ("badkey", "down"):
+            self.fake.mode = mode
+            status, body = ask(ok)[:2]
+            self.assertEqual(status, 502)
+            self.assertNotIn(b"VKEY", body)
+        self.fake.mode = "ok"
+        self.assertEqual([ask(ok)[0] for _ in range(3)], [200, 200, 429])  # 하루 한도
+        self.now += 86400
+        self.assertEqual(ask(ok)[0], 200)
+        srv.shutdown()
+        srv.server_close()
 
     def test_new_run_replaces_saved_cells(self):
         """새 회차가 나오면, 6시간이 안 지난 앞 회차 칸도 새것으로 주지 않는다. 앱은 두 회차를 섞지 못한다."""
