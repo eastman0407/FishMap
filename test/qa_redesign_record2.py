@@ -125,7 +125,7 @@ with sync_playwright() as playwright:
     page = open_record(browser, 390, False, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
     page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(500)
     csv = page.evaluate("window.__shared||window.__csv||''"); head = csv.split('\n')[0]
-    check('S23 CSV: 기존 27칸 뒤에 낚시 방식·에기 호수·색·추정 항목이 끝에 붙음', head.rstrip().endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠"') and len(head.split('","')) == 37, head[-120:])
+    check('S23 CSV: 기존 27칸 뒤에 낚시 방식·에기 호수·색·추정 항목이 끝에 붙음', head.rstrip().endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠","워킹/선상"') and len(head.split('","')) == 38, head[-120:])
     page.evaluate("localStorage.removeItem('fishmap.log.v1')"); page.reload(); page.wait_for_timeout(800)
     page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(400)
     page.locator('#dataMove').click(); page.locator('#logPasteSum').click(); page.locator('#logPasteBox').fill(csv); page.locator('#logPaste').click(); page.wait_for_timeout(700)
@@ -221,7 +221,7 @@ with sync_playwright() as playwright:
     check('S46 썸네일을 누르면 사진 보기 시트, 뒤로가기로 닫힘', page.locator('#phView').is_visible() and page.locator('#phViewImg').get_attribute('src').startswith('data:image/jpeg') and back(page) and not page.locator('#phView').evaluate("e=>e.classList.contains('show')"))
     page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(400)
     cx = page.evaluate("window.__shared||window.__csv||''")
-    check('S47 파일에는 사진 대신 ‘사진 있음’ 표시만(이미지 글자 없음)', cx.split('\n')[0].rstrip().endswith('"사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠"') and sum(1 for l in cx.split('\n')[1:] if '"있음",' in l) == 1 and 'data:image' not in cx)
+    check('S47 파일에는 사진 대신 ‘사진 있음’ 표시만(이미지 글자 없음)', cx.split('\n')[0].rstrip().endswith('"사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠","워킹/선상"') and sum(1 for l in cx.split('\n')[1:] if '"있음",' in l) == 1 and 'data:image' not in cx)
     page.locator('#movePanel #moveClose').click()
     # 편집에서 사진 붙이기 / 지우기
     page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
