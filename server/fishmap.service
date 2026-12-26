@@ -1,0 +1,20 @@
+[Unit]
+Description=FishMap relay and cache server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=fishmap
+EnvironmentFile=/etc/fishmap/keys.env
+Environment=CACHE_DB=/var/lib/fishmap/cache.sqlite PREFETCH=/etc/fishmap/prefetch.json PORT=8080
+ExecStart=/usr/bin/python3 /opt/fishmap/fishmap_server.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
