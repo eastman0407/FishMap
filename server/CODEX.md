@@ -16,14 +16,14 @@
    ```
    시험이 하나라도 실패하면 멈추고 출력을 보고한다.
 3. `sudo sh install.sh`
-4. **키 입력은 사용자가 직접 한다.** 사용자에게 아래를 안내하고 기다린다.
-   `sudo nano /etc/fishmap/keys.env` → `DATA_KEY`(공공데이터), `NIFS_KEY`(수과원), `VWORLD_KEY`(브이월드) 입력 → `sudo systemctl restart fishmap`.
-   `curl http://127.0.0.1:8080/healthz` 에서 넣은 키가 `true`인지 확인한다.
+4. 키를 `/etc/fishmap/keys.env`에 넣는다: `DATA_KEY`(공공데이터), `NIFS_KEY`(수과원), `VWORLD_KEY`(브이월드).
+   사용자가 너에게 키를 주면 네가 넣어도 된다(화면에 다시 출력하지 말고, 파일 권한 600 유지). 아니면 사용자가 `sudo nano`로 넣는다.
+   `sudo systemctl restart fishmap` 뒤 `curl http://127.0.0.1:8080/healthz`에서 세 키가 `true`인지 확인한다.
 5. 실제 원본 확인 (키 값 없이 서버에만 묻는다):
    ```sh
    curl -si 'http://127.0.0.1:8080/data/1192136/roms/GetRomsApiService?type=json&numOfRows=300&pageNo=1&ymin=34.9&ymax=35&xmin=128&xmax=128.1' | head -c 700
    ```
-   `resultCode`, `totalCount`, `X-Cache`를 적고, 한 번 더 불러 `X-Cache: HIT`인지 본다.
+   `resultCode`, `totalCount`, `X-Cache`를 적고(클라우드에서는 8종 정상, 브이월드만 연결이 끊겼다 — 파이에서 `/vworld/address`도 확인해 적어라), 한 번 더 불러 `X-Cache: HIT`인지 본다.
 6. Tailscale 설치 → `sudo tailscale up`(로그인 링크는 사용자에게) → `sudo tailscale funnel --bg 8080` → `tailscale funnel status`.
    휴대폰 와이파이를 끄고 `https://…ts.net/healthz`가 열리는지 사용자에게 확인받는다.
 7. 재부팅 후 `systemctl is-active fishmap`, `tailscale funnel status`가 그대로인지 확인한다.

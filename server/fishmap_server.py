@@ -7,6 +7,7 @@
 - 저장본이 조금 지났으면 먼저 주고 뒤에서 새로 받는다 (ROMS 예보는 회차가 섞이지 않게 제외)
 """
 import datetime as dt
+import http.client
 import json
 import logging
 import os
@@ -187,13 +188,18 @@ class Core:
             self.used[day] = self.used.get(day, 0) + 1
         url = self.bases[rt["base"]] + ("/" + rt["path"] if rt["path"] else "")
         url += "?" + urlencode({rt["keyname"]: key, **params})
-        try:
-            with urllib.request.urlopen(url, timeout=20) as r:
-                status, body = r.status, r.read(8_000_000)
-        except urllib.error.HTTPError as e:
-            status, body = e.code, e.read(100_000)
-        except (OSError, ValueError) as e:
-            raise Refused(502, "원본 서버 연결 실패: " + self.mask(str(e))[:120])
+        for attempt in range(3):  # 공공데이터포털은 가끔 연결을 끊는다 (2026-12-26 실측)
+            try:
+                with urllib.request.urlopen(url, timeout=12) as r:
+                    status, body = r.status, r.read(8_000_000)
+                break
+            except urllib.error.HTTPError as e:
+                status, body = e.code, e.read(100_000)
+                break
+            except (OSError, ValueError, http.client.HTTPException) as e:
+                if attempt == 2:
+                    raise Refused(502, "원본 서버 연결 실패: " + self.mask(str(e))[:120])
+                time.sleep(0.5 * (attempt + 1))
         return status, self.mask(body.decode("utf-8", "replace")).encode()
 
     @staticmethod

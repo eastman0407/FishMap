@@ -121,6 +121,20 @@ class Test(unittest.TestCase):
         self.fake.mode = "ok"
         self.assertEqual(self.get()[2], "MISS")
 
+    def test_retry_after_dropped_connection(self):
+        real, left = fs.urllib.request.urlopen, [2]
+
+        def flaky(*a, **k):
+            if left[0]:
+                left[0] -= 1
+                raise ConnectionResetError("reset")
+            return real(*a, **k)
+        fs.urllib.request.urlopen = flaky
+        try:
+            self.assertEqual(self.get(TIDE, [("obsCode", "DT_0001")])[0], 200)
+        finally:
+            fs.urllib.request.urlopen = real
+
     def test_refuses(self):
         for name, query in [("/data/../etc", []), (ROMS, BOX + [("url", "x")]), (ROMS, []),
                             (ROMS, [(k, "130" if k == "xmax" else v) for k, v in BOX]),
