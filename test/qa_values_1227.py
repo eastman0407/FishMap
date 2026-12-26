@@ -14,9 +14,9 @@ with sync_playwright() as playwright:
     r = page.evaluate("()=>{"+SER+"const n=[]; for(let i=1;i<60;i++){const d=-(i/20), x=__QA.rockSubmergeAfter(d,base,tide); if(x!=null&&(__QA.rockExposed(d,__QA.tideAtMs(tide.ser,x))!==false||__QA.rockExposed(d,__QA.tideAtMs(tide.ser,x-M))!==true))n.push(d);} return n;}")
     check('V2 바위 60곳 모두 알린 시각에는 잠겨 있고 1분 전에는 드러나 있다', r == [], r)
 
-    r = page.evaluate("""()=>{const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide, B=__QA.nearestStation(34.92,128.07), far=__QA.nearestStation(35.02,128.07), ser={at:Date.now(),got:Date.now(),t:[Date.now()-36e5,Date.now()+36e5],h:[100,100],unit:.01};
+    r = page.evaluate("""()=>{const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide, B=__QA.nearestStation(34.92,128.07), far=__QA.nearestStation(35.1,129.03), ser={at:Date.now(),got:Date.now(),t:[...Array(13)].map((_,i)=>Date.now()-36e5+i*6e5),h:Array(13).fill(100),unit:.01};
       T.cur={k:0,st:far,la:35.02,lo:128.07,ser}; d.tide={k:0,st:B,ser}; const same=far.c===B.c, a=__QA.tideFor(34.92,128.07)?.st.c===B.c; d.tide=null; const b=__QA.tideFor(34.92,128.07)?.st.c===far.c; T.cur=c; d.tide=t; return [same,a,b];}""")
-    check('V3 이 자리를 덮는 조석이 있으면 지도 가운데 것보다 먼저 쓴다', r[1:] == [True, True], r)
+    check('V3 이 자리를 덮는 조석이 있으면 지도 가운데 것보다 먼저 쓴다', r == [False, True, True], r)
 
     r = page.evaluate("""()=>{const W=__QA.WX, N=__QA.WIND, x=W.data, n=N.data, g=__QA.kmaGrid(34.92,128.07), h=Date.now(), a3=v=>[v,v,v], mk=dx=>({grid:{nx:g.nx+dx,ny:g.ny},times:[h-36e5,h,h+36e5],wav:a3(1.7),wsp:a3(7),pcp:a3(0),sky:a3(1),pty:a3(0),u:a3(3),v:a3(4)});
       const f=dx=>{W.data=mk(dx); N.data=mk(dx); try{const q=__QA.biteRecord(34.92,128.07,'시험'); return [q.wav,q.wind];}catch(e){return String(e);}}; const out=[f(0),f(9)]; W.data=x; N.data=n; return out;}""")
@@ -24,5 +24,33 @@ with sync_playwright() as playwright:
 
     r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, down={...tide,ser:{...tide.ser,h:tide.ser.t.map(t=>300-(t-base)/M/60*10)}}, f=t=>{R.ev={ms:Date.now()+6e5,dm:10,d:-1,tide:t,key:'시험'}; __QA.riseShow(); return document.querySelector('#riseTide').textContent.includes('들어오는 중');}; const o=[f(tide),f(down)]; R.ev=null; __QA.riseShow(); R.ev=was; return o;}")
     check("V5 물이 내려가는 중이면 경고에 '들어오는 중'이라 하지 않는다", r == [True, False], r)
+
+    r = page.evaluate("""()=>{const T=__QA.TIDE, c=T.cur, F=__QA.fishData, ft=F.tide, d=__QA.todayData, t=d.tide, B=__QA.nearestStation(34.92,128.07), far=__QA.nearestStation(35.1,129.03), now=Date.now(), ser=o=>({at:now,got:now,t:[...Array(13)].map((_,i)=>now+o-36e5+i*6e5),h:Array(13).fill(100),unit:.01});
+      T.cur={k:0,st:far,la:35.02,lo:128.07,ser:ser(0)}; d.tide=null; F.tide={k:0,st:B,ser:ser(-864e5)}; const a=__QA.tideFor(34.92,128.07)===T.cur; F.tide={k:0,st:B,ser:ser(0)}; const b=__QA.tideFor(34.92,128.07)===F.tide; T.cur=c; F.tide=ft; d.tide=t; return [a,b];}""")
+    check('V7 지금 시각이 빠진 낚시 자료는 지도 자료를 가리지 않는다', r == [True, True], r)
+
+    r = page.evaluate("""()=>{const W=__QA.WX, x=W.data, R=__QA.RAIN, o=R.obs; W.data=null; R.obs=23; const q=__QA.biteRecord(34.92,128.07,'시험').rain; W.data=x; R.obs=o; return q;}""")
+    check('V8 예보를 못 받아도 관측한 비는 기록에 남는다', r == 23, r)
+
+    page.close()
+    page = open_page(browser, [[*SPOT, 1, -1.2], [SPOT[0]+.0005, SPOT[1], 1, -2.2]], errors)
+    start_fishing(page)
+    page.evaluate('([lat,lng])=>gps.move(lat,lng)', SPOT)
+    page.wait_for_function("JSON.parse(localStorage.getItem('qa:alarms')||'{}')[-2]", timeout=20000)
+    AL = "JSON.parse(localStorage.getItem('qa:alarms')||'{}')[-2]"
+    first = page.evaluate(AL)
+    page.clock.set_fixed_time(START + timedelta(minutes=58))   # 첫 바위(11:25)는 잠겼고 둘째 바위는 아직
+    page.wait_for_function(f"{AL}&&{AL}.title!=={first['title']!r}", timeout=20000)
+    r = [first['title'], page.evaluate(AL)['title'], read(page, '#fishTime')]
+    check('V9 먼저 잠긴 바위가 있어도 더 늦게 잠길 바위의 알림을 예약한다', '11:25' in r[0] and '11:25' not in r[1] and r[2] == '예상 시각 지남', r)
+
+    before = page.evaluate(AL)
+    page.evaluate("""()=>{window.alarmFailure=true; const s=document.querySelector('#alertLead'); s.value='30'; s.dispatchEvent(new Event('change'));}""")
+    page.wait_for_timeout(1500)
+    kept = page.evaluate(AL)
+    page.evaluate("()=>{window.alarmFailure=false;}")
+    page.clock.set_fixed_time(START + timedelta(minutes=60))
+    page.wait_for_function(f"{AL}&&{AL}.at!=={before['at']}", timeout=20000)
+    check('V10 새 예약이 안 되면 앞 예약을 남기고, 1분 뒤 다시 예약한다', kept == before, [before, kept])
     check('V6 화면 오류 없음', not errors, errors)
     browser.close()

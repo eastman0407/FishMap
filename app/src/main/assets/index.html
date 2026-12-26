@@ -5238,7 +5238,7 @@ function tidePick(list,la,lo,now){const c=nearestStation(la,lo)?.c;
 // 이 자리를 덮는 자료가 있으면 그것을 먼저 쓴다(낚시 중 화면·오늘 화면과 같은 물높이가 나오게)
 function tideFor(la,lo){const t=TIDE.cur; if(t&&(t.la==null||tideCovers(t,la,lo)))return t;
   if(SELT.t&&SELT.k===VDAY.k&&SELT.gen===TIDE.gen&&tideCovers(SELT.t,la,lo))return SELT.t;
-  const own=VDAY.k?null:tidePick([todayData.tide,fishData.tide].filter(Boolean),la,lo,Date.now()); if(own)return own;
+  const now=Date.now(), own=VDAY.k?null:tidePick([todayData.tide,fishData.tide].filter(x=>x&&tideAtMs(x.ser,now)!=null),la,lo,now); if(own)return own;
   return t&&distM(t.la,t.lo,la,lo)<=TIDE_FAR?t:null;}
 const SELT={t:null,k:0,gen:0,key:'',at:0};
 const selTide=()=>{if(!sel)return TIDE.cur; const t=tideFor(sel.lat,sel.lng); if(!t||t===SELT.t&&tideDue(t.ser))selTideLoad(sel.lat,sel.lng); return t;};
@@ -6051,7 +6051,7 @@ function biteRecord(lat,lng,name,conditions){
   const ex=tide?tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3):[], ph=tidePhaseFrom(ex,now);
   let rg=null; for(let j=0;j<ex.length-1;j++)if(ex[j].hi!==ex[j+1].hi){const r=Math.abs(ex[j].h-ex[j+1].h);if(rg==null||r>rg)rg=r;}
   const v=realAt(lat,lng,th), w=wind&&(conditions||wxNear(wind,lat,lng))?windAt(th,wind):null;
-  const localWeather=conditions?fishSameGrid(WX.data,{lat,lng}):wxNear(WX.data,lat,lng);   // 멀리 있는 칸의 바람·파고를 이 자리 것으로 적지 않는다
+  const localWeather=conditions?fishSameGrid(WX.data,{lat,lng}):!WX.data||wxNear(WX.data,lat,lng);   // 멀리 있는 칸의 바람·파고를 이 자리 것으로 적지 않는다
   const wx=localWeather?wxAt(th):null, rain=localWeather?rain48():null;
   return {t:now,lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:name||'',ld:md.ld,mul:mulWord(md.name),
     phase:ph?ph.name:'',st:tide?tide.st.n:'',rg:rg!=null?+rg.toFixed(2):null,
@@ -10200,6 +10200,12 @@ function fishAlertStatus(reason='',warning=true){
   fishText('fishAlertStatus',text);
   $('#fishAlertStatus').hidden=!text;
 }
+// 휴대폰에 예약할 다음 바위. 화면의 '지난 잠김'과 따로, 지금부터 잠길 것을 찾는다
+function fishNextRock(place,tide,now){
+  if(!place.rock||place.rock.ms>now)return place.rock; const n=fishData.nextRock;
+  if(n?.ser===tide.ser&&n.place===place&&!(n.rock?.ms<=now))return n.rock;
+  const rock=alertRock(alertRocks(place.lat,place.lng),place.lat,place.lng,now,tide); fishData.nextRock={ser:tide.ser,place,rock}; return rock;
+}
 async function syncFishAlerts(place,tide,tideReason){
   if(!NATIVE){fishAlertStatus('웹에서는 휴대폰 안전 알림을 예약할 수 없어요.',false);return;}
   if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
@@ -10217,7 +10223,7 @@ async function syncFishAlerts(place,tide,tideReason){
     else fishAlertStatus(tideReason);
     return;
   }
-  const now=Date.now(), lead=alertLeadMs(), rock=place.rock;
+  const now=Date.now(), lead=alertLeadMs(), rock=fishNextRock(place,tide,now);
   const old=fishAlertRequest;
   if(old?.tide===tide&&old.rock===rock&&old.lead===lead&&now<old.until)return;
   const request={tide,rock,lead,until:Infinity,failed:false};
@@ -10227,20 +10233,18 @@ async function syncFishAlerts(place,tide,tideReason){
     if(fishSession!==place||fishAlertRequest!==request)return;
     const manual=alertHere(place.lat,place.lng);
     const events=all.filter(e=>!manual?.items.some(m=>m.kind===e.kind&&m.ms===e.ms&&m.deadline===safetyTime(e.ms)));
-    const previous=place.alarms||[], items=[];
-    for(const item of previous){
-      if(!events.some(e=>e.kind===item.kind&&e.ms===item.ms&&safetyTime(e.ms)===item.deadline))
-        cancelSafetyAlarm(item.id);
-    }
+    const previous=place.alarms||[], items=[]; let failed=false;
     for(const event of events){
       const item=previous.find(x=>x.kind===event.kind&&x.ms===event.ms&&x.deadline===safetyTime(event.ms))
-        ||scheduleSafetyAlarm(event,FISH_ALARM_IDS[event.kind],Date.now());
+        ||scheduleSafetyAlarm(event,FISH_ALARM_IDS[event.kind],Date.now());   // 같은 번호라 성공하면 앞 예약을 갈아 끼운다
       if(item)items.push(item);
+      else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
     }
+    for(const item of previous)if(!items.some(x=>x.id===item.id))cancelSafetyAlarm(item.id);
     place.alarms=items;
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
-    request.until=all[0]?.ms??Infinity;
-    request.failed=items.length<events.length;
+    request.failed=failed;
+    request.until=failed?Math.min(all[0]?.ms??Infinity,Date.now()+60000):all[0]?.ms??Infinity;   // 못 걸었으면 1분 뒤 다시
     if(!all.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
     else if(request.failed)fishAlertStatus(items.length
       ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
@@ -11165,6 +11169,7 @@ function weekBest(res,day,now){
   return scored.length?scored.reduce((a,b)=>b.score>a.score?b:a):pool[0]||null;
 }
 const weekInRange=(D,ms)=>!!(D&&D.times&&D.times.length&&ms>=D.times[0]-3*3600e3&&ms<=D.times.at(-1)+3*3600e3);
+const weekWinKey=(win,now)=>win?`${win.s}|${win.t<now}`:'';
 function weekDraw(place,res){
   const now=Date.now(), today=tideDay(), c=res.c, base=WEEK.off*7, days=res.days.slice(base,base+7);
   const i=Math.min(Math.max(WEEK.sel,base),base+6), day=res.days[i], fe=RD.times.length?RD.times[RD.times.length-1]:0;
@@ -11172,7 +11177,7 @@ function weekDraw(place,res){
   const strip=days.map((d,j)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
-  const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win;
+  const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win; WEEK.shown=k===0?weekWinKey(win,now):null;
   const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차 ${day.rg.toFixed(1)}m`:''}`;
   let main='';
   if(win){
@@ -11218,6 +11223,8 @@ async function weekShow(){
 // 못 받은 채 열려 있으면 연결될 때, 그리고 1·2·4…분(30분까지) 뒤에 다시 받는다
 function weekRetry(now){
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.day!==tideDay()){WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;weekShow();return;}   // 열어 둔 채 날이 바뀌면 오늘부터 다시
+  if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.shown!=null&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났으면 오늘 카드를 다시 그린다
+    if(d&&p&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)){const at=document.activeElement?.dataset?.wi; weekDraw(p,WEEK.cur); if(at!=null)$('#weekBody').querySelector(`[data-wi="${at}"]`)?.focus({preventScroll:true});}}
   if(WEEK.err&&!WEEK.busy&&!document.hidden&&$('#weekPanel').classList.contains('show')&&(now||navigator.onLine!==false&&Date.now()-WEEK.errAt>=Math.min(30,2**(WEEK.err-1))*60000-1000))weekShow();}
 $('#todayWeek').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
 $('#weekClose').onclick=()=>$('#weekPanel').classList.remove('show');
