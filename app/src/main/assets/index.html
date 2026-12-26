@@ -2724,7 +2724,7 @@ async function nget(url,maxAge){const via=directOnly?null:serverRoute(url); if(!
   let d=null; if(ownKey(url)&&RELAY.down()){d=await rawGet(url,maxAge); if(d.status===200&&!d.stale&&!apiFail(d.text))return d;}
   const r=await RELAY.get(via,maxAge); if(!ownKey(url)||r.status===200&&!r.stale&&!apiFail(r.text))return r;   // 서버가 옛 저장본만 주면 내 키로 새것을 받아 본다
   d=d||await rawGet(url,maxAge); return d.status===200&&(!r.stale||!d.stale&&!apiFail(d.text))?d:r;}
-const rawDrop=u=>{NGET_NOW.delete(u); if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
+const rawDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
 const cacheDrop=u=>{rawDrop(u); const via=serverRoute(u); if(via)rawDrop(via);};
 const srvAge=r=>Math.max(0,(+r.headers.get('Age')||0)/60);   // 서버가 원본에서 받은 지 몇 분 됐나
 async function webGet(url,maxAge){
@@ -2740,12 +2740,7 @@ async function webGet(url,maxAge){
   finally{clearTimeout(late);}
 }
 const NGET_MAX=300000;   // 앱은 네 개씩 차례로 받으므로 줄 서는 시간까지 넉넉히
-const NGET_NOW=new Map();   // 받고 있는 주소. 같은 자료를 여러 화면이 함께 물으면 한 번만 받는다
 function rawGet(url,maxAge){
-  if(!(maxAge>0))return rawAsk(url,maxAge);
-  const had=NGET_NOW.get(url); if(had&&had.age<=maxAge)return had.p;   // 더 새것을 바라는 물음은 따로 받는다
-  const p=rawAsk(url,maxAge).finally(()=>{if(NGET_NOW.get(url)?.p===p)NGET_NOW.delete(url);}); NGET_NOW.set(url,{p,age:maxAge}); return p;}
-function rawAsk(url,maxAge){
   if(!NATIVE) return webGet(url,maxAge||0);
   return new Promise(res=>{const id='c'+Date.now()+Math.random();
     const late=setTimeout(()=>{delete nativeCbs[id]; res({status:-1,text:'timeout',stale:0});},NGET_MAX);   // 대답이 끝내 안 와도 '받는 중'에 묶이지 않게

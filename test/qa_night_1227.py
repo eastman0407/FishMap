@@ -33,10 +33,6 @@ with sync_playwright() as playwright:
 
     r = page.evaluate("()=>['35°99′00″ 129°13′40″','35°13′75″ 129°13′40″'].map(t=>__QA.typedCoords(t))")
     check('N4 60을 넘는 분·초는 좌표로 보지 않는다', r == [None, None], r)
-    r = page.evaluate("""async()=>{const B=window.AndroidBridge, G=B.httpGet; let n=0; const u='https://example.test/qa-same';
-      B.httpGet=function(x,id,age){if(!String(x).includes('qa-same'))return G.apply(this,arguments); n++; const k=n; setTimeout(()=>window.__nativeCb(id,200,'{"n":'+k+'}'),150);};
-      try{const a=await Promise.all([__QA.rawGet(u,60),__QA.rawGet(u,60),__QA.rawGet(u,90)]); const one=n; const b=await Promise.all([__QA.rawGet(u+'b',60),__QA.rawGet(u+'b',1)]); return [one,new Set(a.map(x=>x.text)).size,n-one,a[0].status,b[1].status];}finally{B.httpGet=G;}}""")
-    check('N6 같은 자료를 함께 물으면 한 번만 받고, 더 새것을 바라면 따로 받는다', r == [1, 1, 2, 200, 200], r)
     # 새 회차가 막 나온 때: 가까운 칸만 새 회차이고 나머지는 앞 회차를 받는다
     page.evaluate("""()=>{const R=__QA.ROMS, D=__QA.RD; window.phase=1; window.asks=0; window.realFetch=R.fetchCell; R.mem.clear(); D.have=null; D.pts=[]; D.retryN=0;
       const p=n=>String(n).padStart(2,'0'), day=(d,h)=>{const x=new Date(Date.now()+d*864e5); return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())+' '+p(h)+':00:00';};
