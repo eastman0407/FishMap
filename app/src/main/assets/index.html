@@ -8992,7 +8992,7 @@ function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n
   const box=$('#xferAsk'); if(box.parentElement!==document.body)document.body.append(box);   // 지도 상자 안에 있으면 다른 탭·창 뒤에 숨는다
   box.style.display='flex'; window.__xferD=d;
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요','안내');};
-  $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인하고 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
+  $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인해 주세요\n그 뒤 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferAsk').addEventListener('click',e=>{if(e.target.id==='xferAsk')$('#xferNo').click();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#xferAsk').style.display==='flex'){e.preventDefault();$('#xferNo').click();}});
 $('#xferOut').onclick=()=>{const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
