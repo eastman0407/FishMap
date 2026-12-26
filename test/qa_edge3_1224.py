@@ -183,7 +183,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(1500)   # 켜고 1.2초 뒤 수온을 되살리는 동작과 겹치지 않게
     r = page.evaluate("""async()=>{const get=AndroidBridge.httpGet, hold=[]; AndroidBridge.httpGet=function(u,id,m){if(/sst/i.test(u)){hold.push(id);return;} return get.call(AndroidBridge,u,id,m);};
       const body=v=>JSON.stringify({table:{columnNames:['time','latitude','longitude','analysed_sst'],rows:[['2026-12-06T09:00:00Z',34.9,128.0,v],['2026-12-06T09:00:00Z',34.9,128.1,v+1],['2026-12-06T09:00:00Z',35.0,128.0,v],['2026-12-06T09:00:00Z',35.0,128.1,v+1]]}});
-      const w=ms=>new Promise(r=>setTimeout(r,ms)), m=__QA.map, gb=m.getBounds; __QA.sstSet(true); await w(60); m.fire('moveend'); const still=!!__QA.SST.again;
+      const w=ms=>new Promise(r=>setTimeout(r,ms)), m=__QA.map, gb=m.getBounds; for(let k=0;k<100&&__QA.SST.busy;k++)await w(60); __QA.sstSet(true); await w(60); m.fire('moveend'); const still=!!__QA.SST.again;
       const B=gb.call(m), s=B.getSouth()+2, n=B.getNorth()+2, e=B.getEast(), x=B.getWest(); m.getBounds=()=>({getSouth:()=>s,getNorth:()=>n,getEast:()=>e,getWest:()=>x,pad(){return this;},contains:()=>true});
       __QA.SST.again=false; m.dispatchMoved?.(); m.fire('moveend'); window.__nativeCb(hold[0],200,body(5)); await w(150); const stale=!!__QA.SST.g, asked=hold.length; m.getBounds=gb; __QA.sstSet(false); AndroidBridge.httpGet=get; return [still,stale,asked>1];}""")
     check('4-2 지도를 옮기자마자 온 앞 화면의 수온은 버리고 새 화면 것을 묻는다', r == [False, False, True], r)

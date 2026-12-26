@@ -158,10 +158,10 @@ with sync_playwright() as playwright:
     page = open_page(browser, [[*SPOT, 1, -1.2]], errors)
     start_fishing(page)
     page.evaluate('([lat,lng])=>gps.move(lat,lng)', SPOT)
-    check('C1 장소 확정, 따라가기 시작, 기존 바위 예보에서 11:30까지 60분',
+    check('C1 장소 확정, 따라가기 시작, 바위 예보에서 11:25까지 55분(코사인 곡선으로 계산한 잠김 11:24:12)',
           read(page, '#fishPlace') == '삼천포항'
-          and read(page, '#fishTime') == '60분'
-          and '11:30' in read(page, '#fishTimeInfo')
+          and read(page, '#fishTime') == '55분'
+          and '11:25' in read(page, '#fishTimeInfo')
           and page.evaluate('__QA.FOLLOW.on && gps.active.size===1'))
     page.wait_for_function("document.querySelector('#fishFlow').textContent.includes('m/s')", timeout=30000)
     check('C2 현재 유속과 바람이 예보에서 표시됨',
@@ -195,7 +195,7 @@ with sync_playwright() as playwright:
     page.evaluate('gps.move(34.927,128.07)')
     # r42: 작은 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내 글은 뺐다. 시각의 기준이 그대로인지와 글이 다시 생기지 않는지를 본다.
     check('C7 100m 밖에서도 남은 시간은 시작한 자리 기준 그대로', '시작한 자리' not in read(page, '#fishLocation')
-          and read(page, '#fishPlace') == '삼천포항' and read(page, '#fishTime') == '60분')
+          and read(page, '#fishPlace') == '삼천포항' and read(page, '#fishTime') == '55분')
     page.locator('#fishBite').click()
     check('C8 100m 밖에서 기록 위치를 물음', visible(page, '#biteAsk')
           and '223m' in read(page, '#biteAskMsg'), read(page, '#biteAskMsg'))
@@ -220,7 +220,7 @@ with sync_playwright() as playwright:
     page.wait_for_function("__QA.TIDE.cur?.st.c==='DT_0005'")
     page.locator('#fishResume').click()
     check('C12a 다른 관측소 지점으로 이동해도 고정 장소의 잠김 예보 유지',
-          '삼천포 기준' in read(page, '#fishTimeInfo') and read(page, '#fishTime') == '60분')
+          '삼천포 기준' in read(page, '#fishTimeInfo') and read(page, '#fishTime') == '55분')
     check('C13 돌아가면 같은 장소, 뒤로가기는 출조 유지', read(page, '#fishPlace') == '삼천포항'
           and page.evaluate('window.__onBack()') and visible(page, '#fishResume'))
     page.locator('#fishResume').click()
@@ -404,7 +404,7 @@ with sync_playwright() as playwright:
           page.evaluate(manual) == same_place_manual
           and '삼천포' in page.evaluate(f"{alarms}[-1].text")
           and not visible(page, '#fishAlertStatus'))
-    for lead, expected in [(30, '11:00까지 나오세요.'), (60, '바위 위라면 지금 나오세요.'),
+    for lead, expected in [(30, '10:55까지 나오세요.'), (60, '바위 위라면 지금 나오세요.'),
                            (120, '바위 위라면 지금 나오세요.')]:
         page.evaluate("""lead=>{
             const select=document.querySelector('#alertLead');
@@ -423,7 +423,7 @@ with sync_playwright() as playwright:
         delay = (rock['at'] - START.timestamp() * 1000) / 1000
         check(f'A{5 + [30, 60, 120].index(lead)} {lead}분 설정에서 안내 문구와 휴대폰 예약 일치',
               expected == fish_text and expected in today_text and expected in rock['text']
-              and delay == (1800 if lead == 30 else 5), [fish_text, today_text, delay])
+              and delay == (1500 if lead == 30 else 5), [fish_text, today_text, delay])
         page.locator('#fishResume').click()
     count_before_reload = page.evaluate(schedule_count)
     page.reload()
