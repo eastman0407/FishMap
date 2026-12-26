@@ -177,7 +177,7 @@ with sync_playwright() as pw:
       const body=v=>JSON.stringify({table:{columnNames:['time','latitude','longitude','analysed_sst'],rows:[['2026-12-06T09:00:00Z',34.9,128.0,v],['2026-12-06T09:00:00Z',34.9,128.1,v+1],['2026-12-06T09:00:00Z',35.0,128.0,v],['2026-12-06T09:00:00Z',35.0,128.1,v+1]]}});
       const w=ms=>new Promise(r=>setTimeout(r,ms)); __QA.sstSet(true); await w(60); const first=hold.length; __QA.sstSet(false); __QA.sstSet(true); await w(60);
       window.__nativeCb(hold[0],200,body(5)); await w(120); const stale=!!__QA.SST.g; const second=hold.length;
-      for(let k=0,i=1;k<40&&!__QA.SST.g;k++){while(i<hold.length)window.__nativeCb(hold[i++],200,body(15)); await w(60);} const g=__QA.SST.g?__QA.SST.g.mn:[__QA.SST.err,__QA.SST.on,__QA.SST.busy,hold.length]; __QA.sstSet(false); AndroidBridge.httpGet=get; return [first,stale,second>first,g];}""")
+      for(let k=0,i=1;k<40&&!__QA.SST.g;k++){while(i<hold.length)window.__nativeCb(hold[i++],200,body(15)); await w(60);} const g=__QA.SST.g?__QA.SST.g.mn:[__QA.SST.err,__QA.SST.on,__QA.SST.busy,hold.length]; __QA.sstSet(false); for(let k=0;k<40&&__QA.SST.busy;k++){hold.forEach(i=>window.__nativeCb(i,200,body(15))); await w(60);} AndroidBridge.httpGet=get; return [first,stale,second>first,g];}""")
     check('4-1 껐다 켠 뒤 늦게 온 앞 응답은 버리고 새로 받은 것을 그린다', r == [1, False, True, 15], r)
 
     page.wait_for_timeout(1500)   # 켜고 1.2초 뒤 수온을 되살리는 동작과 겹치지 않게
