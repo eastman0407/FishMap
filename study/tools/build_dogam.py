@@ -45,7 +45,7 @@ def rule_txt(items):
 def tack_txt(items):
     return " / ".join(" · ".join(x for x in (i.get("season"), i.get("method"), i.get("rig"), i.get("bait")) if x) for i in items)
 
-COMLAB = {"anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
+COMLAB = {"donghae_samcheok_port_tetrapod_ban": "동해·삼척 항구 테트라포드 출입 금지(기사)", "anglers": "낚시인 적용", "measure": "재는 법", "local": "지역 고시", "fishing_port_ban": "어항구역 낚시 제한",
           "non_angler_harvest": "비어업인 포획 기준", "daily_limit": "1인 1일 포획량",
           "local_ordinance_cases": "지자체 조례 사례", "fishing_port_ban_official": "어항구역 제한 공식 자료",
           "non_angler_harvest_official": "비어업인 기준 공식 자료", "tac_deferral_note": "어선 유예와 낚시인",
