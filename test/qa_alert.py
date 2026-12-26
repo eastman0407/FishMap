@@ -33,6 +33,8 @@ exec(src+'''
     S=E("JSON.parse(AndroidBridge.getPref('alertSet')||'null')")
     kinds=sorted(x['kind'] for x in S['items']) if S else []
     check('A1 🔔 누르면 다음 만조 + 300m 안 간출암 잠김, 2개 알림 예약', len(A)==2 and kinds==['hi','rock'], [kinds, [a['title'] for a in A]])
+    full=E("(async()=>{const B=window.AndroidBridge, set=B.setPref, was=B.getPref('alertSet'), had=Object.keys(window.__alarms).sort().join(); B.setPref=(k,v)=>k==='alertSet'?false:set.call(B,k,v); const D=Date, t=__QA.sel(); window.Date=class extends D{constructor(...v){v.length?super(...v):super(D.now()+7000);} static now(){return D.now()+7000;}}; set.call(B,'alertSet',''); try{await __QA.toggleAlert(t,__QA.TIDE.cur,()=>true);}finally{window.Date=D; B.setPref=set;} const now=Object.keys(window.__alarms).sort().join(), msg=document.querySelector('#toast').textContent, kept=B.getPref('alertSet'); set.call(B,'alertSet',was); return [had===now,msg,kept];})()")
+    check('A1b 저장 공간이 없어 알림을 적지 못하면 새 예약을 걷고 못 켰다고 알린다', full[0] and '켜지 못했어요' in full[1] and not full[2], full)
     lead=[round((x['ms']-x['at'])/60000) for x in S['items']] if S else []
     now=E("Date.now()")
     check('A2 알림 시각 = 1시간 전 (기본), 이미 지났으면 바로', all(l==60 or abs(x['at']-now)<15000 for l,x in zip(lead,S['items'])), lead)
