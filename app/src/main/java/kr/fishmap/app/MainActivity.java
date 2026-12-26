@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
     private static final int REQ_CAM = 72;
     private Uri camUri = null;
     private volatile String pickLost = "";   // 카메라·파일 창을 연 동안 앱이 정리돼 고른 것을 화면에 넘기지 못했을 때: "cam" / "photo" / "csv" / "bak"
+    private static long lastGone = 0;         // 화면 엔진이 마지막으로 죽은 때(부팅 뒤 ms)
+    private boolean webGone = false;
     private boolean camTold = false;          // 이어 넣기 안내를 이번 실행에서 했는지
     private String pickKind = "photo";        // 파일 창을 연 목적(다시 열렸을 때 어디로 안내할지)
     private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
@@ -90,6 +92,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xFF0A1520);
         root.addView(web);
         setContentView(root);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF0A1520));   // 화면이 다시 만들어질 때 시작 그림이 상태 표시줄 뒤로 비치지 않게
         // REQ-73: 안드 13+는 새 뒤로가기 통로로 받음 (목표 36 + 안드 16 폰은 onBackPressed가 불리지 않음)
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -114,6 +117,18 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
         web.setWebViewClient(new WebViewClient() {
+            /** 메모리가 모자라 화면 엔진(렌더러)만 정리됐을 때: 앱까지 꺼지지 않게 화면을 새로 만든다. 기록·설정·낚시 중 상태는 저장돼 있다 */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (view != web || (lastGone > 0 && now - lastGone < 20000)) return false;   // 새로 만들자마자 또 죽으면 되풀이하지 않는다
+                lastGone = now; webGone = true;
+                if (fileCb != null) fileCb = null;   // 죽은 화면으로는 답을 보낼 수 없다
+                ((android.view.ViewGroup) view.getParent()).removeView(view);
+                view.destroy();
+                recreate();
+                return true;
+            }
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 return assets.shouldInterceptRequest(req.getUrl());
@@ -181,8 +196,7 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState != null && savedInstanceState.getString("camFile") != null) camFile = new File(savedInstanceState.getString("camFile"));
         if (savedInstanceState != null) pickKind = savedInstanceState.getString("pickKind", "photo");
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(START_URL);
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START_URL);   // 되살릴 화면이 없으면 처음부터 연다
     }
 
     @Override
@@ -221,7 +235,19 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         if (camFile != null) out.putString("camFile", camFile.getPath());
         out.putString("pickKind", pickKind);
-        web.saveState(out);
+        if (!webGone) web.saveState(out);
+    }
+
+    /** 화면이 다시 만들어질 때 앞 화면(위치 추적·타이머)과 받기 작업이 남아 겹쳐 돌지 않게 걷는다 */
+    @Override
+    protected void onDestroy() {
+        pool.shutdownNow();
+        if (!webGone && web != null) {
+            webGone = true;
+            if (web.getParent() != null) ((android.view.ViewGroup) web.getParent()).removeView(web);
+            web.destroy();
+        }
+        super.onDestroy();
     }
 
     /** 뒤로가기(버튼·제스처): 열린 창이 있으면 화면이 닫고 true, 없으면 앱을 뒤로 보냄 (REQ-73) */
@@ -475,16 +501,14 @@ public class MainActivity extends Activity {
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                         c.setConnectTimeout(15000);
                         c.setReadTimeout(30000);
+                        final long until = android.os.SystemClock.elapsedRealtime() + 120000;   // 조금씩만 오는 응답이 통로 4개를 붙잡지 않게 모두 합쳐 2분까지만
                         c.setRequestProperty("Accept", "application/json");
                         code = c.getResponseCode();
                         InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                        body = in == null ? "" : read(in);
-                        if (code == 200 && maxAgeMin > 0) {
-                            try (FileOutputStream o = new FileOutputStream(cache)) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
-                        }
+                        try { body = in == null ? "" : read(in, until); } catch (Exception e) { c.disconnect(); throw e; }
                         // 중계 서버가 원본에서 받은 지 얼마나 됐는지(Age)를 조류 예보의 저장 시각에 반영하고, 원본 장애로 준 옛 저장본(OLD)은 옛것으로 알린다
                         long ageSec = code == 200 ? Math.max(0, c.getHeaderFieldInt("Age", 0)) : 0;
-                        if (ageSec > 0 && maxAgeMin > 0 && url.contains("/roms/")) cache.setLastModified(System.currentTimeMillis() - ageSec * 1000L);
+                        if (code == 200 && maxAgeMin > 0) saveCache(cache, body, url.contains("/roms/") ? ageSec : 0);
                         if (code == 200 && "OLD".equals(c.getHeaderField("X-Cache"))) code = 1000 + (int) Math.min(Math.max(1, ageSec / 60), 500000L);
                         c.disconnect();
                     }
@@ -641,11 +665,29 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static String read(InputStream in) throws Exception {
+    /** 받은 자료를 저장한다. 저장 공간이 모자라 실패해도 받은 답은 그대로 쓰고, 앞서 저장한 것도 망가뜨리지 않는다 */
+    private static void saveCache(File cache, String body, long ageSec) {
+        File tmp = null;
+        try {
+            tmp = File.createTempFile("tmp_", null, cache.getParentFile());
+            try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+            if (ageSec > 0) tmp.setLastModified(System.currentTimeMillis() - ageSec * 1000L);   // 바꿔 끼우기 전에 적어, 실패하면 앞 저장본의 나이가 바뀌지 않게
+            if (tmp.renameTo(cache)) tmp = null;
+        } catch (Exception ignored) {
+        } finally { if (tmp != null) tmp.delete(); }
+    }
+
+    private static String read(InputStream in) throws Exception { return read(in, Long.MAX_VALUE); }
+
+    /** until(부팅 뒤 ms)을 넘기면 그만 받는다 */
+    private static String read(InputStream in, long until) throws Exception {
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         byte[] buf = new byte[16384];
         int n;
-        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            bo.write(buf, 0, n);
+            if (android.os.SystemClock.elapsedRealtime() > until) throw new java.net.SocketTimeoutException("too slow");
+        }
         in.close();
         return bo.toString("UTF-8");
     }

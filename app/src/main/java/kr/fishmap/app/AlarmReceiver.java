@@ -20,7 +20,21 @@ public class AlarmReceiver extends BroadcastReceiver {
     private static final int SPARE = 1000000;          // 예비 예약 번호 = 원래 번호 + 이 값
     private static final long SPARE_LATE = 60000L;     // 정확한 알람보다 1분 뒤
 
-    private static SharedPreferences store(Context c) { return c.getSharedPreferences("fishmap_alarms", Context.MODE_PRIVATE); }
+    private static final String NAME = "fishmap_alarms";
+    private static boolean moved = false;
+
+    /** 예약은 '기기 보호 저장소'에 둔다: 밤사이 휴대폰이 스스로 재부팅해 잠금을 아직 풀지 않았어도 읽어서 다시 걸 수 있다.
+     *  앞 버전이 일반 저장소에 적어 둔 것은 잠금이 풀린 뒤 한 번 옮긴다. */
+    private static SharedPreferences store(Context c) {
+        Context d = c.createDeviceProtectedStorageContext();
+        if (!moved && unlocked(c)) moved = d.moveSharedPreferencesFrom(c, NAME);
+        return d.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    private static boolean unlocked(Context c) {
+        android.os.UserManager um = (android.os.UserManager) c.getSystemService(Context.USER_SERVICE);
+        return um == null || um.isUserUnlocked();
+    }
 
     private static PendingIntent pi(Context c, int id, String title, String text) { return pi(c, id, title, text, false); }
 
@@ -112,7 +126,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
         String a = in.getAction();
-        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)) {
+        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)
+                || AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(a)) {   // 정확한 알람을 다시 허용하면 앱을 열지 않아도 정확한 예약으로 바꾼다
             rearm(c);
             return;
         }
