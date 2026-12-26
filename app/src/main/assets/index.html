@@ -2691,7 +2691,7 @@ async function loadAsset(n){if(window.__EMBED&&window.__EMBED[n])return window._
 // 공유: 앱은 안드로이드 공유, 웹은 폰 공유 창(파일) → 안 되면 내려받기
 async function webShare(text,name,mime){
   try{const f=new File([text],name,{type:mime||'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true;}}catch(e){if(e&&e.name==='AbortError')return 'cancel';}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime||'text/plain'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('파일로 내려받았어요: '+name,3000);return true;}catch(e){return false;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime||'text/plain'}));setTimeout(u=>URL.revokeObjectURL(u),60000,a.href);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('파일로 내려받았어요: '+name,3000);return true;}catch(e){return false;}
 }
 // 앱에서 글을 다른 앱으로 보낸다. 'ok'(글) · 'file'(길어서 파일로) · ''(못 보냄 — 알림도 여기서)
 function appShare(text,title,name){
@@ -3978,7 +3978,7 @@ function simViewTiles(lv){
 //   숫자·카드·기록은 평균값(cur.u/v) 그대로. 따로 만든 모양은 없다 — 계산에서 나온 값만.
 const EDDY={on:true,steps:4000,w:null,job:null,id:0};
 function eddyPump(){
-  if(!EDDY.on||EDDY.job||!simWorker)return;
+  if(!EDDY.on||EDDY.job||!simWorker||document.hidden)return;
   if(moving||simLevel()!==FINE_LV)return;
   const t=sT(), T=SIM.view.map(k=>SIM.tiles.get(k)).find(T=>T&&T.lv===FINE_LV&&T.solid&&T.cur&&T.cur.done&&T.cur.prov==null&&T.cur.t===t&&!T.cur.eu&&simTileInView(T));
   if(!T)return;
@@ -8328,8 +8328,9 @@ let cfDrawT=null; const cfDrawSoon=()=>{if(cfDrawT)return;cfDrawT=setTimeout(()=
 $('#slider').addEventListener('input',e=>{NOWF.on=false;if(playing)setPlaying(false);setT(+e.target.value);});   // 재생 중에 막대를 끌면 고른 시각에 멈춘다
 $('#nowBtn').onclick=()=>{setPlaying(false); if(VDAY.k)vdaySet(0); NOWF.on=true; if(dayRoll(true))return; setT(nowMin());};   // 날이 바뀌었으면 오늘 기준부터 새로 잡는다
 // H-14: 지금 모드면 1분마다 시각을 따라감 (15초마다 확인)
-function nowFollow(){if(NOWF.on&&!playing&&!VDAY.k){const m=nowMin(); if(m!==tMin&&m>=0&&m<=2880)setT(m);}}
+function nowFollow(){if(!document.hidden&&NOWF.on&&!playing&&!VDAY.k){const m=nowMin(); if(m!==tMin&&m>=0&&m<=2880)setT(m);}}
 setInterval(nowFollow,15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)eddyStop(); else{nowFollow(); eddyPump();}});   // 화면이 꺼진 동안에는 그림 계산을 쉬고, 다시 보면 바로 지금으로 맞춘다
 // 앱을 켠 채 날이 바뀌면 '오늘' 기준(t0)이 어제에 머물러, 막대가 새벽을 '내일'로 적고 이틀 뒤엔 '지금'이 멈춘다.
 // 계산 묶음까지 모두 t0 기준이라 옮겨 끼우지 않고 화면을 새로 연다: 다시 볼 때는 바로, 보는 중이면 30초 넘게 손대지 않았을 때.
 const ROLLK='fishmap.roll'; let lastTouch=0;
@@ -8565,7 +8566,7 @@ function coordsIn(str,typed=false){const t=String(str||''); let d=t; try{d=decod
   return null;}
 // 사람이 적은 좌표 한 쌍: 35.1,129.1 · 129.1 35.1 · 북위 35.1 동경 129.1 · 35°13′30″ 129°13′40″. 다른 글이 섞이면 null
 function typedCoords(str){
-  const s=String(str||'').replace(/(?<![\d.])(\d{2,3})\s*[°도]\s*(\d{1,2}(?:\.\d+)?)\s*(?:['′’분]\s*(?:(\d{1,2}(?:\.\d+)?)\s*(?:["″”초]|''|′′)?)?|(?=[^\d.]|$))/g,(_,d,m,c)=>` ${+d+m/60+(c||0)/3600} `)
+  const s=String(str||'').replace(/(?<![\d.])(\d{2,3})\s*[°도]\s*(\d{1,2}(?:\.\d+)?)\s*(?:['′’분]\s*(?:(\d{1,2}(?:\.\d+)?)\s*(?:["″”초]|''|′′)?)?|(?=[^\d.]|$))/g,(_,d,m,c)=>m<60&&(c||0)<60?` ${+d+m/60+(c||0)/3600} `:' x ')
     .replace(/북위|동경|위도|경도|latitude|longitude|lat|lng|lon|[NE](?![a-z])|[°도,;:=()\/]/gi,' ').trim();
   const m=/^(\d{2,3}(?:\.\d+)?)\s+(\d{2,3}(?:\.\d+)?)$/.exec(s); if(!m)return null;
   const la=Math.min(+m[1],+m[2]), lo=Math.max(+m[1],+m[2]); return la>32.8&&la<38.9&&lo>124&&lo<132.2?{la,lo}:null;}
@@ -8606,7 +8607,7 @@ async function shareIn(text,choice=null){
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!vwApiKey()?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm,{todayPoint:choice});};
-  const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
+  const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{if(choice){showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true};} else SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
   if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open(); ask();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open(); ask();}
 window.__shareIn=()=>{try{const t=NATIVE&&NATIVE.takeShare&&NATIVE.takeShare(); if(t)shareIn(t);}catch(e){}};
@@ -10745,7 +10746,7 @@ for(const id of ['#restWhy','#restFish'])$(id).addEventListener('click',e=>{cons
 const restClose=()=>$('#restPanel').classList.remove('show');
 $('#restClose').onclick=restClose;
 $('#restPanel').addEventListener('click',e=>{if(e.target.id==='restPanel')restClose();});
-$('#restSkip').onclick=()=>{restClose(); if(fishSession)fishFinish();};
+$('#restSkip').onclick=()=>{restClose(); if(fishSession)fishEndUndo();};
 $('#restSave').onclick=()=>{
   const p=fishSession; if(!p){restClose();return;}
   const now=Date.now(), at={lat:p.lat,lng:p.lng}, tide=fishTideAt(at,now);
@@ -10799,12 +10800,15 @@ $('#restList').addEventListener('click',e=>{const b=e.target.closest('[data-rest
 $('#fishEnd').onclick=()=>{
   if(!fishSession)return;
   if(Date.now()-fishSession.started>=REST_MIN_MS&&!restBites(fishSession)){haptic('tick'); restOpen(); return;}
+  fishEndUndo();
+};
+function fishEndUndo(){
   const was={...fishSession}; fishFinish();
   toastUndo('낚시를 끝냈어요',()=>{if(fishSession)return false; const now=Date.now();
     const mine=alertHere(was.lat,was.lng)?.items||[];
     was.alarms=(was.alarms||[]).filter(x=>x.at>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>scheduleSafetyAlarm(x,x.id,now,x.at)).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
     startFish(was);});   // 잘못 눌러 안전 알림까지 꺼진 채로 두지 않게
-};
+}
 function fishFinish(){
   if($('#biteAsk').style.display==='flex')closeBiteAsk();   // 끝낸 낚시의 '어디에 기록할까요'가 남지 않게
   haptic('done');
@@ -10828,7 +10832,7 @@ function fishBiteHere(extra){
     const x=extra&&{...extra}; if(x){ if(!x.flAt||distM(lat,lng,x.flAt[0],x.flAt[1])>100)delete x.fl; delete x.flAt; }   // 100 m 넘게 떨어졌거나 어디서 잰 것인지 모르면 이 기록의 바닥이 아니다
     return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},x);
   };
-  if(d>BITE_NEAR_M)biteAsk(p,me,d,save);
+  if(d>BITE_NEAR_M&&d>(me.ac||0))biteAsk(p,me,d,save);   // 오차가 더 크면 떨어졌는지 알 수 없으므로 낚시 자리에 적는다
   else save(p.lat,p.lng,p.name);
 }
 
