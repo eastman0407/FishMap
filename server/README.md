@@ -1,11 +1,11 @@
 # 바다흐름지도 서버 (라즈베리파이 5)
 
 앱은 키 없이 이 서버에 묻고, 서버가 키를 붙여 원본에서 받아 저장해 둔다.
-**아직 앱은 이 서버를 쓰지 않는다** (앱 연결은 다음 단계).
+앱은 `index.html`의 `SERVER_DEF` 주소로 이 서버에 묻는다.
 
 ## 설치 (파이에서)
 ```sh
-git clone --depth 1 -b claude/keen-clarke-1cbl9k https://github.com/eastman0407/FishMap.git
+git clone --depth 1 https://github.com/eastman0407/FishMap.git
 cd FishMap/server
 python3 -m unittest -v test_server
 sudo sh install.sh

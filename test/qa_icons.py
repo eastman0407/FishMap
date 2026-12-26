@@ -10,6 +10,7 @@ sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0]
 src=src.replace("br.new_page(viewport=", "br.new_page(has_touch=True, viewport=")
 exec(src+r'''
+    main_tab('map')
     go(13,34.92,128.07,1200)
     # 자리 카드를 열기 전에 지도 도구를 눌러 1차 다섯의 그려진 크기를 잰다.
     pg.locator('#layersBtn').click()
@@ -134,7 +135,7 @@ exec(src+r'''
           len(set(seen))==4 and all(len(x)>=2 for x in seen),
           {'기본':base,'찾는 중':lcg,'현위치 이동':on,'따라가기':fol})
     check('I5b 찾는 중에는 내 자리 점을 안 찍는다 (아직 모르는 값을 찍으면 거짓말이다)',
-          not any('dOff' in c or 'dMid' in c or 'dLow' in c for c in lcg), lcg)
+          not any('pDot' in c or 'pRing' in c for c in lcg), lcg)
 
     # ---- I6 채운 점만 채운다 (어휘 규칙 4) ----
     v=E("(()=>{const bad=[];document.querySelectorAll('.navIcon,.fishmapIcon').forEach(s=>{"

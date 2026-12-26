@@ -25,7 +25,8 @@ exec(src+'''
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
     pg.wait_for_timeout(6000)  # 조류 예보 받기
-    E("document.querySelector('#planBtn').click()")
+    main_tab('today')
+    pg.locator('#todayPlan').click()
     for _ in range(80):
         if E("!!__QA.PLAN.res"): break
         pg.wait_for_timeout(300)
@@ -64,17 +65,19 @@ exec(src+'''
     E("document.querySelector('#nowBtn').click()"); pg.wait_for_timeout(300)
     o=E("[__QA.VDAY.k, __QA.tMin()===__QA.nowMin(), document.querySelector('#vdayTag').hidden, document.querySelector('#nowBtn').textContent, +document.querySelector('#slider').max, __QA.NOWF.on]")
     check('P14 [↩ 오늘로] → 오늘·지금으로 돌아오고 지금 따라가기 다시 켜짐', o==[0,True,True,'지금',2880,True], o)
-    E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=plan]').click()"); pg.wait_for_timeout(300)
+    main_tab('today')
+    pg.locator('#todayPlan').click()
+    pg.wait_for_timeout(300)
     E(f"document.querySelectorAll('#planCal .pc')[{i0+2}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdRec').click()"); pg.wait_for_timeout(300)
     r=E("[document.querySelector('.ptabs [data-tab=rec]').classList.contains('on'), document.querySelector('#recDay').value]")
     check('P15 [⭐ 이 날 추천] → 추천 탭이 그 날짜로', r==[True,'2'], r)
     E("while(window.__onBack&&window.__onBack()){}")
-    # 기준 바꾸기: 즐겨찾기 추가 후 다시 열기
+    # 기준 바꾸기: 저장한 자리 추가 후 다시 열기
     pg.screenshot(path=shot('shot_plan.png'))
     E("localStorage.setItem('fishmap.favs.v1',JSON.stringify([{lat:34.85,lng:128.2,name:'테스트포인트'}]))")
     E("__QA.openPlan()"); pg.wait_for_timeout(300)
     opts=E("[...document.querySelectorAll('#planBase option')].map(o=>o.textContent)")
-    check('P9 기준 지점 고르기 (화면 가운데·선택 지점·즐겨찾기)', any('화면 가운데' in o for o in opts), opts)
+    check('P9 기준 지점 고르기 (화면 가운데·선택 지점·저장한 자리)', any('화면 가운데' in o for o in opts), opts)
     E("window.__onBack()"); check('P10 뒤로가기로 닫힘', not E("document.querySelector('#planPanel').classList.contains('show')"))
     check('P11 스크립트 오류 없음', not errs, errs[:2])
     br.close()

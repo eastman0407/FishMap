@@ -20,23 +20,29 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""")
 # 기준 만조: 오늘 0시(KST)+11시41분
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 assert 'tideFcstHghLw' in src
 exec(src+'''
     go(12,34.92,128.07,0)
     for _ in range(60):
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
-    side, inset, gaps, widths=E("""(() => {
+    side, inset, gaps, sizes, shared, widths=E("""(() => {
       const side=document.querySelector('.side');
       const buttons=[...side.querySelectorAll('.ibtn')];
       const bounds=buttons.map(b=>b.getBoundingClientRect());
       return [buttons.map(b=>b.id), bounds[0].top-side.getBoundingClientRect().top,
         bounds.slice(1).map((r,i)=>r.top-bounds[i].bottom),
+        bounds.map(r=>[r.width,r.height]), buttons.every((b,i)=>{
+          const s=getComputedStyle(b);
+          return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.color===getComputedStyle(buttons[0]).color
+              &&s.borderTopWidth===(i?'1px':'0px');
+        })&&getComputedStyle(side).backgroundColor!=='rgba(0, 0, 0, 0)',
         ['#q','.top'].map(s=>document.querySelector(s).getBoundingClientRect().width)];
     })()""")
-    check('U1 지도 도구 셋은 첫 칸부터 일정한 간격, 검색 입력은 검색줄 전체를 채움',
-          side==['locBtn','planBtn','layersBtn'] and inset==0 and gaps[0]==gaps[1]>0 and widths[0]==widths[1],
-          [side,inset,gaps,widths])
+    check('U1 지도 도구 넷은 한 판에 48×48px과 구분선, 검색 입력은 검색줄 전체를 채움',
+          side==['locBtn','layersBtn','mapFavBtn','planBtn'] and inset==0 and gaps==[0,0,0]
+          and sizes==[[48,48]]*4 and shared and widths[0]==widths[1], [side,inset,gaps,sizes,shared,widths])
     E("document.querySelector('#layersBtn').click()")
     ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
     check('U2 보기 시트에 밤낚시 포함 토글 9개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','simBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
@@ -52,11 +58,23 @@ exec(src+'''
     for _ in range(100):
         if E("!__QA.REC.busy"): break
         pg.wait_for_timeout(300)
-    card=E("(()=>{const c=document.querySelector('#nowCard');return [c.classList.contains('topchips'),!!c.querySelector('#tideChip'),!!c.querySelector('#windChip'),!!c.querySelector('.samplebadge'),getComputedStyle(document.querySelector('#tideChip')).display]})()")
-    check('U6 지금 카드 하나에 조석·물때·바람·상태', card[:4]==[True,True,True,True] and card[4]!='none', card)
+    pg.locator('[data-main-tab=today]').click()
+    check('U6 오늘 추천은 바로 보이고 날씨·조석은 오늘 화면의 지정 위치에서 확인',
+          pg.locator('#nowRec').is_visible()
+          and pg.locator('#todayCurve + .todayWeather').count()==1 and pg.locator('.todayHero + #todayOptions').count()==1
+          and pg.locator('#todayNext').inner_text()=='삼천포 기준'
+          and pg.locator('#nowSeg,#forecastContext').count()==0)
+    pg.locator('[data-main-tab=map]').click()
+    card=E("""(() => {
+      const c=document.querySelector('#nowCard'), tide=c.querySelector('#tideChip');
+      const badge=document.querySelector('#mapTime button#dataModeBadge');
+      return [!!tide?.getClientRects().length,!!c.querySelector('#windChip'),
+        !!badge?.querySelector('.samplebadge')?.textContent.trim(),badge?.getBoundingClientRect().height];
+    })()""")
+    check('U6b 시간 조작부에 44px 자료 상태 단추', card[2] and card[3]>=44, card)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     pg.locator('#planPanel #favBtn').click()
-    check('U7 출조 도우미에서 즐겨찾기를 열면 출조 도우미는 닫힘',
+    check('U7 출조 도우미에서 저장한 자리를 열면 출조 도우미는 닫힘',
           E("!!document.querySelector('#favPanel.show') && !document.querySelector('#planPanel.show')"))
     E("window.__onBack()"); pg.wait_for_timeout(200)
     for _ in range(100):
@@ -65,7 +83,7 @@ exec(src+'''
     E("__QA.renderLog&&0"); n0=E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")
     E("if(window.__onBack)while(window.__onBack()){}"); E("document.querySelector('#biteFab').click()")
     t=E("document.querySelector('#toast').textContent")
-    check('U8 자리·위치 없으면 큰 입질 버튼이 안내', '현위치' in t and E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")==n0, t)
+    check('U8 자리·위치 없으면 큰 입질 버튼이 안내', '내 위치' in t and E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")==n0, t)
     E("__QA.placeMe(34.93,128.06,20)"); E("document.querySelector('#biteFab').click()")
     L1=E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]')")
     check('U9 내 위치가 있으면 그 자리로 입질 기록', len(L1)==n0+1 and abs(L1[0]['lat']-34.93)<1e-3 and L1[0]['name']=='내 위치', L1[0] if L1 else None)

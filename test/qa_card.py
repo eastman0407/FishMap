@@ -7,19 +7,14 @@ from qa_browser import launch_chromium
 from qa_paths import APP_URL, QA_DIR, shot
 
 
-SCALES = {"s": 90, "m": 100, "l": 170}
+SCALES = {"s": 90, "m": 100, "l": 130}
 ACTIONS = ["상세 보기", "길 안내", "주변 추천"]
-# T-W35 실측 상한(px). build-137에서 0px가 되면 해당 상한을 걷는다.
-# 자리·펼친 자리·추천 핀·길 안내를 펼친 추천 핀의 본문 순서다.
-BODY_OVERFLOW = {
-    (360, 90): (0, 12, 57, 109), (360, 100): (0, 28, 72, 124), (360, 170): (349, 460, 468, 541),
-    (390, 90): (0, 12, 57, 109), (390, 100): (0, 28, 72, 124), (390, 170): (349, 460, 468, 541),
-    (411, 90): (0, 0, 57, 109), (411, 100): (0, 28, 72, 124), (411, 170): (252, 363, 468, 541),
-}
+# 추천 핀 내부 요소의 기존 세로 넘침 상한(px).
 PIN_INNER_OVERFLOW = {
     90: {'.fc-title': 1, '[data-a="copy"]': 10},
     100: {'.fc-title': 2, '[data-a="copy"]': 9},
-    170: {'.fc-title': 3, '[data-a="copy"]': 2},
+    # 2026-12-10 큰 글씨 170→130: 상한은 170에서 잰 값이었다. 130에서 실측 6px(100의 9px보다 작다).
+    130: {'.fc-title': 3, '[data-a="copy"]': 6},
 }
 BRIDGE = """window.AndroidBridge={
   _p:{onbSeen:'1',theme:'dark',currentDisplayUnit:'m/s'},
@@ -40,7 +35,7 @@ OPEN_PLACE = """() => {
   document.querySelector('#iSpeed').textContent='0.42 m/s';
   document.querySelector('#iSlack').textContent='내일 13:05';
   __QA.setSlackIn(__QA.tMin()+96);
-  document.querySelector('#fcTide').textContent='지금 1.42 m · 만조 13:05';
+  document.querySelector('#fcTide').textContent='물높이 1.4 m · 올라가는 중 · 다음 만조 13:05';
 }"""
 
 
@@ -61,13 +56,11 @@ VERTICAL_OVERFLOW = """root => [root, ...root.querySelectorAll('*')].flatMap(el 
 })"""
 
 
-def overflow_limit(width, percent, overflow):
+def overflow_limit(percent, overflow):
     limits = {}
     regressions = []
-    for i, (card, found) in enumerate(overflow.items()):
-        limit = {'.cardBody': BODY_OVERFLOW[width, percent][i]}
-        if i >= 2:
-            limit.update(PIN_INNER_OVERFLOW[percent])
+    for card, found in overflow.items():
+        limit = PIN_INNER_OVERFLOW[percent] if card == '추천 핀 팝업' else {}
         limits[card] = limit
         for item in found:
             maximum = limit.get(item['where'], 0)
@@ -109,7 +102,9 @@ MEASURE = """root => {
       if(r.left<left-1||r.right>right+1||r.top<top-1||r.bottom>bottom+1){clipped.push(text);break;}
     }
   }
-  const safety=root.querySelector('#iBan,.pp-ban')?.getBoundingClientRect();
+  const warning=root.querySelector('#iBan,.pp-ban');
+  const safety=warning?.checkVisibility()?warning.getBoundingClientRect():null;
+  const heading=root.querySelector('.fc-h')?.getBoundingClientRect();
   const tools=['.legend','#biteFab','#zoomInBtn','#zoomOutBtn'].map(q=>{
     const r=document.querySelector(q).getBoundingClientRect();
     const w=Math.max(0,Math.min(r.right,card.right)-Math.max(r.left,card.left));
@@ -118,7 +113,7 @@ MEASURE = """root => {
   });
   const scroller=root.querySelector('.cardBody')||root;
   const map=document.querySelector('.mapbox').getBoundingClientRect();
-  return {actions,clipped,safety:safety?safety.top-card.top:null,width:card.width,height:card.height,
+  return {actions,clipped,safety:safety&&heading?safety.top-heading.bottom:null,width:card.width,height:card.height,
           content:scroller.scrollHeight,scroll:scroller.scrollHeight-scroller.clientHeight,tools,
           fitsMap:card.top>=map.top-1&&card.bottom<=map.bottom+1};
 }"""
@@ -149,7 +144,7 @@ def verify_flows(page):
     popup.locator('[data-a="fav"]').click()
     page.screenshot(path=shot('favorite-after.png'))
     frames = page.evaluate('cardFrames')
-    saved = page.evaluate("__QA.loadFavs().length===1 && document.querySelector('#pinPop [data-a=fav]')?.textContent==='★'")
+    saved = page.evaluate("__QA.loadFavs().length===1 && document.querySelector('#pinPop [data-a=fav]')?.classList.contains('on')")
     direct = saved and popup.is_visible() and not page.locator('#info').is_visible() and not frames
     print('☆ 첫 클릭:', json.dumps({'saved': saved, 'direct': direct, 'surfaceChanges': frames}, ensure_ascii=False))
     if direct:
@@ -203,6 +198,7 @@ def main():
 
             page.route('**/*', route)
             page.goto(APP_URL)
+            page.locator('[data-main-tab=map]').click()
             page.wait_for_function('window.__QA')
             page.evaluate("__QA.map.setView([34.92,128.07],15); document.fonts.ready")
             page.evaluate(OPEN_PLACE)
@@ -212,56 +208,69 @@ def main():
                 page.evaluate(OPEN_PLACE)
                 place = page.locator('#fCard')
                 settle(page)
-                collapsed = place.evaluate(MEASURE)
+                summary = place.evaluate(MEASURE)
                 overflow = {'자리 카드': place.evaluate(VERTICAL_OVERFLOW)}
-                if percent in (100,170):
+                if percent in (100,130):
                     page.screenshot(path=shot(f'place-{width}-{percent}.png'))
-                place.locator('#fcExtras summary').evaluate('(b)=>b.click()')
-                place.locator('#fcNav').evaluate('(b)=>b.click()')
-                assert place.locator('#fcNavs').is_visible()
-                settle(page)
-                expanded = place.evaluate(MEASURE)
-                overflow['펼친 자리 카드'] = place.evaluate(VERTICAL_OVERFLOW)
+                assert not place.locator('#fcMore').is_visible()
+                assert place.evaluate("""e => Math.abs(e.querySelector('#iSlack').getBoundingClientRect().right
+                  - e.querySelector('#iSpeed').getBoundingClientRect().right) <= 1""")
+                nav = page.locator('#navDlg:modal')
+                place.locator('#fcNav').click()
+                assert nav.locator('[data-nav]:visible').count() == 3
+                assert place.evaluate(MEASURE)['height'] == summary['height']
                 place_value = place.locator('#iSpeed').text_content()
-                if percent in (100,170):
-                    place.locator('#iSpeed').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
+                if percent in (100,130):
                     page.screenshot(path=shot(f'place-nav-{width}-{percent}.png'))
+                nav.locator('#navCancel').click()
                 page.evaluate(OPEN_PIN)
                 popup = page.locator('#pinPop')
                 page.wait_for_function("document.querySelector('#pinPop')._c?.addr")
                 settle(page)
-                overflow['추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
-                if percent in (100,170):
-                    page.screenshot(path=shot(f'pin-{width}-{percent}.png'))
-                popup.locator('[data-a="navs"]').evaluate('(b)=>b.click()')
-                assert popup.locator('.navs').is_visible()
-                settle(page)
                 pin = popup.evaluate(MEASURE)
-                overflow['길 안내를 펼친 추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
+                overflow['추천 핀 팝업'] = popup.evaluate(VERTICAL_OVERFLOW)
+                if percent in (100,130):
+                    page.screenshot(path=shot(f'pin-{width}-{percent}.png'))
+                popup.locator('[data-a="navs"]').click()
+                assert nav.locator('[data-nav]:visible').count() == 3
+                assert popup.evaluate(MEASURE)['height'] == pin['height']
+                if percent in (100,130):
+                    page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
+                nav.locator('#navCancel').click()
                 score = popup.locator('.pp-score').evaluate("e=>{const r=e.getBoundingClientRect(), t=document.createRange(); t.selectNodeContents(e); const x=t.getBoundingClientRect(); return {text:e.textContent.trim(), width:r.width, textWidth:x.width, font:getComputedStyle(e).fontSize, clipped:x.right>r.right+1}}")
                 print('score', width, percent, json.dumps(score, ensure_ascii=False))
                 pin_value = popup.locator('.pointMetric:last-child .pointValue').text_content()
-                if percent in (100,170):
-                    popup.locator('.pointMetric:last-child .pointValue').evaluate("(e)=>e.scrollIntoView({block:'nearest'})")
-                    page.screenshot(path=shot(f'pin-nav-{width}-{percent}.png'))
+                assert popup.locator('.pointMetric:first-child .pointValue').evaluate("""e => {
+                  const range=document.createRange(); range.selectNodeContents(e);
+                  return range.getClientRects().length===1 && e.textContent.includes('–');
+                }""")
                 page.evaluate('__QA.pinPopClose()')
-                slots_ok = (all([b['label'] for b in card['actions']] == ACTIONS
-                                and all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'])
-                                for card in (collapsed,pin))
+                place_actions = summary['actions']
+                # '오늘 자리로 정하기'는 이름 위 알약(#fcSetToday)으로 옮겨져 아래 단추 줄에는 셋만 남는다
+                pill = page.locator('#fCard #fcSetToday').bounding_box() or dict(height=44, y=-44)
+                head_box = page.locator('#fCard .fc-h').bounding_box()
+                heading_top = head_box['y'] if head_box else 1
+                slots_ok = ([b['label'] for b in place_actions] == ACTIONS
+                            and [b['label'] for b in pin['actions']] == ACTIONS
+                            and page.locator('#fCard #fcSetToday').inner_text().strip() == '오늘 자리로 정하기'
+                            and pill is not None and pill['height'] >= 44 and pill['y'] + pill['height'] <= heading_top + 1
+                            and all(all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'][:3])
+                                for card in (summary,pin))
                             and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
-                                    for a,b in zip(collapsed['actions'],pin['actions'])))
-                safety_gap = round(abs(collapsed['safety']-pin['safety']),1)
-                clipped = sorted(set(collapsed['clipped']+expanded['clipped']+pin['clipped']))
-                clear = all(tool['area']==0 for card in (collapsed,expanded) for tool in card['tools'])
-                limits, regressions = overflow_limit(width, percent, overflow)
+                                    for a,b in zip(summary['actions'],pin['actions'])))
+                safety_gap = (round(abs(summary['safety']-pin['safety']),1)
+                              if summary['safety'] is not None and pin['safety'] is not None else None)
+                clipped = sorted(set(summary['clipped']+pin['clipped']))
+                clear = all(tool['area']==0 for tool in summary['tools'])
+                limits, regressions = overflow_limit(percent, overflow)
                 status = '❌ 악화' if regressions else '⚠️ 알려진 결함' if any(overflow.values()) else '✅ 목표 충족'
                 print(status, f'V{width}-{percent} 세로 넘침(px), 목표 0',
                       json.dumps(dict(actual=overflow, limits=limits, regressions=regressions), ensure_ascii=False))
                 print(json.dumps(dict(width=width,font=percent,clipping=len(clipped),texts=clipped,slots=slots_ok,
-                                      safety_gap=safety_gap,place=collapsed,expanded=expanded,pin=pin), ensure_ascii=False))
+                                      safety_gap=safety_gap,place=summary,pin=pin), ensure_ascii=False))
                 values_shown = place_value==pin_value=='0.42 m/s'
-                results.append(slots_ok and safety_gap<=1 and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
-                               and all(card['fitsMap'] for card in (collapsed,expanded,pin)))
+                results.append(slots_ok and (safety_gap is None or safety_gap<=1) and not clipped and not score['clipped'] and bool(score['text']) and clear and values_shown
+                               and all(card['fitsMap'] for card in (summary,pin)))
                 results.append(not regressions)
             if width==411:
                 page.locator('#fontSeg [data-fs="m"]').evaluate('(b)=>b.click()')
@@ -271,7 +280,7 @@ def main():
             results.append(not errors)
             page.close()
         browser.close()
-    print(f'결과: {sum(results)}/{len(results)}')
+    print(f'\n결과 {sum(results)}/{len(results)}')
     return 0 if all(results) else 1
 
 

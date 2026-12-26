@@ -10,8 +10,8 @@ exec(source + r'''
     pg.wait_for_timeout(3000)
     check('상단 지도 버튼 4개는 글자 없이 독립된 접근성 이름을 가짐',
           E("[...document.querySelectorAll('.side button')].every(b=>!b.querySelector('small')&&!!b.getAttribute('aria-label'))"))
-    check('달력 아이콘이 날짜별 탭을 엶', E("""()=>{
-        document.querySelector('#planBtn').click();
+    check('다른 날 단추가 날짜별 탭을 엶', E("""()=>{
+        document.querySelector('#todayPlan').click();
         const active=document.querySelector('.ptabs .on').dataset.tab;
         document.querySelector('#planClose').click();
         return active==='plan';
@@ -21,6 +21,7 @@ exec(source + r'''
     #   `None`이었고 그 줄에서 묶음이 통째로 멈췄다(판정 2개만 찍고 중단).
     #   단추는 살아 있으니 **시트를 열고** 누른다. 길게 누르기 설명 풍선은 **그 단추에 없다** —
     #   새 단추에는 `밤낚시`라는 **이름이 적혀 있어** 설명이 필요 없다. 없어진 것을 재지 않는다.
+    main_tab('map')
     E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(400)
     night=pg.locator('#nightBtn')
     check('밤낚시 단추는 지도 보기 시트 안에 있고, 이름이 글자로 적혀 있다',
@@ -39,8 +40,11 @@ exec(source + r'''
     check('길게 누르고 손을 떼도 글자가 잡히지 않음', E("!getSelection().toString()"), E("getSelection().toString()"))
     E("__QA.setTheme('light')")
     E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#nowCard').scroll_into_view_if_needed()
     pages=E("""()=>{
-      const ids=['tideChip','driftChip','wxChip','windChip','skyChip'];   // phaseChip은 build-64에 없어졌다
+      const ids=['tideChip','driftChip','wxChip','windChip','skyChip','wtDd'];
       const q=id=>document.getElementById(id);
       for(const id of ids)q(id).style.display='none';
       // 🔴 2026-12-06 (E-Z): build-77이 `NCP.sticky`를 넣었다 — **한 번 내용이 있던 쪽은 다시 접지 않는다**
@@ -53,7 +57,7 @@ exec(source + r'''
       __QA.ncRepage();const empty=state();
       q('tideChip').style.display='block';q('tideChip').textContent='창선도 관측소 · 만조 20:32';
       __QA.ncRepage();const one=state();
-      for(const id of ids.filter(id=>id!=='wxChip')){
+      for(const id of ids.filter(id=>id!=='wxChip'&&id!=='wtDd')){
         q(id).style.display='block';q(id).textContent+=' 바람 파고 예보 긴 문장 20:32';
       }
       __QA.ncRepage(); const two=state();

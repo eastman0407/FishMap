@@ -11,10 +11,12 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -44,6 +46,12 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assets;
     private GeolocationPermissions.Callback pendingGeoCb;
     private String pendingGeoOrigin;
+    /** 기록 불러오기: <input type=file>이 열어 달라는 파일 고르기 창의 답을 받을 통로 */
+    private ValueCallback<Uri[]> fileCb;
+    private static final int REQ_FILE = 71;
+    private static final int REQ_CAM = 72;
+    private Uri camUri = null;
+    private File camFile = null;   // 카메라 임시 파일(앱 안). 찍기가 끝나면 갤러리에도 한 벌 저장한다
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
     private static String pendingShare = null;
@@ -124,8 +132,41 @@ public class MainActivity extends Activity {
                 } else {
                     pendingGeoCb = cb;
                     pendingGeoOrigin = origin;
-                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+                    if (!askingSafetyNotifications) requestLocationPermission();
                 }
+            }
+
+            // 기록 불러오기(CSV): 파일 고르기 창. 시스템 문서 선택기라 저장공간 권한이 필요 없다.
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                if (params != null && params.isCaptureEnabled()) {   // r42: '카메라' 단추 — 폰 카메라 앱으로 바로 찍는다
+                    try {
+                        File dir = new File(getCacheDir(), "cam"); dir.mkdirs();
+                        File f = new File(dir, "fish_" + System.currentTimeMillis() + ".jpg");
+                        camFile = f;
+                        camUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
+                        Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(cam, REQ_CAM);
+                        return true;
+                    } catch (Exception e) {
+                        // 카메라 앱을 못 열면 아래 사진 고르기로 넘어간다
+                    }
+                }
+                try {
+                    Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    it.addCategory(Intent.CATEGORY_OPENABLE);
+                    it.setType("*/*");   // 폰마다 CSV의 종류 이름이 달라(text/csv·ms-excel…) 다 보여 준다
+                    startActivityForResult(it, REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    cb.onReceiveValue(null);
+                    return false;
+                }
+                return true;
             }
         });
 
@@ -135,12 +176,31 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
         if (code == 7 && pendingGeoCb != null) {
             boolean ok = false;
             for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
             pendingGeoCb.invoke(pendingGeoOrigin, ok, false);
             pendingGeoCb = null;
+            if (safetyAfterLocation) requestSafetyPermission();
         }
+        if (code == 8) {
+            askingSafetyNotifications = false;
+            safetyNotificationsChanged();
+            if (pendingGeoCb != null) requestLocationPermission();
+        }
+    }
+
+    private boolean askingSafetyNotifications, safetyAfterLocation;
+    private void requestLocationPermission() {
+        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+    }
+    private void requestSafetyPermission() {
+        if (askingSafetyNotifications) return;
+        safetyAfterLocation = pendingGeoCb != null;
+        if (safetyAfterLocation) return;
+        askingSafetyNotifications = true;
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8);
     }
 
     @Override
@@ -156,6 +216,45 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** 카메라로 찍은 원본을 갤러리(Pictures/바다흐름지도)에도 저장한다. Android 10(API 29) 이상은 권한이 필요 없다.
+     *  9 이하는 저장 권한이 필요해 이번에는 건너뛴다(앱 안 기록 동작은 그대로). 실패해도 기록 만들기에는 영향 없음. */
+    private void saveCameraOriginalToGallery(final File src) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || src == null || !src.exists()) return;
+        new Thread(() -> {
+            try {
+                android.content.ContentValues v = new android.content.ContentValues();
+                v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, src.getName());
+                v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/바다흐름지도");
+                v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
+                Uri dst = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (dst == null) return;
+                try (InputStream in = new FileInputStream(src); java.io.OutputStream out = getContentResolver().openOutputStream(dst)) {
+                    if (out == null) { getContentResolver().delete(dst, null, null); return; }
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                v.clear();
+                v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(dst, v, null, null);
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_CAM && fileCb != null) {
+            fileCb.onReceiveValue(result == Activity.RESULT_OK && camUri != null ? new Uri[]{camUri} : null);
+            if (result == Activity.RESULT_OK && camFile != null) saveCameraOriginalToGallery(camFile);
+            fileCb = null; camUri = null; camFile = null; return;
+        }
+        if (code != REQ_FILE || fileCb == null) return;
+        Uri[] out = (result == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+        fileCb.onReceiveValue(out);
+        fileCb = null;
+    }
+
     @Override
     public void onBackPressed() {   // 안드 12 이하
         handleBack();
@@ -164,6 +263,14 @@ public class MainActivity extends Activity {
     /** 화면(자바스크립트)에서 부르는 기능들 */
     // U-47 손전등: 앱이 뒤로 가면 꼭 끔 (배터리·안전)
     private boolean torchOn = false;
+    private void safetyNotificationsChanged() {
+        if (web != null) web.post(() -> web.evaluateJavascript(
+            "window.__safetyNotificationsChanged&&window.__safetyNotificationsChanged()", null));
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        safetyNotificationsChanged();
+    }
     private String torchId() {
         try { android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE);
             for (String id : cm.getCameraIdList()) { Boolean f = cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
@@ -179,6 +286,12 @@ public class MainActivity extends Activity {
     class Bridge {
         private SharedPreferences prefs() { return getSharedPreferences("fishmap", Context.MODE_PRIVATE); }
 
+        @JavascriptInterface public String locationGranted() {
+            // 정밀 위치만 본다: WebView 위치 콜백(onGeolocationPermissionsShowPrompt)이 정밀 위치만 허락으로 치기 때문에,
+            // 대략적 위치만 허락한 기기에서 'yes'라 하면 근처 안내가 위치를 물을 때 권한 창이 뜬다(켤 때 묻지 않는다는 약속 위반).
+            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ? "yes" : "no";
+        }
+
         /** 앱 버전 (진단용): "1.19 (20)" */
         @JavascriptInterface public String appVersion() {
             try { android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -186,13 +299,22 @@ public class MainActivity extends Activity {
         }
         /** 안전 알림: 알림 권한 확인(없으면 요청). "ok" / "asked"(지금 물어봄) / "off"(꺼져 있음) */
         @JavascriptInterface public String notifyPrep() {
-            AlarmReceiver.ensureChannel(MainActivity.this);
-            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8));
+            String status = notifyStatus();
+            if ("ask".equals(status)) {
+                runOnUiThread(MainActivity.this::requestSafetyPermission);
                 return "asked";
             }
+            return status;
+        }
+        @JavascriptInterface public String notifyStatus() {
+            AlarmReceiver.ensureChannel(MainActivity.this);
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return "ask";
+            }
             android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            return nm.areNotificationsEnabled() ? "ok" : "off";
+            return nm.areNotificationsEnabled()
+                && nm.getNotificationChannel(AlarmReceiver.CH).getImportance() != android.app.NotificationManager.IMPORTANCE_NONE
+                ? "ok" : "off";
         }
         @JavascriptInterface public String scheduleAlarm(int id, String atMs, String title, String text) {
             try { return AlarmReceiver.schedule(MainActivity.this, id, Long.parseLong(atMs), title, text); } catch (Exception e) { return "err:" + e.getMessage(); }
@@ -225,13 +347,18 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { try { android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("주소", text)); } catch (Exception ignored) { } });
         }
-        /** REQ-75 짧은 진동: "done"(기록·저장·완료) = 확인 진동, 그 밖 = 톡 (권한 필요 없음).
+        /** 짧은 진동: "selection"은 탭·목록 선택, "done"은 저장·완료, 나머지는 일반 누름.
          *  물 차오름 경고는 이 길이 아니라 vibrate()로 따로 운다 — 아래 설명 참고. */
         @JavascriptInterface public void haptic(final String kind) {
             runOnUiThread(() -> { try {
-                int c = "done".equals(kind) && Build.VERSION.SDK_INT >= 30 ? android.view.HapticFeedbackConstants.CONFIRM
-                        : android.view.HapticFeedbackConstants.VIRTUAL_KEY;
-                web.performHapticFeedback(c);
+                int feedback = HapticFeedbackConstants.VIRTUAL_KEY;
+                if ("done".equals(kind) && Build.VERSION.SDK_INT >= 30) {
+                    feedback = HapticFeedbackConstants.CONFIRM;
+                } else if ("selection".equals(kind)) {
+                    feedback = Build.VERSION.SDK_INT >= 34 ? HapticFeedbackConstants.SEGMENT_TICK
+                            : HapticFeedbackConstants.CLOCK_TICK;
+                }
+                web.performHapticFeedback(feedback);
             } catch (Exception ignored) { } });
         }
         /** U-46 밤낚시: 화면 밝기 낮춤(켬) / 폰 설정대로(끔) — 권한 필요 없음 */
@@ -356,7 +483,7 @@ public class MainActivity extends Activity {
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
                 i.putExtra(Intent.EXTRA_SUBJECT, "바다흐름지도 백업");
-                try { startActivity(Intent.createChooser(i, "즐겨찾기 백업 보내기")); } catch (Exception ignored) {}
+                try { startActivity(Intent.createChooser(i, "나의 포인트 백업 보내기")); } catch (Exception ignored) {}
             });
         }
 

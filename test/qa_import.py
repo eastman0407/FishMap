@@ -57,7 +57,7 @@ exec(src+r'''
     csvText=E("window.__csv||window.__shared||''")
     check('I2 CSV가 만들어짐', bool(csvText), '%d자'%len(csvText))
     head=csvText.split('\n')[0].rstrip('\r')
-    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠"'), head[-40:])
+    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음"'), head[-40:])
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(csvText)
     got=stored()
@@ -97,7 +97,7 @@ exec(src+r'''
     # ── I7 예전 26칸 파일(기록 열쇠 없음)도 읽히고, 날짜·시각을 한국 시간으로 본다 ──
     rows=list(_csv.reader(_io.StringIO(csvText.lstrip('\ufeff'))))
     out=_io.StringIO(); w=_csv.writer(out,lineterminator='\n',quoting=_csv.QUOTE_ALL)
-    for r in rows: w.writerow(r[:-1])
+    for r in rows: w.writerow(r[:-6])  # r15: 끝의 기록 열쇠+채비 3칸+추정 항목을 뗀다
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(out.getvalue())
     old=stored()
@@ -112,15 +112,19 @@ exec(src+r'''
     check('I8b 가져오기 직전 사본은 따로 둔다',
           E("'fishmap.log.bak.v1' in localStorage || localStorage.getItem('fishmap.log.bak.v1')===null"))
 
-    # ── I10 앱에서는 '표에서 가져오기'가 붙여넣기를 편다 ──
-    #   웹뷰에 파일 선택창이 없어(onShowFileChooser 미구현) 파일 고르기를 그대로 두면
-    #   눌러도 아무 일이 없는 '죽은 단추'가 된다. 앱에서는 바로 붙여넣기가 열려야 한다.
-    E("document.getElementById('logPasteWrap').open=false")
-    E("document.getElementById('logImp').click()"); pg.wait_for_timeout(300)
-    check('I10 앱에서 가져오기를 누르면 붙여넣기가 펴진다',
-          E("document.getElementById('logPasteWrap').open")==True)
-    check('I10b 붙여넣기 칸에 손이 가 있다',
-          E("document.activeElement===document.getElementById('logPasteBox')"))
+    # ── I10 앱에서도 '저장해 둔 기록 불러오기'가 파일 고르기를 연다 (r13) ──
+    #   웹뷰가 파일 고르기 창을 열도록 MainActivity.onShowFileChooser를 넣었다. 단추는 앱·웹 가리지 않고 파일을 고른다.
+    import tempfile, os
+    tmp=os.path.join(tempfile.mkdtemp(),'기록.csv'); open(tmp,'w',encoding='utf-8').write(csvText)
+    E("localStorage.setItem('fishmap.log.v1','[]')")
+    E("document.getElementById('movePanel').classList.add('show')")  # r13: 가져오기는 '데이터 옮기기' 시트 안
+    with pg.expect_file_chooser(timeout=4000) as fc:
+        E("document.getElementById('logImp').click()")
+    check('I10 앱에서 가져오기를 누르면 파일 고르기가 열린다', fc.value is not None)
+    fc.value.set_files(tmp); pg.wait_for_timeout(700)
+    check('I10b 고른 파일로 기록이 들어오고 시트가 닫힌다',
+          len(stored())>0 and not E("document.getElementById('movePanel').classList.contains('show')"), len(stored()))
+    check('I10c 붙여넣기는 파일 대신 붙여넣기로 남아 있다', E("document.getElementById('logPasteSum').textContent")=='파일 대신 붙여넣기')
 
     check('I9 스크립트 오류 없음', not errs, errs[:2])
     br.close()

@@ -8,12 +8,13 @@
 이 시험이 잡는 것은 '글이 많다'가 아니라 '한 문장이 줄을 넘어간다'이다.
 값·이름처럼 길이를 앱이 못 정하는 것은 **줄임표(…)**로 끝낸다 — 그것은 접힌 것이 아니다.
 
-지원 폭 360·390·411 × 글씨 100%·170%를 보고, 추천 핀 복사 단추는 90%까지 잰다.
+지원 폭 360·390·411 × 글씨 100%·130%를 보고, 추천 핀 복사 단추는 90%까지 잰다.
 """
 from pathlib import Path
 import os
 
 from qa_card import SCALES, set_font
+from qa_paths import QA_DIR
 
 source = Path('test/qa_realshape.py').read_text(encoding='utf-8').split('    c0=calls()')[0]
 source = source.replace("br.new_page(viewport={'width':411,'height':700})",
@@ -97,7 +98,7 @@ exec(source + r'''
     #   통째로 중단된다** — push·full에서 판정 열아홉을 잃는다. 실제로 그렇게 죽었다.
     #   그래서 ① 기본값을 이 저장소에 **실제로 있는** 자리로 바꾸고(이름표 그림이 쓰는 것과 같다),
     #   ② 그래도 없으면 **실패를 남기고 넘어간다.** 없는 것을 기다리다 멈추지 않는다.
-    leaflet = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or '.qa/t-w10-lib')
+    leaflet = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet')
     have_leaflet = (leaflet / 'leaflet.min.js').exists() and (leaflet / 'leaflet.min.css').exists()
     if not have_leaflet:
         check('긴 출처를 재려면 실제 Leaflet이 있어야 한다', False,
@@ -107,54 +108,45 @@ exec(source + r'''
         real.route('**/leaflet.min.js', lambda r: r.fulfill(path=str(leaflet / 'leaflet.min.js'), content_type='text/javascript'))
         real.route('**/leaflet.min.css', lambda r: r.fulfill(path=str(leaflet / 'leaflet.min.css'), content_type='text/css'))
         real.goto(APP); real.wait_for_timeout(1500)
+        real.locator('[data-main-tab=map]').click()
         real.evaluate("__QA.map.attributionControl.addAttribution('해양예보 © 국립해양조사원')")
-        for w in (360, 390, 411):
-            for fs in ('m', 'l'):
-                real.set_viewport_size({'width': w, 'height': 780})
-                set_font(real, fs, SCALES[fs])
-                info = real.evaluate("""() => {
-                  const e=document.querySelector('.leaflet-control-attribution');
-                  if(!e) return null;
-                  const pseudo=getComputedStyle(e,'::after'); e.click();
-                  const t=document.querySelector('#toast'), range=document.createRange();
-                  range.selectNodeContents(t);
-                  const tops=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1).map(r=>Math.round(r.top));
-                  const a=e.getBoundingClientRect();
-                  const overlaps=['.legend','#biteFab'].map(s=>{const b=document.querySelector(s).getBoundingClientRect();
-                    return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));});
-                  return {lines:new Set(tops).size, text:e.textContent, overlaps, label:pseudo.content, clipped:e.scrollWidth>e.clientWidth,
-                    shown:pseudo.display!=='none' && pseudo.visibility==='visible' && +pseudo.opacity>0 && parseFloat(pseudo.fontSize)>0 && a.width>0 && a.height>0,
-                    rect:a.toJSON(), legend:document.querySelector('.legend').getBoundingClientRect().toJSON()};
-                }""")
-                check(f'긴 출처 한 줄 {w}@{fs}', bool(info and '국립해양조사원' in info['text'] and info['lines']==1), info)
-                check(f'긴 출처 범례·입질 단추와 겹침 없음 {w}@{fs}', bool(info and not any(info['overlaps'])), info)
-                check(f'출처 버튼 문구가 보이고 잘리지 않음 {w}@{fs}', bool(info and '지도 출처 ›' in info['label'] and info['shown'] and not info['clipped']), info)
-        detail = real.evaluate("""() => {
-          const e=document.querySelector('.leaflet-control-attribution'), r=e.getBoundingClientRect();
-          const original=e.textContent, style=getComputedStyle(e); e.click();
-          const t=document.querySelector('#toast');
-          return {width:r.width,height:r.height,
-            full:t.textContent===original,shown:getComputedStyle(t).display!=='none'};
-        }""")
-        check('긴 출처 44px 터치·전체 보기', bool(detail and detail['width']>=44 and detail['height']>=44 and detail['full'] and detail['shown']), detail)
-        for theme in ('dark', 'light'):
-            contrast = real.evaluate("""theme => {
-              document.documentElement.dataset.theme=theme;
-              const e=document.querySelector('.leaflet-control-attribution'), s=getComputedStyle(e);
-              const lum=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x=+x/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
-              const bg=s.backgroundColor.match(/[\d.]+/g).map(Number), base=theme==='dark'?[0,0,0]:[255,255,255];
-              const blended='rgb('+base.map((v,i)=>bg[i]*bg[3]+v*(1-bg[3])).join(',')+')';
-              const a=lum(s.color), b=lum(blended); return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-            }""", theme)
-            check(f'출처 글자 대비 {theme} 3 이상', contrast>=3, contrast)
+        # r33: 지도 아래 출처는 숨기고 시작(로딩) 화면 맨 아래 한 줄로 옮겼다(사용자 결정). 칸은 남기되 보이지 않아야 한다.
+        hidden = real.evaluate("() => { const c=document.querySelector('#mapCredits'); return [getComputedStyle(c).display, c.getBoundingClientRect().height]; }")
+        check('지도 아래 출처 칸은 숨김(r33)', hidden[0] == 'none' and hidden[1] == 0, hidden)
         real.close()
 
     # 🔴 아래는 **가짜 지도(pg)로만** 재는 것이다. 실제 Leaflet이 없어도 반드시 돌아야 한다 —
     #   `if have_leaflet:` 아래에 두면 라이브러리가 없는 곳에서 판정 열아홉이 **조용히 사라진다.**
     # O1~O6: 첫 화면 — 지원 폭 셋 × 글씨 둘
+    main_tab('map')
     for w, h in ((360, 780), (390, 844), (411, 914)):
         for fs in ('m', 'l'):
             look(w, h, fs, f'O{w}@{fs}')
+
+    # r39: 안내문(토스트) — 문장마다 한 줄, 줄 중간에서 꺾이지 않는다.
+    import re as _re
+    _src = Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
+    _msgs = []
+    for _m in _re.finditer(r"toast(?:Undo|Act)?\(\s*([`'])((?:\\.|(?!\1).)*?)\1", _src):
+        _s = _re.sub(r"\$\{[^}]*\}", "3", _m.group(2)).replace("\\n", "\n").replace("\\'", "'")
+        if _s not in _msgs and len(_s) > 3:
+            _msgs.append(_s)
+    TOASTJS = """msg => { __QA.toast(msg, 60000); const t=document.querySelector('#toast'); const bad=[];
+      const vw=innerWidth;
+      for (const s of t.querySelectorAll('.ts')) { const r=s.getBoundingClientRect(), lh=parseFloat(getComputedStyle(s).lineHeight)||s.getBoundingClientRect().height;
+        const rng=document.createRange(); rng.selectNodeContents(s); const tops=new Set([...rng.getClientRects()].map(q=>Math.round(q.top/4)));
+        if (tops.size>1 || r.right>vw+1 || r.left<-1) bad.push(s.textContent); }
+      if (!t.querySelector('.ts')) { const r=t.getBoundingClientRect(); const rng=document.createRange(); rng.selectNodeContents(t); const tops=new Set([...rng.getClientRects()].map(q=>Math.round(q.top/4))); if (tops.size>1||r.right>vw+1||r.left<-1) bad.push(t.textContent); }
+      t.style.display='none'; return bad; }"""
+    toast_bad = []
+    for w, h in ((360, 780), (411, 914)):
+        for fs in ('m', 'l'):
+            pg.set_viewport_size({'width': w, 'height': h}); set_font(pg, fs, SCALES[fs]); pg.wait_for_timeout(300)
+            for msg in _msgs:
+                got = pg.evaluate(TOASTJS, msg)
+                if got: toast_bad.append((w, fs, got))
+    check(f'T1 안내문 {len(_msgs)}개가 폭 360·411 × 글씨 100·130%에서 문장 중간에 꺾이지 않는다',
+          not toast_bad and len(_msgs) > 40, toast_bad[:6])
 
     # 한 글자짜리 두 마디를 같은 줄과 서로 다른 줄에 차례로 놓아 판정기를 확인한다.
     fixture = pg.evaluate("""scan => {
@@ -186,11 +178,16 @@ exec(source + r'''
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
         E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#fcExtras summary').click(); document.querySelector('#fcNav').click()")
         seen.extend([dict(x, at=f'자리 카드/{fs}') for x in cuts('place')])
+        pg.locator('#fcNav').click()
+        seen.extend([dict(x, at=f'자리 길 안내/{fs}') for x in cuts('place-nav')])
+        pg.locator('#navCancel').click()
+        E("__QA.pointView('none')")
         E('(' + OPEN_PIN + ')()'); pg.wait_for_timeout(400)
-        E("document.querySelector('#pinPop [data-a=navs]').click()")
         seen.extend([dict(x, at=f'추천 팝업/{fs}') for x in cuts('pin')])
+        pg.locator('#pinPop [data-a=navs]').click()
+        seen.extend([dict(x, at=f'추천 길 안내/{fs}') for x in cuts('pin-nav')])
+        pg.locator('#navCancel').click()
         E("__QA.pinPopClose(); __QA.pointView('none')")
 
         E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)

@@ -44,10 +44,9 @@ def tool(q):  # build-36: 도구 버튼은 레이어 시트 안에 있음 → �
     E(pg,"document.querySelector('#layerPanel').classList.add('show')"); pg.click(q); E(pg,"document.querySelector('#layerPanel').classList.remove('show')")
 
 def open_favorites(pg):
-    if pg.locator('#info.show #infoDown').is_visible():
-        pg.locator('#infoDown').click()
-    pg.locator('#planBtn').click()
-    pg.locator('#planPanel #favBtn').click()
+    if pg.locator('#info.show').is_visible():
+        pg.evaluate('__QA.INFO_DRAG.animate(true)')
+    pg.locator('#mapFavBtn').click()
 
 def page(br,prefs):
     ctx=br.new_context(viewport={'width':390,'height':760},geolocation={'latitude':34.915,'longitude':128.06},permissions=['geolocation'])
@@ -62,6 +61,7 @@ def page(br,prefs):
     pg.route('**/tile.openstreetmap.org/**',ht)
     pg.route('**/nominatim.openstreetmap.org/**',lambda r:r.fulfill(body=json.dumps([{'name':'신수도','display_name':'신수도, 사천시, 경상남도','lat':'34.905','lon':'128.06'}]),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'}))
     pg.goto(APP_URL); pg.wait_for_timeout(1500)
+    pg.locator('[data-main-tab=map]').click()
     if pg.locator('#onbX').is_visible():
         pg.locator('#onbX').click()
     return pg,errs
@@ -112,16 +112,19 @@ with sync_playwright() as p:
     check('B8 시간 슬라이더', E(pg,"__QA.tMin()")==600, pg.inner_text('#timeLabel'))
     pg.click('#play'); pg.wait_for_timeout(1500); t1=E(pg,"__QA.tMin()"); pg.click('#play')
     check('B9 재생 버튼', t1>600, f"600→{t1:.0f}")
-    # 즐겨찾기
-    pg.evaluate("document.querySelector('#info').classList.contains('show')||document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); pg.click('#starBtn'); pg.fill('#favName','테스트포인트'); pg.click('#favSave'); pg.wait_for_timeout(300)
-    check('B10 즐겨찾기 저장(REQ-06)', any(f['name']=='테스트포인트' for f in E(pg,"__QA.loadFavs()")))
+    # 저장한 자리
+    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
+    dlg.get_by_label('포인트 이름').fill('테스트포인트')
+    dlg.get_by_label('메모 (선택)',exact=True).fill('썰물 때 문어')
+    dlg.get_by_role('button',name='저장',exact=True).click()
+    check('B10 저장한 자리 모달에서 이름·메모 저장(REQ-06)', any(f['name']=='테스트포인트' and f.get('memo')=='썰물 때 문어' for f in E(pg,"__QA.loadFavs()")))
     open_favorites(pg)
-    check('B11 즐겨찾기 목록에 현재 흐름', 'm/s' in pg.inner_text('#favList') or '불러와요' in pg.inner_text('#favList'), pg.inner_text('#favList')[:60])
+    check('B11 저장한 자리 목록에 현재 흐름', 'm/s' in pg.inner_text('#favList') or '불러와요' in pg.inner_text('#favList'), pg.inner_text('#favList')[:60])
     # build-126 E-6: 행의 더보기 메뉴를 열어 지운다.
     row=pg.locator('#favList .fav',has_text='테스트포인트')
     row.locator('.favMore').click()
     row.get_by_role('button',name='지우기',exact=True).click(); pg.wait_for_timeout(200)
-    check('B12 즐겨찾기 삭제', len(E(pg,"__QA.loadFavs()"))==0)
+    check('B12 저장한 자리 삭제', len(E(pg,"__QA.loadFavs()"))==0)
     pg.click('#favClose')
     # 검색
     pg.fill('#q','삼천포'); pg.press('#q','Enter'); pg.wait_for_timeout(1800)
@@ -256,17 +259,20 @@ with sync_playwright() as p:
     check('H6 걸어가면 내 위치 갱신 (GPS 잠깐 끊겨도 유지)', s2 and abs(s2['lat']-34.905)<1e-4 and E(pg,"__QA.FOLLOW.on"), s2)
     E(pg,"_map.fire('dragstart')"); pg.wait_for_timeout(300)
     check('H7 지도 손으로 움직이면 따라가기 꺼짐', not E(pg,"__QA.FOLLOW.on"))
-    # 즐겨찾기 백업
-    pg.evaluate("document.querySelector('#info').classList.contains('show')||document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(300); pg.click('#starBtn'); pg.fill('#favName','백업시험A'); pg.click('#favSave'); pg.wait_for_timeout(200)
+    # 저장한 자리 백업
+    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
+    dlg.get_by_label('포인트 이름').fill('백업시험A')
+    dlg.get_by_label('메모 (선택)',exact=True).fill('선착장 앞')
+    dlg.get_by_role('button',name='저장',exact=True).click()
     open_favorites(pg); pg.click('#favExport'); pg.wait_for_timeout(300)
     shared=E(pg,"window.__shared||''")
-    check('H8 즐겨찾기 백업 보내기(REQ-25)', shared.startswith('바다흐름지도-즐겨찾기:') and '백업시험A' in shared, shared[:60])
+    check('H8 저장한 자리 백업 보내기(REQ-25)', shared.startswith('바다흐름지도-즐겨찾기:') and '백업시험A' in shared and '선착장 앞' in shared, shared[:90])
     check('H9 스크립트 오류 없음', not errs, errs[:2])
     pg.close()
     # 새 폰(빈 앱)에 복원
     pg,errs=page(br,{})
     open_favorites(pg); pg.click('#favImportOpen'); pg.fill('#favImportText','카톡에서 복사:\n'+shared); pg.click('#favImport'); pg.wait_for_timeout(300)
-    check('H10 백업 넣기(복원)', any(f['name']=='백업시험A' for f in E(pg,"__QA.loadFavs()")), pg.inner_text('#toast'))
+    check('H10 백업 넣기(이름·메모 복원)', any(f['name']=='백업시험A' and f.get('memo')=='선착장 앞' for f in E(pg,"__QA.loadFavs()")), pg.inner_text('#toast'))
     pg.click('#favImportOpen'); pg.fill('#favImportText',shared); pg.click('#favImport'); pg.wait_for_timeout(300)
     check('H11 같은 백업 두 번 넣어도 중복 안 생김', len(E(pg,"__QA.loadFavs()"))==1, pg.inner_text('#toast'))
     pg.close()

@@ -7,7 +7,6 @@ body=r'''
     PP="document.querySelector('#pinPop').classList.contains('show')"
     FC="document.querySelector('#fCard').classList.contains('show')"
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # ── U-44 ──
     r=E("['창원시성산구','안산시상록구','포항시남구','사천시','수원시','중구','서귀포시','부산 해운대구'].map(__QA.sggFixName)")
     check('N1 시·구 이름 붙은 것만 띄움 (사천시·중구 등은 그대로)', r==['창원시 성산구','안산시 상록구','포항시 남구','사천시','수원시','중구','서귀포시','부산 해운대구'], r)
@@ -72,31 +71,32 @@ body=r'''
           fit['inside'] and fit['share']<=50 and not fit['cut'], fit)
     check('F4 유속 칸에 방향·상태·수온 함께 표시', all(k in m['v'] for k in ['유속','m/s','수온']) and m['wt'] and E("['#iDir','#iState'].every(s=>document.querySelector(s).textContent.trim())"), m['v'])
     E("document.querySelector('#fcNav').click()"); pg.wait_for_timeout(300)
-    nv=E("[document.querySelector('#fcNavs').hidden, [...document.querySelectorAll('#fcNavs [data-nav]')].map(b=>b.dataset.nav)]")
-    check('F5 [길 안내] → TMAP·카카오맵·네이버지도 고르기', nv==[False,['tmap','kakao','naver']], nv)
-    d=E("(()=>{const d=__QA.fcDest(); const s=__QA.sel(); const cp=__QA.coastPt(s.lat,s.lng); return [d.la,d.lo,cp&&cp.km<15?cp.la:s.lat,cp&&cp.km<15?cp.lo:s.lng];})()")
-    check('F6 F28 길 안내 목적지 = 가장 가까운 해안 점 (U-16과 같은 점)', d[0]==d[2] and d[1]==d[3], d)
-    E("__QA.NAVS.tmap&&0; document.querySelector('#fcNavs [data-nav=tmap]').click()"); pg.wait_for_timeout(300)
+    nv=E("[document.querySelector('#navDlg').matches(':modal'), [...document.querySelectorAll('#navDlg [data-nav]')].map(b=>b.dataset.nav)]")
+    check('F5 [길 안내] → TMAP·카카오맵·네이버지도 고르기', nv==[True,['tmap','kakao','naver']], nv)
+    d=E("(()=>{const d=__QA.fcDest(); const s=__QA.sel(); return [d.la,d.lo,s.lat,s.lng];})()")
+    check('F6 F28 길 안내 목적지 = 사용자가 찍은 좌표 그대로 (r29)', d[0]==d[2] and d[1]==d[3], d)
+    E("window.__navLast=null; document.querySelector('#navDlg [data-nav=tmap]').click()"); pg.wait_for_timeout(800)
     nl=E("window.__navLast&&window.__navLast.url||''")
-    check('F7 TMAP 주소에 해안 점 좌표', ('%.4f'%d[0]) in nl or ('%.3f'%d[0]) in nl, nl[:140])
+    check('F7 TMAP 주소가 만들어짐(좌표는 바다 위면 가까운 육지로 옮겨질 수 있음 — qa_navdest에서 따로 확인)', nl.startswith('tmap://route'), nl[:140])
     E("__QA.pointView('none')")
     E("""(()=>{const c=__QA.map.containerPointToLatLng([200,300]), n=Date.now(); __QA.pinPop({la:c.lat,lo:c.lng,score:82,fav:'시험 자리',dong:'시험동',rocks:2,
       best:{sp:0.8,f:1,w:{s:n+3600e3,t:n+7200e3,ms:n+5400e3,hi:true}}},0,{n:'시험군'});})()"""); pg.wait_for_timeout(500)
     p6=E("""(()=>{const f=document.querySelector('#pinPop'); return {h:f.offsetHeight, lbl:[...f.querySelectorAll('.fc-a button')].map(b=>b.textContent), hasStar:!!f.querySelector('.pp-h .star'), win:!!f.querySelector('.pointMetrics .pointMetric'), v:f.querySelector('.pointMetrics').textContent,
       btn:[...f.querySelectorAll('.fc-a button')].map(b=>Math.round(b.getBoundingClientRect().height)), ov:[...f.querySelectorAll('.fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)};})()""")
     check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부 시간 큰 칸', p6['lbl']==['상세 보기','길 안내','주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
-    # 같은 까닭으로 P6의 290px도 지도 기준으로 바꾼다 (E-Z 판정, 2026-12-06).
-    pf=E("""(()=>{const f=document.querySelector('#pinPop'), M=document.querySelector('#map');
-      const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect(), body=f.querySelector('.cardBody');
-      return {inside: Math.round(r.top)>=Math.round(mm.top)-1 && Math.round(r.bottom)<=Math.round(mm.bottom)+1,
-        h:Math.round(r.height), share:Math.round(r.height/mm.height*100),
+    pf=E("""(()=>{const f=document.querySelector('#pinPop'), body=f.querySelector('.cardBody');
+      const r=f.getBoundingClientRect(), m=document.querySelector('#map').getBoundingClientRect();   // r31: 가운데는 '지도 영역' 기준
+      return {centered:Math.abs(r.left-m.left-(m.right-r.right))<=1
+                       && Math.abs(r.top-m.top-(m.bottom-r.bottom))<=1,
+        scroll:Math.max(f.scrollHeight-f.clientHeight,body.scrollHeight-body.clientHeight),
         cut:[...f.querySelectorAll('.pointMetric,.fc-a button')].some(e=>e.scrollWidth>e.clientWidth+1)};})()""")
-    check('P2 P6도 지도 안에 들어가고 절반 넘게 덮지 않는다 · 유속·수온 한 줄',
-          pf['inside'] and pf['share']<=50 and not pf['cut'] and '유속' in p6['v'] and '수온' in p6['v']
+    check('P2 가운데 팝업에 세로 스크롤 없음 · 유속·수온 한 줄',
+          pf['centered'] and pf['scroll']<=0 and not pf['cut'] and '유속' in p6['v'] and '수온' in p6['v']
           and E("!!document.querySelector('#pinPop .pointMetrics [data-symbol=temperature]')"), [pf, p6['v']])
     E("document.querySelector('#pinPop [data-a=navs]').click()"); pg.wait_for_timeout(200)
-    pn2=E("[document.querySelector('#ppNavs').hidden,[...document.querySelectorAll('#ppNavs [data-nav]')].map(b=>b.dataset.nav)]")
-    check('P3 P6 [길 안내] → 3개 고르기', pn2==[False,['tmap','kakao','naver']], pn2)
+    pn2=E("[document.querySelector('#navDlg').matches(':modal'),[...document.querySelectorAll('#navDlg [data-nav]')].map(b=>b.dataset.nav)]")
+    check('P3 P6 [길 안내] → 3개 고르기', pn2==[True,['tmap','kakao','naver']], pn2)
+    E("document.querySelector('#navCancel').click()")
     # 큰 글씨 130%: 그림 글자 빼고도 안 넘침
     E("document.documentElement.style.fontSize='130%'; __QA.fcFit()"); pg.wait_for_timeout(300)
     bg=E("[document.querySelector('#pinPop .fc-a').classList.contains('noemo'), [...document.querySelectorAll('#pinPop .fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)]")

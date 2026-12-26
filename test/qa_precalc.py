@@ -3,7 +3,7 @@
 import sys, time
 from playwright.sync_api import sync_playwright
 from qa_browser import launch_chromium
-from qa_paths import APP_URL
+from qa_paths import APP_URL, QA_DIR
 
 res=[]
 def check(name, ok, detail=''):
@@ -12,6 +12,7 @@ def check(name, ok, detail=''):
 with sync_playwright() as p:
     br=launch_chromium(p)
     pg=br.new_page()
+    pg.route('**/leaflet.min.js', lambda route: route.fulfill(path=QA_DIR / 'stub.js', content_type='text/javascript'))
     errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto(APP_URL, wait_until='domcontentloaded')
     pg.wait_for_timeout(2000)

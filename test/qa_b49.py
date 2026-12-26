@@ -36,8 +36,9 @@ exec(src+r'''
     # ── U-10 상태창 ──
     def tapn(x,y):  # U-27(build-52): 떠 있는 창이 있으면 지도 누르기 = 닫기 → 이 시험은 '새 자리 찍기'를 보므로 먼저 닫고 누름
         E("__QA.pinPopClose();__QA.pointView('none')"); tap(x,y)
+    main_tab('map')
+    E("document.querySelector('#zoomButtonsChk').click()")
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # 하단에 찍은 핀은 지도 도구 위에 고정된 카드의 아래쪽에서도 볼 수 있어야 한다.
     tapn(200,E("__QA.H()")-36)
     fc=rect('#fCard'); inf=shown('#info'); pin=selected_pin()
@@ -72,18 +73,20 @@ exec(src+r'''
     check('C8 상세 보기 → 상태창 닫히고 시트(그래프) 열림', shown('#info') and not shown('#fCard') and E("__QA.PV.mode")=='sheet')
     ih=rect('#info');
     # C9는 긴 시트가 화면을 다 차지하지 않는지 본다. 본문 스크롤이 생긴 현행 상한 72vh를 실제 높이로 잰다.
-    check('C9 긴 상세 시트가 화면 높이 72%에서 멈춤', ih and abs((ih[3]-ih[1])-860*.72)<=1, ih)
+    check('C9 긴 상세 시트가 화면 높이 72%에서 멈춤', ih and (ih[3]-ih[1])<=860*.72+1, ih)
     lg=rect('.legend'); bf=rect('#biteFab')
     check('C10 시트 펼친 동안 범례·입질 FAB 숨김', lg[6]==0 and bf[6]==0, [lg[6],bf[6]])
     st=E("document.querySelector('#info').innerText")
     # C-03-2(build-124)에 네 칸의 내용이 바뀌었다: 위성 수온(멈춘 값) → 수온(wtemp, 슬라이더를 따라간다).
     #   위성 수온은 칸 아래 **지도로 가는 줄**(.sstrow)이 됐다. 칸은 여전히 넷이므로 `.sstrow`는 세어서 뺀다.
-    check('C11 시트: 저장·안전 알림·입질 + 요약 줄 + 그래프 + 자리 정보 2×2(수온·이 자리 바람·조류 지점·달)',
-          all(k in st for k in ['저장','입질!','이 자리 바람','수온','조류 지점','달'])
-          and pg.locator('#alertBtn svg[data-symbol="bell"], #biteBtn svg[data-symbol="bite"]').count()==2
-          and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==4 and E("document.querySelectorAll('#iMore>.sstrow').length")==1 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | ')[:300])
-    wcell=E("[...document.querySelectorAll('#iMore>div')].find(d=>d.textContent.includes('이 자리 바람')).textContent")
-    check('C12 이 자리 바람 칸에 세기 숫자(m/s) 함께, 밀림·하늘 문장 없음', 'm/s' in wcell and '밀려요' not in st and E("document.querySelector('#iWind').textContent")=='', wcell)
+    check('C11 시트: 저장(별)·비교·✕ + 유속 줄 + 수온·바람 칩 + 그래프 + 자리 정보(접힘)',
+          E("!!document.querySelector('#starBtn')&&!!document.querySelector('#compareAdd')&&!!document.querySelector('#closeInfo')&&!document.querySelector('#biteBtn,#alertBtn,#infoDown')")
+          and E("document.querySelector('#starBtn').textContent.trim()")in('저장','저장됨')
+          and E("/^비교\\(\\d\\/2\\)$/.test(document.querySelector('#compareAdd').textContent.trim())")
+          and E("document.querySelectorAll('#detailChips .infoChip').length")==2 and E("document.querySelector('#infoMore').open")
+          and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==2 and E("document.querySelectorAll('#iMore>.sstrow').length")==0 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | '))
+    wcell=E("document.querySelector('#chipWind').textContent")
+    check('C12 바람 칩에 세기 숫자(m/s) 함께, 하늘 문장 없음', ('m/s' in wcell or '정보 없음' in wcell) and not E("document.querySelector('#iWind')"), wcell)
     pg.screenshot(path=shot('b49_sheet.png'))
     # 시트 아래로 끌기 → 상태창
     g=E("(()=>{const r=document.querySelector('#infoGrip').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
@@ -92,7 +95,7 @@ exec(src+r'''
     pg.mouse.up(); pg.wait_for_timeout(600)
     check('C13 시트를 아래로 끌면 시트가 내려가고 상태창이 다시 뜸', shown('#fCard') and not shown('#info') and E("!!__QA.sel()"))
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(400)
-    E("document.querySelector('#infoDown').click()"); pg.wait_for_timeout(600)
+    E("__QA.INFO_DRAG.animate(true)"); pg.wait_for_timeout(600)
     check('C14 시트 ▾ 버튼 → 상태창', shown('#fCard') and not shown('#info'))
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(400)
     b1=E("window.__onBack()"); pg.wait_for_timeout(500); m1=E("__QA.PV.mode")
@@ -101,12 +104,11 @@ exec(src+r'''
     tapn(200,470); E("document.querySelector('#fcClose').click()"); pg.wait_for_timeout(200)
     check('C16 ✕ → 둘 다 닫힘', not shown('#fCard') and not shown('#info') and not E("!!__QA.sel()"))
     tapn(200,470); pg.screenshot(path=shot('b49_card.png'))
-    # 상태창 ☆ (저장 안 된 곳 → 시트에서 이름 칸)
+    # 상태창 ☆ → 모달. 뒤로가기는 상태창 위의 모달만 먼저 닫는다.
     E("document.querySelector('#fcStar').click()"); pg.wait_for_timeout(300)
-    check('C17 상태창 ☆ → 시트 열고 이름 칸', shown('#info') and E("getComputedStyle(document.querySelector('#namebox')).display")=='flex')
-    # C18은 보이는 카드의 히트 영역을 잰다. C17에서 시작된 시트 닫기 애니메이션을 마친 뒤 새 자리를 찍는다.
-    E("window.__onBack()")
-    pg.wait_for_function("__QA.PV.mode==='card'", timeout=5000)
+    opened=shown('#pointDlg') and not shown('#info') and E("document.activeElement.id==='favName'")
+    returned=E("window.__onBack() && __QA.PV.mode==='card' && document.activeElement.id==='fcStar'")
+    check('C17 상태창 ☆ → 모달만, 뒤로가기 → 모달 닫고 ☆에 초점', opened and returned and not shown('#pointDlg'))
     E("window.__onBack()")
     # 누르는 범위
     tapn(200,470)

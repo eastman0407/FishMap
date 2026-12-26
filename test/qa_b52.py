@@ -12,8 +12,8 @@ body=r'''
     PP="document.querySelector('#pinPop').classList.contains('show')"
     FC="document.querySelector('#fCard').classList.contains('show')"
     SH="document.querySelector('#info').classList.contains('show')"
+    main_tab('map')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
-    E("document.querySelector('#nowSeg button[data-v=now]').click()"); pg.wait_for_timeout(300)
     # ── U-27 ──
     tap(200,470); s1=E("__QA.sel()&&[__QA.sel().lat,__QA.sel().lng]")
     tap(150,560); a=E(f"[{FC},!!__QA.sel(),document.querySelectorAll('.pin').length]")
@@ -51,17 +51,17 @@ body=r'''
     E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(500)
     b2=E(f"[{SH},{PP}]")
     check('B2 [📈 그래프 ›] → 그래프 시트', b2==[True,False], b2)
-    E("document.querySelector('#infoDown')&&document.querySelector('#infoDown').click()"); pg.wait_for_timeout(700)
+    E("__QA.INFO_DRAG.animate(true)"); pg.wait_for_timeout(700)
     b3=E(f"[{PP},{FC},{SH},(document.querySelector('#pinPop')._c||{{}}).nm||null,document.querySelector('#pinPop').textContent]")
     check('B3 시트를 내리면(▾) 왔던 추천 상태창으로 돌아옴 (지점 상태창 아님)', b3[0] and not b3[1] and not b3[2] and b3[3]==nm0, b3[:4])
-    check('B4 돌아온 창에 길 안내·점수·승부 시간 그대로', all(k in b3[4] for k in ['TMAP','점'])and('승부' in b3[4] or '⏰' not in b3[4]), b3[4][:120])
+    check('B4 돌아온 창에 길 안내·점수·승부 시간 그대로', all(k in b3[4] for k in ['길 안내','점'])and('승부' in b3[4] or '⏰' not in b3[4]), b3[4][:120])
     E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(500)
     E("window.__onBack()"); pg.wait_for_timeout(700)
     b5=E(f"[{PP},{FC},{SH}]")
     check('B5 뒤로가기로 시트를 닫아도 추천 상태창으로 복귀', b5==[True,False,False], b5)
     E("window.__onBack()"); pg.wait_for_timeout(300)
     check('B6 한 번 더 뒤로가기 → 추천 상태창 닫힘', not E(PP))
-    tap(200,470); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(400); E("document.querySelector('#infoDown').click()"); pg.wait_for_timeout(700)
+    tap(200,470); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(400); E("__QA.INFO_DRAG.animate(true)"); pg.wait_for_timeout(700)
     b7=E(f"[{FC},{PP}]")
     check('B7 바다를 직접 찍어 연 시트는 내리면 지점 상태창(F28) 그대로', b7==[True,False], b7)
     E("__QA.pointView('none')")

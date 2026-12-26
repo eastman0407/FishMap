@@ -31,13 +31,13 @@ exec(src+'''
     pg.wait_for_timeout(6000)
     E("localStorage.removeItem('fishmap.log.v1')")
     E("__QA.select(34.92,128.07,'실안 바위')"); pg.wait_for_timeout(500)
-    E("document.querySelector('#biteBtn').click()")
+    E("document.querySelector('#biteFab').click()")
     r=E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]')")
     r0=r[0] if r else {}
     check('L1 🎣 입질! 한 번에 시각·장소·물때·들물/날물·조차·유속 자동 저장', len(r)==1 and r0.get('name')=='실안 바위' and r0.get('mul') and r0.get('phase') and r0.get('rg') and r0.get('sp') is not None and abs(r0['t']/1000-E("Date.now()")/1000)<60, r0)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(200)
-    items=E("[...document.querySelectorAll('#logList>li')].map(l=>l.textContent)"); sm=E("document.querySelector('#logSum').textContent")
+    items=E("[...document.querySelectorAll('#logList>li')].map(l=>l.textContent)"); sm=E("document.querySelector('#logCount').textContent+' '+document.querySelector('#logSum').textContent")
     # E-W 고침(2026-12-06): '물 멈춤'은 글자가 아니라 **저장된 유속**으로 가린다. 모의 조석(12.42h 고정)과
     #   모의 유속은 서로 무관하게 만든 자료라 '만조 무렵에 물이 멈추는지'는 **이 자리에서 잴 수 없다**
     #   (실제로도 해협에서는 만조에 물이 가장 세다). 그래서 들물/날물/멈춤 셈은 아래 L2b에서
@@ -55,7 +55,7 @@ exec(src+'''
     check('L4 📤 CSV 보내기 (엑셀용 한글, 머리줄+기록)', csv.startswith(chr(0xfeff)) and '들물/날물' in lines[0] and len(lines)==2 and '갑오징어' in lines[1] and '실안 바위' in lines[1], lines)
     m0=E("window.__markers||0"); E("const c=document.querySelector('#logPins');c.checked=true;c.dispatchEvent(new Event('change'))"); m1=E("window.__markers||0")
     check('L5 지도에 기록 위치 표시 켜기', m1>m0 and E("AndroidBridge.getPref('logPins')")=='1', [m0,m1])
-    E("document.querySelector('#biteBtn').click()"); E("__QA.renderLog&&__QA.renderLog()")
+    E("document.querySelector('#biteFab').click()"); E("__QA.renderLog&&__QA.renderLog()")
     E("document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(100)
     n2=E("document.querySelectorAll('#logList>li').length")
     E("document.querySelector('#logList>li').click()"); E("document.querySelector('#logList>li [data-del]').click()")

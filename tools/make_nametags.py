@@ -10,6 +10,7 @@ import html
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
@@ -34,7 +35,7 @@ STATIONS = ('[{"c":"DT_0016","la":34.7472,"lo":127.7653,"n":"여수"},'
             '{"c":"DT_0005","la":35.0964,"lo":129.0353,"n":"부산"}]')
 
 # 즐겨찾기 표본 (P5용). 앱은 즐겨찾기를 localStorage에 둔다.
-FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":1764800000000},'
+FAVS = ('[{"name":"돌산 신기항 방파제","lat":34.72,"lng":127.78,"at":1764800000000,"memo":"썰물 때 돌 사이 문어"},'
         '{"name":"금오도 직포 갯바위","lat":34.5312,"lng":127.7804,"at":1764700000000},'
         '{"name":"백야도 선착장","lat":34.6417,"lng":127.5231,"at":1764600000000}]')
 
@@ -379,6 +380,8 @@ def route_request(r):
             return r.fulfill(path=Path(LEAFLET) / Path(url.path).name, content_type=mime)
         if re.fullmatch(r'/[\w-]+\.json', url.path) and (ASSETS / url.path[1:]).is_file():
             return r.fulfill(path=ASSETS / url.path[1:], content_type='application/json')
+        if re.fullmatch(r'/species/[\w-]+\.jpg', url.path) and (ASSETS / url.path[1:]).is_file():
+            return r.fulfill(path=ASSETS / url.path[1:], content_type='image/jpeg')
         return r.fulfill(status=404)
     if url.hostname == 'nominatim.openstreetmap.org':
         if 'nt-search-error' in url.query:
@@ -442,7 +445,7 @@ REC_MARK = {1:'.ptabs',2:'#favBtn',3:'#recBasis',4:'#recKm, #recSido',5:'.kindbo
             11:'#recList li',12:'#recShow',13:'#planClose'}
 PLAN_MARK = {1:'.ptabs',2:'#favBtn',3:'#planBase',4:'#planSub',5:'.plg',6:'#planCal',
              7:'.pday h4',8:'.pday .win, .pday .sub',9:'.pday .chips',10:'#pdMap',
-             11:'#pdRec',12:'#tabPlan details summary',13:'#planClose',14:'#tripList'}
+             11:'#pdRec',12:'#tabPlan details summary',13:'#planClose'}
 LOG_MARK = {1:'.ptabs',2:'#favBtn',3:'#logPinRow',4:'#logPat',5:'#tabLog details summary',
             6:'#logSum',7:'#logList .l2',8:'#logList [data-f="fish"]',9:'#logList [data-f="memo"]',
             10:'#logList [data-go]',11:'#logList [data-del]',12:'#logCsv',13:'#logImp',
@@ -450,14 +453,15 @@ LOG_MARK = {1:'.ptabs',2:'#favBtn',3:'#logPinRow',4:'#logPat',5:'#tabLog details
 FAV_MARK = {1:'#favList .fav, #favList .empty',2:'.favMore',3:'#favList [data-del]',4:'#favExport',
             5:'#favImportOpen',6:'#favImportText',7:'#favImport',8:'#favClose',9:'#toast .undo'}
 CARD = {1:'#fcName',2:'#fcStar',3:'#fcClose',4:'#iBan',5:'#iSlack',6:'#iSpeed',
-        7:'#iNear',8:'#fcExtras summary',9:'#fcGraph',10:'#fcNav',11:'#fcNearRec',12:'#fcNavs'}
+        7:'#iNear',8:'#fcTide',9:'#fcGraph',10:'#fcNav',11:'#fcNearRec',12:'#fcNavs',
+        13:'#fcGrip span',14:'#fcSetToday'}
 PIN = {1:'.pp-h .nm',2:'#pinPop [data-a=fav]',3:'#pinPop [data-a=x]',4:'.pp-ban',
        5:'#pinPop .pointMetrics',6:'.pp-meta',7:'.pp-addr',8:'#pinPop [data-a=copy]',
        9:'#pinPop [data-a=sel]',10:'#pinPop [data-a=navs]',11:'#pinPop [data-a=near]',
        12:'#pinPop .navs'}
 DETAIL = {1:'.ihead .nm',2:'#starBtn',3:'#closeInfo',4:'#iSum',5:'#detailBan',
           6:'#pointDataStatus',7:'#pointTime',8:'#iWind',9:'#iMore',10:'#biteBtn',
-          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',14:'#tripSave',15:'#namebox',16:'#infoGrip'}
+          11:'#alertBtn',12:'#compareAdd',13:'#infoDown',16:'#infoGrip'}
 FISH = {1:'#fishingKind',2:'#fishingGuide',3:'#fishingPrev',4:'#fishingNext',5:'#fishingSpecies, #fishingEmpty',
         6:'#fishingYears',7:'#fishingChoices',8:'#fishingClose'}
 
@@ -997,29 +1001,34 @@ def favorite_screens(page):
     quiet(page)
 
 
+def point_dialog_screens(page):
+    click(page, '#starBtn')
+    target = '#pointDlg form'
+    capture(page, 'M8_즐겨찾기이름', target)
+    page.locator('#favMemo').fill('썰물 때 돌 사이 문어. 주차는 선착장 앞.')
+    click(page, '#favSave')
+    click(page, '#starBtn')
+    capture(page, 'P5_나의포인트수정', target)
+    close(page)
+
+
 def detail_screens(page):
     choose_point(page, lat=34.725)
     capture(page, '7_자리카드', '#fCard', CARD)
-    click(page, '#fcExtras summary')
+    click(page, '#fcGrip')
     click(page, '#fcNav')
     page.wait_for_timeout(350)
     capture(page, 'F28_물높이길안내', '#fCard', CARD)
     click(page, '#fcGraph')
     page.locator('#info').wait_for()
     capture(page, 'M8_상세보기', '#info', DETAIL)
-    click(page, '#starBtn')
-    page.locator('#namebox').wait_for()
-    capture(page, 'M8_즐겨찾기이름', '#info', DETAIL)
-    click(page, '#favSave')
+    point_dialog_screens(page)
     quiet(page)
     click(page, '#alertBtn')
     page.wait_for_function("document.querySelector('#alertBtn').getAttribute('aria-pressed')==='true'")
     capture(page, 'M8_안전알림켜짐', '#info', DETAIL)
     click(page, '#alertBtn')
     quiet(page)
-    click(page, '#tripSave')
-    wait_text(page, '#toast', '출조 요약을 이 기기에 저장했어요')
-    capture(page, 'M7_출조요약저장', '#toast', {1:'#toast'})
     click(page, '#compareAdd')
     capture(page, 'M7_비교한곳담기', '#toast', {1:'#toast'})
     click(page, '#compareAdd')
@@ -1028,6 +1037,7 @@ def detail_screens(page):
     close(page)
     close(page)
     choose_point(page, 34.745, 127.805, '돌산 북쪽 앞바다')
+    click(page, '#fcGrip')
     click(page, '#fcGraph')
     page.evaluate('window.__nt.compareHold()')
     click(page, '#compareAdd')
@@ -1152,6 +1162,27 @@ def fishing_screens(page):
     capture(page, 'P7_화면에낚시자리없음', '#toast', {1:'#toast'})
 
 
+def species_screens(page):
+    click(page, '[data-main-tab=map]')
+    page.locator('#q').click()
+    page.locator('.speciesDirectory .speciesChip').last.wait_for()
+    capture(page, 'B16_어종도감입구', '#results',
+            {1:'#speciesDirectoryTitle', 2:'.speciesDirectory .speciesChip'})
+    page.locator('#q').fill('풀치')
+    page.locator('#q').press('Enter')
+    page.locator('.speciesResult').wait_for()
+    capture(page, 'B15_어종검색결과', '#results', {1:'.speciesResult'})
+    click(page, '.speciesResult')
+    page.wait_for_function("document.querySelector('#speciesPhoto img')?.naturalWidth > 0")
+    capture(page, 'B14_어종카드', '#speciesSheet .pbox',
+            {2:'#speciesLines', 4:'#speciesClose', 6:'#speciesPhoto img', 7:'#speciesPhotoInfo'})
+    click(page, '#speciesPhotoInfo')
+    capture(page, 'B14_사진출처띠', '#speciesPhoto', {9:'#speciesPhotoCredit'})
+    page.locator('#speciesPhotoCredit').wait_for(state='hidden')
+    page.locator('#speciesAttribution').scroll_into_view_if_needed()
+    capture(page, 'B14_사진출처', '#speciesSheet .pbox', {8:'#speciesAttribution'})
+
+
 def safety_map_screens(page):
     click(page, '#layersBtn')
     for toggle in ('#banBtn', '#banRiskBtn'):
@@ -1242,6 +1273,12 @@ def native_screens(browser):
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chrome_path(), args=['--no-sandbox'])
+        if sys.argv[1:] == ['--species']:
+            ctx, page = new_page(browser, PREFS_REAL)
+            species_screens(page)
+            ctx.close()
+            browser.close()
+            return
         sample_screens(browser)
         ctx, page = new_page(browser, PREFS_REAL, favs=True, center=POINT)
         real_base(page)
@@ -1257,6 +1294,9 @@ def main():
         ctx, page = new_page(browser, PREFS_REAL, favs=True, center=POINT)
         extra_states(page)
         setting_screens(page)
+        ctx.close()
+        ctx, page = new_page(browser, PREFS_REAL)
+        species_screens(page)
         ctx.close()
         native_screens(browser)
         browser.close()

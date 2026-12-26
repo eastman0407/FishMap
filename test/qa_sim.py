@@ -37,8 +37,8 @@ exec(src+'''
     #   그래서 ①건너뛴 구역은 까닭이 'open'(장애물 없는 먼바다)이어야 하고 ②나머지 구역은 계산이 끝나 있어야 하고
     #   ③화면 바다에는 **값이 빈 자리가 없어야** 한다. 기준을 낮춘 것이 아니라 **재는 자리를 명세에 맞춘 것**이다.
     cov=E("""(()=>{let w=0,h=0,hole=0;for(let yy=0;yy<10;yy++)for(let xx=0;xx<6;xx++){const x=(xx+.5)*__QA.W()/6,y=(yy+.5)*__QA.H()/10;if(!__QA.isWater(x,y))continue;w++;
-      const ll=_map.containerPointToLatLng([x,y]);const v=__QA.flowAt(ll.lat,ll.lng,__QA.tH());
-      if(!v||v.pend)hole++; else if(v.est)h++;}
+      const ll=_map.containerPointToLatLng([x,y]);const v=__QA.flowDraw(x,y,__QA.tH()); // 2026-12-18: 화면에 그려지는 값 기준(갯벌·해안 가장자리는 예보를 흐리게 그림)
+      if(!v||v.computing)hole++; else if(v.est)h++;}
       const T=__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).filter(Boolean);
       const skip=T.filter(x=>x.state==='skip'), why={};
       for(const x of skip)why[x.skipWhy||'?']=(why[x.skipWhy||'?']||0)+1;

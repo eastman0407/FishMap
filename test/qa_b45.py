@@ -44,6 +44,7 @@ exec(src+'''
     E("_map.fire('moveend')"); pg.wait_for_timeout(2500)
     def mid(q): r=E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}})()"); return r
     E("window.__hapN=[]; window.AndroidBridge.haptic=k=>window.__hapN.push(k)")
+    main_tab('map')
     E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(900)
     # 1. 누르는 범위: 보이는 상자 + ::after 상자 중 큰 쪽이 44 이상, 가운데를 누르면 자기 자신(이웃에 가려지지 않음)
     HIT="""(sel)=>[...document.querySelectorAll(sel)].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');
@@ -52,7 +53,7 @@ exec(src+'''
       return [e.id||e.className||e.textContent.trim().slice(0,6), Math.round(Math.max(r.width,aw)), Math.round(Math.max(r.height,ah)), !!hit&&(hit===e||e.contains(hit))];})"""
     def hit(sel): return E(f"({HIT})('{sel}')")
     a=[]
-    for q in ['#nowSeg button','#starBtn','#alertBtn','#biteBtn','#closeInfo','.search .go','#infoGrip']: a+=hit(q)
+    for q in ['#nowSeg button','#starBtn','#closeInfo','.search .go','#infoGrip']: a+=hit(q)
     small=[x for x in a if x[1]<44 or x[2]<44]; blocked=[x for x in a if not x[3]]
     check('H1 메인·시트 버튼 누르는 범위 모두 44 이상', a and not small, small or len(a))
     check('H2 버튼 가운데를 누르면 자기 자신 (넓힌 범위가 이웃을 가리지 않음)', not blocked, blocked)
@@ -66,17 +67,28 @@ exec(src+'''
     E("__QA.REC.busy=false; __QA.recBtn()"); d2=E("[document.querySelector('#recGo').disabled,document.querySelector('#recGo').textContent]")
     check('H5 계산 중엔 추천 받기 흐리게 + "계산 중…", 끝나면 원래대로', d==[True,'계산 중…','0.45'] and d2==[False,'추천 받기'], [d,d2])
     # 진동
-    E("window.__hapN=[]; document.querySelector('#biteBtn').click()"); pg.wait_for_timeout(200)
+    E("window.__hapN=[]; document.querySelector('#biteFab').click()"); pg.wait_for_timeout(200)
     h1=E("window.__hapN.slice()")
-    E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteBtn').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
+    E("window.AndroidBridge._p.haptic='0'; window.__hapN=[]; document.querySelector('#biteFab').click()"); h2=E("window.__hapN.length"); E("window.AndroidBridge._p.haptic='1'")
     check('H6 입질 기록하면 확인 진동, 설정에서 끄면 안 울림', h1==['done'] and h2==0, [h1,h2])
+    # 저장한 자리 되돌리기는 지금 카드의 제스처 준비와 독립으로 확인한다.
+    E("__QA.select(34.92,128.07,'시험 자리')")
+    E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
+    E("document.querySelector('#fcStar').click()"); pg.locator('#pointRemove').click()
+    m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
+    check('H9 저장한 자리 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
     # U-48: M3는 접기 대신 쪽 넘기기 → 쪽이 넘어갈 때만 톡
+    E("__QA.pointView('none')")
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#ncPages').scroll_into_view_if_needed()
     E("__QA.nowView('now'); __QA.ncGo(0,true)"); pg.wait_for_timeout(300)
     bx=E("(()=>{const b=document.querySelector('#ncPages').getBoundingClientRect(); return [b.left+b.width/2,b.top+b.height/2,b.width];})()")
     E("window.__hapN=[]"); pg.mouse.move(bx[0],bx[1]); pg.mouse.down()
     for k in range(1,5): pg.mouse.move(bx[0]-bx[2]*0.4*k/4,bx[1])
     pg.mouse.up(); pg.wait_for_timeout(450); f1=E("window.__hapN.slice()")
     check('H7 (U-48) 쪽이 넘어갈 때만 톡', f1==['tick'] and E("__QA.NCP.i")==1, [f1])
+    main_tab('map')
     # 되돌리기: 입질 기록 지우기
     n0=E("__QA.loadLog().length"); E("__QA.renderLog()")
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(200); E("document.querySelector('.ptabs [data-tab=log]')&&document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(300)
@@ -84,9 +96,6 @@ exec(src+'''
     E("document.querySelector('#toast .undo').click()"); n2=E("__QA.loadLog().length")
     check('H8 입질 기록 지우면 바로 지워지고 [되돌리기]로 복원', n1==n0-1 and '되돌리기' in tt and n2==n0, [n0,n1,n2,tt])
     E("while(window.__onBack&&window.__onBack()){}"); E("__QA.select(34.92,128.07,'시험 자리')"); pg.wait_for_timeout(500)
-    E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
-    E("document.querySelector('#starBtn').click()"); m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
-    check('H9 즐겨찾기 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
     E("""()=>{
         __QA.saveFavs([{name:'A',lat:35.5,lng:127.6},{name:'시험 자리',lat:34.92,lng:128.07},
                       {name:'C',lat:36,lng:129}]);
@@ -106,7 +115,7 @@ exec(src+'''
         const e=document.createElement('span');e.style.color=color;document.body.append(e);
         const value=getComputedStyle(e).color;e.remove();return value;
     }""", colors[1][1])
-    check('H10a 즐겨찾기 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
+    check('H10a 저장한 자리 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
           lines[0].startswith('예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
           and ('들물' in lines[1] or '정조' in lines[1]) and '다음 정조' in lines[1]
           and 'km' in lines[1] and colors[0][0]==colors[2][0]!=colors[1][0]==expected, [lines,colors])
@@ -124,7 +133,7 @@ exec(src+'''
     separated=a and b and (a['y']+a['height']<=b['y'] or b['y']+b['height']<=a['y'])
     undo.click()
     k2=names()
-    check('H10 즐겨찾기 ⋮ 44px, 오프라인 띠와 겹침 없이 기존 토스트로 원래 순서 복원',
+    check('H10 저장한 자리 ⋮ 44px, 오프라인 띠와 겹침 없이 기존 토스트로 원래 순서 복원',
           len(fd)==3 and all(w>=44 and h>=44 for _,w,h,_ in fd) and hidden and exposed
           and separated and k1==['A','C'] and k2==['A','시험 자리','C'], [fd,k1,k2,separated])
     more.click()

@@ -3,16 +3,20 @@ from pathlib import Path
 
 source = Path('test/qa_realshape.py').read_text().split('    c0=calls()')[0]
 exec(source + r'''
-    pg.locator('#onbX').click()
+    main_tab('map')
+    E("__QA.FISHING.rock=false; __QA.FISHING.port=false; __QA.FISHING.safe=false; __QA.LIFE&&0"); E("__QA.COAST.rows=[]; __QA.COAST.meta={labels:[],srcs:[],regions:['']}; __QA.COAST.load=Promise.resolve()")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
+    if pg.locator('#onbX').is_visible():
+        pg.locator('#onbX').click()
     go(14,36.3308,126.5107,600)
     pg.locator('#layersBtn').click()
     pg.locator('#fishingLayerBtn').click()
     pg.wait_for_function("window.__QA.FISHING.layer.getLayers().length===1")
+    pg.locator('#layerClose').click()   # 2026-12-17: 켜도 창이 안 닫힘 → 핀을 보려면 직접 닫는다
     marker=E("__QA.FISHING.layer.getLayers()[0].options.title")
     check('지도 보기에 등록 포인트를 표시',marker=='보령 대천항 일대',marker)
     E("__QA.FISHING.layer.getLayers()[0].fire('click')")
     check('포인트 상세와 유형 표시',pg.locator('#fishingPanel').is_visible() and
-          pg.locator('#fishingName').inner_text()==marker and pg.locator('#fishingKind').inner_text()=='항구 주변')
+          pg.locator('#fishingName').inner_text()==marker and pg.locator('#fishingKind').inner_text()=='항구 주변 · 낚시 후기')
     first=int(pg.locator('#fishingMonth').inner_text()[:-1])
     for _ in range((5-first)%12): pg.locator('#fishingNext').click()
     check('5월에는 확인한 어종만 표시',pg.locator('#fishingSpecies li').all_inner_texts()==['숭어'] and pg.locator('#fishingEmpty').is_hidden())
@@ -29,7 +33,7 @@ exec(source + r'''
     check('1월에서 이전 달은 12월',pg.locator('#fishingMonth').inner_text()=='12월')
     pg.locator('#fishingClose').click()
     go(15,34.80218,128.69927,600)
-    check('추가한 거제 구조라항 핀 표시',E("__QA.FISHING.layer.getLayers().map(m=>m.options.title)")==['거제 구조라항 일대'])
+    check('추가한 거제 구조라항 핀 표시(방파제는 이름 앞에 종류가 붙음)',E("__QA.FISHING.layer.getLayers().map(m=>m.options.title)") in (['거제 구조라항 일대'],['방파제 거제 구조라항 일대']))
     E("__QA.FISHING.layer.getLayers()[0].fire('click')")
     first=int(pg.locator('#fishingMonth').inner_text()[:-1])
     for _ in range((3-first)%12): pg.locator('#fishingNext').click()
@@ -72,7 +76,7 @@ exec(source + r'''
     pg.wait_for_function("document.querySelectorAll('#results [data-spot^=sacheon-]').length===4")
     check('삼천포 검색에 사천 포인트 네 곳',pg.locator('#results [data-spot^=sacheon-]').count()==4)
     pg.locator('#results [data-spot=sacheon-siran]').click()
-    check('실안방파제는 주변 위치를 넓게 표시','주변 위치' in pg.locator('#fishingKind').inner_text() and E('_map.getZoom()===14'))
+    check('실안방파제는 주변 위치를 넓게 표시(종류 딱지 + 위치 칸)','방파제 주변' in pg.locator('#fishingKind').inner_text() and '방파제 주변이에요' in pg.locator('#fishingFacts').inner_text() and E('_map.getZoom()===14'))
     pg.locator('#fishingClose').click()
     pg.locator('#q').fill('갑오징어')
     pg.locator('#q').press('Enter')

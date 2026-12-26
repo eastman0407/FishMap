@@ -42,6 +42,8 @@ exec(src+'''
     def rect(q): return E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.bottom)];}})()")
     def mid(q): r=rect(q); return [r[0]+r[2]/2, r[1]+r[3]/2]
     E("__QA.updateTideChips(); __QA.updateUI&&0"); pg.wait_for_timeout(300)
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#nowCard').scroll_into_view_if_needed()
     # 🔴 2026-12-06 (E-Z): `#phaseChip`은 **없어졌다.** build-64에서 물때 이름이 시간 막대(M9)로
     #   옮겨가면서 칩 둘이 `#tideChip` 하나로 합쳐졌다. 없는 요소의 경계를 읽어 **묶음이 통째로 멈췄다**
     #   (판정 없이 중단). 재던 뜻은 둘이다 — ①카드가 낮다 ②조석과 물때를 **한눈에** 본다.
@@ -83,14 +85,17 @@ exec(src+'''
     # 🔴 2026-12-06 (E-AE): 저녁에 돌리면 K6의 추천 줄이 비고, 없는 줄을 누르려다
     #   **예외로 묶음이 멈춰** 뒤의 판정 다섯을 잃었다. 없는 것은 누르지 않고 실패만 남긴다.
     if rr:
-        pg.mouse.click(*mid('#nowRec .rr')); pg.wait_for_timeout(600)
+        pg.locator('#nowRec .rr').first.click()
+        pg.wait_for_timeout(600)
         sh=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show')]")
     else:
         sh='추천 줄이 없다(K6 실패와 같은 까닭)'
     check('K8 추천 줄 누르면 추천 상태창(P6) — build-49 U-10', sh==[True,False], sh)
     E("__QA.pinPopClose()")
     if rr:
-        pg.mouse.click(*mid('#nowRec .more b')); pg.wait_for_timeout(500)
+        main_tab('today')
+        pg.locator('#nowRec [data-go]').click()
+        pg.wait_for_timeout(500)
         pp=E("[document.querySelector('#planPanel').classList.contains('show'), document.querySelector('.ptabs [data-tab=rec]').classList.contains('on')]")
     else:
         pp='추천 줄이 없어 자세히 › 도 없다(K6 실패와 같은 까닭)'

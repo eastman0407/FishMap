@@ -51,6 +51,8 @@ with sync_playwright() as p:
     pg.route('**/tile.openstreetmap.org/**',ht)
     pg.goto(APP); pg.wait_for_timeout(1500)
     E=lambda js:pg.evaluate(js)
+    def main_tab(tab):
+        pg.locator(f'[data-main-tab={tab}]').click()
     def go(z,lat,lng,wait=9000):
         E(f"_map._z={z};_map._c={{lat:{lat},lng:{lng}}};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(wait)
     c0=calls(); go(9,34.85,128.1,15000)

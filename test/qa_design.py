@@ -7,6 +7,7 @@ import sys, time
 sys.argv=sys.argv[:1]
 _c=open('test/qa_b48.py').read(); exec(_c.split("exec(src+'''")[0])
 src=src+_c.split("exec(src+'''")[1].split("    go(13,34.92,128.07,0); pg.wait_for_timeout(800)\n    btn=")[0]
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 KNOWN={
  # (build-50) U-13·14·17·40은 고쳐서 목록에서 뺌. 남은 알려진 위반만 여기에 적음
  'D1':{},'D2':{},'D4':{},
@@ -20,11 +21,13 @@ exec(src+r'''
     # 요소 이름(위반을 알아보는 열쇠): id → 조상 id + 태그/클래스
     KEYJS=r"""const key=e=>{if(e.id)return '#'+e.id; const c=(e.className&&typeof e.className==='string')?'.'+e.className.trim().split(/\s+/)[0]:''; let p=e.parentElement,pid=''; while(p&&!pid){if(p.id)pid='#'+p.id; else if(p.className&&typeof p.className==='string'&&/^(fcard|igrid|legend|lcell|stats|rchips|ticks|tl)$/.test(p.className.split(' ')[0]))pid='.'+p.className.split(' ')[0]; p=p.parentElement;} return (pid?pid+' ':'')+(c||e.tagName)+(e.dataset&&e.dataset.go?'[data-go]':'');};
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};"""
-    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,#layerPanel .lcell small'))continue;
+    D1=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('button,select,input[type=checkbox],.rr,li[data-i],#tideChip,#phaseChip,[data-go]')){if(!vis(e))continue; if(e.closest('.leaflet-control,#layerPanel .lcell small,.srOnly'))continue;
       const r=e.getBoundingClientRect(), a=getComputedStyle(e,'::after'); let w=Math.max(r.width,parseFloat(a.width)||0), h=Math.max(r.height,parseFloat(a.height)||0);
       const lab=e.tagName==='INPUT'&&e.closest('label'); if(lab){const q=lab.getBoundingClientRect(); w=Math.max(w,q.width); h=Math.max(h,q.height);}
       if(w<43.5||h<43.5)o.push([key(e),Math.round(w),Math.round(h)]);} return o;"""
-    D2=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue; const f=parseFloat(getComputedStyle(e).fontSize); if(f<11.95)o.push([key(e),f,t.trim().slice(0,12)]);} return o;"""
+    D2=KEYJS+r"""const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue;
+      const f=parseFloat(getComputedStyle(e).fontSize), credit=e.closest('#mapCredits .leaflet-control-attribution');
+      if(credit?f<9||f>10:f<11.95)o.push([key(e),f,t.trim().slice(0,12)]);} return o;"""
     D3=KEYJS+r"""const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}; const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};
       const bgOf=e=>{let p=e;while(p&&p!==document.documentElement){const c=P(getComputedStyle(p).backgroundColor); if(c.length>=3&&(c.length<4||c[3]>0.5))return c; p=p.parentElement;} return null;};
       const o=[];for(const e of document.querySelectorAll('body *')){if(!e.firstChild)continue; let t=''; for(const n of e.childNodes)if(n.nodeType===3)t+=n.textContent; if(!t.trim()||!vis(e))continue; if(/\p{Extended_Pictographic}/u.test(t.trim())&&t.trim().length<=2)continue;
@@ -50,7 +53,6 @@ exec(src+r'''
     def at(name,w,prep):
         pg.set_viewport_size({'width':w,'height':860}); pg.wait_for_timeout(250); prep(); pg.wait_for_timeout(450); measure(f'{name}@{w}'); screens.append(f'{name}@{w}')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1200)
-    E("document.querySelector('#nowSeg [data-v=now]').click()")
     for w in (360,411):
         at('메인',w,lambda: E("__QA.pointView('none')"))
         at('지점 상태창',w,lambda: tap(w/2,470))
@@ -59,8 +61,8 @@ exec(src+r'''
         at('설정',w,lambda: (E("document.querySelector('#layerClose').click()"), E("document.querySelector('#layersBtn').click()"), E("document.querySelector('#setBtn').click()")))
         at('추천 탭',w,lambda: (E("document.querySelector('#setClose').click()"), E("document.querySelector('#planBtn').click()")))
         at('기록 탭',w,lambda: E("document.querySelector('.ptabs [data-tab=log]').click()"))
-        at('위 카드 추천',w,lambda: (E("document.querySelector('#planClose').click()"), E("document.querySelector('#nowSeg [data-v=rec]').click()")))
-        E("document.querySelector('#nowSeg [data-v=now]').click()")
+        at('오늘 추천',w,lambda: (E("document.querySelector('#planClose').click()"), pg.locator('[data-main-tab=today]').click()))
+        pg.locator('[data-main-tab=map]').click()
     # D4 부품 대비 3:1 (막대·손잡이)
     def cr(a,b):
         def L(c):
@@ -130,6 +132,11 @@ exec(src+r'''
                 };
                 root.dataset.theme=theme;
                 try{
+                    const swatch=document.createElement('span');
+                    swatch.style.backgroundColor='var(--accent)';
+                    panel.append(swatch);
+                    const accent=getComputedStyle(swatch).backgroundColor;
+                    swatch.remove();
                     const pairs=[];
                     for(const e of panel.querySelectorAll('.lcell .ibtn')){
                         const initial=e.classList.contains('on');
@@ -139,8 +146,7 @@ exec(src+r'''
                         pairs.push([e.id+' 상태 글자',state.color,background(e),4.5]);
                         pairs.push([e.id+' 면·✓',style.backgroundColor,null,
                             getComputedStyle(e,'::before').content!=='"✓"'&&
-                            (!on||state.color===style.color&&style.backgroundColor===
-                              (theme==='dark'?'rgb(255, 255, 255)':'rgb(10, 20, 32)'))]);
+                            (!on||state.color===style.color&&style.backgroundColor===accent)]);
                         e.classList.toggle('on',initial);
                     }
                     for(const e of panel.querySelectorAll('.lchecks input[role=switch]')){
@@ -151,7 +157,7 @@ exec(src+r'''
                         }
                         const track=getComputedStyle(e), thumb=getComputedStyle(e,'::before');
                         pairs.push([e.id+' 손잡이',thumb.backgroundColor,background(e),3]);
-                        pairs.push([e.id+' 크기·위치',track.width,null,track.width==='40px'&&track.height==='24px'
+                        pairs.push([e.id+' 크기·위치',track.width,null,track.width==='44px'&&track.height==='26px'
                            && thumb[on?'right':'left']==='3px'&&thumb[on?'left':'right']==='auto']);
                         e.checked=initial;
                     }
@@ -184,7 +190,7 @@ exec(src+r'''
         signal_ok=all(matches) and states==[initial,str(initial=='false').lower(),initial]
         if id_=='flowBtn':
             check('D10 흐름선·두 스위치 상태와 지도 보기 켜짐/꺼짐 대비 4.5:1',
-                  signal_ok and contrast_ok and switch_ok==[True,True], [states,switch_ok])
+                  signal_ok and contrast_ok and switch_ok==[True]*len(switch_ok) and len(switch_ok)==6, [states,switch_ok])
         else:
             check(f'D10 {id_} 켜짐 상태 동기화', signal_ok,states)
     names=['#layerClose','#setClose','#tideClose','#planClose','#favClose','button.go']

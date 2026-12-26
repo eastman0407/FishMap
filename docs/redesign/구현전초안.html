@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물때 앱 — 구현 전 화면 초안</title>
+<style>
+:root{--ink:#0e2129;--sub:#4a5d66;--bg:#f2f5f4;--card:#fff;--line:#d9e1e0;--sea:#075e69;--sea-soft:#dcefef;--gold:#6f4700;--gold-soft:#ffe9ac;--red:#a8231c;--red-soft:#fde4e1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;background:#c9d2d3;color:var(--ink);padding:32px;word-break:keep-all;font-variant-numeric:tabular-nums;width:1710px}
+h1{font-size:28px}.lead{font-size:16px;margin:8px 0 12px}
+h2{font-size:22px;margin:0 0 18px}
+section{padding:28px 0}
+.board{display:grid;grid-template-columns:repeat(4,390px);gap:40px 28px}
+figcaption{margin-bottom:10px;height:52px}figcaption b{display:block;font-size:18px}figcaption span{font-size:14px;color:#25373f}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:36px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 12px 32px #0003}
+.status{height:40px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:700;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 14px 8px;flex:none;position:relative}
+.title{font-size:20px;font-weight:800}
+.body{flex:1;min-height:0;overflow:hidden;padding:4px 14px;display:flex;flex-direction:column;gap:9px}
+.card{background:var(--card);border-radius:18px;padding:12px 14px}
+button{font:inherit;border:0;background:none;color:inherit}
+.btn{min-height:50px;border-radius:14px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+.main{background:var(--sea);color:#fff}.ghost{background:var(--card);border:2px solid var(--sea);color:var(--sea)}.danger{background:var(--red);color:#fff}
+.chip{min-height:44px;min-width:44px;border-radius:22px;padding:0 13px;background:var(--card);border:1px solid #7d9096;font-size:14px;font-weight:700;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.sub{color:var(--sub);font-size:13px}.h{font-size:16px;font-weight:800}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.t-sea{background:var(--sea-soft);color:#054a53}.t-gold{background:var(--gold-soft);color:var(--gold)}.t-red{background:var(--red-soft);color:#8c1a14}
+.list{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line);font-size:14px}
+.list:first-child{border-top:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border-radius:14px;padding:8px 10px}.stat small{display:block;font-size:12px;color:var(--sub)}.stat b{font-size:18px}
+.score{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:18px;font-weight:900;flex:none;background:var(--sea-soft);color:#054a53}
+nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 0 18px;margin-top:auto;position:relative}
+nav button{min-height:48px;font-size:14px;font-weight:700;color:var(--sub)}nav button.on{color:var(--sea);box-shadow:inset 0 3px var(--sea)}
+.map{position:absolute;inset:0;width:100%;height:100%}
+.onmap{color:#fff;background:#0f4a5c}
+.float{position:absolute;left:10px;right:10px}
+.round{width:52px;min-height:52px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 2px 10px #0004;font-size:13px;font-weight:800;line-height:1.25}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;padding:8px 14px 24px;box-shadow:0 -6px 24px #0005;display:flex;flex-direction:column;gap:8px}
+.grip{width:44px;height:5px;border-radius:3px;background:#7d9096;margin:0 auto}
+.input{min-height:48px;border:2px solid var(--sea);border-radius:14px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:15px;color:var(--sub)}
+.toast{background:var(--ink);color:#fff;border-radius:14px;padding:6px 6px 6px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:56px;font-size:14px}
+.toast button{min-height:44px;padding:0 12px;color:#ffd34d;font-weight:800;white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal i{font-style:normal;font-size:12px;color:var(--sub)}
+.cal button{height:48px;border-radius:10px;background:var(--card);font-size:15px;font-weight:800;line-height:1.2}
+.cal small{display:block;font-size:12px;font-weight:700;color:var(--sub)}
+.cal .good{background:var(--gold-soft)}.cal .good small{color:var(--gold)}.cal .pick{background:var(--ink);color:#fff}.cal .pick small{color:#fff}
+.night{background:#05090b;color:#fff}.night .sub{color:#b6c6cc}.night .card{background:#122027}.night .btn{background:#1d3039;color:#fff}
+.red{background:#0a0000;color:#ff8a80}.red .sub{color:#ff8a80}.red .card{background:#1c0503}.red .btn{background:#2c0a07;color:#ff8a80}
+.big{font-size:92px;font-weight:900;line-height:1;letter-spacing:-4px;color:#ffd34d}.red .big{color:#ff6b5e}
+.bite{min-height:128px;border-radius:26px;background:#ffd34d;color:#1d1400;font-size:34px;font-weight:900;width:100%}
+.red .bite{background:#b3261e;color:#fff}
+/* 기존 이름표 코드 딱지 */
+.code{position:absolute;z-index:9;background:#ffd400;color:#000;border:1px solid #000;border-radius:5px;font:800 10px/13px sans-serif;padding:0 3px;white-space:nowrap;pointer-events:none;font-style:normal}
+body.nocode .code{display:none}
+</style>
+</head>
+<body>
+<h1>물때 앱 — 구현 전 화면 초안</h1>
+<p class="lead">노란 딱지는 <b>이름표.md의 기존 코드</b>(M·P·L·F)입니다. 새 화면 어디로 옮겼는지 보여 줍니다. 시각·수치·장소는 모두 <b>예시</b>입니다.</p>
+<div id="root"></div>
+<script>
+const c=s=>`data-c="${s}"`;
+const st=(t='06:02',cls='')=>`<div class="status ${cls}"><span>${t}</span><span>배터리 82%</span></div>`;
+const head=(title,right='<button class="chip" aria-label="닫기">✕</button>',left='')=>`<div class="top">${left}<span class="title grow">${title}</span>${right}</div>`;
+const nav=i=>`<nav>${['오늘','지도','기록'].map((t,k)=>`<button class="${k==i?'on':''}">${t}</button>`).join('')}</nav>`;
+const li=(a,b,code='')=>`<div class="list" ${code?c(code):''}><span class="sub">${a}</span><b style="text-align:right">${b}</b></div>`;
+const chips=(a,on=0)=>a.map((t,i)=>`<button class="chip ${i==on?'on':''}">${t}</button>`).join('');
+const map=(code='M4')=>`<svg class="map" viewBox="0 0 390 844" preserveAspectRatio="none" role="img" aria-label="지도 예시" data-map></svg>`;
+const sheetHead=(t,s,extra='')=>`<div class="grip"></div><div class="row"><div class="grow"><div class="title">${t}</div><div class="sub">${s}</div></div>${extra}<button class="chip" aria-label="닫기">✕</button></div>`;
+const S={};
+const group=(id,title,list)=>S[id]={title,list};
+
+/* A. 오늘 */
+group('a','A. 오늘 — 켜면 처음 보는 곳',[
+['A1 오늘','지금 카드(M3)가 첫 화면이 됩니다',`${st()}
+<div class="top"><button class="chip grow" ${c('M3 F20')}>삼천포 남쪽 갯바위 ▾</button><button class="chip" ${c('P2')}>설정</button></div>
+<div class="body">
+<div class="card" ${c('M3 F14')}><div class="row between"><span class="tag t-gold">첫 번째 좋은 시간</span><button class="chip" ${c('M3')}>실제 예보 ⓘ</button></div>
+<div style="font-size:34px;font-weight:900">06:40–08:20</div><div class="sub">간조 물돌이와 해뜰 때가 겹쳐요 · 38분 뒤</div>
+<div data-curve ${c('F06 F34')}></div><div class="row"><span class="tag t-gold">노랑 = 좋은 시간</span><span class="tag t-red">빨강 선 = 바위 높이</span></div></div>
+<button class="card row between" style="min-height:60px;width:100%;text-align:left" ${c('P3 F07')}><span><b class="h">5물 · 빠지는 중</b><br><span class="sub">간조 07:12까지 1시간 10분 · 삼천포 관측소</span></span><b>조석 ›</b></button>
+<div class="card row between" style="background:var(--red-soft)" ${c('F08 F18')}><div><b style="color:#8c1a14">11:19 바위가 잠겨요</b><div style="color:#8c1a14;font-size:13px">10:49에 알려 드릴까요?</div></div><button class="btn danger">알림 켜기</button></div>
+<div class="grid3" ${c('F10 F11 F12')}><div class="stat"><small>바람 북서</small><b>4</b> m/s</div><div class="stat"><small>파도</small><b>0.5</b> m</div><div class="stat"><small>수온</small><b>13.8</b>℃</div></div>
+<button class="card list" style="width:100%" ${c('F05 F13')}><span class="sub">하늘 맑음 · 달 · 표층 밀림 북동</span><b>더 보기 ›</b></button>
+<button class="btn main">낚시 시작하기</button>
+<div class="row"><button class="btn ghost grow" ${c('P4-2')}>다른 날 (3주)</button><button class="btn ghost grow" ${c('P4-1')}>갈 만한 곳</button></div>
+</div>${nav(0)}`],
+['A2 오늘 추천·경고','아래로 내리면 이어지는 부분',`${st()}${head('오늘','<button class="chip">설정</button>')}
+<div class="body">
+<div class="card" style="background:var(--gold-soft)" ${c('M3')}><b style="color:var(--gold)">⚠ 파도 1.6 m — 너울 조심</b><div style="color:var(--gold);font-size:13px">1.5 m부터 너울, 2.5 m부터 갯바위 위험</div></div>
+<div class="card" ${c('M3 F15')}><div class="row between"><b class="h">오늘 갈 만한 곳</b><button class="chip">지도에서 보기</button></div>
+${[[86,'남쪽 갯바위','06:40 · 1.2km'],[78,'늑도 앞 갯바위','07:00 · 6km'],[71,'실안 해안','16:40 · 9km']].map(r=>`<button class="list" style="width:100%;text-align:left" ${c('P6')}><span class="score">${r[0]}</span><b class="grow">${r[1]}</b><span class="sub">${r[2]}</span></button>`).join('')}
+<button class="btn ghost" style="width:100%">자세히</button></div>
+<div class="card" ${c('M10 M7')}><b>추천 찾는 중…</b><div class="sub">유속 → 조석 → <b>섬 다리</b> → 점수</div><div style="height:8px;border-radius:4px;background:var(--line);margin-top:8px"><div style="width:60%;height:8px;border-radius:4px;background:var(--sea)"></div></div></div>
+<div class="sub">위 카드는 상태 예시입니다. 실제로는 하나만 보여요.</div>
+</div>${nav(0)}`],
+['A3 자료가 없을 때','빈 칸 대신 이유와 할 일',`${st()}${head('상태 모음','')}
+<div class="body">
+${[['샘플 화면이에요','키를 넣으면 실제 예보로 바뀌어요','키 넣기','M3 P2'],['예보를 받는 중…','저장해 둔 예보를 먼저 보여 드려요','','M3'],['이 구역은 예보가 없어요','바다 쪽을 확대해 보세요','지도 열기','M3'],['예보를 받지 못했어요','인증키나 연결을 확인해 주세요','다시 받기','M3'],['인터넷이 끊겼어요','저장한 예보만 보여요 · 어제 21:00 기준','','F30'],['다시 연결됐어요','새 예보를 받고 있어요','','F30'],['조석 예보가 없어요','다른 장소를 골라 주세요','장소 바꾸기','P3']].map(x=>`<div class="card row" style="min-height:70px" ${c(x[3])}><div class="grow"><b>${x[0]}</b><div class="sub">${x[1]}</div></div>${x[2]?`<button class="chip">${x[2]}</button>`:''}</div>`).join('')}
+</div>`],
+['A4 오늘 조석','물때 줄을 누르면',`${st()}${head('오늘 조석')}
+<div class="body" ${c('P3')}>
+<div class="card"><b class="h">12월 8일 (화) · 5물</b><div class="sub">음력 10.30 · 삼천포 관측소 1.8km · 지금 빠지는 중</div></div>
+<div class="card" ${c('F06 F07')}>${li('만조','00:55 · 3.0 m')}${li('<b>다음</b> 간조','<b>07:12 · 0.4 m</b>')}${li('만조','13:26 · 3.1 m')}${li('간조','19:40 · 0.7 m')}</div>
+<div class="sub">국립해양조사원 조석 예보 · 지금 06:02 기준</div></div>`],
+['A5 다른 날 (3주)','출조 도우미의 날짜별',`${st()}${head('날짜 고르기','<button class="chip">★ 기준</button>','<button class="chip">‹ 오늘</button>')}
+<div class="body">
+<div class="row wrap" ${c('P4-2')}>${chips(['남쪽 갯바위','화면 가운데','고른 자리'])}</div>
+<div class="sub">삼천포 관측소 · 7물식 · 흐린 날은 유속 예보 전</div>
+<div class="cal" data-cal ${c('F14 F07')}></div>
+<div class="card" ${c('P4-2 F13')}><div class="row between"><b class="h">12월 12일 (토)</b><span class="tag t-gold">해 뜰 때와 겹침</span></div>
+${li('승부 시간 ①','06:50–08:30 · 06:20 도착')}${li('승부 시간 ②','16:40–17:50')}${li('조차·바람·수온','2.9 m · 3 m/s · 13℃')}${li('해 · 달 · 하늘','07:25/17:12 · 초승 · 맑음')}</div>
+<div class="row"><button class="btn main grow">이 날 지도로</button><button class="btn ghost grow">이 날 추천</button></div>
+<button class="card list" style="width:100%"><b>저장한 출조 요약 2개</b><span>펼치기 ▾</span></button>
+</div>${nav(0)}`]
+]);
+
+/* B. 지도 */
+const rail=`<div style="position:absolute;right:10px;top:104px;display:flex;flex-direction:column;gap:8px"><button class="round" ${c('M2 F19')}>내<br>위치</button><button class="round" ${c('P1')}>지도<br>보기</button><button class="round" ${c('P5 F20')}>★ 내<br>자리</button><button class="round" style="background:#ffd34d" ${c('P4-1')}>자리<br>추천</button></div>`;
+group('b','B. 지도 — 물흐름과 자리',[
+['B1 지도','아래 막대로 시간을 옮겨요',`${map()}${st('06:02','onmap')}
+<div class="float" style="top:46px"><div class="input" ${c('M1')}>📍 삼천포 앞바다 — 찾기</div></div>${rail}
+<span class="code" style="left:14px;top:230px">M4 L12 지도·지명</span><span class="code" style="left:240px;top:190px">L1 흐름선 F01</span><span class="code" style="left:130px;top:262px">L2 항내추정 F02</span><span class="code" style="left:232px;top:338px">L11 고른 자리</span><span class="code" style="left:112px;top:420px">L10 내 위치</span><span class="code" style="left:60px;top:318px">L9 즐겨찾기</span><span class="code" style="left:290px;top:430px">L6 추천 핀</span>
+<div class="float card" style="bottom:278px;right:auto;font-size:12px;padding:6px 10px" ${c('M5')}><b>색 = 유속</b> 0.2 · 0.5 · 1.0 · 2.0 m/s</div>
+<button class="float chip" style="bottom:320px;right:auto" ${c('M13')}>지도 출처 ›</button>
+<div style="position:absolute;right:10px;bottom:278px;display:flex;flex-direction:column;gap:8px"><button class="round" ${c('M11')} aria-label="확대">＋</button><button class="round" aria-label="축소">−</button><button class="round" style="background:#ffd34d" ${c('M6 F17')}>입질</button></div>
+<div class="float card" style="bottom:80px;box-shadow:0 2px 14px #0004">
+<div class="list" style="min-height:34px;border:0" ${c('M12 F34')}><b class="title">0.31 m/s <span class="tag t-sea">적당</span></b><span class="sub">화면 가운데 · 정조 07:10</span></div>
+<div class="row between" ${c('M9')}><b>12/8 (화) 06:00 <span class="sub">5물</span></b><button class="chip" aria-label="재생">▶</button></div>
+<input type="range" value="8" aria-label="보는 시각" style="width:100%;height:44px;accent-color:#075e69">
+<div class="row"><button class="chip grow">◀ 1시간</button><button class="chip on grow">현재로</button><button class="chip grow">1시간 ▶</button></div></div>
+<div style="position:absolute;left:0;right:0;bottom:0">${nav(1)}</div>`],
+['B2 찾기','지도 위 검색칸을 누르면',`${st()}${head('찾기')}
+<div class="body">
+<div class="input" ${c('M1')}>지역·항구·낚시 자리·어종</div>
+${[['즐겨찾기',['남쪽 갯바위']],['등록 낚시 자리',['대방 선착장']],['항구',['삼천포항','대방항']],['어종',['감성돔 — 12월 자리 4곳']],['지역',['사천시 동서동']]].map(g=>`<div class="card"><div class="sub">${g[0]}</div>${g[1].map(x=>`<button class="list" style="width:100%"><b>${x}</b><span>›</span></button>`).join('')}</div>`).join('')}
+<div class="card" ${c('F31')}><b>받은 위치를 찾았어요</b><div class="sub">다른 지도에서 공유한 글 · 좌표 기준</div><button class="chip">옮겨 찍기</button></div>
+<div class="sub">상태: 찾는 중 / 결과 없음 / 검색 실패</div></div>`],
+['B3 지도 보기','겹을 켜고 끄는 곳',`${map()}${st('06:02','onmap')}
+<div class="sheet" ${c('P1')}>${sheetHead('지도 보기','켠 것만 지도에 그려요')}
+<div class="row wrap">${chips(['위성','Esri 위성','일반지도'])}<button class="chip">밤낚시 꺼짐</button></div>
+<b class="h">바다 상태</b><div class="row wrap" ${c('L1 L2 F05 L13 F27')}><button class="chip on">✓ 흐름선</button><button class="chip">바람 밀림</button><button class="chip on">✓ 항내 추정</button><button class="chip">위성 수온</button></div>
+<b class="h">낚시 정보</b><div class="row wrap" ${c('L14 L5 F09')}><button class="chip">낚시 자리</button><button class="chip on">✓ 바위</button></div>
+<b class="h">안전 정보</b><div class="row wrap" ${c('L15 F32')}><button class="chip on">✓ 낚시금지</button><button class="chip">위험구역</button></div>
+<b class="h">그 밖에</b><div class="row wrap" ${c('L3 L4 F03 L8')}><button class="chip">조류예보 지점</button><button class="chip">갯벌 점선</button></div>
+<div class="row wrap"><span class="tag t-red">⊘ 금지</span><span class="tag t-gold">⚓ 제한</span><span class="tag t-gold">⚠ 위험</span></div>
+<button class="btn ghost" ${c('P2')}>설정 · 키 · 백업 ›</button></div>`],
+['B4 자리 카드','바다를 누르면',`${map()}${st('06:02','onmap')}
+<div class="sheet" ${c('F28')}>${sheetHead('남쪽 갯바위','34.9312, 128.0645',`<button class="chip">☆ 저장</button>`)}
+<div class="card" style="background:var(--red-soft)" ${c('F32 L15')}><b style="color:#8c1a14">⚠ 근처에 위험구역 — 현장 확인</b></div>
+<div class="grid3"><div class="stat"><small>정조까지</small><b>1:08</b></div><div class="stat"><small>유속 북동</small><b>0.2</b> m/s</div><div class="stat"><small>수온</small><b>13.8</b>℃</div></div>
+<div class="row between"><span class="tag t-sea" ${c('F02')}>항내 추정 · 참고용</span><button class="chip">물높이 ▾</button></div>
+<div class="row"><button class="btn main grow" ${c('M8')}>자세히</button><button class="btn ghost grow" ${c('F23 P9')}>길 안내</button><button class="btn ghost grow">주변 추천</button></div>
+<div class="sub">길 안내: TMAP · 카카오맵 · 네이버지도</div></div>`],
+['B5 자리 상세','자세히를 누르면',`${st()}${head('남쪽 갯바위','<button class="chip">☆</button><button class="chip" aria-label="닫기">✕</button>')}
+<div class="body" ${c('M8')}>
+<div class="card"><div style="font-size:30px;font-weight:900">0.2 m/s</div><div class="sub">정조 07:10 · 항내 추정 · 05:00 자료</div></div>
+<div class="card" ${c('M9 F06')}><div data-curve></div><input type="range" value="25" aria-label="보는 시각" style="width:100%;height:44px;accent-color:#075e69"></div>
+<div class="card">${li('물높이','0.6 m · 빠지는 중')}${li('바위 잠김','11:19부터','F08')}${li('바람 · 수온','4 m/s · 13.8℃')}${li('가까운 예보 지점','2.1km','F03')}</div>
+<div class="row"><button class="btn main grow" ${c('M6 F17')}>입질 기록</button><button class="btn danger grow" ${c('F18')}>안전 알림</button></div>
+<div class="row"><button class="btn ghost grow" ${c('P8')}>비교에 담기</button><button class="btn ghost grow">요약 저장</button></div>
+<div class="card row"><div class="input grow" ${c('F20')}>즐겨찾기 이름 (30자)</div><button class="chip">저장</button></div>
+</div>`],
+['B6 자리 추천','조건을 고르고 추천 받기',`${st()}${head('자리 추천','<button class="chip">★ 내 자리</button><button class="chip" aria-label="닫기">✕</button>')}
+<div class="body" ${c('P4-1 F15')}>
+<div class="row wrap">${chips(['자리 주변','내 위치','지역'],2)}</div>
+<div class="row wrap">${chips(['경남','사천시','동서동'],-1)}</div>
+<div class="row wrap" ${c('F16')}><button class="chip on">✓ 육지</button><button class="chip on">✓ 다리섬</button><button class="chip">배섬</button></div>
+<div class="row wrap">${chips(['오늘 ▾','점수순','거리순'],1)}</div>
+<div class="row"><button class="btn main grow">추천 받기</button><button class="btn ghost">핀 숨기기</button></div>
+<div class="card">${[[86,'남쪽 갯바위','물돌이 때 흐름이 살아나요'],[78,'늑도 앞 갯바위','물골이 가까워요'],[71,'실안 해안','바람을 등져요']].map(r=>`<button class="list" style="width:100%;text-align:left"><span class="score">${r[0]}</span><span class="grow"><b>${r[1]}</b><br><span class="sub">${r[2]}</span></span></button>`).join('')}</div>
+<button class="btn ghost">지도에서 핀으로 보기</button>
+<div class="sub">상태: 자리 필요 / 후보 없음 / 자료 오류 · 섬 카드를 길게 눌러 다리섬↔배섬</div>
+</div>`],
+['B7 추천 자리','추천 핀·줄을 누르면',`${map()}${st('06:02','onmap')}
+<div class="sheet" ${c('P6 L6')}>${sheetHead('1. 남쪽 갯바위','86점 좋음',`<button class="chip">☆</button>`)}
+<div class="card" style="background:var(--gold-soft)"><b style="color:var(--gold)">승부 06:40–08:20 · 38분 뒤</b></div>
+<div class="grid3"><div class="stat"><small>조위</small><b>0.4</b> m</div><div class="stat"><small>유속</small><b>0.4</b></div><div class="stat"><small>수온</small><b>13.8</b>℃</div></div>
+<div class="sub">갯바위 · 1.2km · 바위 있음 · 물골 가까움</div>
+<div class="row"><span class="grow sub">경남 사천시 동서동 (예시 주소)</span><button class="chip">복사</button></div>
+<div class="row"><button class="btn main grow">자세히</button><button class="btn ghost grow" ${c('F23')}>길 안내</button><button class="btn ghost grow">주변 추천</button></div></div>`],
+['B8 낚시 자리·월별 조과','낚시 자리 핀을 누르면',`${map()}${st('06:02','onmap')}<span class="code" style="left:140px;top:300px">L14 낚시 자리 핀</span>
+<div class="sheet" ${c('P7')}>${sheetHead('대방 선착장','방파제 · 등록 낚시 자리')}
+<div class="sub">설명: 조류가 빠른 수로 옆 선착장 (예시)</div>
+<div class="row wrap"><span class="tag t-sea">감성돔</span><span class="tag t-sea">볼락</span><span class="tag t-sea">갑오징어</span></div>
+<div class="row between"><button class="chip">‹ 11월</button><b class="title">12월</b><button class="chip">1월 ›</button></div>
+<div class="card">${li('볼락','2024 · 2025 조사')}${li('감성돔','2025 조사')}</div>
+<div class="sub">자료가 없으면 “확인된 조과 기록 없음”. 핀이 겹치면 목록으로 골라요.</div></div>`],
+['B9 두 자리 비교','상세에서 두 곳을 담으면',`${st()}${head('같은 시각 비교')}
+<div class="body" ${c('P8')}><div class="sub">12월 8일 06:00 기준</div>
+<div class="row">${['남쪽 갯바위','실안 해안'].map(n=>`<div class="card grow"><b>${n}</b></div>`).join('')}</div>
+<div class="card">${li('유속','0.2 　|　 0.5 m/s')}${li('유향','북동 　|　 동')}${li('다음 간조','07:12 　|　 07:20')}${li('통제','위험 근처 　|　 없음')}${li('출처','추정 　|　 예보')}</div>
+<div class="sub">상태: 한 곳만 담김(1/2) / 모으는 중 / 조회 오류. 세 번째를 담으면 첫 곳이 빠져요.</div></div>`],
+['B10 내 자리','★ 내 자리를 누르면',`${st()}${head('내 자리')}
+<div class="body" ${c('P5 F20')}>
+<div class="card">${[['남쪽 갯바위','0.2 m/s · 썰물 · 정조 07:10','1.2km'],['실안 해안','0.5 m/s · 썰물 · 정조 07:20','9km'],['늑도 앞','0.7 m/s · 들물 · 정조 07:05','6km']].map(r=>`<div class="list"><button class="grow" style="text-align:left;min-height:48px"><b>${r[0]}</b><br><span class="sub">${r[1]}</span></button><span class="sub">${r[2]}</span><button class="chip" aria-label="${r[0]} 더보기">⋮</button></div>`).join('')}</div>
+<div class="row" ${c('F21')}><button class="btn ghost grow">백업 보내기</button><button class="btn ghost grow">백업 넣기</button></div>
+<div class="sub">저장한 곳이 없으면: “지도를 누르고 ☆를 눌러 저장하세요”</div>
+<div class="toast" style="margin-top:auto" ${c('F25 M7')}><span>실안 해안을 지웠어요</span><button>되돌리기</button></div></div>`]
+]);
+
+/* C. 낚시 중 */
+const fishing=(cls)=>`${st('10:31')}<div class="top"><span class="title grow">남쪽 갯바위</span><button class="chip" style="background:#1d3039;color:${cls=='red'?'#ff8a80':'#fff'}">끝내기</button></div>
+<div class="body" style="gap:12px">
+<div style="text-align:center" ${c('F08 F18')}><div class="title">바위가 잠길 때까지</div><div class="big">48<span style="font-size:30px;letter-spacing:0">분</span></div><div>11:19 잠김 · <b>10:49에 나오세요</b></div></div>
+<div style="height:14px;border-radius:7px;background:#33444c"><div style="width:79%;height:14px;border-radius:7px;background:${cls=='red'?'#b3261e':'#ffd34d'}"></div></div>
+<div class="row between sub"><span>물 1.9 m</span><span>바위 2.4 m</span></div>
+<div class="card row between" ${c('M12 F10')}><div><div class="sub">지금 흐름</div><b class="title">0.8 m/s 북동</b></div><div><div class="sub">바람</div><b class="title">5 m/s</b></div></div>
+<button class="bite" ${c('M6 F17')}>입질!</button>
+<div class="sub" style="text-align:center">시각·물때·흐름·바람이 저장돼요</div>
+<div class="row"><button class="btn grow" ${c('M2')}>손전등</button><button class="btn grow">${cls=='red'?'보통 화면':'빨간 화면'}</button></div>
+<button class="btn" ${c('M4')}>지도 보기 (내 위치 따라가기)</button></div>`;
+group('c','C. 낚시 중 — 안전과 입질만 (새 화면)',[
+['C1 낚시 중','“낚시 시작”을 누르면',fishing('night'),'night'],
+['C2 밤낚시 (빨간 화면)','어두운 곳에서 눈부심 줄이기',fishing('red'),'night red'],
+['C3 바위 자료가 없는 자리','방파제처럼 잠김 시각이 없을 때',`${st('10:31')}<div class="top"><span class="title grow">대방 선착장</span><button class="chip" style="background:#1d3039;color:#fff">끝내기</button></div>
+<div class="body" style="gap:12px">
+<div style="text-align:center" ${c('F34 F06')}><div class="title">다음 물돌이까지</div><div class="big">2:55</div><div>13:26 만조</div></div>
+<div class="card" style="font-size:14px">이 자리는 바위 자료가 없어 <b>잠김 알림이 없어요.</b> 발밑 물높이를 직접 살피세요.</div>
+<div class="card row between"><div><div class="sub">지금 흐름</div><b class="title">0.8 m/s 북동</b></div><div><div class="sub">바람</div><b class="title">5 m/s</b></div></div>
+<button class="bite">입질!</button>
+<div class="row"><button class="btn grow">손전등</button><button class="btn grow">빨간 화면</button></div>
+<button class="btn">지도 보기 (내 위치 따라가기)</button></div>`,'night'],
+['C4 물 차오름 큰 경고','30분 안에 잠길 때 화면 전체',`${st('10:52')}
+<div class="body" style="justify-content:center;gap:14px" ${c('M15')}>
+<div style="font-size:30px;font-weight:900;text-align:center">⚠ 지금 나가세요</div>
+<div style="text-align:center;font-size:92px;font-weight:900;line-height:1">27분</div>
+<div class="card" style="color:var(--ink)">${li('물높이','2.1 m')}${li('바위','2.4 m')}${li('뭍 방향','북서 약 40 m')}${li('근거','조석 예보 · 거리 추정')}</div>
+<button class="btn" style="background:#fff;color:#8c1a14;min-height:72px;font-size:19px">확인했어요 · 지금 나갈게요</button>
+<button class="btn" style="border:2px solid #fff;color:#fff">10분 뒤 다시 알려 주기</button>
+<div style="font-size:13px;text-align:center">뭍 자료가 없으면 “들어온 길로 돌아가세요”</div></div>`,'alarm'],
+['C5 경고 띠·알약','확인한 뒤에도 남아요',`${st('10:55','')}${head('경고 접은 모습','')}
+<div class="body" ${c('M15')}>
+<div class="card row" style="background:var(--red);color:#fff"><div class="grow"><b>⚠ 24분 뒤 잠겨요</b><div style="font-size:13px">뭍은 북서 40 m</div></div><button class="chip">접기</button></div>
+<div class="sub">띠를 접으면 아래 알약만 남고, 누르면 다시 펴져요.</div>
+<button class="btn danger" style="align-self:flex-start;border-radius:26px">⚠ 24분</button></div>`],
+['C6 입질 위치 고르기','찍은 자리와 100 m 넘게 떨어졌을 때',`${st('10:31')}
+<div class="body" style="justify-content:flex-end;padding-bottom:30px"><div class="card" ${c('F29')} style="display:flex;flex-direction:column;gap:10px"><b class="title">어디에 기록할까요?</b><div class="sub">두 자리가 340 m 떨어져 있어요</div><button class="btn main">내가 선 곳</button><button class="btn ghost">지도에 찍은 곳</button><button class="btn" style="color:var(--ink)">취소</button></div>
+<div class="toast" ${c('F17 M7')}><span>10:31 입질을 저장했어요</span><button>어종 적기</button></div></div>`]
+]);
+
+/* D. 기록 */
+group('d','D. 기록',[
+['D1 내 기록','쌓일수록 내 입질 때가 보여요',`${st()}${head('내 기록','<button class="chip">★ 내 자리</button>')}
+<div class="body" ${c('P4-3')}>
+<div class="card"><div class="sub">입질 24번을 모아 보니</div><b class="title">들물 시작 1~2시간에 가장 많았어요</b>
+<div class="row wrap" style="margin-top:6px"><span class="tag t-sea">유속 0.3~0.6</span><span class="tag t-sea">수온 13~15℃</span><span class="tag t-sea">06~09시</span><span class="tag t-sea">8~10물</span></div></div>
+<button class="card list" style="width:100%"><span>다음 추천 점수에 반영 (최대 +10점)</span><b>켜짐</b></button>
+<button class="card list" style="width:100%" ${c('L7')}><span>지도에 기록 위치 표시</span><b>꺼짐</b></button>
+<div class="card"><button class="list" style="width:100%"><b>통계 · 24건</b><span>펼치기 ▾</span></button></div>
+<div class="card"><b>감성돔 32cm</b><div class="sub">12/5 08:14 · 들물 · 0.6 m/s · 바람 3 · 수온 14℃ · 기압 내려감 · 파고 0.4 · 비 0</div>
+<div class="row wrap" style="margin-top:6px"><button class="chip">어종</button><button class="chip">메모</button><button class="chip">지도</button><button class="chip">지우기</button></div></div>
+<div class="row"><button class="btn ghost grow" ${c('F21')}>CSV 내보내기</button><button class="btn ghost grow">가져오기</button></div>
+<div class="toast" ${c('F25 M7')}><span>기록을 가져왔어요</span><button>되돌리기</button></div>
+</div>${nav(2)}`],
+['D2 기록이 없을 때','10건 전에는 진행을 보여요',`${st()}${head('내 기록','')}
+<div class="body" ${c('P4-3')}><div class="card"><b class="h">아직 기록이 없어요</b><div class="sub">낚시 중 화면의 “입질!”을 누르면 쌓여요.</div></div><button class="btn main">낚시 시작하기</button>
+<div class="card"><b>3 / 10건</b><div class="sub">10건이 되면 내 입질 패턴을 보여 드려요.</div></div>
+<div class="card"><b>가져오지 못했어요</b><div class="sub">기록 파일 형식이 아니에요. 내보낸 CSV를 골라 주세요.</div></div></div>${nav(2)}`]
+]);
+
+/* E. 설정·처음·시스템 */
+const sw=(a,b,code='')=>`<button class="list" style="width:100%;text-align:left" ${code?c(code):''}><span>${a}</span><b>${b}</b></button>`;
+group('e','E. 설정 · 처음 켤 때 · 휴대폰이 띄우는 것',[
+['E1 처음 켰을 때','키 없이 둘러보기부터',`${st()}
+<div class="body" style="justify-content:center;gap:12px;padding:0 24px" ${c('M14')}><div style="font-size:34px;font-weight:900">어디서<br>낚시하세요?</div><div class="sub">지도를 누르면 자리를 고르고, 두 손가락으로 확대해요.</div>
+<button class="btn main">내 위치로 찾기</button><button class="btn ghost">지역 이름으로 찾기</button>
+<div class="card"><b>지금은 샘플 화면이에요</b><div class="sub">실제 예보는 공공데이터 키(무료)가 필요해요.</div><button class="chip">받는 방법 보기</button></div>
+<button class="btn" style="color:var(--sea)">알겠어요</button></div>`],
+['E2 설정','늘 보이는 항목 + 접는 묶음 4개',`${st()}${head('설정')}
+<div class="body" ${c('P2')}>
+<div class="card">${sw('유속 단위','m/s ▾')}${sw('낚시 어려움 시작','2.0 ▾')}${sw('안전 알림','30분 전 ▾','F18')}${sw('짧은 진동','켜짐','F24')}${sw('화면','시스템 ▾')}${sw('글자 크기','보통 ▾')}${sw('물때 이름','자동 ▾','F07')}</div>
+<div class="card">${sw('🔑 키·연결','▾')}${sw('💾 백업·옮기기','▾','F21')}${sw('⚙️ 계산·보정','▾')}${sw('🧪 시험·진단','▾','F22')}</div>
+<div class="sub">화면: 시스템·밝게·어둡게·밤낚시 / 글자: 90·100·170% / 알림: 30분·1시간·2시간</div></div>`],
+['E3 설정 펼침 ①','키·연결, 백업·옮기기',`${st()}${head('설정 › 키·백업')}
+<div class="body" ${c('P2')}>
+<div class="card" style="display:flex;flex-direction:column;gap:6px">${['공공데이터 인증키','브이월드 지도 키 (선택)','수산과학원 수온 키 (선택)'].map(k=>`<div class="row"><div class="input grow">${k}</div><button class="chip">보기</button></div>`).join('')}<div class="row"><button class="btn main grow">저장</button><button class="btn ghost grow">연결 시험</button></div><div class="sub">시험 결과: 건수·첫 자료 또는 오류</div></div>
+<div class="card" ${c('F21')} style="display:flex;flex-direction:column;gap:6px"><div class="row"><button class="btn ghost grow">내보내기</button><button class="btn ghost grow">가져오기</button></div>
+<div class="sub">미리보기: 즐겨찾기 4 · 기록 24 · 요약 2</div><div class="row"><button class="btn main grow">합치기</button><button class="btn ghost grow">교체</button><button class="btn ghost grow">취소</button></div></div>
+<button class="btn ghost" ${c('F26')}>설정 옮기기 링크 만들기 (7일)</button></div>`],
+['E4 설정 펼침 ②','계산·보정, 시험·진단',`${st()}${head('설정 › 계산·진단')}
+<div class="body" ${c('P2')}>
+<div class="card">${sw('이 자리 좌표로 조석 보정','켜짐','F06')}${sw('항내 추정에 수심 반영','켜짐','F04 F02')}${sw('다음 12시간 미리 계산','켜짐')}${sw('흐름 보정','켜짐','F33')}</div>
+<div class="card" ${c('F22')}>${sw('진단 보내기','›')}${sw('조석 시험','›')}${sw('위성 수온 시험','›','F27')}${sw('공유 링크 시험','›','F31')}${sw('입질과 추천 점수 비교','›','F15')}${sw('고급: 주소·칸 이름·방향 반대','▾')}</div></div>`],
+['E5 설정 링크 받기','받은 링크를 열면',`${st()}
+<div class="body" style="justify-content:center"><div class="card" ${c('F26')} style="display:flex;flex-direction:column;gap:10px"><b class="title">설정을 옮겨 올까요?</b>${li('인증키','공공데이터 · 브이월드')}${li('즐겨찾기','4곳')}${li('남은 기간','6일')}<button class="btn main">저장</button><button class="btn ghost">취소</button><div class="sub">기간이 지났거나 깨진 링크는 알려 드려요.</div></div></div>`],
+['E6 알림 띠 모음','화면 아래에 잠깐 떠요',`${st()}${head('알림 띠','')}
+<div class="body" ${c('M7')}>${[['기록할 위치를 몰라요','내 위치'],['출조 요약을 저장했어요','보기'],['비교에 1곳 담았어요 (1/2)','보기'],['추천을 다 찾았어요','보기'],['주소를 복사했어요',''],['손전등을 켜지 못했어요',''],['요청 한도를 넘었어요. 잠시 뒤 다시','']].map(x=>`<div class="toast"><span>${x[0]}</span>${x[1]?`<button>${x[1]}</button>`:''}</div>`).join('')}</div>`],
+['E7 시작·권한 (휴대폰 창)','모양은 휴대폰이 정해요',`${st()}${head('휴대폰이 띄우는 것','')}
+<div class="body"><div class="card" style="background:#0b2745;color:#fff;text-align:center;padding:26px" ${c('M16')}><b class="title">〰 시작 화면</b></div>
+<div class="card" ${c('P9 F19')}><b>위치 권한</b><div class="sub">내 위치·낚시 중 안전 경고에 써요</div></div>
+<div class="card" ${c('P9 F18')}><b>알림 · 알람 및 리마인더 권한</b><div class="sub">안전 알림을 정확한 시각에 보내요</div></div>
+<div class="card" style="background:var(--ink);color:#fff" ${c('P9')}><b>알림: 30분 뒤 바위가 잠겨요</b><div style="font-size:13px">11:19 · 남쪽 갯바위 · 누르면 앱 열기</div></div>
+<div class="card" ${c('P9 F23 F31')}><b>외부 앱</b><div class="sub">길 안내 앱 열기 · 공유 보내기/받기 · 웹판 파일·달력</div></div></div>`],
+['E8 글자 크게 170%','가장 큰 글씨에서의 오늘 화면',`${st()}
+<div class="top"><button class="chip grow" style="font-size:24px">남쪽 갯바위 ▾</button><button class="chip" style="font-size:24px">설정</button></div>
+<div class="body">
+<div class="card" ${c('M3')}><span class="tag t-gold" style="font-size:20px">좋은 시간</span><div style="font-size:48px;font-weight:900;line-height:1.15">06:40<br>–08:20</div><div style="font-size:22px">38분 뒤 시작</div></div>
+<div class="card" style="background:var(--red-soft);color:#8c1a14"><b style="font-size:27px">11:19 바위가 잠겨요</b><button class="btn danger" style="width:100%;font-size:26px;min-height:68px">알림 켜기</button></div>
+<button class="btn main" style="font-size:27px;min-height:72px">낚시 시작하기</button>
+<div class="sub" style="font-size:20px">아래는 스크롤</div></div>${nav(0)}`]
+]);
+
+document.getElementById('root').innerHTML=Object.entries(S).map(([id,g])=>`<section id="${id}"><h2>${g.title}</h2><div class="board">${g.list.map(([t,d,h,cls=''])=>`<figure data-name="${t}"><figcaption><b>${t}</b><span>${d}</span></figcaption><div class="phone ${cls}" ${cls=='alarm'?'style="background:#8c1a14;color:#fff"':''}>${h}</div></figure>`).join('')}</div></section>`).join('');
+
+/* 물높이 곡선 */
+const pts=[[1,3],[7.2,.4],[13.433,3.1],[19.667,.7],[25.9,3]];
+const H=t=>{for(let i=0;i<pts.length-1;i++){const[a,x]=pts[i],[b,y]=pts[i+1];if(t>=a&&t<=b)return(x+y)/2+(x-y)/2*Math.cos(Math.PI*(t-a)/(b-a))}};
+const X=t=>6+(t-4)/18*318,Y=v=>76-v/3.4*62;
+document.querySelectorAll('[data-curve]').forEach(e=>{let d='';for(let t=4;t<=22.01;t+=.25)d+=(d?'L':'M')+X(t).toFixed(1)+' '+Y(H(t)).toFixed(1);
+e.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 330 108" width="100%" role="img" aria-label="오늘 물높이 곡선"><rect x="${X(6.667)}" y="6" width="${X(8.333)-X(6.667)}" height="70" fill="#ffe9ac"/><path d="${d}" fill="none" stroke="#075e69" stroke-width="3"/><path d="M6 ${Y(2.4)}H324" stroke="#a8231c" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M${X(6.033)} 6V76" stroke="#0e2129" stroke-width="2"/>${[[7.2,"간조 07:12",16,30],[13.433,"만조 13:26",-8,0],[19.667,"간조 19:40",-9,0]].map(([t,n,dy,dx])=>`<circle cx="${X(t)}" cy="${Y(H(t))}" r="4" fill="#075e69"/><text x="${X(t)+dx}" y="${Y(H(t))+dy}" font-size="12" font-weight="700" text-anchor="middle" fill="#0e2129">${n}</text>`).join("")}${[6,9,12,15,18,21].map(t=>`<text x="${X(t)}" y="104" font-size="12" text-anchor="middle" fill="#4a5d66">${t}시</text>`).join('')}</svg>`)});
+/* 지도 */
+document.querySelectorAll('[data-map]').forEach(m=>{let s='<rect width="390" height="844" fill="#0f4a5c"/>';
+for(let i=0;i<140;i++){const x=(i*73)%410-10,y=(i*131)%800+20,v=.5+.5*Math.sin(x/90+y/120),l=16+v*22,a=-.55+.45*Math.sin(y/100);s+=`<path d="M${x} ${y}l${l*Math.cos(a)} ${l*Math.sin(a)}" stroke="#bfeaf0" stroke-width="${1+v*3}" stroke-linecap="round" opacity="${.5+v*.5}" ${x<210&&y>230&&y<470?'stroke-dasharray="4 5"':''}/>`}
+s+='<path d="M0 190C70 170 130 215 120 260S40 320 70 380 60 470 0 500Z" fill="#dfe6cf"/><path d="M95 300H215V345" fill="none" stroke="#f4f1e6" stroke-width="11"/><circle cx="215" cy="345" r="13" fill="#ffd34d" stroke="#0e2129" stroke-width="3"/><circle cx="140" cy="440" r="9" fill="#2f8cff" stroke="#fff" stroke-width="3"/><text x="96" y="372" font-size="22" fill="#ffd34d">★</text><circle cx="316" cy="455" r="13" fill="#fff"/><text x="316" y="460" font-size="14" font-weight="800" text-anchor="middle" fill="#0e2129">2</text>';m.innerHTML=s});
+/* 달력 */
+document.querySelectorAll('[data-cal]').forEach(e=>{const m=['7물','8물','9물','10물','11물','12물','13물','조금','1물','2물','3물','4물','5물','6물'];
+let h=['일','월','화','수','목','금','토'].map(s=>`<i>${s}</i>`).join('');for(let n=6;n<=26;n++)h+=`<button class="${n==12?'pick':[11,13,25,26].includes(n)?'good':''}">${n}<small>${n==8?'오늘':m[(n-6)%14]}</small></button>`;e.insertAdjacentHTML('beforeend',h)});
+/* 코드 딱지 붙이기 */
+document.querySelectorAll('.phone').forEach(p=>{const pr=p.getBoundingClientRect(),used=[];
+p.querySelectorAll('[data-c]').forEach(e=>{const r=e.getBoundingClientRect(),b=document.createElement('i');b.className='code';b.textContent=e.dataset.c;p.appendChild(b);
+let x=Math.max(2,Math.min(r.right-pr.left-b.offsetWidth-2,pr.width-b.offsetWidth-4)),y=Math.max(2,r.top-pr.top-7);
+while(used.some(u=>Math.abs(u[1]-y)<13&&x<u[0]+u[2]&&u[0]<x+b.offsetWidth))y+=14;
+used.push([x,y,b.offsetWidth]);b.style.left=x+'px';b.style.top=y+'px'})});
+if(location.hash=='#nocode')document.body.classList.add('nocode');
+</script>
+</body>
+</html>

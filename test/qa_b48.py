@@ -68,26 +68,19 @@ exec(src+'''
     s5=E("__QA.sstAt(34.92,128.07)")
     check('T5 바다 자리의 위성 수온 값·기준 날짜가 맞다', s5 and abs(s5['t']-exp)<0.05 and s5['day']=='11/19', [s5,round(exp,1)])
     check('T5b 그 값은 2×2 칸에 안 들어간다 — 칸은 슬라이더를 따라 바뀌는 값만 둔다 (C-03-2)',
-          '위성 수온' not in m8 and f"{exp:.1f}" not in m8 and '지도에서 수온 경계' in m8, m8[-80:])
+          '위성 수온' not in m8 and f"{exp:.1f}" not in m8 and '지도에서 수온 경계' not in m8, m8[-80:])
     near=E("__QA.sstAt(34.97,128.07)")
     check('T6 육지(자료 없는 칸) 바로 옆은 가까운 바다 칸 값 + "바로 앞바다" 표시, 너무 멀면 없음', near and near['near'] and E("__QA.sstAt(36.5,129.9)") is None, near)
     n0=len(u); E("__QA.SST.key&&0"); go(13,34.80,128.20,0); pg.wait_for_timeout(1700); n1=E("window.__sst.length")
     go(13,34.80,128.20,0); pg.wait_for_timeout(1500); n2=E("window.__sst.length")
     check('T7 지도를 옮기면 새 범위로 다시 받고, 같은 화면이면 다시 안 받음', n1==n0+1 and n2==n1, [n0,n1,n2])
     E("document.querySelector('#sstBtn').click()"); pg.wait_for_timeout(300)
-    off=E("[__QA.SST.ov, getComputedStyle(document.querySelector('#sstLeg')).display, document.querySelector('#iMore>.sstrow').textContent, document.querySelector('#sstBtn').classList.contains('on')]")
-    check('T8 끄면 색·범례가 사라지고 아래 줄 글자가 "보기"로 돌아온다 (C-03-2)',
-          off[0] is None and off[1]=='none' and '보기' in off[2] and '끄기' not in off[2] and off[3] is False, off)
-    # 그 줄로 켜고 끌 수 있어야 한다 — 전에는 꺼진 칸을 눌러서 켰다(U-18). 그 길을 끊으면 켤 줄 아는 사람만 쓴다.
-    E("document.querySelector('#iMore>.sstrow').click()"); pg.wait_for_timeout(400)
-    r1=E("[__QA.SST.on, document.querySelector('#iMore>.sstrow').textContent, document.querySelector('#sstBtn').classList.contains('on')]")
-    E("document.querySelector('#iMore>.sstrow').click()"); pg.wait_for_timeout(400)
-    r2=E("[__QA.SST.on, document.querySelector('#iMore>.sstrow').textContent]")
-    check('T8b 아래 줄을 눌러 켜고, 다시 눌러 끈다 (보기 시트를 또 찾지 않는다)',
-          r1[0] is True and '끄기' in r1[1] and r1[2] is True and r2[0] is False and '보기' in r2[1] and '끄기' not in r2[1], [r1,r2])
+    off=E("[__QA.SST.ov, getComputedStyle(document.querySelector('#sstLeg')).display, document.querySelector('#sstBtn').classList.contains('on')]")
+    check('T8 끄면 색·범례가 사라진다 (상세의 수온 경계 줄은 r42에서 삭제 — 켜고 끄기는 지도 겹침 단추 하나)',
+          off[0] is None and off[1]=='none' and off[2] is False and E("!document.querySelector('#iMore>.sstrow')"), off)
     E("window.__sstFail=true; window.__sst=[]; document.querySelector('#sstBtn').click()"); pg.wait_for_timeout(1500)
-    fl=E("[window.__sst.length, window.__sst.map(x=>x.split('/erddap')[0]), document.querySelector('#toast').textContent, document.querySelector('#sstLeg').textContent]")
-    check('T9 받지 못하면 예비 서버까지 시도하고 "못 받았어요" 안내·범례 "못 받음"', fl[0]==2 and 'upwell' in fl[1][1] and '못 받았어요' in fl[2] and '못 받음' in fl[3], fl)
+    fl=E("[window.__sst.length, window.__sst.map(x=>x.split('/erddap')[0]), document.querySelector('#toast').textContent, getComputedStyle(document.querySelector('#sstLeg')).display]")
+    check('T9 받지 못하면 예비 서버까지 시도하고 "받지 못했어요" 안내(토스트)는 뜨고 범례에는 안 띄움(r39)', fl[0]==2 and 'upwell' in fl[1][1] and '받지 못했어요' in fl[2] and fl[3]=='none', fl)
     E("window.__sstFail=false; document.querySelector('#sstBtn').click()")
     E("document.querySelector('#setPanel').classList.add('show'); document.querySelector('#sstTest').click()"); pg.wait_for_timeout(1200)
     dg=E("document.querySelector('#tbOut').textContent")

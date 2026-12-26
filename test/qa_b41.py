@@ -33,6 +33,7 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
 assert 'tideFcstHghLw' in src
 exec(src+'''
+    main_tab('map')
     go(12,34.92,128.07,0)
     for _ in range(60):
         if E("!!__QA.TIDE.cur&&__QA.RD.pts.length>0&&!__QA.RD.loading"): break
@@ -64,23 +65,27 @@ exec(src+'''
     drag(mid('#infoGrip'),int(trav*0.3)+5)
     check('D3 손잡이를 1/4 넘게 끌고 놓으면 같은 자리의 F28이 다시 뜸', E(MODE)=='card' and E("document.querySelector('#fCard').classList.contains('show')") and not E("document.querySelector('#info').classList.contains('show')") and E("[__QA.sel().lat,__QA.sel().lng]")==selected, E(MODE))
     m1=rect('#map'); c1=E(C)
-    check('D4 시트를 내려도 지도(M4) 크기·위치 그대로', m1==m0 and c1==c0, [m0,m1,c0,c1])
+    # r39: 상태창에서는 재생 줄이 숨어 지도가 그 칸만큼 이어진다(r38 설계). 시트에서 돌아와도 같게 — 높이만 늘고 폭·위치·중심은 그대로.
+    check('D4 시트를 내려도 지도(M4) 위치·폭·중심 그대로 (높이는 재생 줄 칸만큼만 늘 수 있음)', m1[:3]==m0[:3] and m1[3]>=m0[3] and m1[3]-m0[3]<=140 and c1==c0, [m0,m1,c0,c1])
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
     pg.mouse.click(*mid('#iMore')); pg.wait_for_timeout(350); a2=E(MODE)
     pg.mouse.click(*mid('#infoGrip')); pg.wait_for_timeout(450); a3=E(MODE)
     check('D5 다른 곳 톡은 그대로, 손잡이 톡 = 상태창으로', a2=='sheet' and a3=='card', [a2,a3])
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
-    drag(mid('#starBtn'),40); nb=E("getComputedStyle(document.querySelector('#namebox')).display")
+    drag(mid('#starBtn'),40); nb=E("document.querySelector('#pointDlg').open")
     if E(MODE)!='sheet': E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
-    pg.mouse.click(*mid('#starBtn')); pg.wait_for_timeout(300); nb2=E("getComputedStyle(document.querySelector('#namebox')).display")
-    check('D6 버튼 위에서 시작한 끌기는 버튼이 안 눌림, 그냥 누르면 버튼 동작', nb=='none' and nb2!='none', [nb,nb2])
-    E("document.querySelector('#namebox').style.display='none'"); E("__QA.updateUI()")
+    pg.mouse.click(*mid('#starBtn')); pg.wait_for_timeout(300); nb2=E("document.querySelector('#pointDlg').open")
+    check('D6 버튼 위에서 시작한 끌기는 모달이 열리지 않고, 누르면 열림', not nb and nb2, [nb,nb2])
+    if nb2: pg.keyboard.press('Escape')
     lg=E("+getComputedStyle(document.querySelector('.legend')).opacity"); fb=E("+getComputedStyle(document.querySelector('#biteFab')).opacity")
     check('D7 시트 펼친 동안 범례(M5)·입질 버튼(M6) 숨김 (build-49)', lg==0 and fb==0, [lg,fb])
     E("__QA.pointView('card')"); pg.wait_for_timeout(250)
     check('D8 상태창일 땐 범례·입질 버튼 보임', E("+getComputedStyle(document.querySelector('.legend')).opacity")==1 and E("+getComputedStyle(document.querySelector('#biteFab')).opacity")==1)
     E("__QA.pointView('none')")
     # M3 지금 카드
+    main_tab('today')
+    pg.locator('#todayMapDetails summary').click()
+    pg.locator('#nowCard').scroll_into_view_if_needed()
     nf=rect('#nowCard'); m2=rect('#map')
     drag(mid('#nowHead'),-80); n1=rect('#nowCard'); mi=E("document.querySelector('#nowCard').classList.contains('mini')")
     check('D9 (U-48) M3: 위로 끌어도 접히지 않음 (접기 없앰), 지도 그대로', (not mi) and n1[3]==nf[3] and rect('#map')==m2, [nf,n1,mi])
@@ -88,9 +93,11 @@ exec(src+'''
     # D10은 M3 제스처 이후에도 M2가 가려지지 않는지 본다. 오른쪽 세로줄의 위치와 실제 누름 대상을 확인한다.
     hits=E("[...document.querySelectorAll('.side .ibtn')].map(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})")
     check('D10 M3을 끈 뒤에도 오른쪽 도구가 나란히 있고 세 단추에 닿음', n1[0]+n1[2]<sd[0] and n1[1]==sd[1] and hits==[True]*3, [n1,sd,hits])
-    pg.mouse.click(*mid('#tideChip')); pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
+    pg.locator('#tideChip').click(timeout=5000)
+    pg.wait_for_timeout(400); p3=E("document.querySelector('#tidePanel').classList.contains('show')"); E("while(window.__onBack&&window.__onBack()){}")
     drag(mid('#tideChip'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])
+    main_tab('map')
     H=E("document.querySelector('#map').clientHeight")
     ll=E(f"(()=>{{const p=__QA.map.containerPointToLatLng([200,{H}-40]);return [p.lat,p.lng];}})()")
     E(f"__QA.select({ll[0]},{ll[1]},'아래쪽 자리')"); pg.wait_for_timeout(500); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(900)

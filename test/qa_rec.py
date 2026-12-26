@@ -91,9 +91,9 @@ exec(src+'''
     l2=E("[document.querySelector('#recSub').textContent]")
     check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부 시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
     fv=E("__QA.REC.res.pick.filter(c=>c.fav).map(c=>c.fav)"); sc=E("__QA.REC.res.pick.map(c=>c.score)")
-    # build-112: 추천 목록의 즐겨찾기 이름 앞에 단색 별을 붙인다.
+    # build-112: 추천 목록의 저장한 자리 이름 앞에 단색 별을 붙인다.
     li=E("[...document.querySelectorAll('#recList>li.fav .rcn')].map(e=>e.innerText)")
-    check('R14 이 지역 즐겨찾기도 같은 점수로 함께 (지역 밖 즐겨찾기는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
+    check('R14 이 지역 저장한 자리도 같은 점수로 함께 (지역 밖 저장한 자리는 빠짐), 점수 높은 순', fv==['실안 내 포인트'] and all(sc[i]>=sc[i+1] for i in range(len(sc)-1)) and len(sc)==6 and len(li)==1 and li[0].endswith('★ 실안 내 포인트'), [fv, [round(x,2) for x in sc], li])
     # 2026-12-08 build-137: 큰 글씨에서 제목이 탭을 덮어 두 요소를 .phead 하나로 고정했다.
     header_state="""(() => {
         const box=document.querySelector('#planPanel .pbox'), title=box.querySelector('h3');
@@ -125,6 +125,70 @@ exec(src+'''
               and all(s['separate'] and [t['tab'] for t in s['buttons']]==['rec','plan','log']
                       and all(t['w']>=44 and t['h']>=44 and t['hit'] for t in s['buttons'])
                       for s in (b,a)) for _,_,b,a in samples), samples)
+    list_geometry = """() => {
+      const el=q=>document.querySelector(q), box=el('#planPanel .pbox');
+      const buttons=[...document.querySelectorAll('#recBasis button')];
+      const rect=e=>e.getBoundingClientRect(), bottoms=buttons.map(b=>rect(b).bottom);
+      const rows=[...document.querySelectorAll('#recList .rc-w')];
+      const rangeWidth=e=>{
+        const r=document.createRange(); r.selectNodeContents(e);
+        return Math.max(...[...r.getClientRects()].map(x=>x.right))-rect(e).left;
+      };
+      const st=rows.map(row=>row.querySelector('.st'));
+      const canvas=document.createElement('canvas'), filtered=document.createElement('canvas');
+      canvas.width=canvas.height=filtered.width=filtered.height=1;
+      const ctx=canvas.getContext('2d'), out=filtered.getContext('2d',{willReadFrequently:true});
+      out.filter=getComputedStyle(box.closest('.panel')).filter;
+      const fill=color=>{ctx.fillStyle=color; ctx.fillRect(0,0,1,1);};
+      const lum=()=>{
+        out.clearRect(0,0,1,1);
+        out.drawImage(canvas,0,0);
+        return [...out.getImageData(0,0,1,1).data].slice(0,3).reduce((total,v,i)=>{
+          const x=v/255;
+          return total+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+        },0);
+      };
+      const contrast=e=>{
+        fill(getComputedStyle(box).backgroundColor);
+        const card=e.closest('.rc');
+        if(card)fill(getComputedStyle(card).backgroundColor);
+        fill(getComputedStyle(e.parentElement).backgroundColor);
+        fill(getComputedStyle(e).backgroundColor);
+        const bg=lum();
+        fill(getComputedStyle(e).color);
+        const fg=lum();
+        return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
+      };
+      return {
+        count:rows.length,
+        contrast:Math.min(...[...buttons,...st].map(contrast)),
+        sample:st[0]?.textContent,
+        minimum:Math.min(...buttons.flatMap(b=>[rect(b).width, rect(b).height])),
+        overflow:box.scrollWidth-box.clientWidth,
+        basisClip:Math.max(0,...buttons.map(b=>b.scrollWidth-b.clientWidth)),
+        stationClip:Math.max(0,...st.map(e=>Math.ceil(rangeWidth(e)-e.clientWidth-0.5))),
+        vertical:buttons.every((b,i)=>!i||rect(b).top>=bottoms[i-1]),
+        horizontal:buttons.every(b=>rect(b).top===rect(buttons[0]).top),
+        below:rows.every((row,i)=>rect(st[i]).top>=rect(row.querySelector('.tm')).bottom),
+        inline:rows.every((row,i)=>rect(st[i]).top<rect(row.querySelector('.tm')).bottom)
+      };
+    }"""
+    pg.emulate_media(reduced_motion='reduce')
+    for width in (360,390,411):
+        pg.set_viewport_size({'width':width,'height':844})
+        for scale in ('m','l'):
+            pg.locator(f'#fontSeg button[data-fs={scale}]').evaluate('b=>b.click()')
+            for theme in ('light','dark','night'):
+                E(f"__QA.setTheme('{theme}')")
+                m=E(list_geometry)
+                layout=(m['vertical'] and m['below'] if scale=='l'
+                        else m['horizontal'] and m['inline'])
+                check(f'R15 {width}px {scale} {theme} 기준 단추와 관측소 줄 위치·크기·잘림',
+                      m['count']>=5 and '삼천포' in m['sample']
+                      and m['minimum']>=44 and m['contrast']>=4.5 and m['overflow']==m['basisClip']==0
+                      # 보통 글씨는 관측소 줄을 한 줄 말줄임으로 둔다(지시서 8은 큰 글씨만 줄바꿈). 큰 글씨에서만 잘림 0.
+                      and (scale!='l' or m['stationClip']==0)
+                      and layout, m)
     check('R8 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
