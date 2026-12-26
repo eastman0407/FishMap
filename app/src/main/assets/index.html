@@ -2690,7 +2690,21 @@ function appShare(text,title,name){
   let r; try{r=NATIVE.sendText?NATIVE.sendText(text,title,name):NATIVE.shareText(text);}catch(e){r='err';}
   if(String(r??'ok').startsWith('err')){toast('보내지 못했어요\n폰 저장 공간을 확인해 주세요','실패');return '';}
   return r==='file'?'file':'ok';}
-const cacheDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
+// ── 중계 서버(server/) 연결. 주소가 비어 있으면 아무것도 달라지지 않는다 ──
+// 주소가 있으면 키 없이도 받는다. 서버로는 키를 보내지 않고, 서버가 실패하면 자기 키가 있는 사람만 원본에 직접 묻는다.
+const SERVER_DEF='https://kt-pi5.taild86a06.ts.net', NOKEY='server'; // NOKEY = '키 자리에 서버가 있음' 표시
+const serverUrl=()=>(pref('serverUrl','')||SERVER_DEF).replace(/\/+$/,'');
+const vwApiKey=()=>pref('vworldKey','')||(serverUrl()?NOKEY:'');
+function serverRoute(url){const s=serverUrl(); if(!s)return null;
+  const m=String(url).match(/^https:\/\/(apis\.data\.go\.kr|www\.nifs\.go\.kr\/OpenAPI_json|api\.vworld\.kr\/req)(\/[^?]*)?\?(.*)$/); if(!m)return null;
+  const q=m[3].split('&').filter(x=>!/^(serviceKey|key)=/.test(x)).join('&');
+  const head=m[1]==='apis.data.go.kr'?'/data'+m[2]:m[1].startsWith('www.nifs')?'/nifs':'/vworld'+m[2];
+  return s+head+'?'+q;}
+const ownKey=url=>{const m=String(url).match(/[?&](?:serviceKey|key)=([^&]+)/); return !!m&&m[1]!==NOKEY;};
+async function nget(url,maxAge){const via=serverRoute(url); if(!via)return rawGet(url,maxAge);
+  const r=await rawGet(via,maxAge); return r.status===200||!ownKey(url)?r:rawGet(url,maxAge);}
+const rawDrop=u=>{if(NATIVE)NATIVE.dropCache(u);else WEBCACHE.del(u);};
+const cacheDrop=u=>{rawDrop(u); const via=serverRoute(u); if(via)rawDrop(via);};
 async function webGet(url,maxAge){
   const c=await WEBCACHE.get(url), age=c?(Date.now()-c.t)/60000:1e9;
   if(c&&maxAge>0&&age<maxAge)return {status:200,text:c.b,stale:0,cached:true,ageMin:Math.round(age)}; // 기간 안의 저장본
@@ -2703,7 +2717,7 @@ async function webGet(url,maxAge){
   finally{clearTimeout(late);}
 }
 const NGET_MAX=300000;   // 앱은 네 개씩 차례로 받으므로 줄 서는 시간까지 넉넉히
-function nget(url,maxAge){
+function rawGet(url,maxAge){
   if(!NATIVE) return webGet(url,maxAge||0);
   return new Promise(res=>{const id='c'+Date.now()+Math.random();
     const late=setTimeout(()=>{delete nativeCbs[id]; res({status:-1,text:'timeout',stale:0});},NGET_MAX);   // 대답이 끝내 안 와도 '받는 중'에 묶이지 않게
@@ -2733,7 +2747,7 @@ const ROMS={
   memRev:0,   // r39: mem에 저장·삭제·비움이 있을 때마다 +1 — 이웃 칸이 같은 키로 교체돼도(크기·회차 그대로) 보간장이 새로 만들어지게
   DEF_URL:'https://apis.data.go.kr/1192136/roms/GetRomsApiService',
   CACHE_MIN:360, // 예보는 하루 단위로 갱신 → 6시간 저장
-  key:()=>pref('dataKey',''), url:()=>pref('romsUrl','')||ROMS.DEF_URL,
+  key:()=>pref('dataKey','')||(serverUrl()?NOKEY:''), url:()=>pref('romsUrl','')||ROMS.DEF_URL,
   findItems(o){
     if(Array.isArray(o)){
       if(o.length&&o[0]&&typeof o[0]==='object'&&Object.keys(o[0]).some(k=>/^(lat|la|latitude)$/i.test(k)))return o;
@@ -3307,7 +3321,7 @@ async function dtObs(lat,lon,st0){ // st0: 관측소를 정해서 물을 때 (�
 // 창선도 진단(11-27): 강진만 쪽 ROMS 예보가 실측보다 약 3℃ 차갑고(10.4~11.4 vs 남해 강진 14℃) 섬에 안 가려진 조위관측소가 없어 보정이 안 됐음.
 // 키는 수산과학원 홈페이지에서 따로 받음(설정 nifsKey, 매개변수 key=). 자료는 품질처리 전 → 점검중·이상값은 뺌
 const NIFS={URL:'https://www.nifs.go.kr/OpenAPI_json',st:null,stLoad:null,stFailAt:0,obsAt:0,obsLoad:null,gen:0,last:'',calls:0,n:0};
-const nifsKey=()=>pref('nifsKey','');
+const nifsKey=()=>pref('nifsKey','')||(serverUrl()?NOKEY:'');
 function nifsItems(o){if(!o||typeof o!=='object')return null;
   if(Array.isArray(o)){if(o.length&&o[0]&&typeof o[0]==='object'&&('sta_cde' in o[0]))return o; for(const v of o){const r=nifsItems(v);if(r)return r;} return null;}
   if('sta_cde' in o)return [o]; for(const v of Object.values(o)){const r=nifsItems(v);if(r)return r;} return null;}
@@ -5182,7 +5196,7 @@ const TB={hole:new Map(),fly:new Map(),meta:new Map(),bad:0,why:'',last:'',calls
 const apiCode=t=>{t=String(t||'');const m=/resultCode["'>:\s]*"?(\d+)/.exec(t),g=/(SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_ACCESS_DENIED|LIMITED_NUMBER|DEADLINE_HAS_EXPIRED|NODATA)[A-Z_]*/.exec(t);
   return (m?m[1]:'?')+(g?' '+g[0]:'');};
 // 키를 가린 글 (진단·시험 화면용, 키는 절대 보이지 않게)
-function keyMask(t){const k=ROMS.key();t=String(t||'');if(k){t=t.split(k).join('***');t=t.split(encodeURIComponent(k)).join('***');}return t.replace(/serviceKey=[^&\s"']*/gi,'serviceKey=***');}
+function keyMask(t){const k=ROMS.key();t=String(t||'');if(k&&k!==NOKEY){t=t.split(k).join('***');t=t.split(encodeURIComponent(k)).join('***');}return t.replace(/serviceKey=[^&\s"']*/gi,'serviceKey=***');}
 // ⚙️ 조석 시험 (REQ-61): 지금 지도 가운데 좌표로 TideBED를 새로 물어보고 응답 앞부분을 그대로 보여줌 (json·xml 두 번)
 async function tbTest(){const out=$('#tbOut'); out.style.display='block'; out.textContent='물어보는 중… (6가지)';
   if(!ROMS.key()){out.textContent='⚙️ 공공데이터 키를 먼저 넣어 주세요';return;}
@@ -7135,7 +7149,7 @@ function navOpen(k,la,lo,nm){const N=NAVS[k], url=N.u(la,lo,nm); window.__navLas
   const sch=url.split('://')[0], rest=url.slice(sch.length+3); location.href=`intent://${rest}#Intent;scheme=${sch};package=${N.pkg};end`; return 'web';}
 // 주소: 브이월드 주소 찾기(좌표 → 지번·도로명). 키가 없거나 주소가 없으면 null
 const ADDR={cache:new Map(),last:'-'};
-async function addrOf(la,lo){const k=pref('vworldKey',''); if(!k){ADDR.last='브이월드 키 없음';return null;} const key=la.toFixed(5)+','+lo.toFixed(5)+'|'+k; if(ADDR.cache.has(key))return ADDR.cache.get(key);
+async function addrOf(la,lo){const k=vwApiKey(); if(!k){ADDR.last='브이월드 키 없음';return null;} const key=la.toFixed(5)+','+lo.toFixed(5)+'|'+k; if(ADDR.cache.has(key))return ADDR.cache.get(key);
   const url=`https://api.vworld.kr/req/address?service=address&request=getAddress&version=2.0&crs=epsg:4326&point=${lo.toFixed(6)},${la.toFixed(6)}&format=json&type=both&zipcode=false&simple=true&key=${encodeURIComponent(k)}`;
   let out=null; try{const r=await nget(url,43200); const j=JSON.parse(r.text), R=j&&j.response; ADDR.last=(R&&R.status)||('응답 '+r.status);
     if(R&&R.status==='OK'&&R.result&&R.result.length){const road=R.result.find(x=>x.type==='road'), par=R.result.find(x=>x.type==='parcel'); out={road:road&&road.text||'',parcel:par&&par.text||''};}
@@ -8413,12 +8427,12 @@ function coordsIn(str,typed=false){const t=String(str||''); let d=t; try{d=decod
 function linkResolve(url){if(!NATIVE||!NATIVE.resolveUrl)return Promise.resolve(null);
   return new Promise(res=>{const id='r'+Date.now()+Math.random(); const tm=setTimeout(()=>{delete nativeCbs[id];res(null);},15000);
     nativeCbs[id]=(c,b)=>{clearTimeout(tm); try{res(c===200?JSON.parse(b):{err:b});}catch(e){res(null);}}; NATIVE.resolveUrl(url,id);});}
-async function addrToXY(addr){const k=pref('vworldKey','');
+async function addrToXY(addr){const k=vwApiKey();
   if(k)for(const ty of ['road','parcel']){try{const r=await nget(`https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type=${ty}&address=${encodeURIComponent(addr)}&key=${encodeURIComponent(k)}`,43200);
       const R=JSON.parse(r.text).response; if(R&&R.status==='OK'&&R.result&&R.result.point)return {la:+R.result.point.y,lo:+R.result.point.x,how:'브이월드 '+(ty==='road'?'도로명':'지번')};}catch(e){}}
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=1&q='+encodeURIComponent(addr.replace(/\s산\s?(\d)/,' $1'))); const j=await r.json(); if(j&&j[0])return {la:+j[0].lat,lo:+j[0].lon,how:'OSM'};}catch(e){}
   return null;}
-async function placeToXY(name){const k=pref('vworldKey',''); if(!k||!name)return null;
+async function placeToXY(name){const k=vwApiKey(); if(!k||!name)return null;
   try{const r=await nget(`https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=1&page=1&type=place&format=json&query=${encodeURIComponent(name)}&key=${encodeURIComponent(k)}`,43200);
     const R=JSON.parse(r.text).response, it=R&&R.result&&R.result.items&&R.result.items[0]; if(it&&it.point)return {la:+it.point.y,lo:+it.point.x,how:'브이월드 장소'};}catch(e){}
   return null;}
@@ -8431,7 +8445,7 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
     else{L('링크 따라감: '+(r.chain||[]).join(' → ').slice(0,400)); const xy=coordsIn((r.chain||[]).join(' '))||coordsIn(r.body);
       L('링크 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음'));
       if(xy)return Object.assign(P,xy,{src:'링크 좌표'});}}
-  if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(pref('vworldKey','')?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
+  if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(vwApiKey()?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
   {const xy=coordsIn(text,true); if(xy){L('글 속 좌표'); return Object.assign(P,xy,{src:'글 속 좌표'});}}
   return Object.assign(P,{fail:true});}
@@ -8440,7 +8454,7 @@ function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
 async function shareIn(text){toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
-  if(R.fail){toast(R.addr&&!pref('vworldKey','')?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
+  if(R.fail){toast(R.addr&&!vwApiKey()?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
   const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm);};
   if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open();
@@ -8874,7 +8888,7 @@ $('#favImport').onclick=()=>{
   if(!saveFavs(cur))return; renderFavList(); $('#favImportBox').style.display='none';
   toast(add?`${add}개를 추가했어요`:'새로 추가할 게 없어요 (이미 있음)');
 };
-$('#setBtn').onclick=()=>{diagN++; ['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=ROMS.key();$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
+$('#setBtn').onclick=()=>{diagN++; ['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=pref('dataKey','');$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
   $('#dirFrom').checked=pref('dirIsFrom','false')==='true';$('#testOut').textContent='';$('#setPanel').classList.add('show');};
 $('#setClose').onclick=()=>$('#setPanel').classList.remove('show');
 $('#setPanel').addEventListener('click',e=>{if(e.target.id==='setPanel')$('#setPanel').classList.remove('show');});
@@ -9659,7 +9673,7 @@ recLoad().then(()=>{
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
-  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
+  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ if(serverUrl()){const sp=o.querySelectorAll('.onbB>span'); sp[2].innerHTML='🌊 <b>키 입력 없이</b>'; sp[3].textContent='실제 예보를 바로 받아요'; sp[4].remove();} o.hidden=false; const x=$('#onbX'); if(x)x.onclick=()=>{o.hidden=true; setPref('onbSeen','1');}; } }  // 첫 실행 온보딩(배치A·한 번만)
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=(k?'✅ 연결됨':'키 필요')+(pref('nifsKey','')?' · 수산과학원':''); e.className=k?'ok':'';

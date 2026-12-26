@@ -1,0 +1,222 @@
+"""가짜 원본 서버로 시험: python3 -m unittest -v test_server  (server/ 폴더에서)"""
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qsl, urlsplit
+
+import fishmap_server as fs
+
+KEY = "SECRET+key/=="
+ROMS = "/data/1192136/roms/GetRomsApiService"
+TIDE = "/data/1192136/tideFcstHghLw/GetTideFcstHghLwApiService"
+BOX = [("type", "json"), ("numOfRows", "300"), ("ymin", "34.9"), ("ymax", "35"), ("xmin", "128"), ("xmax", "128.1")]
+
+
+class Fake:
+    def __init__(self):
+        self.calls, self.mode, self.run, self.total = [], "ok", 1, 700
+        fake = self
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                q = dict(parse_qsl(urlsplit(self.path).query))
+                fake.calls.append(q)
+                if fake.mode == "down" or (fake.mode == "page2" and q.get("pageNo") == "2"):
+                    self.send_response(500)
+                    self.end_headers()
+                    self.wfile.write(("fail " + q.get("serviceKey", "")).encode())
+                    return
+                code = "22" if fake.mode == "quota" else "00"
+                run = fake.run + (1 if fake.mode == "mixed" and q.get("pageNo") == "2" else 0)
+                body = json.dumps({"header": {"resultCode": code, "echo": q.get("serviceKey")},
+                                   "body": {"totalCount": fake.total, "run": run, "page": q.get("pageNo"),
+                                            "item": [{"predcDt": "2026-12-%02d 00:00:00" % (10 + run)}] * 300}})
+                if fake.mode == "noheader":
+                    body = json.dumps({"oops": "internal"})
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(body.encode())
+
+            def log_message(self, *a):
+                pass
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.url = "http://127.0.0.1:%d" % self.srv.server_address[1]
+
+
+class Test(unittest.TestCase):
+    def setUp(self):
+        self.fake, self.now = Fake(), 1_800_000_000.0
+        self.core = fs.Core(env={"DATA_KEY": KEY}, bases={"data": self.fake.url}, daily_limit=50,
+                            clock=lambda: self.now)
+
+    def tearDown(self):
+        self.fake.srv.shutdown()
+        self.fake.srv.server_close()
+
+    def get(self, name=ROMS, query=BOX):
+        return self.core.get(name, list(query))
+
+    def settle(self):
+        self.core.bg.shutdown(wait=True)
+        self.core.bg = fs.ThreadPoolExecutor(2)
+
+    def run_of(self, res):
+        return json.loads(res[1])["body"]["run"]
+
+    def test_key_injected_and_masked(self):
+        body = self.get(query=BOX + [("serviceKey", "client-junk")])[1].decode()
+        self.assertEqual(self.fake.calls[0]["serviceKey"], KEY)
+        self.assertNotIn("SECRET", body)
+        self.fake.mode = "down"
+        with self.assertRaises(fs.Refused) as e:  # 원본 오류 본문은 내보내지 않는다
+            self.get(TIDE, [("obsCode", "DT_0001")])
+        self.assertNotIn("SECRET", str(e.exception))
+
+    def test_all_pages_then_hits(self):
+        self.assertEqual(self.get()[2], "MISS")
+        self.assertEqual(len(self.fake.calls), 3)
+        for p in "123":
+            self.assertEqual(self.get(query=BOX + [("pageNo", p)])[2], "HIT")
+        same = [(k, {"ymax": "35.0000", "xmin": "128.0"}.get(k, v)) for k, v in BOX]
+        self.assertEqual(self.get(query=same)[2], "HIT")
+        self.assertEqual(len(self.fake.calls), 3)
+
+    def test_stale_first_then_refresh(self):
+        q = [("obsCode", "DT_0001")]
+        self.get(TIDE, q)
+        self.fake.run, self.now = 2, self.now + 13 * fs.HOUR
+        res = self.get(TIDE, q)
+        self.assertEqual((res[2], self.run_of(res)), ("STALE", 1))
+        self.settle()
+        res = self.get(TIDE, q)
+        self.assertEqual((res[2], self.run_of(res)), ("HIT", 2))
+
+    def test_roms_never_serves_old_run_while_upstream_ok(self):
+        self.get()
+        self.fake.run, self.now = 2, self.now + 7 * fs.HOUR
+        for p in "123":
+            self.assertEqual(self.run_of(self.get(query=BOX + [("pageNo", p)])), 2)
+
+    def test_partial_refresh_keeps_old_run(self):
+        self.get()
+        self.fake.run, self.fake.mode, self.now = 2, "page2", self.now + 7 * fs.HOUR
+        for p in "123":
+            res = self.get(query=BOX + [("pageNo", p)])
+            self.assertEqual((res[2], self.run_of(res)), ("STALE", 1))
+
+    def test_page_past_end(self):
+        res = self.get(query=BOX + [("pageNo", "5")])
+        self.assertEqual(json.loads(res[1])["body"]["page"], "5")
+
+    def test_small_rows_refused(self):
+        with self.assertRaises(fs.Refused):
+            self.get(query=[(k, "1" if k == "numOfRows" else v) for k, v in BOX])
+
+    def test_old_copy_when_upstream_down(self):
+        self.get()
+        self.fake.mode, self.now = "down", self.now + 20 * fs.HOUR
+        self.assertEqual(self.get()[::2], (200, "STALE"))
+
+    def test_too_old_copy_is_not_served(self):
+        self.get()
+        self.fake.mode, self.now = "down", self.now + 25 * fs.HOUR
+        with self.assertRaises(fs.Refused):
+            self.assertEqual(self.get()[0], 200)
+
+    def test_mixed_runs_rejected(self):
+        self.fake.mode = "mixed"
+        with self.assertRaises(fs.Refused):
+            self.get()
+
+    def test_unknown_body_hidden(self):
+        self.fake.mode = "noheader"
+        with self.assertRaises(fs.Refused):
+            self.get(TIDE, [("obsCode", "DT_0001")])
+
+    def test_count_survives_restart(self):
+        self.get(TIDE, [("obsCode", "DT_0001")])
+        other = fs.Core(env={"DATA_KEY": KEY}, bases={"data": self.fake.url}, daily_limit=1,
+                        clock=lambda: self.now)
+        other.cache = self.core.cache
+        with self.assertRaises(fs.Refused):
+            other.get(TIDE, [("obsCode", "DT_0002")])
+
+    def test_miss_limit_and_trim(self):
+        with self.assertRaises(fs.Refused):
+            self.core.get(TIDE, [("obsCode", "DT_0001")], lambda: False)
+        self.get(TIDE, [("obsCode", "DT_0001")])
+        self.assertEqual(self.core.get(TIDE, [("obsCode", "DT_0001")], lambda: False)[2], "HIT")
+        self.core.cache.trim(0)
+        self.assertEqual(self.get(TIDE, [("obsCode", "DT_0001")])[2], "MISS")
+
+    def test_errors_not_cached(self):
+        self.fake.mode = "quota"
+        self.get()
+        self.fake.mode = "ok"
+        self.assertEqual(self.get()[2], "MISS")
+
+    def test_retry_after_dropped_connection(self):
+        real, left = fs.urllib.request.urlopen, [2]
+
+        def flaky(*a, **k):
+            if left[0]:
+                left[0] -= 1
+                raise ConnectionResetError("reset")
+            return real(*a, **k)
+        fs.urllib.request.urlopen = flaky
+        try:
+            self.assertEqual(self.get(TIDE, [("obsCode", "DT_0001")])[0], 200)
+        finally:
+            fs.urllib.request.urlopen = real
+
+    def test_hyphen_station_code(self):
+        self.assertEqual(self.get(TIDE, [("obsCode", "01MP-2")])[0], 200)
+
+    def test_refuses(self):
+        for name, query in [("/data/../etc", []), (ROMS, BOX + [("url", "x")]), (ROMS, []),
+                            (ROMS, [(k, "130" if k == "xmax" else v) for k, v in BOX]),
+                            (TIDE, [("numOfRows", "5000")])]:
+            with self.assertRaises(fs.Refused):
+                self.get(name, query)
+        self.assertEqual(self.fake.calls, [])
+
+    def test_daily_limit(self):
+        self.core.limit = 2
+        for c in ("DT_0001", "DT_0002"):
+            self.get(TIDE, [("obsCode", c)])
+        with self.assertRaises(fs.Refused) as e:
+            self.get(TIDE, [("obsCode", "DT_0003")])
+        self.assertEqual(e.exception.status, 429)
+
+    def test_prefetch_matches_app_request(self):
+        cfg = {"areas": [[128.0, 34.9, 128.2, 35.0]], "tide_stations": ["DT_0001"], "days": 2}
+        self.assertEqual(fs.prefetch_once(self.core, cfg), (4, 0))
+        n = len(self.fake.calls)
+        self.assertEqual(self.get()[2], "HIT")
+        self.assertEqual(fs.prefetch_once(self.core, cfg), (0, 0))
+        self.assertEqual(len(self.fake.calls), n)
+
+    def test_http_and_rate_limit(self):
+        srv = fs.make_server(self.core, port=0, bucket=fs.Bucket(rate=0, burst=1))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = "http://127.0.0.1:%d" % srv.server_address[1]
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            with opener.open(base + TIDE + "?obsCode=DT_0001") as r:
+                self.assertEqual(r.headers["X-Cache"], "MISS")
+                self.assertEqual(r.headers["Access-Control-Allow-Origin"], "*")
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                opener.open(base + TIDE + "?obsCode=DT_0001")
+            self.assertEqual(e.exception.code, 429)
+            e.exception.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

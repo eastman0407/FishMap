@@ -14,6 +14,7 @@ on:
       - 'team/**'        # 작업 지시서
       - 'store/**'       # 스토어 등록 자료·개인정보 안내
       - 'test/**'        # QA 스크립트 (빌드에 안 들어감)
+      - 'study/**'       # 공부 자료(강의·어종별 자료 html·md) — 앱에 안 들어감
       - 'tools/make_nametags.py'
       - 'tools/check_nametag.py'
       - 'tools/team/**'
@@ -103,6 +104,9 @@ jobs:
       - name: versionCode를 빌드 번호로 (Play 중복 업로드 방지)
         run: |
           sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/" app/build.gradle
+          # 정식판은 시험판 이름(.preview)을 떼고 원래 앱(kr.fishmap.app) 위에 깔리게 한다
+          sed -i "s/; applicationIdSuffix '.preview'; versionNameSuffix '-new'//" app/build.gradle
+          ! grep -q "applicationIdSuffix" app/build.gradle
           grep -E "versionCode|versionName" app/build.gradle
       - name: Build
         run: gradle assembleDebug bundleRelease --no-daemon --stacktrace
