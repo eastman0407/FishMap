@@ -183,7 +183,7 @@ exec(src+r'''
     check('I7 문서의 path·데이터 기호·해뜰참·3차 기호가 앱과 같다. 해뜰참은 16px',
           len(ds)>=15 and missing==[] and len(data_markup)==3 and all(m in app for m in data_markup)
           and sun_markup in app and bool(chart_markup) and chart_markup==chart_live
-          and all(f"'{k}':'{markup}'" in app for k,markup in chart_markup.items())
+          and all(f"'{k}':'{markup}'" in app for k,markup in chart_markup.items() if k!='temperature')   # 수온은 데이터 기호(TEMP_ICON)에서 잘라 쓴다. 같은 그림인지는 위의 chart_live가 잰다
           and sun==['0 0 24 24','16px','16px','2.1px','1.2px','butt','miter','none','none',True,'none'],
           {'문서 path 수':len(ds),'앱에 없는 것':missing,'데이터 기호 수':len(data_markup),'해뜰참':sun,
            '3차 기호 수':len(chart_live),'3차 경로 불일치':sorted(k for k in chart_markup.keys()|chart_live.keys()
@@ -192,7 +192,7 @@ exec(src+r'''
     E("__QA.pointView('none')")
     cdp=pg.context.new_cdp_session(pg)
     names=[]
-    for id_,name in (('locBtn','내 위치'),('planBtn','출조 도우미'),('layersBtn','지도 보기')):
+    for id_,name in (('locBtn','내 위치'),('layersBtn','지도 보기'),('mapFavBtn','저장한 자리'),('planBtn','자리 추천')):
         locator=pg.locator('#'+id_)
         bounds=locator.bounding_box()
         point={'x':bounds['x']+bounds['width']/2,'y':bounds['y']+bounds['height']/2}
@@ -203,7 +203,7 @@ exec(src+r'''
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         pg.wait_for_timeout(150)
     opened=E("document.querySelector('.panel.show')?.id||''")
-    check('I8 M2 세 아이콘에 접근성 이름이 있고, 길게 누르면 토스트에 이름만 나온다',
+    check('I8 M2 네 아이콘에 접근성 이름이 있고, 길게 누르면 토스트에 이름만 나온다',
           all(actual==name and shown and label.startswith(name) for name,actual,shown,label in names)
           and not opened, [names,opened])
 

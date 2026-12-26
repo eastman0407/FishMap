@@ -4,20 +4,17 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from qa_paths import QA_DIR as OUT, ROOT
+from qa_paths import QA_DIR as OUT, ROOT, no_server
 
 A=ROOT / 'app/src/main/assets'; T=ROOT / 'test'
 OUT.mkdir(parents=True,exist_ok=True)
-L=(A / 'index.html').read_text(encoding='utf-8').split('\n')
+L=no_server((A / 'index.html').read_text(encoding='utf-8')).split('\n')
 i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
 base="toast,SIM,RD,VIEW,CONF,TIDE,WIND,FOLLOW,EV:()=>EV,sel:()=>sel,tMin:()=>tMin,flowAt,baseAt,isWater,W:()=>W,H:()=>H,mode:()=>mode,ROMS,parts:()=>parts,loadFavs,mulddae,tideNow,tH,runDiag,TIDAL,tidalLayer,setRealData,simTimeChanged,bucket,simCache,SIMDB,tideExtremes,tideDay,mulWord,tideSt:()=>tideStMarker,PLAN,openPlan,sunTimes,select,"
 extra=' '.join((T / 'tools/qa_exports.txt').read_text(encoding='utf-8').split())
 L.insert(i,"window.__QA={"+base+extra+"};")
-# 시험은 실제 중계 서버를 부르지 않는다
-import re
-L=[re.sub(r"SERVER_DEF='[^']*'", "SERVER_DEF=''", x) for x in L]
 (OUT / 'index.html').write_text('\n'.join(L),encoding='utf-8')
-for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','species.json','banzones.json','official-rock-spots.json','coastal-points.json','lifesaving-points.json'):
+for f in ('sgg.json','rocks.json','tidal.json','fishing-spots.json','species.json','banzones.json','official-rock-spots.json','coastal-points.json','lifesaving-points.json','coast-low.bin'):
     if (A / f).exists(): shutil.copy(A / f,OUT)
 if (A / 'species').is_dir():
     shutil.copytree(A / 'species',OUT / 'species',dirs_exist_ok=True)

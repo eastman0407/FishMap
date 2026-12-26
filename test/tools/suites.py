@@ -13,19 +13,22 @@ from qa_paths import QA_DIR, run_log
 
 GROUPS = {
     '할 일(처음부터 끝까지)': ['qa_flow'],
-    '디자인 자동 검사': ['qa_design', 'qa_b67', 'qa_place', 'qa_nowcard', 'qa_msg'],
+    '디자인 자동 검사': ['qa_design', 'qa_b67', 'qa_place', 'qa_msg'],
     '지도·흐름선·항내 추정': ['qa_realshape', 'qa_full', 'qa_sim', 'qa_stage1', 'qa_stage2', 'qa_stage4', 'qa_stage5',
-                          'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
-                          'qa_near', 'qa_precalc', 'qa_trap'],
-    '조석·물때': ['qa_tidechip', 'qa_newapi'],
-    '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_b46', 'qa_more'],
-    '상태창·그래프 시트(F28·M8)·움직임': ['qa_b41', 'qa_b49', 'qa_b52', 'qa_b54', 'qa_b55', 'qa_point_dialog', 'qa_layers', 'qa_follow', 'qa_photo_manual', 'qa_graph_ex', 'qa_mask_bridge'],
-    '추천(P4·P6)': ['qa_rec', 'qa_island', 'qa_b43', 'qa_b44', 'qa_ui', 'qa_card', 'qa_pinplace'],
-    '기록·계획·알림·안전': ['qa_log', 'qa_import', 'qa_plan', 'qa_alert', 'qa_b63', 'qa_cal'],
+                          'qa_h11', 'qa_levelbadge', 'qa_oneline', 'qa_reclist_1224', 'qa_tidal', 'qa_b56', 'qa_prov', 'qa_zoomsweep',
+                          'qa_near', 'qa_precalc', 'qa_trap', 'qa_eddy', 'qa_edge_rim', 'qa_fine12', 'qa_coast12', 'qa_slide', 'qa_realat_edge'],
+    '조석·물때': ['qa_tidechip', 'qa_newapi', 'qa_tide_cast', 'qa_edge4_1224', 'qa_edge5_1224', 'qa_edge6_1224'],
+    '위 카드(M3)': ['qa_b40', 'qa_b42', 'qa_more'],
+    '상태창·그래프 시트(F28·M8)·움직임': ['qa_b41', 'qa_b49', 'qa_b52', 'qa_b54', 'qa_b55', 'qa_point_dialog', 'qa_layers', 'qa_follow', 'qa_photo_manual', 'qa_graph_ex', 'qa_mask_bridge', 'qa_card_sheet', 'qa_motion_r38', 'qa_timebar', 'qa_navdest'],
+    '추천(P4·P6)': ['qa_rec', 'qa_island', 'qa_b43', 'qa_b44', 'qa_ui', 'qa_card', 'qa_pinplace', 'qa_card_r31', 'qa_official_spot', 'qa_spots_r34'],
+    '기록·계획·알림·안전': ['qa_log', 'qa_import', 'qa_plan', 'qa_alert', 'qa_b63', 'qa_cal', 'qa_edge_1224', 'qa_edge2_1224', 'qa_edge3_1224', 'qa_selected', 'qa_landscape', 'qa_night_red', 'qa_startup_pref', 'qa_keep_place', 'qa_badge_fail', 'qa_resume', 'qa_yearend', 'qa_way', 'qa_shore_1224', 'qa_rest', 'qa_full_1224'],
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
-    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30'],
+    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30', 'qa_boot', 'qa_boot_r33'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
-    '터치·감성': ['qa_b45', 'qa_sheet', 'qa_touch'],
+    '오늘·낚시·기록 탭(개편)': ['qa_redesign_today', 'qa_redesign_week', 'qa_redesign_back', 'qa_redesign_fishing', 'qa_redesign_map',
+                       'qa_redesign_record', 'qa_redesign_record2', 'qa_today_point', 'qa_fix_1223', 'qa_areas_1224'],
+    '어종·수심 탐색·바위': ['qa_species', 'qa_fish_target', 'qa_depth_search', 'qa_feat_1224', 'qa_rock_dedupe', 'qa_rock_hint'],
+    '터치·감성': ['qa_b45', 'qa_sheet', 'qa_touch', 'qa_tab_swipe', 'qa_overlap_1224'],
 }
 QUICK = ['qa_flow', 'qa_design', 'qa_b56', 'qa_msg']  # H-15 ⑥: 흐름 방향 지키는 시험 포함
 PUSH = QUICK + ['qa_log', 'qa_web', 'qa_b40', 'qa_b41', 'qa_b49']
@@ -40,21 +43,6 @@ class KnownFailure:
 
 
 KNOWN_FAIL = {
-    'qa_plan': {
-        'P8': KnownFailure('1e09b0a', 'E-T', '계획 탭에서 다음 날을 눌러 일별 카드·단추 표기를 확인'),
-        'P14': KnownFailure('1e09b0a', 'E-T', '열흘 뒤 지도에서 현재로를 눌러 지금 단추·따라가기를 확인'),
-        'P15': KnownFailure('1e09b0a', 'E-T', '이틀 뒤 카드의 이 날 추천을 눌러 추천 탭 날짜를 확인'),
-    },
-    'qa_b45': {
-        'H4': KnownFailure('1e09b0a', 'E-T', '지점 시트 즐겨찾기 단추의 전환 시간과 button:active 축소 규칙을 확인'),
-        'H11': KnownFailure('1e09b0a', 'E-T', '추천에서 저장한 핀을 지우고 되돌려 핀 수 1→0→1 확인'),
-    },
-    'qa_island': {
-        'I8': KnownFailure('3672412', 'E-V', '가짜 사천시 자료로 세 종류를 함께 추천하면 상위 다섯 곳이 모두 육지라 배 섬 길게 누르기 표본이 없음'),
-    },
-    'qa_h11': {
-        'H3': KnownFailure('b55a247', 'E-Z', '다시 켜는 데 7.5초가 든다 — 계산 0회(저장분 재사용)는 통과하고 시간만 못 잰다. 모의 서버가 지점마다 178시각을 300행씩 잘라 답하는 탓이라 실데이터 키로 다시 센다'),
-    },
     'qa_newapi': {
         'N12': KnownFailure('3672412', 'E-V', 'QA_DIR/depth에 번들 수심 인덱스와 사천 타일이 없는 로컬 모의 시험에서는 격자 수심 마찰을 확인할 수 없음'),
     },

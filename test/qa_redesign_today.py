@@ -178,6 +178,10 @@ with sync_playwright() as playwright:
           page.locator('#todayWinScore').is_visible()
           and '유속 예보' in page.locator('#todayWinScore').inner_text()
           and '점' not in page.locator('#todayWinScore').inner_text())
+    faint = page.evaluate("()=>{let o=1; for(let x=document.querySelector('#todayWinScoreText');x;x=x.parentElement)o*=+getComputedStyle(x).opacity; return o}")
+    check('유속 예보를 못 받았다는 글은 못 눌러도 흐리지 않다', faint == 1, faint)
+    badge = page.evaluate("()=>{const e=document.querySelector('.samplebadge'), good=document.createElement('i'); good.style.color='var(--status-good)'; document.body.append(good); const r=[e.textContent,getComputedStyle(e).color,getComputedStyle(good).color]; good.remove(); return r}")
+    check('지도 딱지는 실제 값이 없으면 초록이 아니다', badge[0] == '실제' or badge[1] != badge[2], badge)
     page.wait_for_selector('#todayRock')
     set_win_forecast = """speeds => {
       const {map,ROMS,setT} = __QA, {lat,lng:lon} = map.getCenter();

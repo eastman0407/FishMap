@@ -108,13 +108,15 @@ with sync_playwright() as p:
     # build-126: 실제 현재를 따라갈 때는 '현재로'가 숨는다.
     if pg.is_visible('#nowBtn'):
         pg.click('#nowBtn')
+    pg.locator('#fCard [data-timechip]').click()
     pg.fill('#slider','600'); pg.dispatch_event('#slider','input'); pg.wait_for_timeout(300)
     check('B8 시간 슬라이더', E(pg,"__QA.tMin()")==600, pg.inner_text('#timeLabel'))
     pg.click('#play'); pg.wait_for_timeout(1500); t1=E(pg,"__QA.tMin()"); pg.click('#play')
     check('B9 재생 버튼', t1>600, f"600→{t1:.0f}")
+    pg.locator('#timeBack').click()
     # 저장한 자리
     pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
-    dlg.get_by_label('포인트 이름').fill('테스트포인트')
+    dlg.get_by_label('자리 이름').fill('테스트포인트')
     dlg.get_by_label('메모 (선택)',exact=True).fill('썰물 때 문어')
     dlg.get_by_role('button',name='저장',exact=True).click()
     check('B10 저장한 자리 모달에서 이름·메모 저장(REQ-06)', any(f['name']=='테스트포인트' and f.get('memo')=='썰물 때 문어' for f in E(pg,"__QA.loadFavs()")))
@@ -148,8 +150,9 @@ with sync_playwright() as p:
     print('\n[C] 바람 (REQ-12)')
     pg,errs=page(br,{'dataKey':'TESTKEY','vworldKey':'VW'})
     tool('#windBtn'); pg.wait_for_timeout(2500)
-    check('C1 바람 예보 수신', E(pg,"!!__QA.WIND.data"), pg.inner_text('#windChip'))
-    check('C2 바람 칩 표시', '서풍' in pg.inner_text('#windChip'), pg.inner_text('#windChip'))
+    check('C1 바람 예보 수신', E(pg,"!!__QA.WIND.data"), E(pg,"__QA.WIND.data&&__QA.WIND.data.times.length"))
+    w=E(pg,"__QA.windText(__QA.tH())")   # 바람 칩은 없어졌고 같은 글자를 오늘 탭과 자리 카드가 쓴다
+    check('C2 바람 글자', '서풍' in w and 'm/s' in w, w)
     tool('#layerBtn'); m1=E(pg,"__QA.mode()"); tool('#layerBtn'); m2=E(pg,"__QA.mode()"); tool('#layerBtn'); m3=E(pg,"__QA.mode()")
     check('C3 브이월드 키 있을 때 3단 순환', [m1,m2,m3]==['esri','street','sat'], [m1,m2,m3])
     pg.close()
@@ -244,12 +247,12 @@ with sync_playwright() as p:
     m=E(pg,"__QA.mulddae(Date.parse('2026-11-14T12:00:00+09:00'),false).name+'/'+__QA.mulddae(Date.parse('2026-11-14T12:00:00+09:00'),true).name")
     check('H2 물때식 구분 (남해 13물 / 서해 12물)', m=='13물/12물', m)
     E(pg,"_map.fire('click',{latlng:{lat:36.33,lng:126.5}})"); pg.wait_for_timeout(500)
-    check('H3 서해 지점 누르면 7물때식', any(k in pg.inner_text('#timeLabel') for k in ['물','조금','무시']), pg.inner_text('#timeLabel').replace('\n',' '))
+    check('H3 서해 지점 누르면 7물때식', (lambda t: any(k in t for k in ['물','조금','무시']) and E(pg,"__QA.mulddae(Date.now(),true).name") in t)(pg.locator('#timeLabel').text_content()), pg.locator('#timeLabel').text_content())   # 시간 막대가 접혀 있어도 글자는 바뀐다
     E(pg,"_map._z=13;_map._c={lat:34.92,lng:128.07};_map.fire('moveend')"); pg.wait_for_timeout(5000)
     E(pg,"__QA.pointView('none')")  # U-27(build-52): 창이 떠 있으면 지도 누르기 = 닫기 → 먼저 닫고 새 자리 누름
     E(pg,"_map.fire('click',{latlng:{lat:34.915,lng:128.06}})"); pg.wait_for_timeout(800)
-    ts=pg.inner_text('#iTide')
-    check('H4 물높이·만조·간조 표시(REQ-22)', '물높이' in ts and ('만조' in ts or '간조' in ts), ts)
+    ts=pg.inner_text('#iTide'); nowh=E(pg,"__QA.tideNow()")   # 칸 이름이 '물높이'에서 만조·간조 시각(물높이 m)으로 바뀌었다
+    check('H4 만조·간조 시각과 물높이 표시(REQ-22)', len(re.findall(r'(만조|간조) (?:내일 )?\d\d:\d\d \(-?\d+\.\d ?m\)',ts))==2 and nowh is not None, [ts,nowh])
     # 따라가기
     pg.click('#locBtn'); pg.wait_for_timeout(1500)
     pg.click('#locBtn'); pg.wait_for_timeout(800)
@@ -261,7 +264,7 @@ with sync_playwright() as p:
     check('H7 지도 손으로 움직이면 따라가기 꺼짐', not E(pg,"__QA.FOLLOW.on"))
     # 저장한 자리 백업
     pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
-    dlg.get_by_label('포인트 이름').fill('백업시험A')
+    dlg.get_by_label('자리 이름').fill('백업시험A')
     dlg.get_by_label('메모 (선택)',exact=True).fill('선착장 앞')
     dlg.get_by_role('button',name='저장',exact=True).click()
     open_favorites(pg); pg.click('#favExport'); pg.wait_for_timeout(300)

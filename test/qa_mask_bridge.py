@@ -15,6 +15,8 @@ import os
 SRC = (pathlib.Path(os.environ["QA_INDEX"]) if os.environ.get("QA_INDEX") else ROOT / "app/src/main/assets/index.html").read_text(encoding="utf-8").replace(
     "function isWater(x,y){", "window.__mk=()=>({mask,mW,mH,BRIDGE:typeof BRIDGE!=='undefined'?BRIDGE:{}});window.__carve=()=>typeof bridgeCarve==='function'&&bridgeCarve(mask,mW,mH,window.__bridgeView);function isWater(x,y){", 1).replace(
     "const map=L.map(", "const map=window.__map=L.map(", 1).replace("const FINE={on:true,", "const FINE={on:false,", 1)  # OSM 타일 읽기만 시험(12m 해안선 덮어쓰기 끔)
+from qa_paths import no_server
+SRC = no_server(SRC)  # 운영 중인 파이를 부르지 않는다
 import math
 LAT, LON, Z = 34.9262, 128.0425, 16
 n = 2 ** Z; TX = int((LON + 180) / 360 * n); TY = int((1 - math.asinh(math.tan(math.radians(LAT))) / math.pi) / 2 * n)
@@ -79,4 +81,4 @@ with sync_playwright() as p:
     check("M8 오류 없음", not errs)
     b.close()
 srv.shutdown()
-print(f"\n{sum(res)}/{len(res)} 통과"); sys.exit(0 if all(res) else 1)
+print(f"\n결과: {sum(res)}/{len(res)} 통과"); sys.exit(0 if all(res) else 1)

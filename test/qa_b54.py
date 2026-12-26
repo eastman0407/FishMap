@@ -55,7 +55,8 @@ body=r'''
       return {on:f.classList.contains('show'), h:f.offsetHeight, w:f.offsetWidth, big:getComputedStyle(document.querySelector('#iSlack')).fontSize, btn:['#fcGraph','#fcNav','#fcNearRec'].map(r), ov:[...document.querySelectorAll('#fCard .fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1),
       lbl:[...document.querySelectorAll('#fCard .fc-a button')].map(b=>b.textContent.trim()), badge:document.querySelector('#iSlackIn').textContent,
       v:f.querySelector('#iSpeed').parentElement.textContent, wt:!!f.querySelector('#fcTemp [data-symbol=temperature]')};})()""")
-    check('F1 F28: 다음 정조 큰 칸 21px + [N시간 뒤] 딱지', m['on'] and m['big']=='21px' and re.search(r'(분|시간) 뒤',m['badge'] or ''), [m['big'],m['badge']])
+    # 2026-12-24: 상태창의 세 값은 r30 재구성부터 제목 크기(--fs-title 17px) 한 줄씩이다. 가장 큰 21px은 상세 보기의 값 칸이 쓴다.
+    check('F1 F28: 다음 정조 값 17px + [N시간 뒤] 딱지', m['on'] and m['big']=='17px' and re.search(r'(분|시간) 뒤',m['badge'] or ''), [m['big'],m['badge']])
     check('F2 버튼 3개 ≥44px 높이, 글자 안 넘침', all(b[1]>=44 for b in m['btn']) and not m['ov'] and m['lbl']==['상세 보기','길 안내','주변 추천'], [m['btn'],m['ov'],m['lbl']])
     # 🔴 2026-12-06 (E-Z 판정): 못 박은 270px이 낡은 것이다. 그 뒤로 **승인받은 작업이 줄을 늘렸다**
     #   (build-112 자리 재배치 · build-124 단추 줄 통일 · build-127 수온 기호) → 지금은 318px이다.

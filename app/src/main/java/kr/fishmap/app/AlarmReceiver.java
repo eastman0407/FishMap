@@ -17,16 +17,26 @@ import java.util.Map;
 public class AlarmReceiver extends BroadcastReceiver {
     static final String CH = "safety";
     static final String ACT = "kr.fishmap.app.ALARM";
+    private static final int SPARE = 1000000;          // 예비 예약 번호 = 원래 번호 + 이 값
+    private static final long SPARE_LATE = 60000L;     // 정확한 알람보다 1분 뒤
 
     private static SharedPreferences store(Context c) { return c.getSharedPreferences("fishmap_alarms", Context.MODE_PRIVATE); }
 
-    private static PendingIntent pi(Context c, int id, String title, String text) {
+    private static PendingIntent pi(Context c, int id, String title, String text) { return pi(c, id, title, text, false); }
+
+    /** spare = 예비 예약. 번호만 다르고 내용은 같다. 먼저 울린 쪽이 저장에서 빼므로(take) 두 번 뜨지 않는다 */
+    private static PendingIntent pi(Context c, int id, String title, String text, boolean spare) {
         Intent i = new Intent(c, AlarmReceiver.class).setAction(ACT).putExtra("id", id).putExtra("title", title).putExtra("text", text);
-        return PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(c, spare ? id + SPARE : id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** 예약. 정확한 알람이 허용되면 "exact", 아니면 몇 분 늦을 수 있는 "inexact" */
-    static String schedule(Context c, int id, long at, String title, String text) {
+    static synchronized String schedule(Context c, int id, long at, String title, String text, long until) {
+        store(c).edit().putLong("u" + id, until).apply();
+        return set(c, id, at, title, text);
+    }
+
+    private static String set(Context c, int id, long at, String title, String text) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         PendingIntent p = pi(c, id, title, text);
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
@@ -36,17 +46,58 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); exact = false;
         }
+        // 설정에서 '알람 및 리마인더'를 끄면 안드로이드가 정확한 알람을 말없이 지운다 → 지워지지 않는 예비를 함께 건다
+        PendingIntent spare = pi(c, id, title, text, true);
+        if (exact) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + SPARE_LATE, spare);
+        else am.cancel(spare);   // 앞서 걸어 둔 예비가 남아 새 시각보다 먼저 울리지 않게
         store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).apply();
         return exact ? "exact" : "inexact";
     }
 
-    static void cancel(Context c, int id) {
+    static synchronized void cancel(Context c, int id) {
         String v = store(c).getString("a" + id, null);
-        store(c).edit().remove("a" + id).apply();
+        store(c).edit().remove("a" + id).remove("u" + id).apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         String title = "", text = "";
         if (v != null) { String[] p = v.split("\n", 3); if (p.length == 3) { title = p[1]; text = p[2]; } }
         am.cancel(pi(c, id, title, text));
+        am.cancel(pi(c, id, title, text, true));
+    }
+
+    /** 저장해 둔 예약을 휴대폰에 다시 건다. 권한 해제·강제 종료·재부팅으로 OS 예약이 사라져도 되살린다.
+     *  알림 시각이 지났어도 위험 시각(until) 전이면 늦게라도 알린다. */
+    static synchronized void rearm(Context c) {
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, ?> e : store(c).getAll().entrySet()) {
+            if (!e.getKey().startsWith("a")) continue;
+            try {
+                String[] p = String.valueOf(e.getValue()).split("\n", 3);
+                int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
+                long until = store(c).getLong("u" + id, at + 60000);
+                if (p.length == 3 && (at > now || until > now + 10000)) set(c, id, Math.max(at, now + 5000), p[1], p[2]);
+                else cancel(c, id);
+            } catch (Exception ignore) { }
+        }
+    }
+
+    static synchronized boolean pending(Context c, int id) {
+        return store(c).contains("a" + id);
+    }
+
+    /** 띄워도 되는 알림이면 저장에서 빼고 true. 취소했거나 앱이 건 것이 아니거나 위험 시각이 지난 알림은 false */
+    private static synchronized boolean take(Context c, int id) {
+        String v = store(c).getString("a" + id, null);
+        if (v == null) return false;
+        long at = 0;
+        try { at = Long.parseLong(v.substring(0, v.indexOf('\n'))); } catch (Exception ignore) { }
+        if (at > System.currentTimeMillis() + 5000) {   // 시각을 바꾸기 직전에 떠난 옛 방송이거나 폰 시계가 뒤로 갔다 — 울리지 않고 저장한 시각으로 다시 건다
+            String[] p = v.split("\n", 3);
+            if (p.length == 3) set(c, id, at, p[1], p[2]);
+            return false;
+        }
+        long until = store(c).getLong("u" + id, 0);
+        cancel(c, id);   // 저장과 남은 쪽 예약(정확·예비)을 함께 걷는다
+        return until == 0 || System.currentTimeMillis() <= until;
     }
 
     static void ensureChannel(Context c) {
@@ -62,21 +113,16 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent in) {
         String a = in.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)) {
-            long now = System.currentTimeMillis();
-            for (Map.Entry<String, ?> e : store(c).getAll().entrySet()) {
-                try {
-                    String[] p = String.valueOf(e.getValue()).split("\n", 3);
-                    int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
-                    if (at > now - 60000 && p.length == 3) schedule(c, id, Math.max(at, now + 5000), p[1], p[2]);
-                    else store(c).edit().remove(e.getKey()).apply();
-                } catch (Exception ignore) { }
-            }
+            rearm(c);
             return;
         }
         if (!ACT.equals(a)) return;
         int id = in.getIntExtra("id", 0);
-        store(c).edit().remove("a" + id).apply();
         ensureChannel(c);
+        NotificationManager nmc = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        // 알림이 꺼져 있으면 예약을 남겨 둔다 → 위험 시각 전에 켜고 앱에 돌아오면 다시 건다
+        if (!nmc.areNotificationsEnabled() || nmc.getNotificationChannel(CH).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        if (!take(c, id)) return;
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(c, CH)

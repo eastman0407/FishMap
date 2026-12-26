@@ -66,7 +66,7 @@ exec(src+'''
         check('B2 그 자리에는 ⭐ 핀 하나만', favs==1, favs)
         # build-112: 저장한 자리는 목록에서 단색 별 + 저장된 이름으로 구분한다.
         labels=E("[...document.querySelectorAll('#recList li.fav .rcn')].map(e=>e.innerText)")
-        check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].endswith('★ 테스트포인트'), labels)
+        check('B3 목록에는 별과 저장된 이름 표시', len(labels)==1 and labels[0].split('·')[0].strip().endswith('★ 테스트포인트'), labels)
         E("__QA.favLayer._items[0].fire('click')"); pg.wait_for_timeout(500)
         pp=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#pinPop').textContent]")
         check('B4 추천이 떠 있을 때 ⭐ 누르면 추천 팝업(정보 + 길 안내)', pp[0] and '테스트포인트' in pp[1] and '길 안내' in pp[1], pp[1][:60])

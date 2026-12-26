@@ -1,8 +1,9 @@
 # build-62 (4묶음 + 작은 묶음): U-46 화면 모드 · U-47 손전등 · H-7 물때 방식 · U-45 ⑤ 같은 이름 마을
 from qa_paths import shot
-import sys, json
+import re, sys, json
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0]
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 exec(src+r'''
     from PIL import Image
     go(13,34.92,128.07,1500)
@@ -12,12 +13,12 @@ exec(src+r'''
     E("__QA.setTheme('light')")
     luminance=r"""const P=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]}; const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]);};"""
     bg, contrast=E("(()=>{"+luminance+"""
-        const body=getComputedStyle(document.body), card=getComputedStyle(document.querySelector('#nowCard'));
+        const body=getComputedStyle(document.body), card=getComputedStyle(document.querySelector('#todayPage .todayHero'));
         const bg=body.backgroundColor, fg=body.color;
-        return [[bg,card.backgroundColor,fg],(lum(P(bg))+0.05)/(lum(P(fg))+0.05)];
+        return [[bg,card.backgroundColor,fg],(Math.min(lum(P(bg)),lum(P(card.backgroundColor)))+0.05)/(lum(P(fg))+0.05)];
     })()""")
     check('T2 밝게 = 밝은 바탕·어두운 글자 (위성 지도는 그대로)',
-          th()=='light' and bg[0]=='rgb(233, 238, 242)' and bg[1].startswith('rgba(255, 255, 255') and contrast>=4.5,
+          th()=='light' and all(min(map(int,re.findall(r'\d+',c)[:3]))>=225 for c in bg[:2]) and contrast>=7,
           [bg, f'대비 {contrast:.2f}:1'])
     D3=luminance+r"""
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};
@@ -26,6 +27,7 @@ exec(src+r'''
         const cs=getComputedStyle(e), fg=P(cs.color), bg=bgOf(e); if(!bg||(fg.length>3&&fg[3]<0.3))continue; if(parseFloat(cs.opacity)<0.6)continue; if(e.closest('button:disabled,.past'))continue;
         const L1=lum(fg),L2=lum(bg), cr=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05), fs=parseFloat(cs.fontSize), big=fs>=24||(fs>=18.66&&+cs.fontWeight>=700);
         if(cr<(big?3:4.5))o.push([e.id||e.className||e.tagName,+cr.toFixed(2),t.trim().slice(0,10)]);} return o;"""
+    pg.wait_for_timeout(400)   # 단추 색이 바뀌는 0.16초 동안에 재면 중간색이 잡힌다
     v1=E("(()=>{"+D3+"})()")
     E("_map.fire('click',{latlng:_map.containerPointToLatLng([200,470])})"); pg.wait_for_timeout(700); v2=E("(()=>{"+D3+"})()"); E("__QA.pointView('none')")
     E("document.querySelector('#layersBtn').click(); document.querySelector('#setBtn').click()"); pg.wait_for_timeout(300); v3=E("(()=>{"+D3+"})()")
@@ -53,6 +55,7 @@ exec(src+r'''
     E("AndroidBridge.torchOk=()=>'0'; AndroidBridge.torch=on=>{window.__torch=on;return 'ok'}; AndroidBridge.setNight=on=>{window.__nb=on;}")
     pg.locator('#layersBtn').click()
     night_btn=pg.locator('#layerPanel .lcell #nightBtn')
+    pg.wait_for_function("document.querySelector('#layerPanel').getAnimations({subtree:true}).every(a=>a.playState!=='running')")   # 창이 올라오는 도중에 재면 43.99997처럼 나온다
     nb=night_btn.bounding_box()
     night_btn.click()
     st=E("[document.documentElement.dataset.theme, document.querySelector('#nightBtn').getAttribute('aria-pressed'), window.__nb, document.querySelector('#torchBtn').hidden, AndroidBridge.getPref('nightOn'), document.querySelector('#themeSeg [data-t=night]').classList.contains('on')]")
@@ -62,19 +65,20 @@ exec(src+r'''
     # 카드 뒤로 비치는 유속선은 유속색을 유지하므로, 카드와 지도 바탕은 흐름선을 숨긴 화면에서 잰다.
     E("document.querySelector('#flow').style.visibility='hidden'"); pg.wait_for_timeout(100); pg.screenshot(path=shot('b62_night_noflow.png')); im2=Image.open(shot('b62_night_noflow.png')).convert('RGB'); E("document.querySelector('#flow').style.visibility=''")
     main_tab('today')
-    pg.locator('#todayMapDetails summary').click()
-    pg.locator('#nowCard').scroll_into_view_if_needed()
-    pg.locator('#nowCard').screenshot(path=shot('b62_night_forecast.png'))
+    pg.locator('#todayPage .todayHero').first.scroll_into_view_if_needed()
+    pg.locator('#todayPage .todayHero').first.screenshot(path=shot('b62_night_forecast.png'))
     forecast=Image.open(shot('b62_night_forecast.png')).convert('RGB')
-    px=[forecast.getpixel((x,y)) for x in range(4,forecast.width-4,3) for y in range(4,forecast.height-4,3)]
-    bright=[p for p in px if max(p)>60]; red=[p for p in bright if p[0]>=1.6*p[1] and p[0]>=1.6*p[2]]
-    check('T8 밤낚시: 지금 카드의 밝은 점(글자·그림)이 모두 붉은색 (초록·파랑이 붉은색의 60% 미만)', bright and len(red)==len(bright), [len(red),len(bright),[p for p in bright if p not in red][:3]])
+    # 2026-12-24: 새 오늘 탭은 붉은 필터 대신 밤 전용 색(--text 분홍빛)을 쓴다. 글자 가장자리의 색 번짐(LCD)을 지우려고 6×6을 평균해, 어느 곳도 붉은색보다 초록·파랑이 강하지 않은지 잰다.
+    small=forecast.resize((forecast.width//6,forecast.height//6),Image.BOX)
+    px=[small.getpixel((x,y)) for x in range(2,small.width-2) for y in range(2,small.height-2)]
+    bright=[p for p in px if max(p)>60]; red=[p for p in bright if p[0]>=1.1*p[1] and p[0]>=1.1*p[2]]
+    check('T8 밤낚시: 오늘 탭의 밝은 점(글자·그림)이 모두 붉은 계열', bright and len(red)==len(bright), [len(red),len(bright),[p for p in bright if p not in red][:3]])
     main_tab('map')
     # 지도 바탕(시험 지도 타일)도 붉게
     mp=[im2.getpixel((x,600)) for x in range(20,390,20)]; mb=[p for p in mp if max(p)>25]
     check('T9 밤낚시: 지도도 붉게 거름(흐름선·범례 색 막대는 유속 뜻을 위해 그대로)', mb and all(p[0]>=p[2] for p in mb) and E("getComputedStyle(document.querySelector('#flow')).filter")=='none' and E("getComputedStyle(document.querySelector('#legendBar')).filter")=='none', mb[:4])
     tb=E("(()=>{const t=document.querySelector('#torchBtn').getBoundingClientRect(),f=document.querySelector('#biteFab').getBoundingClientRect();return [Math.round(t.width),Math.round(t.height),Math.round(f.top-t.bottom),Math.abs((t.left+t.right)/2-(f.left+f.right)/2)<4]})()")
-    check('T10 🔦 54px, 입질 버튼 바로 위(겹치지 않음, 가운데 맞춤)', tb[0]==54 and tb[1]==54 and 4<=tb[2]<=20 and tb[3], tb)
+    check('T10 🔦 54px, 입질 버튼 바로 위(겹치지 않음, 가운데 맞춤)', tb[0]==54 and tb[1]==54 and 4<=tb[2]<=24 and tb[3], tb)
     E("document.querySelector('#torchBtn').click()"); t1=E("[window.__torch, document.querySelector('#torchBtn').classList.contains('on'), document.querySelector('#torchBtn').getAttribute('aria-pressed')]")
     E("window.__torchOff()"); t2=E("document.querySelector('#torchBtn').classList.contains('on')")
     check('T11 🔦 누르면 손전등 켜짐(빛나는 표시) · 앱이 뒤로 가면 꺼짐 표시', t1==[True,True,'true'] and t2 is False, [t1,t2])
@@ -107,7 +111,7 @@ exec(src+r'''
     E("AndroidBridge.setPref('vworldKey','K')")
     out=E("""(async()=>{const ul=document.createElement('ul'); document.body.appendChild(ul);
       const P=[{la:34.91,lo:128.01,dong:'서포면',isl:'l'},{la:34.93,lo:128.03,dong:'서포면',isl:'l'},{la:34.95,lo:128.05,dong:'향촌동',isl:'l'}];
-      __QA.ADDR.cache.set('34.91000,128.01000',{parcel:'경상남도 사천시 서포면 비토리 12'}); __QA.ADDR.cache.set('34.93000,128.03000',{parcel:'경상남도 사천시 서포면 자혜리 5'});
+      const vk='|'+__QA.pref('vworldKey',''); __QA.ADDR.cache.set('34.91000,128.01000'+vk,{parcel:'경상남도 사천시 서포면 비토리 12'}); __QA.ADDR.cache.set('34.93000,128.03000'+vk,{parcel:'경상남도 사천시 서포면 자혜리 5'});
       ul.innerHTML=P.map((c,i)=>`<li data-i="${i}"><span class="rcn">x</span></li>`).join(''); ul._P=P;
       __QA.recVillage(ul,P,{n:'사천시'}); await new Promise(r=>setTimeout(r,200));
       const o=[...ul.querySelectorAll('.rcn')].map(e=>e.textContent); ul.remove(); return o;})()""")

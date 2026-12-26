@@ -73,7 +73,7 @@ with sync_playwright() as playwright:
     evaluate('args=>__QA.select(...args)', [LAT, LNG, NAME])
     star = page.locator('#fcStar')
     dialog = page.get_by_role('dialog', name='저장한 자리', exact=True)
-    name = dialog.get_by_label('포인트 이름', exact=True)
+    name = dialog.get_by_label('자리 이름', exact=True)
     memo = dialog.get_by_label('메모 (선택)', exact=True)
     save = dialog.get_by_role('button', name='저장', exact=True)
     cancel = dialog.get_by_role('button', name='취소', exact=True)
@@ -94,7 +94,7 @@ with sync_playwright() as playwright:
     check('P2 두 번째 탭 → 이름 저장·빈 메모 생략·별로 복귀', len(saved) == 1
           and saved[0]['name'] == NAME and 'memo' not in saved[0]
           and not dialog.is_visible() and evaluate('document.activeElement.id') == 'fcStar'
-          and '★ 저장한 자리에 저장했어요' in page.locator('#toast').inner_text())
+          and '저장한 자리에 저장했어요' in page.locator('#toast').inner_text())
 
     star.tap()
     check('P3 메모 없는 기존 항목도 수정 모드', name.input_value() == NAME and memo.input_value() == ''

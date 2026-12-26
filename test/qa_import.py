@@ -48,7 +48,7 @@ exec(src+r'''
 
     # ── I1 HTML 주입: 자리 이름이 글자로만 보여야 한다 ──
     check('I1 자리 이름의 <img onerror>가 실행되지 않음', E("window.__xss!==1"), E("window.__xss"))
-    check('I1b 주입한 태그가 요소로 안 생김', E("document.querySelectorAll('#logList img').length")==0)
+    check('I1b 주입한 태그가 요소로 안 생김', E(r"[...document.querySelectorAll('#logList img')].filter(i=>i.hasAttribute('onerror')||!(i.matches('.lcFish>img')&&/^species\/t\/[\w-]+\.webp$/.test(i.getAttribute('src')))).length")==0)   # 앱이 넣는 어종 사진 말고는 그림이 없어야 한다
     check('I1c 자리 이름이 글자 그대로 보임',
           NASTY_NAME in E("document.querySelector('#logList .l1 span').textContent"))
 
@@ -57,7 +57,7 @@ exec(src+r'''
     csvText=E("window.__csv||window.__shared||''")
     check('I2 CSV가 만들어짐', bool(csvText), '%d자'%len(csvText))
     head=csvText.split('\n')[0].rstrip('\r')
-    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음"'), head[-40:])
+    check('I2b 머리줄 마지막 칸이 기록 열쇠(시각 ms)', head.endswith('"기록 열쇠","낚시 방식","에기 호수(호)","에기·미끼 색","추정 항목","사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠","워킹/선상"'), head[-40:])
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(csvText)
     got=stored()
@@ -97,7 +97,7 @@ exec(src+r'''
     # ── I7 예전 26칸 파일(기록 열쇠 없음)도 읽히고, 날짜·시각을 한국 시간으로 본다 ──
     rows=list(_csv.reader(_io.StringIO(csvText.lstrip('\ufeff'))))
     out=_io.StringIO(); w=_csv.writer(out,lineterminator='\n',quoting=_csv.QUOTE_ALL)
-    for r in rows: w.writerow(r[:-6])  # r15: 끝의 기록 열쇠+채비 3칸+추정 항목을 뗀다
+    for r in rows: w.writerow(r[:26])  # r15: 끝의 기록 열쇠+채비 3칸+추정 항목을 뗀다
     E("localStorage.setItem('fishmap.log.v1','[]')")
     paste(out.getvalue())
     old=stored()

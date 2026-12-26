@@ -1,11 +1,14 @@
-# build-42 시험 (REQ-71): 지금 카드 재배치(4줄·배지 머리 줄) + 보기 토글(지금 ↔ ⭐ 오늘 추천). 바탕은 qa_more
+# 오늘 탭 '오늘 추천' 세 곳 (REQ-71). 바탕은 qa_more
+# 2026-12-24: build-42의 '지금 카드'·보기 토글(#nowHead·#nowSeg·#ncPages·#tideChip)은 개편 때 없어졌다.
+#   살아남은 추천 줄·상태창·출조 도우미와, 그때 재던 뜻(폭 안에 들어가나·누르면 어디로 가나)을 지금 화면에서 잰다.
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
 import sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
 src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""",
-"""  if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams; window.__tideCalls=(window.__tideCalls||0)+1;
+"""  if(url.includes('tideFcstHghLw')&&window.__tideDown)return reply(-1,'x');
+  if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams; window.__tideCalls=(window.__tideCalls||0)+1;
     if(q.get('obsCode')!=='DT_0061')return reply(200,JSON.stringify({response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}}));
     const rd=q.get('reqDate'),y=+rd.slice(0,4),m=+rd.slice(4,6)-1,d=+rd.slice(6,8),day0=Date.UTC(y,m,d)-9*3600e3,P=12.42*3600e3,items=[],p2=v=>String(v).padStart(2,'0');
     for(let k=-6;k<=50;k++)for(const hi of [true,false]){const t=window.__HI0+k*P+(hi?0:P/2); if(t<day0||t>=day0+86400e3)continue;
@@ -32,81 +35,63 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
 # 기준 만조: 오늘 0시(KST)+11시41분
 src=src.replace('BRIDGE=r"""','BRIDGE=r"""window.__HI0=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()+(11*60+41)*60000;})();')
 assert 'tideFcstHghLw' in src
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 exec(src+'''
-    go(12,34.92,128.07,0)
-    for _ in range(60):
-        if E("!!__QA.TIDE.cur&&__QA.RD.pts.length>0&&!__QA.RD.loading"): break
-        pg.wait_for_timeout(500)
+    import re
     pg.set_viewport_size({'width':411,'height':860})
-    E("_map.fire('moveend')"); pg.wait_for_timeout(2500)
-    def rect(q): return E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.bottom)];}})()")
-    def mid(q): r=rect(q); return [r[0]+r[2]/2, r[1]+r[3]/2]
-    E("__QA.updateTideChips(); __QA.updateUI&&0"); pg.wait_for_timeout(300)
-    pg.locator('#todayMapDetails summary').click()
-    pg.locator('#nowCard').scroll_into_view_if_needed()
-    # 🔴 2026-12-06 (E-Z): `#phaseChip`은 **없어졌다.** build-64에서 물때 이름이 시간 막대(M9)로
-    #   옮겨가면서 칩 둘이 `#tideChip` 하나로 합쳐졌다. 없는 요소의 경계를 읽어 **묶음이 통째로 멈췄다**
-    #   (판정 없이 중단). 재던 뜻은 둘이다 — ①카드가 낮다 ②조석과 물때를 **한눈에** 본다.
-    #   ①은 그대로 재고, ②는 지금 자리에서 잰다: 조석 칩은 두 줄(관측소·단계 / 다음 물때 시각)이고
-    #   물때 이름은 시간 막대에 있다.
-    c=rect('#nowCard'); t=rect('#tideChip')
-    # 🔴 2026-12-08 (build-138): 조석 칩 속이 `.tmain`/`.stn` 두 덩이에서 `.ncline.top`/`.ncline.bottom`
-    #   두 줄로 바뀌었다. 재던 뜻(두 줄인가)은 그대로이므로 **지금 이름으로** 잰다.
-    tm=E("(()=>{const c=document.querySelector('#tideChip');return c?[!!c.querySelector('.ncline.top'),!!c.querySelector('.ncline.bottom'),c.textContent.slice(0,60)]:null;})()")
-    tl=E("document.querySelector('#timeLabel').textContent")
-    check('K1 지금 보기: 카드가 낮다(120px 이하) · 조석 칩 두 줄 · 물때 이름은 시간 막대에',
-          c[3]<=120 and tm and tm[0] and tm[1] and ('물' in tl or '조금' in tl or '무시' in tl), [c, tm, tl])
-    # (build-50) 눌리는 범위 44를 넓히는 투명 ::after 때문에 좁은 칩은 scrollWidth가 몇 px 큼 → 여유 7px
-    fit=E("['#tideChip','#wtChip','#windChip'].map(q=>{const e=document.querySelector(q);return [q,e.scrollWidth<=e.clientWidth+7,e.textContent.slice(0,40)];})")   # #phaseChip은 build-64에 없어졌다
-    check('K2 모든 줄이 카드 폭 안에 들어감 (잘림 없음)', all(x[1] for x in fit), fit)
-    b=rect('.samplebadge'); h=rect('#nowHead'); bt=E("document.querySelector('.samplebadge').textContent")
-    check('K3 상태 배지가 머리 줄 안 오른쪽(점 + 짧은 글)', h[1]<=b[1] and b[4]<=h[4] and b[0]>h[0]+150 and len(bt)<=12, [h,b,bt])
-    E("document.querySelector('#nowHead').click()"); pg.wait_for_timeout(300)
-    check('K4 머리 줄 빈 곳을 눌러도 출조 도우미가 안 열림 (토글로 바뀜)', not E("document.querySelector('#planPanel').classList.contains('show')"))
-    pg.mouse.click(*mid('#nowSeg button[data-v=rec]')); pg.wait_for_timeout(300)
-    v=E("[document.querySelector('#nowCard').classList.contains('recv'), getComputedStyle(document.querySelector('#ncPages')).display, getComputedStyle(document.querySelector('#nowRec')).display, window.AndroidBridge._p.nowView]")
-    check('K5 ⭐ 오늘 추천 누르면 추천 보기로 바뀌고 기억', v[0] and v[1]=='none' and v[2]!='none' and v[3]=='rec', v)
-    for _ in range(200):
+    go(12,34.92,128.07,0)
+    main_tab('today')
+    for _ in range(300):
         if E("document.querySelectorAll('#nowRec .rr').length>0"): break
         pg.wait_for_timeout(300)
-    rr=E("[...document.querySelectorAll('#nowRec .rr')].map(r=>r.textContent)")
-    import re
-    check('K6 오늘 추천 3곳: 이름·점수·승부 시간 딱지(build-51 U-25: 시간 대신 지금!/N분 뒤…)', len(rr)==3 and all('점' in x and re.search(r'(지금!|\\d+(분|시간) 뒤|내일 \\d\\d:\\d\\d|오늘은 끝남|\\d+/\\d+\\(.\\) \\d\\d:\\d\\d)',x) for x in rr), rr)
-    c2=rect('#nowCard'); fit2=E("[...document.querySelectorAll('#nowRec .rr .nm')].every(e=>e.getBoundingClientRect().right<=document.querySelector('#nowCard').getBoundingClientRect().right)")
-    # 🔴 2026-12-06 (E-Z): 못 박은 200px은 build-49 시안 것이다. 그 뒤 **승인받은 작업이 줄을 늘려**
-    #   지금은 244px이다(지금 보기는 117px). b54 F3·P2와 같은 까닭으로 px를 올리지 않고
-    #   지키려던 것을 직접 잰다 — 폭 안에 들어가나, 폭이 그대로인가, 지도를 절반 넘게 덮지 않나.
-    #   (위 카드는 설계상 지도 위에 얹히므로 '지도 안' 여부는 재지 않는다.)
-    nc=E("""(()=>{const f=document.querySelector('#nowCard'), M=document.querySelector('#map');
-      const r=f.getBoundingClientRect(), mm=M.getBoundingClientRect();
-      return {h:Math.round(r.height), mapH:Math.round(mm.height), share:Math.round(r.height/mm.height*100)};})()""")
-    check('K7 추천 보기도 카드 폭 안 · 폭 그대로 · 지도를 절반 넘게 덮지 않는다',
-          fit2 and c2[2]==c[2] and nc['share']<=50, [c,c2,nc])
-    # 🔴 2026-12-06 (E-AE): 저녁에 돌리면 K6의 추천 줄이 비고, 없는 줄을 누르려다
-    #   **예외로 묶음이 멈춰** 뒤의 판정 다섯을 잃었다. 없는 것은 누르지 않고 실패만 남긴다.
-    if rr:
-        pg.locator('#nowRec .rr').first.click()
-        pg.wait_for_timeout(600)
-        sh=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show')]")
+    rows=lambda: E("[...document.querySelectorAll('#nowRec .rr')].map(r=>[r.querySelector('.rrRank').textContent,r.querySelector('strong').textContent.trim(),r.querySelector('small')?.textContent||'',r.querySelector('.sc').textContent])")
+    rr=rows(); sc=[int(re.sub('[^0-9]','',x[3]) or -1) for x in rr]
+    check('K1 오늘 추천 3곳: 순위·이름·점수(높은 순)·거리', len(rr)==3 and [x[0] for x in rr]==['1','2','3'] and all(x[1] for x in rr) and sc==sorted(sc,reverse=True) and min(sc)>=0 and all(' km' in x[2] for x in rr), rr)
+    check('K2 승부시간은 지금!·남은 시간·끝남·날짜 중 하나로 적는다', all(re.search('지금!|승부시간까지|오늘은 끝남|내일 |[0-9]+:[0-9]+',x[2]) for x in rr), [x[2] for x in rr])
+    bad=[]
+    for w in (320,360,411):
+        for fs in (1,1.3,1.7):
+            pg.set_viewport_size({'width':w,'height':780}); E(f"document.documentElement.style.setProperty('--fs','{fs}')"); pg.wait_for_timeout(120)
+            v=E("(()=>{const c=document.querySelector('#nowCard').getBoundingClientRect();return [...document.querySelectorAll('#nowRec .rr')].map(r=>{const b=r.getBoundingClientRect();const kids=[...r.querySelectorAll('.rrRank,.rrPlace,.sc')].map(x=>x.getBoundingClientRect());return [b.right<=innerWidth+.5&&b.right<=c.right+.5,b.height>=44,kids.every(k=>k.right<=b.right+.5&&k.left>=b.left-.5),kids[0].right<=kids[1].left+.5&&kids[1].right<=kids[2].left+.5];});})()")
+            if len(v)!=3 or not all(all(x) for x in v): bad.append([w,fs,v])
+    check('K3 폭 320·360·411, 글자 100·130·170%에서 추천 줄이 카드 안에 들고 겹치지 않으며 44px 이상', not bad, bad[:3])
+    E("document.documentElement.style.removeProperty('--fs')"); pg.set_viewport_size({'width':411,'height':860}); pg.wait_for_timeout(200)
+    st=lambda: E("[document.body.dataset.main,document.querySelector('#pinPop').classList.contains('show'),document.querySelector('#info').classList.contains('show'),document.querySelector('#fCard').classList.contains('show')]")
+    if len(rr)==3:
+        pg.locator('#nowRec .rr').nth(1).click(); pg.wait_for_timeout(700); s1=st(); name=E("document.querySelector('#pinPop').textContent")
+        check('K4 추천 줄을 누르면 지도에 그 자리 추천 상태창만 뜬다', s1==['map',True,False,False] and rr[1][1] in name, [s1,rr[1][1],name[:60]])
+        main_tab('today'); pg.wait_for_timeout(400)
+        check('K5 오늘 탭으로 돌아오면 추천 목록 그대로', rows()==rr, rows())
     else:
-        sh='추천 줄이 없다(K6 실패와 같은 까닭)'
-    check('K8 추천 줄 누르면 추천 상태창(P6) — build-49 U-10', sh==[True,False], sh)
-    E("__QA.pinPopClose()")
-    if rr:
-        main_tab('today')
-        pg.locator('#nowRec [data-go]').click()
-        pg.wait_for_timeout(500)
-        pp=E("[document.querySelector('#planPanel').classList.contains('show'), document.querySelector('.ptabs [data-tab=rec]').classList.contains('on')]")
-    else:
-        pp='추천 줄이 없어 자세히 › 도 없다(K6 실패와 같은 까닭)'
-    check('K9 자세히 › = 출조 도우미 ⭐ 추천 탭 (build-49 탭 합침)', pp==[True,True], pp)
-    E("while(window.__onBack&&window.__onBack()){}")
-    m2=E("[document.querySelector('#nowCard').classList.contains('mini'),document.querySelector('#nowCard').classList.contains('recv')]")
-    check('K10 (U-48) 추천 보기에는 접기가 없고 추천 보기 그대로', m2==[False,True], m2)
-    E("__QA.nowView()"); r2=E("document.querySelector('#nowCard').classList.contains('recv')")
-    pg.mouse.click(*mid('#nowSeg button[data-v=now]')); pg.wait_for_timeout(300)
-    n2=E("[document.querySelector('#nowCard').classList.contains('recv'), window.AndroidBridge._p.nowView]")
-    check('K11 다시 그려도 보기 유지, 지금 누르면 돌아옴', r2 and n2==[False,'now'], [r2,n2])
+        check('K4 추천 줄을 누르면 지도에 그 자리 추천 상태창만 뜬다', False, '추천 줄이 없다'); check('K5 오늘 탭으로 돌아오면 추천 목록 그대로', False, '추천 줄이 없다')
+    pg.locator('#todayPlan').scroll_into_view_if_needed(); pg.locator('#todayPlan').click(); pg.wait_for_timeout(400)
+    check('K6 [출조 도우미]가 열린다', E("document.querySelector('#planPanel').classList.contains('show')"))
+    E("while(window.__onBack&&window.__onBack()){}"); pg.wait_for_timeout(200)
+    # 예외: 계산이 실패하면 이유와 [다시 시도], 누르면 다시 받는다
+    main_tab('today'); E("__QA.REC.today={pick:[],err:'해안 자료를 못 받았어요'}; __QA.nowRecRender()"); pg.wait_for_timeout(200)
+    e1=E("[document.querySelector('#nowRec').innerText,!!document.querySelector('#nowRec [data-retry-today]')]")
+    if e1[1]: E("document.querySelector('#nowRec [data-retry-today]').click()")
+    for _ in range(300):
+        if E("document.querySelectorAll('#nowRec .rr').length>0"): break
+        pg.wait_for_timeout(300)
+    check('K7 추천을 못 만들면 이유와 [다시 시도], 누르면 다시 계산해 3곳', '해안 자료를 못 받았어요' in e1[0] and e1[1] and len(rows())==3, [e1,rows()])
+    # 예외: 조석 관측소를 찾는 동안 둘이 함께 물으면 같은 답을 받는다(예전에는 뒤에 물은 쪽이 '없음'을 받아 추천의 승부시간이 하루 내내 비었다)
+    c0=E("window.__tideCalls||0"); sh=E("(async()=>{AndroidBridge.setPref('tideSt2','null');__QA.TIDE.st=null;__QA.TIDE.scan=null;const [a,b]=await Promise.all([__QA.tideStations(),__QA.tideStations()]);return [a&&a.length,b&&b.length,a===b,__QA.TIDE.scan];})()"); c1=E("window.__tideCalls||0")
+    check('K8 조석 관측소를 찾는 중에 또 물어도 한 번만 찾고 같은 답', sh[0]>=1 and sh[2] and sh[3] is None and c1-c0<=E("__QA.TIDE_CODES.length"), [sh,c1-c0,E("__QA.TIDE_CODES.length")])
+    # 예외: 조석이 끊긴 채 만든 추천 → 승부시간 없이 보이고, 10분 안에는 다시 묻지 않으며, 10분 뒤(또는 인터넷이 돌아오면) 다시 만든다
+    def wait_rec(cond,n=200):
+        for _ in range(n):
+            if E("!__QA.REC.busy") and E(cond): return True
+            pg.wait_for_timeout(200)
+        return False
+    E("window.__tideDown=true; __QA.REC.ex=new Map(); localStorage.clear(); caches&&0; window.__cache&&window.__cache.clear&&window.__cache.clear(); __QA.REC.todayKey=null; __QA.nowRecRender(true)"); pg.wait_for_timeout(300)
+    ok=wait_rec("!!__QA.REC.today"); a=[E("__QA.REC.today&&__QA.REC.today.noTide"),rows()]
+    check('K9 조석이 끊겨도 추천 3곳은 보이고 승부시간은 지어내지 않는다', ok and a[0] is True and len(a[1])==3 and all('승부' not in x[2] and '지금' not in x[2] for x in a[1]), a)
+    r0=E("window.__r0=__QA.REC.today;1"); E("__QA.nowRecRender(true)"); pg.wait_for_timeout(500); same=E("__QA.REC.today===window.__r0&&!__QA.REC.busy")
+    E("__QA.REC.today.at=Date.now()-11*60000; __QA.nowRecRender(true)"); busy=E("__QA.REC.busy"); keep=len(rows()); wait_rec("true"); fail=[E("!!__QA.REC.today&&!!__QA.REC.today.pick.length"),len(rows())]
+    check('K10 10분 안에는 다시 만들지 않고, 10분 뒤 다시 만드는 동안과 또 실패했을 때 보이던 추천을 지우지 않는다', same and busy and keep==3 and fail==[True,3], [same,busy,keep,fail])
+    E("window.__tideDown=false; window.dispatchEvent(new Event('online'))"); ok=wait_rec("__QA.REC.today&&!__QA.REC.today.noTide"); b=rows()
+    check('K11 인터넷이 돌아오면 승부시간이 들어온다', ok and len(b)==3 and all(re.search('지금!|승부시간까지|오늘은 끝남|내일 |[0-9]+:[0-9]+',x[2]) for x in b), b)
     check('K12 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

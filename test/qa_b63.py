@@ -7,7 +7,7 @@ exec(src+r'''
     LA,LO=34.9203,128.0702
     SETUP="""(()=>{const now=Date.now(), t=[], h=[]; for(let k=-18;k<=36;k++){t.push(now+k*600000); h.push(0.8+0.5*k/6);}
       __QA.TIDE.cur={ser:{t,h,unit:1},st:{n:'삼천포',c:'X'}}; __QA.ROCK.data=[[34.9204,128.0703,1,-1.0]]; __QA.FOLLOW.on=true;
-      __QA.RISE.ack=''; __QA.RISE.snooze=0; __QA.RISE.mini=false; window.__riseBuzz=0; return 1;})()"""
+      __QA.RISE.done.clear(); __QA.RISE.later.clear(); __QA.RISE.mini=false; window.__riseBuzz=0; return 1;})()"""
     E(SETUP)
     E(f"__QA.riseCheck({LA},{LO},true)")
     w=E("[!document.querySelector('#riseWarn').hidden, document.querySelector('#riseMin').textContent, document.querySelector('#riseEst').textContent, window.__riseBuzz]")
@@ -34,16 +34,17 @@ exec(src+r'''
     check('R7 바위에서 50m 넘게 멀어지면 띠가 사라짐', E("document.querySelector('#riseBand').hidden&&document.querySelector('#risePill').hidden&&document.querySelector('#riseWarn').hidden"))
     E(SETUP); E(f"__QA.riseCheck({LA},{LO},true)"); E("document.querySelector('#riseLater').click()")
     s1=E("[document.querySelector('#riseWarn').hidden, !document.querySelector('#riseBand').hidden]")
-    E("__QA.RISE.snooze=Date.now()-1"); E(f"__QA.riseCheck({LA},{LO},true)")
+    E("for(const k of __QA.RISE.later.keys())__QA.RISE.later.set(k,Date.now()-1)"); E(f"__QA.riseCheck({LA},{LO},true)")
     s2=E("[!document.querySelector('#riseWarn').hidden, window.__riseBuzz]")
     check('R8 [10분 뒤 다시] → 띠로 있다가 10분 뒤 다시 화면 경고·진동', s1==[True,True] and s2==[True,2], [s1,s2])
-    E("__QA.ROCK.data=[[34.9204,128.0703,1,-2.0]]; __QA.RISE.ack=''; window.__riseBuzz=0"); E(f"__QA.riseCheck({LA},{LO},true)")
+    E("__QA.ROCK.data=[[34.9204,128.0703,1,-2.0]]; __QA.RISE.done.clear(); window.__riseBuzz=0"); E(f"__QA.riseCheck({LA},{LO},true)")
     check('R9 잠기기까지 30분 넘게 남았으면 알리지 않음', E("document.querySelector('#riseWarn').hidden&&document.querySelector('#riseBand').hidden") and E("window.__riseBuzz")==0)
     E(SETUP); E("__QA.FOLLOW.on=false"); E(f"__QA.riseCheck({LA},{LO},true)")
     check('R10 위치 따라가기를 끄면 경고도 없음', E("document.querySelector('#riseWarn').hidden&&document.querySelector('#riseBand').hidden"))
     ll=E(f"(()=>{{const q=_map.unproject([{CX}+300,{CY}+650],15);return [q.lat,q.lng]}})()")  # 시험 지도 섬 왼쪽 끝
     import math
     TL,TO=ll[0],ll[1]-150/(111320*math.cos(math.radians(ll[0])))
+    E("__QA.FINE.on=false")  # 시험 지도의 섬으로 재려고 실제 해안선 자료(12m)는 끈다
     go(16,TL,TO,1500); sh=E(f"__QA.riseShore({TL},{TO})")
     check('R11 가장 가까운 뭍(화면 바다 판별): 섬 끝까지 약 150m · 동쪽 근처', sh is not None and 100<=sh['m']<=200 and sh['dir'] in ['동북동','동','동남동'] and sh['dir'] in ['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'], sh)
     E("__QA.FOLLOW.on=false; __QA.RISE.ev=null; document.querySelector('#riseWarn').hidden=true; document.querySelector('#riseBand').hidden=true")

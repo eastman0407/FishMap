@@ -755,7 +755,8 @@ def main_screens(page):
 
     click(page, '#tideChip')
     capture(page, '4_오늘조석', '#tidePanel .pbox',
-            {1:'#tideTitle',2:'#tideSub',3:'#tideList li',4:'#tidePanel .pbox > div:last-child',5:'#tideClose'})
+            {1:'#tideTitle',2:'#tideSub',3:'#tideList li',4:'#tidePanel .pbox > div:last-child',5:'#tideClose',
+             6:'#tideCastTime',7:'#tideCastSvg',8:'#tideCastStatus'})
     close(page)
     page.evaluate("window.__nt.withoutTide(() => document.querySelector('#tideChip').click())")
     capture(page, 'P3_조석예보없음', '#toast', {1:'#toast'})

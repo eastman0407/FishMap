@@ -26,7 +26,7 @@ OPEN_PIN = """() => {
   const pt=__QA.map.containerPointToLatLng([innerWidth/2,420]);
   const now=Date.now();
   __QA.pinPop({la:pt.lat,lo:pt.lng,dong:'삼천포',score:.696,
-    best:{sp:.42/.514444,f:1,w:{s:now,t:now+5400000,ms:now+2700000}}},0,{n:'삼천포'});
+    best:{sp:.42/.514444,f:1,w:{s:now,t:now+5400000,ms:now+2700000,hi:true}}},0,{n:'삼천포'});
 }"""
 OPEN_PLACE = """() => {
   const pt=__QA.map.containerPointToLatLng([innerWidth/2,document.querySelector('#map').clientHeight-36]);

@@ -13,7 +13,8 @@ srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(H, directory=str(R
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 res = []
 def check(name, ok): res.append(bool(ok)); print(("✅" if ok else "❌"), name)
-src = IDX.read_text(encoding="utf-8").replace("const TIDE={", "const TIDE=window.TIDE={", 1).replace("function graphData(){", "window.graphData=graphData;window.getT0=()=>t0;function graphData(){", 1)
+from qa_paths import no_server
+src = no_server(IDX.read_text(encoding="utf-8")).replace("const TIDE={", "const TIDE=window.TIDE={", 1).replace("function graphData(){", "window.graphData=graphData;window.getT0=()=>t0;function graphData(){", 1)
 with sync_playwright() as p:
     b = launch_chromium(p)
     pg = b.new_context(viewport={"width": 390, "height": 844}).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))

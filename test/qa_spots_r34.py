@@ -1,15 +1,14 @@
 """r34 갯바위(보라 ▲)·방파제(노랑 ■) 표시를 실제 Leaflet에서 확인한다."""
-import os
 from pathlib import Path
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from qa_card import ACTIONS, set_font, settle
 from qa_card_sheet import drag_grip
-from qa_paths import QA_DIR
+from qa_paths import real_leaflet
 
 
-leaflet = Path(os.environ.get('NAMETAG_LEAFLET_DIR') or QA_DIR / 'leaflet')
+leaflet = real_leaflet()
 source = Path('test/qa_b49.py').read_text(encoding='utf-8')
 head = source.split('    # ── U-10 상태창 ──')[0]
 fixture = head.split("exec(src+r'''")[0]

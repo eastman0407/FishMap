@@ -55,7 +55,9 @@ exec(src+'''
     rings=set(c['ring'] for c in R['pick'] if c.get('isl')=='b')
     check('I3 다리 놓인 섬은 🌉, 배 섬은 빠짐 (지도 자료로 판별)', R.get('kindSrc')=='osm' and 'f' not in kinds and all(r==info['ring'] for r in rings), [kinds, rings, R.get('kindSrc')])
     sub=E("document.querySelector('#recSub').textContent"); li=E("[...document.querySelectorAll('#recList li .l1 span:first-child')].map(x=>x.textContent)")
-    check('I4 목록에 종류 아이콘·점수 높은 순 종합', ('🚗' in ''.join(li) or '🌉' in ''.join(li)) and '종합' in sub and [round(c['score'],6) for c in R['pick']]==sorted([round(c['score'],6) for c in R['pick']],reverse=True), [li[:5], sub[:80]])
+    # 2026-12-24: 이모지 대신 선 그림(차·다리·배). 그림이 실제 종류와 맞는지 하나씩 견준다.
+    kindsvg=E("(()=>{const m={car:'l',bridge:'b',ferry:'f'};return [...document.querySelectorAll('#recList li:not(.fav) .rcn')].map(e=>m[e.querySelector('svg')?.dataset.symbol]||'?');})()")
+    check('I4 목록에 종류 아이콘·점수 높은 순 종합', kindsvg==[c['isl'] for c in R['pick'] if c.get('isl') and not c.get('fav')] and len(kindsvg)>=3 and '종합' in sub and [round(c['score'],6) for c in R['pick']]==sorted([round(c['score'],6) for c in R['pick']],reverse=True), [li[:5], sub[:80]])
     # 배 섬만
     E("const b=[...document.querySelectorAll('#tabRec .kindbox input')];b[2].checked=true;b[2].onchange();b[0].checked=false;b[0].onchange();b[1].checked=false;b[1].onchange();")
     pg.wait_for_timeout(500); R2=run(); k2=set(c.get('isl') for c in R2['pick'] if not c.get('fav'))
@@ -66,19 +68,20 @@ exec(src+'''
     E("const b=[...document.querySelectorAll('#tabRec .kindbox input')];for(const x of b){x.checked=true;x.onchange();}")
     pg.wait_for_timeout(300); R3=run(); k3=[c.get('isl') for c in R3['pick'] if not c.get('fav')]
     check('I7 셋 다 고르면 한 목록에서 점수로 종합', len(k3)>=3 and R3['kinds']=='lbf' and E("document.querySelectorAll('#tabRec .kindbox input:checked').length")==3, [k3, R3['kinds']])
-    # 길게 눌러 바꾸기
-    i=next((n for n,c in enumerate(R3['pick']) if c.get('isl')=='f'),None)
+    # 길게 눌러 바꾸기 — 2026-12-24: 셋을 함께 고르면 상위가 모두 육지라 배 섬이 안 나온다. 배 섬만 골라 놓고 잰다.
+    E("const b=[...document.querySelectorAll('#tabRec .kindbox input')];b[0].checked=false;b[0].onchange();b[1].checked=false;b[1].onchange();"); pg.wait_for_timeout(300); Rf=run()
+    i=next((n for n,c in enumerate(Rf['pick']) if c.get('isl')=='f'),None)
     if i is not None:
-        ring=R3['pick'][i]['ring']
-        E("(i=>[...document.querySelectorAll('#recList li')][i].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})))("+str(i)+")")
-        pg.wait_for_timeout(500)
-        for _ in range(300):
-            if E("!__QA.REC.busy&&!!__QA.REC.res"): break
-            pg.wait_for_timeout(300)
-        ov=E("JSON.parse(AndroidBridge.getPref('islOv')||'{}')")
-        R4=E("__QA.REC.res"); k4=[c.get('isl') for c in R4['pick'] if c.get('ring')==ring]
-        check('I8 섬을 길게 누르면 배↔다리 직접 바꿈 (저장)', ov.get(str(ring))=='b' and all(k=='b' for k in k4), [ov, k4])
-    else: check('I8 섬을 길게 누르면 배↔다리 직접 바꿈 (저장)', False, '배 섬 없음')
+        ring=Rf['pick'][i]['ring']
+        def lp(n):
+            E("(i=>[...document.querySelectorAll('#recList li')][i].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true})))("+str(n)+")"); pg.wait_for_timeout(500)
+            for _ in range(300):
+                if E("!__QA.REC.busy&&!!__QA.REC.res"): break
+                pg.wait_for_timeout(300)
+        lp(i); ov=E("JSON.parse(AndroidBridge.getPref('islOv')||'{}')"); R4=E("__QA.REC.res"); k4=[c.get('ring') for c in R4['pick'] or []]
+        E("const b=[...document.querySelectorAll('#tabRec .kindbox input')];b[1].checked=true;b[1].onchange();b[2].checked=false;b[2].onchange();"); pg.wait_for_timeout(300); R5=run(); k5=[[c.get('ring'),c.get('isl')] for c in R5['pick'] or []]
+        check('I8 섬을 길게 누르면 배↔다리 직접 바꿈 (저장) — 배 섬 목록에서 빠지고 종류가 다리 섬', ov.get(str(ring))=='b' and ring not in k4 and all(k=='b' for r,k in k5 if r==ring), [ring,ov,k4,k5])
+    else: check('I8 섬을 길게 누르면 배↔다리 직접 바꿈 (저장) — 배 섬 목록에서 빠지고 종류가 다리 섬', False, '배 섬 없음')
     # 지도 자료를 못 받으면 추정
     E("window.__ovpFail=true; AndroidBridge._p.islOv='{}'"); E("AndroidBridge.dropCache=()=>{}")
     R5=E("(async()=>{const d=await fetch('sgg.json').then(r=>r.json());const s=d.find(x=>x.n==='남해군');const f=await __QA.REC_kind(s);let c={l:0,b:0,f:0};for(let i=0;i<s.p.length/2;i++)c[f(i)]++;return [c,__QA.REC.kindSrc];})()") if E("!!__QA.REC_kind") else None

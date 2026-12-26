@@ -1,3 +1,4 @@
+# 묶음제외: '지금 카드'의 지금↔추천 바꾸기(nowView)가 개편 때 앱에서 없어졌다. 추천 세 줄은 qa_b42가 잰다 (2026-12-24)
 # build-46 시험 (REQ-76): 지금 카드 접기·펴기 — 줄이 옆으로 안 옮겨감, 서서히 사라짐·나타남, 보기별 요약. 바탕은 qa_b45
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
@@ -42,7 +43,6 @@ exec(src+'''
     pg.set_viewport_size({'width':411,'height':860})
     E("window.AndroidBridge._p.vworldKey='VWKEY'; window.__nav=[]; window.AndroidBridge.openExt=(u,p)=>{window.__nav.push([u,p]); return window.__noApp?'store':'ok';}; window.AndroidBridge.copyText=t=>{window.__copy=t;}")
     E("_map.fire('moveend')"); pg.wait_for_timeout(2500)
-    pg.locator('#todayMapDetails summary').click()
     def mid(q): r=E(f"(()=>{{const r=document.querySelector('{q}').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}})()"); return r
     E("__QA.CONF.realData=true; __QA.REC.today={sg:{n:'사천시',s:'경남',c:'x'},pick:[{la:34.91,lo:128.05,score:.76,dong:'향촌동',isl:'l',best:{w:{s:Date.now()+3600e3*9,t:Date.now()+3600e3*11}}},{la:34.92,lo:128.0,score:.73,dong:'서포면',isl:'l',best:{w:{s:Date.now()+3600e3*3,t:Date.now()+3600e3*5}}},{la:34.9,lo:128.06,score:.70,dong:'향촌동',isl:'l',best:{w:{s:Date.now()+3600e3*9,t:Date.now()+3600e3*11}}}]}")
     pg.evaluate("__QA.recLoad()"); E("__QA.REC.todayKey=__QA.nowRecKey(__QA.nowRecQ()); __QA.nowView('rec')"); pg.wait_for_timeout(500)

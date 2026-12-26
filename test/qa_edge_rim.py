@@ -42,3 +42,5 @@ with sync_playwright() as playwright:
     ok9 = jump is not None and jump <= 0.10
     print('✅' if ok9 else '❌', 'A9 삼각형 경계 단차 ≤ 10%', jump)
     browser.close()
+print(f'결과: {bool(ok8)+bool(ok9)}/2')
+raise SystemExit(0 if ok8 and ok9 else 1)

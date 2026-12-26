@@ -48,6 +48,11 @@ def parse_sources(text):
     return srcs
 
 
+def asset(rel):
+    """사진이 없으면 None: 목록은 물고기 아이콘, 카드는 사진 칸 없이 보인다(make_species_photo.py를 먼저 돌린다)."""
+    return rel if os.path.exists(os.path.join(ROOT, 'app', 'src', 'main', 'assets', rel)) else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--md-dir', required=True)
@@ -59,16 +64,21 @@ def main():
     reg = cfg['reg_default']
     out = []
     for sp in cfg['species']:
-        path = os.path.join(a.md_dir, sp['md'])
-        if not os.path.exists(path):
-            sys.exit('md 파일이 없어요: ' + path)
-        text = open(path, encoding='utf-8').read()
-        srcs = [s for s in parse_sources(text) if s['checked']][:MAX_SOURCES]
+        srcs = []
+        if sp.get('md'):   # 근거 문서가 없는 어종(2026-12-24 추가분)은 sources를 lines.json에 직접 적는다
+            path = os.path.join(a.md_dir, sp['md'])
+            if not os.path.exists(path):
+                sys.exit('md 파일이 없어요: ' + path)
+            text = open(path, encoding='utf-8').read()
+            srcs = [s for s in parse_sources(text) if s['checked']][:MAX_SOURCES]
+        else:
+            srcs = sp.get('sources', [])
         ls = dict(sp['lines']); ls['reg'] = sp.get('reg', reg)
         for k, v in ls.items():
             assert isinstance(v, list) and 1 <= len(v) <= 2 and all(isinstance(x, str) and x for x in v), (sp['id'], k)
         out.append({'id': sp['id'], 'name': sp['name'], 'group': sp['group'],
-                    'aliases': sp['aliases'], 'lines': ls, 'photo': sp.get('photo'), 'credit': sp.get('credit'),
+                    'aliases': sp['aliases'], 'walk': sp['walk'], 'boat': sp['boat'], 'pick': sp['pick'], 'thumb': asset('species/t/' + sp['id'] + '.webp'),
+                    'lines': ls, 'photo': asset('species/' + sp['id'] + '.jpg'), 'credit': sp.get('credit'),
                     'sources': [{'title': s['title'], 'url': s['url'], 'kind': s['kind'], 'outlet': s['outlet']} for s in srcs]})
     doc = {'version': 1, 'updated': datetime.date.today().isoformat(), 'species': out}
     with open(a.out, 'w', encoding='utf-8', newline='\n') as f:

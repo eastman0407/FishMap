@@ -128,5 +128,5 @@ with sync_playwright() as playwright:
     print('측정값', json.dumps(data, ensure_ascii=False))
     browser.close()
 
-print(f'\n{sum(results)}/{len(results)} 통과')
+print(f'\n결과: {sum(results)}/{len(results)} 통과')
 raise SystemExit(0 if all(results) else 1)

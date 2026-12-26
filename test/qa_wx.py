@@ -1,9 +1,10 @@
 # 날씨 더하기 시험 (build-37, REQ-58): ROMS 수온·단기예보 파고/강수/하늘·ASOS 지난 비·조위관측소 수온/기압·점수 배율. 바탕은 섬 나누기 시험. 가짜 Overpass: 사천 육지에서 가장 가까운 섬 하나에만 다리. 바탕은 시·군·구 추천 시험(REQ-46). 가짜 응답은 출조 계획 시험과 같음. 조석 칩 시험의 가짜 응답을 3주로 늘리고 조차가 사리·조금으로 바뀌게 함
 # 원래: 조석 칩 시험: 다가오는 만조/간조, 들물·날물 단계, 물때 이름, 오늘 조석 목록 (build-24)
 # 조석예보(고,저조) 가짜 응답: 삼천포(DT_0061) 한 곳, 만조 280cm·간조 20cm, 주기 12.42시간 (활용가이드 261106 응답 모양)
-import sys, time, math, datetime
+import re, sys, time, math, datetime
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
+src=src.replace("dataKey:'K'", "dataKey:'K',todayPlaceV1:JSON.stringify({lat:34.92,lng:128.07,name:'삼천포'})")
 src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));""",
 """  if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams; window.__tideCalls=(window.__tideCalls||0)+1;
     if(q.get('obsCode')!=='DT_0061')return reply(200,JSON.stringify({response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}}));
@@ -42,17 +43,15 @@ exec(src+'''
     w=E("(()=>{__QA.RD.pts.forEach(p=>{p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10-(t-Date.now())/864e5*1.5);}); return [w0=true, __QA.tempAt(34.90,128.10,__QA.tH()), __QA.tempChange(34.90,128.10,__QA.tH())];})()".replace('w0=true','true'))
     w[0]=w0[0] and w0[1] is not None and abs(w0[1]-16.3)<0.01
     check('W1 ROMS 응답의 수온 칸을 읽고 위치·시간으로 보간', w[0] and w[1] is not None and abs(w[1]-(14+1.0))<0.6 and w[2] is not None and abs(w[2]+1.5)<0.2, w)
+    main_tab('map')   # 지도 자리의 경고는 지도 탭에서 본다. 오늘 탭의 경고는 '오늘 낚시 자리' 기준이다
     E("window.__wav=2.0; window.__pcp='1.0mm'; __QA.WIND.key=''")
     E("_map.fire('moveend')"); pg.wait_for_timeout(3000)
-    # 🔴 2026-12-08 (build-138): 날씨 값이 `#wxChip` 한 곳에 있지 않다. 큰글씨에서 한 줄이
-    #   모자라 **하늘·내일을 `#ncPg3`(주제 '하늘')으로 분리**했다. 재던 뜻은 그대로이므로
-    #   날씨·하늘 **두 쪽을 함께** 읽는다.
-    chip=E("[(()=>{const t=['#ncPg2','#ncPg3'].map(s=>document.querySelector(s)).filter(Boolean).map(e=>e.textContent).join(' ');return t;})(), document.querySelector('#warnChip').textContent, getComputedStyle(document.querySelector('#warnChip')).display]")
-    check('W2 지금 카드: 수온·파고·하늘 줄 + 파도 경고(1.5m 이상)',
-          # 하늘 아이콘은 이제 '하늘' 쪽에 있다. 그 쪽이 지금 보이는 쪽이 아닐 수 있으므로
-          # 화면에 떠 있는지가 아니라 **그려졌고 쪽에 들어가 있는지**를 본다.
-          '℃' in chip[0] and '2.0m' in chip[0] and E("!!document.querySelector('#ncSlide #skyChip svg.chartIcon')")
-          and '파고 2.0m' in chip[1] and chip[2]!='none', chip)
+    # 2026-12-24: 옛 '지금 카드'(#ncPg2·#ncPg3)는 없어졌다. 수온·파고 값은 오늘 탭의 '지금 바다 날씨'에, 경고는 지도 탭에 있다.
+    chip=E("[document.querySelector('#warnChip').textContent, getComputedStyle(document.querySelector('#warnChip')).display]")
+    main_tab('today'); pg.wait_for_timeout(600)
+    now=E("[...document.querySelectorAll('#todayWave,#todayTemp')].map(e=>[e.textContent,e.getClientRects().length>0])"); main_tab('map')
+    check('W2 오늘 탭의 파도·수온 값 + 지도 탭의 파도 경고(1.5m 이상)',
+          '파고 2.0m' in chip[0] and chip[1]!='none' and now[0]==['2.0 m',True] and now[1][1] and re.fullmatch(r'-?\d+\.\d ℃',now[1][0]), [chip,now])
     check('W3 바람을 꺼 둬도 단기예보(파고·강수)는 받음', E("!!__QA.WX.data&&!__QA.WIND.on"), E("[!!__QA.WX.data,__QA.WIND.on,window.__kmaCalls]"))
     ru=E("window.__asosUrl||''")
     import re as _re

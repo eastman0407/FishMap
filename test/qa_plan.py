@@ -9,7 +9,7 @@ src=src.replace("""  if(!url.includes('/roms/'))return reply(200,JSON.stringify(
 """  if(url.includes('tideFcstHghLw')){const q=new URL(url).searchParams; window.__tideCalls=(window.__tideCalls||0)+1;
     if(q.get('obsCode')!=='DT_0061')return reply(200,JSON.stringify({response:{header:{resultCode:'03',resultMsg:'NODATA_ERROR'}}}));
     const rd=q.get('reqDate'),y=+rd.slice(0,4),m=+rd.slice(4,6)-1,d=+rd.slice(6,8),day0=Date.UTC(y,m,d)-9*3600e3,P=12.42*3600e3,items=[],p2=v=>String(v).padStart(2,'0');
-    for(let k=-6;k<=50;k++)for(const hi of [true,false]){const t=window.__HI0+k*P+(hi?0:P/2); if(t<day0||t>=day0+86400e3)continue;
+    for(let k=-16;k<=50;k++)for(const hi of [true,false]){const t=window.__HI0+k*P+(hi?0:P/2); if(t<day0||t>=day0+86400e3)continue;
       const dt=new Date(t+9*3600e3),pm=dt.getUTCHours()>=12;
       items.push({obsvtrNm:'삼천포',lot:'128.0700',lat:'34.9250',predcDt:`${dt.getUTCFullYear()}-${p2(dt.getUTCMonth()+1)}-${p2(dt.getUTCDate())} ${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}`,
         predcTdlvVl:(150+(hi?1:-1)*130*(0.6+0.4*Math.cos(2*Math.PI*(t-window.__HI0)/(14.77*86400e3)))).toFixed(1),extrSe:String(hi?(pm?3:1):(pm?4:2))});}
@@ -25,8 +25,8 @@ exec(src+'''
         if E("!!__QA.TIDE.cur"): break
         pg.wait_for_timeout(500)
     pg.wait_for_timeout(6000)  # 조류 예보 받기
-    main_tab('today')
-    pg.locator('#todayPlan').click()
+    main_tab('map')
+    pg.locator('#planBtn').click()   # 오늘 낚시 자리를 정하기 전에는 지도 탭의 [자리 추천]으로 들어간다
     for _ in range(80):
         if E("!!__QA.PLAN.res"): break
         pg.wait_for_timeout(300)
@@ -52,21 +52,21 @@ exec(src+'''
     check('P7 고른 날 카드: 예보 있는 날은 유속 최대, 열흘 뒤는 "유속 예보 전"·추천 버튼 막힘(7일 안만)', '유속 최대' in F1 and '유속 예보 전' in F2[0] and F2[1] is True, [F1[:80],F2])
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200)
     dt=E("[document.querySelector('#planCal .pc.on').dataset.pi, document.querySelector('#planDay').textContent, document.querySelector('#pdMap').textContent, document.querySelector('#pdRec').textContent]")
-    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','☀️','조차','음력']) and dt[2]=='🗺️ 이 날 지도로' and dt[3]=='⭐ 이 날 추천', dt[1][:160])
+    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='이 날 지도로' and dt[3].strip()=='이 날 추천', dt[1][:160])
     pg.screenshot(path=shot('shot_cal.png'))
     # U-50 이 날 지도로 / 오늘로 / 이 날 추천
     E(f"document.querySelectorAll('#planCal .pc')[{i0+10}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdMap').click()"); pg.wait_for_timeout(400)
-    v=E("[__QA.VDAY.k, document.querySelector('#planPanel').classList.contains('show'), +document.querySelector('#slider').min, +document.querySelector('#slider').max, __QA.tMin(), document.querySelector('#vdayTag').textContent, document.querySelector('#nowBtn').textContent, document.querySelector('#nowSegNow').textContent, __QA.NOWF.on, document.querySelector('#slNow').style.display, document.querySelector('#timeLabel').textContent]")
-    check('P12 [🗺️ 이 날 지도로] → 창 닫히고 시간 막대가 그날 0~24시, "📅 날짜 보는 중", 지금→그날·↩ 오늘로, 지금 따라가기 꺼짐', v[0]==10 and not v[1] and v[2]==14400 and v[3]==15840 and 14400<=v[4]<=15840 and '보는 중' in v[5] and v[6]=='↩ 오늘로' and v[7]=='그날' and v[8] is False and v[9]=='none', v)
+    v=E("[__QA.VDAY.k, document.querySelector('#planPanel').classList.contains('show'), +document.querySelector('#slider').min, +document.querySelector('#slider').max, __QA.tMin(), document.querySelector('#vdayTag').textContent, document.querySelector('#nowBtn').textContent.trim(), document.querySelector('#nowBtn').hidden, __QA.NOWF.on, document.querySelector('#slNow').style.display, document.querySelector('#timeLabel').textContent]")
+    check('P12 [🗺️ 이 날 지도로] → 창 닫히고 시간 막대가 그날 0~24시, "📅 날짜 보는 중", 지금→그날·↩ 오늘로, 지금 따라가기 꺼짐', v[0]==10 and not v[1] and v[2]==14400 and v[3]==15840 and 14400<=v[4]<=15840 and '보는 중' in v[5] and v[6]=='오늘로' and v[7] is False and v[8] is False and v[9]=='none', v)
     pg.screenshot(path=shot('shot_vday.png'))
     E("const s=document.querySelector('#slider'); s.value=99999; s.dispatchEvent(new Event('input'))"); hi=E("__QA.tMin()")
     E("document.querySelector('#play').click()"); pg.wait_for_timeout(300); pl=E("__QA.tMin()"); E("document.querySelector('#play').click()")
     check('P13 그날 막대는 그날 24시를 넘지 않고, 끝에서 ▶ 누르면 그날 0시부터 재생', hi==15840 and 14400<=pl<14460, [hi,pl])
     E("document.querySelector('#nowBtn').click()"); pg.wait_for_timeout(300)
-    o=E("[__QA.VDAY.k, __QA.tMin()===__QA.nowMin(), document.querySelector('#vdayTag').hidden, document.querySelector('#nowBtn').textContent, +document.querySelector('#slider').max, __QA.NOWF.on]")
-    check('P14 [↩ 오늘로] → 오늘·지금으로 돌아오고 지금 따라가기 다시 켜짐', o==[0,True,True,'지금',2880,True], o)
-    main_tab('today')
-    pg.locator('#todayPlan').click()
+    o=E("[__QA.VDAY.k, __QA.tMin()===__QA.nowMin(), document.querySelector('#vdayTag').hidden, document.querySelector('#nowBtn').hidden, +document.querySelector('#slider').max, __QA.NOWF.on]")
+    check('P14 [↩ 오늘로] → 오늘·지금으로 돌아오고 지금 따라가기 다시 켜짐', o==[0,True,True,True,2880,True], o)
+    pg.locator('#planBtn').click(); pg.wait_for_timeout(200)
+    E("document.querySelector('.ptabs [data-tab=plan]').click()")
     pg.wait_for_timeout(300)
     E(f"document.querySelectorAll('#planCal .pc')[{i0+2}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdRec').click()"); pg.wait_for_timeout(300)
     r=E("[document.querySelector('.ptabs [data-tab=rec]').classList.contains('on'), document.querySelector('#recDay').value]")
