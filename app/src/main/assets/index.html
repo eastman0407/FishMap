@@ -8541,8 +8541,8 @@ function shareParse(text){const t=String(text||'').replace(/\r/g,'');
   const app=/네이버\s*지도|naver/i.test(t)?'네이버지도':/tmap|티맵/i.test(t)?'TMAP':/카카오\s*맵|kakao/i.test(t)?'카카오맵':'';
   const am=one.match(new RegExp(SIDO_RE+'\\S*\\s(?:[^\\s\\[\\]]+\\s){0,6}?(?:산\\s?)?\\d+(?:-\\d+)?(?![\\d.])'));
   const addr=am?am[0].trim():'';
-  let name=(am?one.slice(0,am.index):one).replace(/\[[^\]]*\]/g,' ').replace(/네이버\s*지도|카카오\s*맵|tmap|티맵|naver|kakao/ig,' ').replace(/[|·:]/g,' ').replace(/\s+/g,' ').trim();
-  name=name.split(/[.!?。]\s*/).filter(Boolean).pop()||''; if(name.length>30)name=name.slice(0,30); // '…확인해보세요. 노산공원' → 마지막 문장만
+  let name=(am?one.slice(0,am.index):one).replace(/\(?-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\)?/g,' ').replace(/\[[^\]]*\]/g,' ').replace(/네이버\s*지도|카카오\s*맵|tmap|티맵|naver|kakao/ig,' ').replace(/[|·:]/g,' ').replace(/\s+/g,' ').trim();
+  name=name.split(/[.!?。]\s*/).filter(Boolean).pop()||''; if(name.length>30)name=name.slice(0,30); if(!/[가-힣a-z]/i.test(name))name=''; // 숫자뿐이면 이름이 아니다 · '…확인해보세요. 노산공원' → 마지막 문장만
   return {share:!!(url||(app&&(addr||name))||(addr&&/\d/.test(addr))),app,name,addr,url,san:/\s산\s?\d/.test(addr)};}
 // 글(주소창·쪽 내용)에서 한국 좌표 찾기: 이름 붙은 lat/lng, x/y, 숫자 쌍, 네이버 c=(미터 좌표)
 function coordsIn(str,typed=false){const t=String(str||''); let d=t; try{d=decodeURIComponent(t);}catch(e){}
@@ -8578,9 +8578,9 @@ async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.
     else{L('링크 따라감: '+(r.chain||[]).join(' → ').slice(0,400)); const xy=coordsIn((r.chain||[]).join(' '))||coordsIn(r.body);
       L('링크 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음'));
       if(xy)return Object.assign(P,xy,{src:'링크 좌표'});}}
+  {const xy=coordsIn(text,true); if(xy){L('글 속 좌표'); return Object.assign(P,xy,{src:'글 속 좌표'});}}   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다
   if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(vwApiKey()?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
-  {const xy=coordsIn(text,true); if(xy){L('글 속 좌표'); return Object.assign(P,xy,{src:'글 속 좌표'});}}
   return Object.assign(P,{fail:true});}
 function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
   const t=$('#toast'); if(t.textContent.startsWith('받은 위치를 찾는 중')){clearTimeout(t._h); t.style.display='none';}}

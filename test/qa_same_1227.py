@@ -28,5 +28,7 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{const s=document.querySelector('#photoPlace'), n=document.querySelector('#photoName'); document.querySelector('#photoAdd').click(); document.querySelector('#photoManual').click(); const p=[...s.options].find(o=>o.value==='p0'), pick=v=>{s.value=v; s.dispatchEvent(new Event('change',{bubbles:true}));}; pick('p0'); const nm=n.value;
       document.querySelector('#photoManual').click(); n.value=nm; pick('map'); const kept=n.value===nm&&!!nm; window.__onBack(); return kept;}""")
     check('W5 앞 사진에서 따라온 이름이 다음 사진에 직접 쓴 이름을 지우지 않는다', r is True, r)
+    r = page.evaluate("""async()=>{const f=window.fetch; let asked=0; const B=window.AndroidBridge, g=B.httpGet; B.httpGet=(u,...x)=>{if(/vworld|nominatim/.test(u))asked++; return g.call(B,u,...x);}; const out=[]; for(const t of ['34.9300,128.0800','우리 갯바위 (34.93, 128.08)','감성돔 자리 34.9300,128.0800 경남 사천시 서금동 101-1']){const R=await __QA.shareLocate(t); out.push([R.la,R.lo,R.name,R.src]);} B.httpGet=g; return [out,asked,__QA.shareParse('0800').name,__QA.shareParse('삼천포항').name];}""")
+    check('W7 글에 적힌 좌표를 그대로 쓰고, 숫자 조각을 장소 이름으로 찾지 않는다', [x[:2] for x in r[0]] == [[34.93, 128.08]] * 3 and r[0][0][2] == '' and r[0][1][2] == '우리 갯바위' and r[1:] == [0, '', '삼천포항'], r)
     check('W6 화면 오류 없음', not errors, errors)
     browser.close()
