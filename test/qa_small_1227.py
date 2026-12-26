@@ -9,8 +9,8 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(1500)
 
     r = page.evaluate("""async()=>{__QA.showMain('map'); __QA.pointView('none'); const real=window.requestAnimationFrame, s=document.querySelector('#slider'), w=ms=>new Promise(r=>setTimeout(r,ms));
-      const run=async gap=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),gap); s.value=String(+s.min+60); s.dispatchEvent(new Event('input')); await w(400); __QA.setPlaying(true); await w(100); const a=__QA.tMin(), t=performance.now(); await w(2500); const b=__QA.tMin(), d=performance.now()-t; __QA.setPlaying(false); return [(b-a)/(d/1000),b*2%1];};
-      const slow=await run(120), fast=await run(4); window.requestAnimationFrame=real; return [slow,fast];}""")
+      const run=async gap=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),gap); s.value=String(+s.min+60); s.dispatchEvent(new Event('input')); await w(400); __QA.setPlaying(true); await w(100); const a=__QA.tMin(), t=performance.now(); await w(3500); const b=__QA.tMin(), d=performance.now()-t; __QA.setPlaying(false); return [(b-a)/(d/1000),b*2%1];};
+      const slow=await run(120), fast=await run(4), crawl=await run(450); window.requestAnimationFrame=real; return [slow,fast,crawl];}""")
     check('S1 느린 휴대폰에서도 재생 속도가 같다(1초에 30분)', all(20 < v[0] < 40 and v[1] == 0 for v in r), r)
 
     r = page.evaluate("""async()=>{const f=document.querySelector('#bakFile'), t=document.querySelector('#bakText'); let go; const slow={text:()=>new Promise(r=>go=r)};
@@ -31,5 +31,13 @@ with sync_playwright() as playwright:
     r = page.evaluate("""async()=>{const B=window.AndroidBridge, get=B.httpGet, old=B.getPref('serverUrl'); let code=-1; B.httpGet=(u,id,m)=>{if(!u.startsWith('https://srv.test'))return get.call(B,u,id,m); setTimeout(()=>window.__nativeCb(id,code,'{}'),0);};
       B.setPref('serverUrl','https://srv.test'); const R=__QA.RELAY, out=[]; for(const c of [-1,503,200]){code=c; await R.get('https://srv.test/x',0); out.push(R.down());} B.httpGet=get; B.setPref('serverUrl',old); R.until=0; return out;}""")
     check('S6 서버가 실패로 답하면 우회를 그대로 두고, 자료를 주면 푼다', r == [True, True, False], r)
+    r = page.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)), T=Date.now()-36e5; localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:T,lat:34.92,lng:128.07,name:'시험',fish:'감성돔',memo:'',src:'manual'}])); __QA.showMain('record'); __QA.renderLog(); await w(200);
+      const li=document.querySelector('#logList>li'); li.querySelector('[data-edit]').click(); await w(50); const c=document.createElement('canvas'); c.width=c.height=80; c.getContext('2d').fillRect(0,0,80,80); const b=await new Promise(r=>c.toBlob(r,'image/png')), d=new DataTransfer(); d.items.add(new File([b],'a.png',{type:'image/png'}));
+      const inp=li.querySelector('[data-phfile]'); inp.files=d.files; inp.dispatchEvent(new Event('change',{bubbles:true})); __QA.renderLogKeep(); await w(1500); const n=document.querySelector('#logList>li.editing'); const at=[n!==li,!!n?._ph]; n.querySelector('[data-esave]').click(); await w(200); return [...at,Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')||'{}')).length];}""")
+    check('S8 사진을 읽는 사이 목록이 다시 그려져도 사진이 기록에 붙는다', r[:2] == [True, True] and r[2] == 1, r)
+
+    r = page.evaluate("""()=>{const s=document.querySelector('#photoPlace'), n=document.querySelector('#photoName'), out=[]; document.querySelector('#photoAdd').click(); document.querySelector('#photoManual').click(); const p=[...s.options].find(o=>/^p\\d+$/.test(o.value)); if(!p)return [...s.options].map(o=>o.value);
+      const pick=v=>{s.value=v; s.dispatchEvent(new Event('change',{bubbles:true})); out.push(n.value);}; pick(p.value); pick('map'); pick(p.value); n.value='직접 쓴 이름'; pick('map'); window.__onBack(); return out;}""")
+    check('S9 자리를 지도 가운데로 바꾸면 앞 자리 이름은 지우고 직접 쓴 이름은 둔다', r[0] and r[1:] == ['', r[0], '직접 쓴 이름'], r)
     check('S7 화면 오류 없음', not errors, errors)
     browser.close()

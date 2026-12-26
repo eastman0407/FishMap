@@ -4755,7 +4755,7 @@ function drawStillFlow(now){
 }
 let flowFadeAcc=0;
 // 거의 멈춘 물은 점이 제자리에 덧칠돼 먼지처럼 밝게 남는다. 계산된 방향으로 짧고 옅은 획을 대신 긋는다.
-const STILLISH={move:0.45,len:3,alpha:0.13,min:0.01,still:0.07};   // 프레임당 이동(px) 미만이면 적용, 획 길이(px), 획 투명도, 이보다 느리면(kn) 방향 없이 아주 옅은 점(still)
+const STILLISH={move:0.45,len:3,alpha:0.13,min:0.01,still:0.07};   // 1/60초당 이동(px) 미만이면 적용(120Hz에서도 같은 물살은 같은 획으로), 획 길이(px), 획 투명도, 이보다 느리면(kn) 방향 없이 아주 옅은 점(still)
 const SLIDE={max:0.5,keep:0.5};   // 해안을 따라 흐르는 시간 한도(초)·최소 속도 비율
 function stepFlow(now){
   const dt=flowFrameAt===null?1/60:Math.max(0,Math.min(0.05,(now-flowFrameAt)/1000));
@@ -4804,7 +4804,7 @@ function stepFlow(now){
     // ① 수를 줄이기: 입자마다 타고난 값 p.r(0~1)과 견준다. 프레임마다 뽑지 않으니 깜빡이지 않는다.
     if(w<1&&p.r>SLACK.keep+(1-SLACK.keep)*w){p.x=nx; p.y=ny; continue;}
     const mv=Math.hypot(nx-p.x,ny-p.y);
-    if(!v.computing&&mv<STILLISH.move){
+    if(!v.computing&&mv<STILLISH.move*dt*60){
       if(sp>=STILLISH.min){const ux=v.vE/sp, uy=-v.vN/sp, tx=nx-ux*STILLISH.len, ty=ny-uy*STILLISH.len;
         if(isWater(tx,ty)&&waterLine(tx,ty,nx,ny)){TP[bucket(sp)].moveTo(tx,ty); TP[bucket(sp)].lineTo(nx,ny);}}
       else{ZP.moveTo(nx,ny); ZP.lineTo(nx+0.01,ny);}
@@ -6112,7 +6112,7 @@ $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteA
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
 function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,name,conditions),fishSession?{ses:fishSession.started,...(wayOk(fishSession.way)?{way:fishSession.way}:{})}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
-  drawLogPins(); biteObsFill(a[0].t,lat,lng); if(fishSession)renderFish();
+  drawLogPins(); biteObsFill(a[0].t,lat,lng,a[0].t); if(fishSession)renderFish();
   const saved=a[0].t;
   if(toastAct(`${hhmm(saved)} 히트! 기록했어요${name?'\n'+name:''}`,'기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 // 한 번 누르려다 두 번 눌린 것(0.4초 안)은 한 번으로 본다
@@ -6556,7 +6556,8 @@ async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; co
   }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=''; $('#photoThumb').removeAttribute('src'); $('#photoErr').textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); $('#photoErr').hidden=false;}}
   if(seq!==PHOTO_ST.seq)return;
   $('#photoSave').disabled=false; $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
-$('#photoPlace').onchange=()=>{const v=$('#photoPlace').value; if(/^p\d+$/.test(v)&&PHOTO_ST.places[+v.slice(1)])$('#photoName').value=PHOTO_ST.places[+v.slice(1)].name;};
+$('#photoPlace').onchange=()=>{const v=$('#photoPlace').value, el=$('#photoName'), p=/^p\d+$/.test(v)&&PHOTO_ST.places[+v.slice(1)];
+  if(p)el.value=PHOTO_ST.autoName=p.name||''; else if(PHOTO_ST.autoName&&el.value===PHOTO_ST.autoName)el.value='';};   // 자리를 바꾸면 앞 자리에서 따라온 이름은 지운다(직접 쓴 이름은 둔다)
 $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[data-fish]'); if(b){$('#photoFish').value=b.dataset.fish;}});
 $('#photoSave').onclick=photoSave;
 $('#photoManual').onclick=()=>{$('#photoSave').disabled=false; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=PHOTO_ST.me; $('#photoPlace').value=me?'me':'map';};   // 2026-12-18: 사진 없이 기록만
@@ -6746,6 +6747,8 @@ $('#logList').addEventListener('change',async e=>{const inp=e.target.closest('[d
   const {r}=logAt(li), err=li.querySelector('.eErr'); if(!r)return;
   const save=li.querySelector('[data-esave]'), n=li._phN=(li._phN||0)+1; if(save)save.disabled=true;
   const d=await makeThumb(f); if(n!==li._phN)return; if(save)save.disabled=false;
+  const at=li.isConnected?li:document.querySelector(`#logList>li.editing[data-t="${r.t}"]`); if(!at||at!==li&&at._phN)return;   // 기다리는 사이 목록을 다시 그렸으면 새 카드에 붙인다
+  if(at!==li){if(d){at._ph=d; at.querySelector('[data-phpick]').textContent='사진 바꾸기';} else{const e2=at.querySelector('.eErr'); e2.textContent='사진을 저장하지 못했어요 · 사진이 너무 많거나 폰 저장 공간이 부족해요'; e2.hidden=false;} return;}
   if(!d){err.textContent='사진을 저장하지 못했어요 · 사진이 너무 많거나 폰 저장 공간이 부족해요'; err.hidden=false; return;}
   err.hidden=true; li._ph=d; li.querySelector('[data-phpick]').textContent='사진 바꾸기';});
 $('#phViewClose').onclick=()=>$('#phView').classList.remove('show'); $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')$('#phView').classList.remove('show');});
@@ -8337,7 +8340,7 @@ function dayRoll(back){
 }
 setInterval(()=>dayRoll(false),15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dayRoll(true))weekRetry();});
-function setPlaying(on){playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on));}
+function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on));}
 $('#play').onclick=()=>{NOWF.on=false;setPlaying(!playing);if(playing&&tMin>=TR()[1])setT(TR()[0]);};
 
 // ================= 현위치 =================
@@ -9770,7 +9773,7 @@ applyFont();
 // ================= 시작 =================
 const mapSeen=()=>document.body.dataset.main==='map'||document.querySelector('.app').hasAttribute('data-swipe-view');   // 탭을 미는 동안에도 보인다
 let playAt=0, playUi=0, playWx=0, playLeft=0;   // 재생은 화면이 그려지는 횟수가 아니라 흐른 시간으로 간다(1초에 30분, 반 분 단위)
-function loop(now=performance.now()){frame++; const playMs=Math.max(0,Math.min(250,now-playAt)); playAt=now;
+function loop(now=performance.now()){frame++; const playMs=Math.max(0,Math.min(1000,now-playAt)); playAt=now;
   if(!mapSeen()){if(SIM.view.length&&!moving&&maskState!=='loading'&&SIM.wantT!==sT())simTimeChanged();   // 낚시 화면의 유속도 이 계산을 쓰므로 시각은 계속 따라간다
     setTimeout(()=>requestAnimationFrame(loop),250); return;}   // 안 보이는 지도에 물살을 그리지 않는다(배터리)
   if(playing){playLeft+=playMs; const n=Math.floor(playLeft*.06); playLeft-=n/.06; tMin+=n*.5;if(tMin>=TR()[1]){tMin=TR()[1];setPlaying(false);updateUI();}else if(now-playUi>=95){playUi=now;updateUI();}
@@ -10733,7 +10736,7 @@ $('#restSave').onclick=()=>{
   const on=id=>[...$(id).querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v);
   Object.assign(r,{rest:1,why:on('#restWhy'),fish:on('#restFish')[0]||'',start:p.started});
   if(!saveRest([r,...loadRest()])){toast('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');return;}
-  restObsFill(r.t,r.lat,r.lng);
+  restObsFill(r.t,r.lat,r.lng,r.t);
   restClose(); fishFinish(); toast('쉬어간 날로 남겼어요');
 };
 // 관측 수온·기압은 늦게 오므로 먼저 저장하고 채운다(입질 기록과 같은 방식)
