@@ -25,6 +25,7 @@ with sync_playwright() as p:
     open_page(page, today_point=True)
     page.evaluate("o=>localStorage.setItem('fishmap.log.v1',JSON.stringify(o))", LOG)
     page.evaluate("document.querySelector('[data-main-tab=record]').click()")
+    page.wait_for_timeout(200); page.evaluate("()=>{document.querySelectorAll('#logList .mHead button[aria-expanded=false]').forEach(b=>b.click())}")   # 많은 기록은 달로 접혀 있다
     page.wait_for_timeout(900)
     for n in (10, 260):
         t = LOG[n]['t']
@@ -53,6 +54,7 @@ with sync_playwright() as p:
     page.route('**/species.json', lambda r: held.append(r))
     page.evaluate("o=>localStorage.setItem('fishmap.log.v1',JSON.stringify(o))", LOG[:12])
     page.evaluate("document.querySelector('[data-main-tab=record]').click()")
+    page.wait_for_timeout(200); page.evaluate("()=>{document.querySelectorAll('#logList .mHead button[aria-expanded=false]').forEach(b=>b.click())}")   # 많은 기록은 달로 접혀 있다
     page.wait_for_timeout(500)
     t = LOG[1]['t']
     page.evaluate("t=>document.querySelector(`#logList>li[data-t=\"${t}\"] [data-more]`).click()", t)

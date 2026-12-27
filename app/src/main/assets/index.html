@@ -615,7 +615,10 @@ body.srchOpen .mapFlt{display:none}
 .insTrack{overflow-y:hidden}
 /* r15b: 카드 구분 · 썸네일 · 추정 유속 */
 #recordPage #logList>li{border:1px solid var(--line)!important;border-radius:var(--radius-lg)!important;padding:var(--space-3)!important;margin:var(--space-3) 0!important;background:var(--panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#recordPage #logList.long>li:not(.open):not(.editing){content-visibility:auto;contain-intrinsic-size:auto 190px}
+#logList>li.mOff{display:none!important}#recordPage #logList>li.mHead{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:var(--space-3) 0 0!important}
+.mHead .btn svg{width:22px;height:22px;flex:none}
+.mHead .btn{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-3);font-weight:700;font-size:calc(var(--fs-title)*var(--fs));font-variant-numeric:tabular-nums}
+#recordPage #logList.long>li:not(.open):not(.editing):not(.mHead){content-visibility:auto;contain-intrinsic-size:auto 190px}
 #recordPage #logList>li.open,#recordPage #logList>li.editing{border:2px solid var(--accent)!important;padding:calc(var(--space-3) - 1px)!important}
 #recordPage #logList .l1{align-items:flex-start;gap:var(--space-2)}
 #recordPage #logList .l1>span:first-child{flex:1 1 9em;min-width:0;font-weight:700;font-size:calc(16px*var(--fs))}
@@ -7241,6 +7244,18 @@ function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.
 let keptDrafts=[];
 const logDrafts=()=>[...document.querySelectorAll('#logList>li.editing')].map(li=>{const f=[...li.querySelectorAll('.edt input[type=text]')]; return {t:li.dataset.t,ph:li._ph,v:f.map(x=>x.value),at:f.indexOf(document.activeElement)};});
 const logDraftsDrop=()=>{keptDrafts=[]; for(const li of document.querySelectorAll('#logList>li.editing'))li.classList.remove('editing');};
+// 기록이 많으면(보이는 것 20건 이상, 두 달 넘게) 달 제목을 두고 최근 달만 펼친다. 접힌 카드는 숨기기만 해서 쓰던 내용이 남는다 (2026-12-28)
+const LOG_MON_MIN=20, logMon=new Map(), monKey=t=>{const d=new Date(+t); return d.getFullYear()*100+d.getMonth()+1;};
+function logMonths(L){
+  const li=[...L.children].filter(x=>x.dataset.t), n=new Map(); for(const x of li){const k=monKey(x.dataset.t); n.set(k,(n.get(k)||0)+1);}
+  if(li.length<LOG_MON_MIN||n.size<2)return;
+  const first=Math.max(...n.keys()), seen=new Set();
+  for(const x of li){const k=monKey(x.dataset.t), open=logMon.get(k)??k===first; x.dataset.mon=k; x.classList.toggle('mOff',!open); if(seen.has(k))continue; seen.add(k);
+    const h=document.createElement('li'); h.className='mHead'; h.innerHTML=`<button type="button" class="btn" data-mon="${k}" aria-expanded="${open}"><span>${Math.floor(k/100)}년 ${k%100}월 · ${n.get(k)}건</span>${uiI(open?'up':'dn')}</button>`; x.before(h);}
+}
+function logMonSet(k,open){logMon.set(k,open);
+  for(const x of document.querySelectorAll(`#logList>li[data-mon="${k}"]`))x.classList.toggle('mOff',!open);
+  const h=$(`#logList .mHead [data-mon="${k}"]`); if(h){h.setAttribute('aria-expanded',String(open)); h.querySelector('svg')?.remove(); h.insertAdjacentHTML('beforeend',uiI(open?'up':'dn'));}}
 let noFish=false;   // 어종을 안 적은 기록만 보기(집에서 한꺼번에 적을 때). 앱을 다시 켜면 풀린다
 function renderLog(){
   if(!SPECIES.cards&&loadLog().length)speciesData();   // 오면 다시 그린다(사진·별명)
@@ -7269,6 +7284,7 @@ function renderLog(){
     +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-go>${chartIcon('map')} 지도에서 보기</button></div>`   // 펼치면 날씨·그래프를 지나지 않고 바로 고칠 수 있게 위에 둔다 (2026-12-28)
     +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div>`
     +`<div class="edt" id="logEdt${i}"></div></li>`).join('');
+  logMonths(L);
   for(const d of drafts){const li=L.querySelector(`li[data-t="${d.t}"]`); if(li)logEditOpen(li,d); else if(rawLog.some(r=>String(r.t)===d.t))keptDrafts.push(d);}   // 거르기로 숨은 기록의 쓰던 내용은 다시 보일 때까지 간직한다
   if(all.some(logNeedsEst))setTimeout(logBackfill,400);
   insFit(); requestAnimationFrame(insFit); setTimeout(insFit,300);
@@ -7345,7 +7361,7 @@ async function logBackfill(){if(bfBusy||!CONF.realData)return; bfBusy=true; let 
     renderLogKeep(); drawLogPins();}}
 // 목록을 다시 그려도 열어 둔 카드·초점·보던 자리를 지킨다. anchorT를 주면 그 기록을 화면의 같은 높이에 둔다.
 function renderLogKeep(anchorT,hold=true){
-  const L=$('#logList'), box=$('#recordPage'), cards=()=>[...L.children], shown=l=>{const r=l.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight;};
+  const L=$('#logList'), box=$('#recordPage'), cards=()=>[...L.children].filter(x=>x.dataset.t&&!x.classList.contains('mOff')), shown=l=>{const r=l.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight;};
   const openT=new Set(cards().filter(l=>l.classList.contains('open')).map(l=>l.dataset.t));
   const act=document.activeElement?.closest?.('#logList>li'), actSel=act&&['data-edit','data-more','data-ph','data-go'].find(k=>document.activeElement.hasAttribute(k));
   const keep=anchorT!=null?cards().find(l=>l.dataset.t===String(anchorT)):cards().find(shown), t=keep?.dataset.t, top=keep?.getBoundingClientRect().top;
@@ -7383,11 +7399,12 @@ function logReveal(t){
   let row=$('#logList').querySelector(`li[data-i="${i}"]`);
   if(!row){fltSet([]); row=$('#logList').querySelector(`li[data-i="${i}"]`);}
   if(!row)return;
+  if(row.classList.contains('mOff'))logMonSet(+row.dataset.mon,true);
   if(!row.classList.contains('open'))logToggleOpen(row);
   row.scrollIntoView({block:'center'}); row.querySelector('[data-edit]').focus({preventScroll:true});
 }
 const logAt=li=>{const a=loadLog(), i=a.findIndex(r=>r.t===+li.dataset.t); return {a,i,r:a[i]};};
-function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; if(!draft)logCloseOthers(li); li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
+function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; if(!draft&&li.classList.contains('mOff'))logMonSet(+li.dataset.mon,true); if(!draft)logCloseOthers(li); li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
   e.innerHTML=`<label for="eF${i}">어종</label><div class="fishRow"><input type="text" id="eF${i}" data-e="fish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어" value="${attrH(r.fish||'')}"><button type="button" class="btn" data-fishpick="eF${i}">목록 ${uiI('dn')}</button></div>`+wayField(r.way,'data-e="way"')
     +`<details class="photoExtra" data-extra${r.gear||r.lure!=null||r.bc||pref('photoExtra','0')==='1'?' open':''}><summary>채비 적기<small>방식 · 호수 · 색</small></summary>`+comboHtml(`eG${i}`,'gear','낚시 방식',r.gear)+comboHtml(`eL${i}`,'lure','에기 호수(호)',r.lure)+comboHtml(`eC${i}`,'bc','에기·미끼 색',r.bc)+'</details>'
     +`<label for="eM${i}">메모 (선택)</label><input type="text" id="eM${i}" data-e="memo" maxlength="80" autocomplete="off" placeholder="예: 새벽 입질 좋음" value="${attrH(r.memo||'')}">`
@@ -7770,7 +7787,8 @@ function goneUndo(){ let ok=true;
   return ok;   // 하나가 안 돼도 다른 하나는 되돌린다
 }
 const logGone={list:[],btn:null}, logGoneLive=()=>!!(logGone.btn&&logGone.btn.isConnected&&$('#toast').style.display!=='none');   // 되돌리기 단추가 아직 떠 있는가
-$('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>li'); if(!li)return; const {i}=logAt(li); if(i<0){renderLog();return;}
+$('#logList').addEventListener('click',e=>{const mb=e.target.closest('[data-mon]'); if(mb?.matches('button')){logMonSet(+mb.dataset.mon,mb.getAttribute('aria-expanded')!=='true'); haptic('selection'); return;}
+  const li=e.target.closest('#logList>li'); if(!li)return; const {i}=logAt(li); if(i<0){renderLog();return;}
   if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r)){$('#phViewImg').src=phGet(m,r); $('#phView').classList.add('show');} return;}
   if(e.target.closest('[data-phpick]')){const r=loadLog()[i]; if(r)try{localStorage.setItem(PICK_FOR,JSON.stringify({k:logKey(r),at:Date.now()}));}catch(e){} li.querySelector('[data-phfile]').click(); return;}
   if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){li._phN=(li._phN||0)+1; li.querySelector('[data-esave]').disabled=false; li._ph=null; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}

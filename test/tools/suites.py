@@ -26,7 +26,7 @@ GROUPS = {
     '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30', 'qa_boot', 'qa_boot_r33', 'qa_account'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
     '오늘·낚시·기록 탭(개편)': ['qa_redesign_today', 'qa_redesign_week', 'qa_redesign_back', 'qa_redesign_fishing', 'qa_redesign_map',
-                       'qa_redesign_record', 'qa_redesign_record2', 'qa_today_point', 'qa_fix_1223', 'qa_areas_1224', 'qa_guide_1228', 'qa_away_1228', 'qa_trip_1228', 'qa_first10_1228', 'qa_defects_1228', 'qa_today2_1228'],
+                       'qa_redesign_record', 'qa_redesign_record2', 'qa_today_point', 'qa_fix_1223', 'qa_areas_1224', 'qa_guide_1228', 'qa_away_1228', 'qa_trip_1228', 'qa_first10_1228', 'qa_months_1228', 'qa_defects_1228', 'qa_today2_1228'],
     '어종·수심 탐색·바위': ['qa_species', 'qa_fish_target', 'qa_depth_search', 'qa_feat_1224', 'qa_rock_dedupe', 'qa_rock_hint'],
     '터치·감성': ['qa_b45', 'qa_sheet', 'qa_touch', 'qa_tab_swipe', 'qa_overlap_1224'],
 }
