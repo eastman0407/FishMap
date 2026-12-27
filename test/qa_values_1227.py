@@ -26,6 +26,8 @@ with sync_playwright() as playwright:
     check("V5 물이 내려가는 중이면 경고에 '차는 중'이라 하지 않는다", r == [True, False], r)
     r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, f=m=>{R.ev={ms:Date.now()+m*6e4,dm:10,d:-1,tide,key:'시험2'}; __QA.riseShow(); return !document.querySelector('#riseLater').hidden;}; const o=[f(25),f(12)]; R.ev=null; __QA.riseShow(); R.ev=was; return o;}")
     check('V5b 12분 이하로 남으면 10분 뒤 다시 단추를 내지 않는다', r == [True, False], r)
+    r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, W=document.querySelector('#riseWarn'), f=m=>{R.ev={ms:Date.now()+m*6e4,dm:10,d:-1,tide,key:'시험3'}; __QA.riseShow(); return !W.hidden;}; const a=f(20); document.querySelector('#riseLater').click(); const o=[a,f(19),f(8)]; R.ev=null; R.later.delete('시험3'); __QA.riseShow(); R.ev=was; return o;}")
+    check('V5c 미룬 뒤 잠김이 앞당겨져 그 전에 잠기면 바로 다시 알린다', r == [True, False, True], r)
 
     r = page.evaluate("""()=>{const T=__QA.TIDE, c=T.cur, F=__QA.fishData, ft=F.tide, d=__QA.todayData, t=d.tide, B=__QA.nearestStation(34.92,128.07), far=__QA.nearestStation(35.1,129.03), now=Date.now(), ser=o=>({at:now,got:now,t:[...Array(13)].map((_,i)=>now+o-36e5+i*6e5),h:Array(13).fill(100),unit:.01});
       T.cur={k:0,st:far,la:35.02,lo:128.07,ser:ser(0)}; d.tide=null; F.tide={k:0,st:B,ser:ser(-864e5)}; const a=__QA.tideFor(34.92,128.07)===T.cur; F.tide={k:0,st:B,ser:ser(0)}; const b=__QA.tideFor(34.92,128.07)===F.tide; T.cur=c; F.tide=ft; d.tide=t; return [a,b];}""")

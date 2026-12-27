@@ -1765,6 +1765,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
 #fishMini.noTile::after{content:'지도를\A 못 받았어요';white-space:pre;position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);z-index:var(--z-local-control)}
+@media(max-width:380px){html[data-fs=l] #pinPop .ppDur{display:none}html[data-fs=l] #pinPop .pp-addr{flex-wrap:nowrap}html[data-fs=l] #pinPop #ppAddr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .ppToday{display:block;width:calc(100% + 2*var(--space-1));margin-inline:calc(-1*var(--space-1));min-height:44px;margin-top:var(--space-1);font-weight:700}
 #fishMiniFlow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay)}
 #fishTime{font-weight:800;white-space:nowrap;font-size:min(calc(56px * var(--fs)),15vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
@@ -2654,13 +2655,13 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="restPanel" role="dialog" aria-modal="true" aria-labelledby="restTitle"><div class="pbox">
   <h3 id="restTitle">오늘 낚시는 어땠나요? <button class="x" id="restClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
   <p class="restSub" id="restSub"></p>
-  <button type="button" class="btn restWide" id="restBite">잡은 게 있어요</button>
+  <p class="restLbl" id="restAlarm" hidden>끝내면 이 낚시의 안전 알림이 꺼져요.</p>
+  <button type="button" class="btn restWide" id="restBite">잡은 게 있어요 · 기록하고 끝내기</button>
   <p class="restLbl" id="restWhyLbl">짚이는 이유 (안 골라도 돼요)</p>
   <div class="restChips" id="restWhy" role="group" aria-labelledby="restWhyLbl"></div>
   <p class="restLbl" id="restFishLbl">노린 어종 (안 골라도 돼요)</p>
   <div class="restChips" id="restFish" role="group" aria-labelledby="restFishLbl"></div>
   <p class="restSub">시각·물때·유속·수온·기압·바람은 같이 남아요.</p>
-  <p class="restLbl" id="restAlarm" hidden>끝내면 이 낚시의 안전 알림이 꺼져요.</p>
   <button type="button" class="btn btn--primary restWide" id="restSave">쉬어간 날로 남기고 끝내기</button>
   <button type="button" class="btn restWide" id="restSkip">남기지 않고 끝내기</button>
 </div></div>
@@ -8312,7 +8313,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
     +`<div class="pointMetrics">`
     +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
     +`<div class="pointMetric"><div class="lb">유속 예보</div><b class="pointValue" data-spd>${c.best?spdText(c.best.sp):'—'}</b><div class="pointMeta">${c.best?`<span class="tag ${spC}">${spT}</span>`:''} <span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div></div></div>`
-    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${c.best?.st?` <span class="nwi">· ${escH(c.best.st)} 기준</span>`:''}${b.end?' · '+b.end:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부 시간은 비웠어요</div>':'')
+    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}<span class="ppDur"> 앞뒤 ${winDur((w.t-w.s)/120000)}</span>${c.best?.st?` <span class="nwi">· ${escH(c.best.st)} 기준</span>`:''}${b.end?' · '+b.end:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부 시간은 비웠어요</div>':'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">${chartIcon('mail')} 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div></div>`
     +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-haspopup="dialog">길 안내</button><button class="btn" data-a="near">주변 추천</button></div><button class="btn ppToday" data-a="today">오늘 자리로 정하기</button>`
@@ -10697,11 +10698,13 @@ function fishingDraw(){
   }
   for(const mark of marks){
     const points=mark.points, point=points[0], count=points.length;
-    const up=mark.safe&&count>1&&marks.some(m=>!m.safe&&Math.abs(m.x-mark.x)<48&&mark.y-m.y<26&&m.y-mark.y<(m.points.length>1?26:50));
+    // 낚시 자리 표식과 겹치는 사고 구역은 하나뿐이어도 그 위에 '! N곳'으로 올려 둘 다 보이고 눌리게 한다
+    const over=mark.safe&&marks.find(m=>!m.safe&&Math.abs(m.x-mark.x)<(count>1?48:32)&&mark.y-m.y<(count>1?26:38)&&m.y-mark.y<(m.points.length>1?26:count>1?50:38));
+    const lift=over?(over.points.length>1?48:66):0, solo=count===1&&!lift;
     const kind=SPOT_KIND(point), glyph=kind!=='etc'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[kind]}</g></svg>`:chartIcon('flag');
     const pre=kind==='rock'?'갯바위':kind==='bw'?'방파제':kind==='port'?'어항':kind==='safe'?'연안사고 구역':'';
     const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:points.every(p=>p.k==='safe')?'연안사고 구역 '+count+'곳':count+'개 낚시 자리',
-      icon:L.divIcon({className:'fishingPin '+(count===1?'k-'+kind:'multi'+(kind==='safe'?' m-safe':'')),html:'<span aria-hidden="true">'+(count===1?glyph:(kind==='safe'?'! ':'')+count+'곳')+'</span>',iconSize:[44,44],iconAnchor:[22,count===1&&kind!=='etc'?42:up?48:22]})});
+      icon:L.divIcon({className:'fishingPin '+(solo?'k-'+kind:'multi'+(kind==='safe'?' m-safe':'')),html:'<span aria-hidden="true">'+(solo?glyph:(kind==='safe'?'! ':'')+count+'곳')+'</span>',iconSize:[44,44],iconAnchor:[22,solo&&kind!=='etc'?42:lift||22]})});
     pin.on('click',e=>{
       L.DomEvent.stopPropagation(e);
       if(count===1||map.getZoom()>=(map.getMaxZoom?.()||19)){
@@ -10944,7 +10947,7 @@ const riseRemember=()=>setPref('riseQuiet',JSON.stringify([RISE.done,RISE.later,
 {const v=jparse(pref('riseQuiet',''),null), now=Date.now(), ok=x=>Array.isArray(x)&&typeof x[0]==='string';   // 앱을 다시 켜도 확인·미루기를 지킨다(지난 물때 것은 버린다)
   if(Array.isArray(v)&&v.length===3&&v.every(Array.isArray)){for(const x of v[0])if(ok(x)&&x[1]>now-6*3600e3)RISE.done.set(x[0],x[1]);
     for(const x of v[1])if(ok(x)&&x[1]>now)RISE.later.set(x[0],x[1]); for(const x of v[2])if(ok(x)&&typeof x[1]?.id==='string'&&x[1].ms>now-6*3600e3)RISE.seen.set(x[0],x[1]);}}
-const riseQuiet=(key,now)=>RISE.done.has(key)||now<(RISE.later.get(key)||0);
+const riseQuiet=(key,now)=>{const end=RISE.later.get(key)||0; return RISE.done.has(key)||now<end&&!(RISE.ev?.key===key&&RISE.ev.ms<=end);};   // 새 예보로 잠김이 앞당겨져 미룬 시각보다 먼저 잠기면 바로 다시 알린다
 function riseHide(){$('#riseWarn').hidden=true; $('#riseBand').hidden=true; $('#risePill').hidden=true; riseSpace();}
 // 3 접은 경고(띠·알약)만큼 지도 검색줄을 내린다
 function riseSpace(){const box=document.querySelector('.app .mapbox'); if(!box)return;
@@ -11754,7 +11757,7 @@ function fishMiniUpdate(pos,v,th){
   try{
     if(!fishMiniMap){
       fishMiniMap=L.map(el,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false,tap:false,zoomAnimation:false}).setView([pos.lat,pos.lng],15);
-      {const tl=L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})); let bad=0; tl.on?.('tileload',()=>{bad=0; el.classList.remove('noTile');}); tl.on?.('tileerror',()=>{if(++bad>=2&&!el.querySelector('.leaflet-tile-loaded:not([src=""])'))el.classList.add('noTile');}); tl.addTo(fishMiniMap);}
+      {const tl=L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})); tl.on?.('tileload',()=>el.classList.remove('noTile')); tl.on?.('load',()=>el.classList.toggle('noTile',!el.querySelector('.leaflet-tile-loaded'))); tl.addTo(fishMiniMap);}
       fishMiniMark=L.marker([pos.lat,pos.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'',iconSize:[0,0]})}).addTo(fishMiniMap);
       const cv=document.createElement('canvas'); cv.id='fishMiniFlow'; cv.setAttribute('aria-hidden','true'); el.appendChild(cv);
       FM.cv=cv; FM.dpr=Math.min(2,window.devicePixelRatio||1); FM.cx=cv.getContext('2d'); FM.still=flowMotion.matches;
@@ -12326,7 +12329,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:CONF.realData&&!tide?(tideBusy||loading?'만조 시각 확인 중':'만조 시각을 몰라요'):'만조 알림'):!tide&&CONF.realData?(tideBusy||loading?'나올 시각 확인 중':'나올 시각을 몰라요'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide?'\n이번 시각에만 알려 드려요.':''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled?'\n이번 시각에만 알려 드려요.':''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
     todayWinLeave:rock&&win&&win.s<rock.ms&&win.t>safetyTime(rock.ms)?'바위 자리는 '+rockLeaveText(rock,now)
       .replace('바위 위라면 ',''):rock&&win&&win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?`바위 자리는 ${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)}에 잠겨요.`:'',

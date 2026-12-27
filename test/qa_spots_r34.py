@@ -137,6 +137,11 @@ body = r'''
         seen.append(E("[...document.querySelectorAll('.fishingPin.k-safe,.fishingPin.m-safe')].map(e=>e.textContent.trim())"))
         if os.environ.get('SPOT_SHOT'): pg.screenshot(path=os.environ['SPOT_SHOT'] + f'_{z}.png')
     check('U2b 넓게 봐도 사고 구역이 낚시 자리 묶음에 숨지 않음', all(seen), seen)
+    hit = []
+    for z in (14, 15, 16):
+        E(f"__QA.map.setView([33.20611,126.29083],{z},{{animate:false}})"); pg.wait_for_timeout(500)
+        hit.append(E("(()=>{const R=e=>{const r=e.querySelector('span').getBoundingClientRect(); return [r.left,r.top,r.right,r.bottom]}, S=[...document.querySelectorAll('.fishingPin.k-safe,.fishingPin.m-safe')].map(R), F=[...document.querySelectorAll('.fishingPin:not(.k-safe):not(.m-safe)')].map(R); let w=0; for(const a of S)for(const b of F){const x=Math.min(a[2],b[2])-Math.max(a[0],b[0]), y=Math.min(a[3],b[3])-Math.max(a[1],b[1]); if(x>0&&y>0)w=Math.max(w,x*y/((a[2]-a[0])*(a[3]-a[1])));} return [S.length,F.length,Math.round(w*100)]})()"))
+    check('U2c 사고 구역 표식이 낚시 자리 표식에 절반 넘게 가려지지 않는다', all(h[0] and h[1] and h[2] < 50 for h in hit), hit)
     E(f"__QA.map.setView([{keep[0]},{keep[1]}],{keep[2]},{{animate:false}})"); pg.wait_for_timeout(500)
     E("document.querySelector('.fishingPin.k-safe').click()"); pg.wait_for_timeout(300)
     sh = E("({kind:document.querySelector('#fishingKind').textContent, facts:document.querySelector('#fishingFacts').textContent, warn:!!document.querySelector('#fishingFacts .warn'), note:document.querySelector('#fishingNote2').textContent})")
