@@ -61,8 +61,16 @@ public class MainActivity extends Activity {
     /** U-26: 지도 앱(네이버지도·TMAP·카카오맵)에서 공유로 받은 글. 화면이 takeShare()로 가져감 */
     private static String pendingShare = null;
 
+    /** 회원 로그인: 폰 브라우저에서 fishmap://auth 로 돌아온 주소. 화면이 takeAuth()로 가져간다 */
+    private static String pendingAuth = null;
+
     private void readShare(Intent it) {
         if (it == null) return;
+        Uri back = it.getData();
+        if (Intent.ACTION_VIEW.equals(it.getAction()) && back != null && "fishmap".equals(back.getScheme())) {
+            if ("auth".equals(back.getHost())) pendingAuth = back.toString();
+            return;
+        }
         boolean send = Intent.ACTION_SEND.equals(it.getAction());
         if (!send && !Intent.ACTION_VIEW.equals(it.getAction())) return;
         final int no = ++shareNo;
@@ -102,6 +110,7 @@ public class MainActivity extends Activity {
         setIntent(it);
         readShare(it);
         if (pendingShare != null && web != null) web.evaluateJavascript("window.__shareIn && window.__shareIn()", null);
+        if (pendingAuth != null && web != null) web.evaluateJavascript("window.__authIn && window.__authIn()", null);
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -582,6 +591,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void lostPhotoDone() { pick().edit().remove("cam").apply(); }
 
         /** U-26: 받은 공유 글을 한 번 넘겨주고 비움 (없으면 "") */
+        @JavascriptInterface
+        public String takeAuth() { String t = pendingAuth; pendingAuth = null; return t == null ? "" : t; }
+
         @JavascriptInterface
         public String takeShare() { String t = pendingShare; pendingShare = null; return t == null ? "" : t; }
 
