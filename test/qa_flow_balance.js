@@ -289,6 +289,14 @@ const tests = [
         assert.ok(off > now * 2, `끈 경우 ${off.toFixed(3)}와 구별되지 않음`);
         return `예보와 최대 ${now.toFixed(3)} m/s 차이 (끄면 ${off.toFixed(3)})`;
     }],
+    ['포구 입구 열기: 12m 물길이 이어진 칸만 열고 둑은 그대로', () => {
+        const a = html.indexOf('const RING8='), b = html.indexOf('async function osmMask');
+        const openMouths = new Function(html.slice(a, b) + ';return openMouths;')();
+        // 7×7칸(12m로 28×28) 가운데 줄이 세로 둑. gap이면 둑 가운데 칸에 12m 물길 한 줄
+        const run = (gap) => { const solid = new Uint8Array(49), wet = (x, y) => x < 13 || x > 14 || (gap && y === 13); for (let y = 0; y < 7; y++) solid[y * 7 + 3] = 1; openMouths(solid, 7, 7, 4, [3, 10, 17, 24, 31, 38, 45], wet); return [...solid].filter(Boolean).length; };
+        assert.deepStrictEqual([run(true), run(false)], [6, 7]);
+        return '틈 있는 둑 7칸 중 1칸만 열림, 틈 없는 둑은 그대로';
+    }],
 ];
 
 let passed = 0;
