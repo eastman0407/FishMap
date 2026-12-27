@@ -86,7 +86,15 @@ with sync_playwright() as p:
     pg.click('#acctLogout'); pg.wait_for_timeout(600)
     ok('로그아웃해도 폰 자료는 그대로', not (E("localStorage.getItem('acct')") or '').strip() and len(json.loads(E("localStorage.getItem('fishmap.favs.v1')"))) == 2)
 
+    shown = lambda: E("document.querySelector('#acctPanel').classList.contains('show')")
+    E("localStorage.setItem('acctOwner','other')"); db['row']['rev'] += 5; n = db['row']['rev']
     open_acct(); pg.click('[data-p=google]'); pg.wait_for_timeout(2500)
+    pg.reload(); pg.wait_for_timeout(5000)
+    ok('다른 계정 자료가 있는 폰: 앱을 다시 열어도 저절로 올리지 않는다', db['row']['rev'] == n)
+    open_acct()
+    ok('그 안내가 남아 있다', '다른 계정' in pg.inner_text('#acctState'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
+    ok('Esc로 닫히고 설정이 열리지 않는다', not shown() and not E("document.querySelector('#setPanel').classList.contains('show')"))
     open_acct(); pg.click('#acctDelete'); pg.wait_for_timeout(300)
     ok('탈퇴는 한 번 눌러서는 안 지운다', not db['deleted'])
     pg.click('#acctDelete'); pg.wait_for_timeout(600)

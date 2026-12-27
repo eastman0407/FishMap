@@ -900,9 +900,10 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #acctPanel .kv{display:flex;justify-content:space-between;align-items:center;min-height:40px}
 #acctPanel .acctCard{background:var(--panel2);border-radius:var(--radius-md);padding:var(--space-3);margin-bottom:var(--space-3)}
 #acctPanel h3 #acctHead{flex:1}
+#acctPrev{order:-1}
 #acctPrev[hidden]{display:none}
 #acctLater{display:block;width:100%;min-height:48px;margin-bottom:var(--space-2);background:none;border:0;color:var(--text-accent-soft);font:inherit;font-weight:700}
-#acctDelete{color:var(--danger-text);text-decoration:underline;background:none;border:0}
+#acctDelete{white-space:normal;height:auto;color:var(--danger-text);text-decoration:underline;background:none;border:0}
 /* C-06-6(build-119): 묻는 모달 둘(#xferAsk·#biteAsk)이 태그에 직접 style로 적혀 있었다.
    가림막 짙기가 모드별로 못 바뀌고, 글자·간격도 토큰을 못 썼다. 여기로 뺐다.
    display:none은 class에 둔다 — JS가 style.display로 여는 것이 class를 덮으므로 그대로 돈다. */
@@ -2221,7 +2222,7 @@ html[data-theme=night] #pointDlg{
 </div>
 <div class="panel" id="acctPanel" role="dialog" aria-modal="true" aria-label="내 계정">
   <div class="pbox">
-    <h3><button class="x" id="acctPrev" aria-label="설정으로"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button><span id="acctHead">로그인</span> <button class="x" id="acctClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
+    <h3><span id="acctHead">로그인</span> <button class="x" id="acctClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button><button class="x" id="acctPrev" data-hap="tick" aria-label="설정으로"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button></h3>
     <div id="acctOut">
       <h4>저장한 자리와 기록,<br>폰을 바꿔도 그대로</h4>
       <p><small>지도와 유속은 로그인 없이도 볼 수 있어요.</small></p>
@@ -2233,7 +2234,7 @@ html[data-theme=night] #pointDlg{
     </div>
     <div id="acctIn" hidden>
       <div class="acctCard"><b id="acctName"></b><small id="acctVia"></small></div>
-      <div class="acctCard"><div class="kv">저장한 자리<b id="acctFavs"></b></div><div class="kv">낚시 기록<b id="acctLogs"></b></div><small id="acctState" aria-live="polite"></small></div>
+      <div class="acctCard"><div class="kv">저장한 자리<b id="acctFavs"></b></div><div class="kv">낚시 기록<b id="acctLogs"></b></div><div class="kv">설정<b id="acctPrefs"></b></div><small id="acctState" aria-live="polite"></small></div>
       <button type="button" class="btn btn--secondary" id="acctSync">지금 저장하기</button>
       <button type="button" class="btn btn--secondary" id="acctLogout">로그아웃</button>
       <button type="button" class="btn" id="acctDelete">회원 탈퇴</button>
@@ -2243,7 +2244,7 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="setPanel" role="dialog" aria-modal="true" aria-label="설정">
   <div class="pbox">
     <h3>설정 <button class="x" id="setClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <button type="button" id="acctEntry" hidden><span><b>내 계정</b><small id="acctEntrySub">로그인하면 다른 폰에서도 봐요</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" id="acctEntry" data-hap="tick" hidden><span><b>내 계정</b><small id="acctEntrySub">로그인하면 다른 폰에서도 봐요</small></span><span aria-hidden="true">›</span></button>
     <!-- U-24 (build-50 2차): 자주 바꾸는 3개만 펼쳐 두고 나머지는 접는 묶음 4개 -->
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 표시 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s (초속 미터)</option><option value="km/h">km/h (킬로미터/시간)</option><option value="kn">노트 (kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">'낚시 어려움' 시작 유속</label><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
@@ -9732,12 +9733,12 @@ async function acctToken(){
   let s=acctGet(); if(!s)throw new Error('로그인이 필요해요');
   if(Date.now()<s.exp-60000)return s;
   try{s=acctSession(await acctFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:s.rt}}),s); acctPut(s); return s;}
-  catch(e){if(e.status===400||e.status===401){acctPut(null); acctDraw(); throw new Error('다시 로그인해 주세요');} throw e;}
+  catch(e){if(e.status===400||e.status===401){acctPut(null); acctDraw(); toast('로그인이 끝났어요\n다시 로그인해 주세요','긴안내'); e.expired=true;} throw e;}
 }
 const b64url=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const acctBack=()=>NATIVE?'fishmap://auth':location.origin+location.pathname;
 async function acctLogin(provider){
-  if(NATIVE&&!NATIVE.takeAuth){toast('앱을 새 버전으로 올려 주세요','실패');return;}
+  if(NATIVE&&!NATIVE.takeAuth){toast('로그인하지 못했어요\n앱을 새 버전으로 올려 주세요','실패');return;}
   const v=b64url(crypto.getRandomValues(new Uint8Array(32))), c=b64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
   if(!setPref('acctPkce',JSON.stringify({v,provider})))return;
   location.href=ACCT.url+'/auth/v1/authorize?'+new URLSearchParams({provider,redirect_to:acctBack(),code_challenge:c,code_challenge_method:'s256'});   // 앱에서는 폰 브라우저가 열린다
@@ -9747,13 +9748,13 @@ async function acctReturn(link){
   let p; try{p=JSON.parse(pref('acctPkce',''));}catch(e){return;}   // 이 폰에서 시작한 로그인만 받는다
   if(!p?.v||(!q.get('code')&&!q.get('error')))return;
   setPref('acctPkce',' ');
-  if(!q.get('code')){toast('로그인하지 않았어요','실패');return;}
+  if(!q.get('code')){toast('로그인하지 않았어요');return;}
   try{
     const s=acctSession(await acctFetch('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:q.get('code'),code_verifier:p.v}}));
     s.via=p.provider; acctPut(s); acctShow(); toast('로그인했어요');
     const owner=pref('acctOwner','').trim();
     if(!owner||owner===s.uid)await acctSync('login');   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
-    else acctDraw('이 폰에는 다른 계정의 자료가 있어요. 저장하기를 누르면 합쳐요');
+    else acctDraw();
   }catch(e){toast('로그인하지 못했어요\n잠시 뒤 다시 해 주세요','실패');}
 }
 const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; return o;};   // 사진은 이 폰에만
@@ -9763,7 +9764,8 @@ let acctBusy=null;
 function acctSync(how){
   if(!ACCT.url||!acctGet())return Promise.resolve();
   if(acctBusy)return acctBusy;
-  if(how==='auto'&&pref('acctOwner','').trim()!==acctGet().uid)return Promise.resolve();
+  const owner=pref('acctOwner','').trim(), other=owner&&owner!==acctGet().uid;
+  if(how==='auto'&&owner!==acctGet().uid||how==='open'&&other)return Promise.resolve();   // 다른 계정의 자료는 저장 단추를 눌러야 섞는다
   return acctBusy=(async()=>{
     try{
       for(let tries=0;tries<2;tries++){
@@ -9772,7 +9774,7 @@ function acctSync(how){
         let merged=false, local=acctData();
         if(row&&(row.rev!==s.rev||pref('acctOwner','').trim()!==s.uid)){
           // 다른 폰이 올린 것이 있다. 합치면 화면을 다시 불러오므로, 뒤에서 올릴 때나 낚시 중에는 미룬다
-          if(how==='auto'||(how==='open'&&fishSession))return;
+          if(how==='auto'||(how==='open'&&(fishSession||document.querySelector('.panel.show')||document.body.dataset.main==='record')))return;
           const before=acctHash(local);
           bakApply(bakRead(JSON.stringify(row.data)),'합치기');
           local=acctData(); merged=acctHash(local)!==before;
@@ -9789,13 +9791,13 @@ function acctSync(how){
         if(!acctGet())return;   // 올리는 사이 로그아웃
         s={...acctGet(),rev,hash:h,saved:Date.now()}; acctPut(s); setPref('acctOwner',s.uid); acctDraw();
         if(merged){autoPlaceOff=true; toast('계정의 자료를 합쳤어요 · 다시 불러와요',2500); setTimeout(()=>location.reload(),1200);}
-        else if(how==='manual')toast('계정에 저장했어요');
+        else if(how==='manual'){haptic('done'); toast('계정에 저장했어요');}
         return;
       }
       throw new Error('저장이 겹쳤어요');
     }catch(e){
       acctDraw('아직 저장하지 못했어요. 연결되면 다시 올려요');
-      if(how==='manual'||how==='login')toast('저장하지 못했어요\n연결을 확인해 주세요','실패');
+      if(!e.expired&&(how==='manual'||how==='login'))toast('저장하지 못했어요\n연결을 확인해 주세요','실패');
     }finally{acctBusy=null;}
   })();
 }
@@ -9809,7 +9811,9 @@ function acctDraw(note){
   const count=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]').length;}catch(e){return 0;}};
   $('#acctFavs').textContent=count('fishmap.favs.v1')+'곳'; $('#acctLogs').textContent=count(LOGK)+'건';
   const d=s.saved&&new Date(s.saved);
-  $('#acctState').textContent=note||(d?`✓ ${d.getMonth()+1}월 ${d.getDate()}일 ${pad2(d.getHours())}:${pad2(d.getMinutes())}에 저장 · 사진은 이 폰에만 있어요`:'아직 저장한 적이 없어요');
+  const o=pref('acctOwner','').trim();
+  $('#acctState').textContent=note||(o&&o!==s.uid?'이 폰에는 다른 계정의 자료가 있어요. 저장하기를 누르면 합쳐요':d?`✓ ${d.toDateString()===new Date().toDateString()?'오늘':`${d.getMonth()+1}월 ${d.getDate()}일`} ${pad2(d.getHours())}:${pad2(d.getMinutes())}에 저장 · 사진은 이 폰에만 있어요`:'아직 저장한 적이 없어요');
+  $('#acctPrefs').textContent=d?'저장됨':'아직';
 }
 let acctSure=0;
 function acctShow(){acctSure=0; $('#acctDelete').textContent='회원 탈퇴'; acctDraw(); $('#acctPanel').classList.add('show');}
@@ -9820,11 +9824,12 @@ $('#acctEntry').onclick=()=>{$('#setPanel').classList.remove('show'); acctShow()
 $('#acctClose').onclick=$('#acctLater').onclick=acctHide;
 $('#acctPrev').onclick=()=>{acctHide(); $('#setBtn').click();};
 $('#acctPanel').addEventListener('click',e=>{if(e.target.id==='acctPanel')acctHide();});
-$('#acctSync').onclick=()=>acctSync('manual');
+$('#acctSync').onclick=async()=>{const b=$('#acctSync'); b.disabled=true; b.textContent='저장하고 있어요';
+  try{await acctBusy; await acctSync('manual');}finally{b.disabled=false; b.textContent='지금 저장하기';}};
 $('#acctLogout').onclick=async()=>{const s=acctGet(); acctPut(null); acctHide(); toast('로그아웃했어요\n폰의 자료는 그대로예요');
   if(s)try{await acctFetch('/auth/v1/logout?scope=local',{method:'POST',token:s.at});}catch(e){}};
 $('#acctDelete').onclick=async()=>{
-  if(Date.now()-acctSure>5000){acctSure=Date.now(); $('#acctDelete').textContent='한 번 더 누르면 계정과 서버 자료를 지워요'; return;}
+  if(Date.now()-acctSure>5000){acctSure=Date.now(); $('#acctDelete').textContent='한 번 더 누르면 계정과 서버 자료를 지워요'; setTimeout(()=>{if(Date.now()-acctSure>=5000)$('#acctDelete').textContent='회원 탈퇴';},5100); return;}
   try{await acctBusy; const s=await acctToken(); await acctFetch('/rest/v1/rpc/delete_me',{method:'POST',token:s.at,body:{}});
     acctPut(null); setPref('acctOwner',' '); acctHide(); toast('탈퇴했어요\n폰의 자료는 그대로예요',3500);}
   catch(e){toast('탈퇴하지 못했어요\n연결을 확인해 주세요','실패');}
