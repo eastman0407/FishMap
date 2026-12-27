@@ -69,6 +69,9 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     r = page.evaluate("""async()=>{const cv=document.createElement('canvas'); cv.width=cv.height=40; const b64=cv.toDataURL('image/jpeg').split(',')[1], b=()=>document.querySelector('#toast button'); window.__done=0; AndroidBridge.lostPhoto=()=>''; window.__lost='cam'; window.__pickLost(); await __w(20); b().click(); await __w(50); const miss=window.__done; document.querySelector('#photoClose').click();
       AndroidBridge.lostPhoto=()=>b64; window.__lost='cam'; window.__pickLost(); await __w(20); b().click(); await __w(400); const kept=window.__done; document.querySelector('#photoClose').click(); return [miss,kept,window.__done];}""")
     check('A2 사진을 읽지 못했거나 아직 기록에 넣지 않았으면 앱이 그 사진을 잊지 않는다', r == [0, 0, 1], r)
+    # 상세를 접는 중에 뒤로 가기를 또 누르면 처음부터 다시 접지 않고 바로 닫는다 (2026-12-28)
+    r = page.evaluate("""async()=>{while(window.__onBack()){} __QA.showMain('map',true); __QA.select(34.93,128.05,'뒤로 자리'); await __w(300); document.querySelector('#fcGraph').click(); await __w(700); const I=document.querySelector('#info'), open=I.classList.contains('show'); __onBack(); __onBack(); await __w(50); return [open,I.classList.contains('show'),!!__QA.sel()];}""")
+    check('C1 상세에서 뒤로 가기를 빠르게 두 번 눌러도 접힌다', r == [True, False, True], r)
     check('99 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f'결과: {sum(results)}/{len(results)}')

@@ -17,7 +17,7 @@ with sync_playwright() as playwright:
     page.locator('.mainNav [data-main-tab=today]').click()
     page.wait_for_function("()=>__QA.REC.today&&!__QA.REC.busy", timeout=60000)
     page.evaluate(PUT, [[[at(10, 45), at(13, 45)], [at(23, 15), at(2, 15, 1)], [at(9), at(12)]], False])
-    r = page.evaluate(ROWS)
+    r = [x.replace("\xa0", " ") for x in page.evaluate(ROWS)]   # 방향·거리는 꺾이지 않는 빈칸으로 잇는다
     check('A1 추천 줄은 승부 시각과 방향을 적고, 가까우면 방향을 뺀다', len(r) == 3 and r[0].startswith('승부 10:45–13:45 · 남서쪽 4.') and '북쪽 4.5 km' in r[1] and r[2].endswith(' · 0.1 km'), r)
     check('A2 자정을 넘기면 내일을 붙이고, 지금이면 끝나는 시각을 적는다', '승부 23:15–내일 02:15' in r[1] and r[2].startswith('지금 승부 · 12:00까지'), r)
     page.evaluate(PUT, [[[at(22), at(1, 0, 1)], None, None], True])
