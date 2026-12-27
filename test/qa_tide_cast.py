@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
     check('M1 오늘 조석 목록 바로 아래에서 실제 지금 시각으로 열림',
           page.locator('#tideList + .tideCast').is_visible() and time.input_value() == '2026-12-08T10:00')
     check('M2 삼천포 예보와 기준 시각의 차이', status.locator('p').all_inner_texts() ==
-          ['이때 물높이 0.5 m', '직전 간조 09:00 · 1시간 전', '다음 만조 15:00 · 5시간 남았어요'])
+          ['12/8 10:00 물높이 0.5 m', '직전 간조 09:00 · 1시간 전', '다음 만조 15:00 · 5시간 남았어요'])
 
     path_before = curve.get_attribute('d') or ''
     chart_parts = chart.locator('path,line,text,rect,circle').count()
@@ -73,7 +73,7 @@ with sync_playwright() as playwright:
 
     time.fill('2026-12-08T15:00')
     check('M6 만조와 같은 분에는 그 만조를 지금으로 표시', status.locator('p').all_inner_texts() ==
-          ['이때 물높이 2.9 m', '직전 만조 15:00 · 지금', '다음 간조 21:00 · 6시간 남았어요'])
+          ['12/8 15:00 물높이 2.9 m', '직전 만조 15:00 · 지금', '다음 간조 21:00 · 6시간 남았어요'])
     time.fill('2026-12-08T23:30')
     check('M7 자정 너머 다음 만조에 날짜 표시', status.locator('p').last.inner_text() ==
           '다음 만조 12/9 03:00 · 3시간 30분 남았어요')

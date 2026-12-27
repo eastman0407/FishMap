@@ -150,6 +150,17 @@ with sync_playwright() as playwright:
     check('E1 처음 안내 문장은 360폭 큰 글씨에서도 중간에 꺾이지 않는다', seen >= 8 and not broken, [seen, broken])
     page.close()
 
+    page = open_page(browser, [], errors)
+    start_fishing(page); page.evaluate('([a,b])=>gps.move(a,b)', SPOT); page.wait_for_timeout(300)
+    manual = "()=>{document.querySelector('#photoAdd').click(); document.querySelector('#photoManual').click();}"
+    place = "()=>document.querySelector('#photoPlace').value"
+    page.locator('.mainNav [data-main-tab=record]').click(); page.evaluate(manual); page.wait_for_timeout(200)
+    a0 = page.evaluate(place); page.locator('#photoTime').fill((START - timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%M')); page.locator('#photoTime').blur(); a1 = page.evaluate(place)
+    page.locator('#photoTime').fill((START - timedelta(days=3)).strftime('%Y-%m-%dT%H:%M')); page.locator('#photoTime').blur(); a2 = page.evaluate(place)
+    page.locator('#photoPlace').select_option('me'); page.locator('#photoTime').fill((START - timedelta(days=4)).strftime('%Y-%m-%dT%H:%M')); page.locator('#photoTime').blur(); a3 = page.evaluate(place)
+    check('F1 지난 기록이면 저절로 고른 내 위치만 비우고, 직접 고른 자리는 둔다', [a0, a1, a2, a3] == ['me', 'me', '', 'me'], [a0, a1, a2, a3])
+    page.close()
+
     check('Z 화면 오류 없음', not errors, errors)
     browser.close()
 print(f'결과: {sum(results)}/{len(results)}')
