@@ -50,7 +50,7 @@ with sync_playwright() as playwright:
         s = page.evaluate("""()=>{const v=document.querySelector('.todayPlot svg'),t=v.querySelector('.bandText'),h=v.querySelector('.bandHatch');
           const px=+v.dataset.bw*v.getBoundingClientRect().width/320;
           return [Math.round(px),!!v.dataset.wide,getComputedStyle(t).display,getComputedStyle(h).display,document.querySelector('.todayPlot figcaption').innerText,document.querySelector('.todayPlot').getAttribute('aria-label')]}""")
-        ok = (s[1] and s[2] != 'none' and s[3] == 'none' and '빗금' not in s[4]) if s[0] >= 40 else (not s[1] and s[2] == 'none' and s[3] != 'none' and '빗금은 위 승부시간' in s[4])
+        ok = (s[1] and s[2] != 'none' and s[3] == 'none' and '승부시간' not in s[4]) if s[0] >= 40 else (not s[1] and s[2] == 'none' and s[3] != 'none' and '승부시간' in s[4])
         check(f'W{width} 승부 띠 {s[0]}px: 40px 이상이면 \'승부!\', 아니면 빗금+설명', ok and '승부시간 07:30부터 10:30까지' in s[5], s)
         w = page.evaluate("""()=>{const dl=document.querySelector('.todayWeather:not(.fishConditions)'),k=[...dl.children].map(e=>e.getBoundingClientRect());
           return [getComputedStyle(dl).display,Math.max(...k.map(r=>r.top))-Math.min(...k.map(r=>r.top)),dl.getBoundingClientRect().height,[...dl.children].every(e=>e.scrollWidth<=e.clientWidth+1),[...dl.querySelectorAll('dd')].map(e=>e.innerText).join('|')]}""")

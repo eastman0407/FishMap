@@ -7,6 +7,14 @@ exec(open('test/qa_redesign_map.py', encoding='utf-8').read().split('def map_geo
 OLD = [{'t': 1765000000000 + i * 3600000, 'lat': 34.9, 'lng': 128.0, 'name': '옛 자리', 'mul': '8물',
         'fish': '갑오징어', 'gear': '에깅'} for i in range(3)]
 
+def edit(li):
+    """펼친 카드의 [편집]을 누른다(접혀 있으면 먼저 펼친다)"""
+    b = li.locator('[data-edit]')
+    if not b.is_visible():
+        li.locator('[data-more]').click()
+    b.click()
+
+
 with sync_playwright() as p:
     br = launch_chromium(p)
     page = br.new_page(viewport={'width': 360, 'height': 780})
@@ -25,7 +33,7 @@ with sync_playwright() as p:
     check('R1 어종 필터가 있어도 전체 기록에 이번 입질이 보임', page.locator('#logList>li').count() == 4)
     top = page.evaluate("document.querySelector('#logListRow').getBoundingClientRect().top")
     check('R2 요약이 아니라 기록 목록부터 보임', -2 <= top < 120, top)
-    page.locator('#logList [data-edit]').first.click()
+    edit(page.locator('#logList>li').first)
     btn = page.locator('#logList .cbBtn').first
     off = btn.evaluate('e=>getComputedStyle(e).backgroundColor')
     btn.click()
@@ -48,7 +56,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     last = page.locator('#logList>li').last
     last.scroll_into_view_if_needed()
-    last.locator('[data-edit]').click()
+    edit(last)
     page.wait_for_timeout(300)
     check('R8 기록이 많으면 화면 밖 배치를 미루되 맨 끝 카드도 내려가 편집됨', page.evaluate("document.querySelector('#logList').classList.contains('long')")
           and last.locator('.edt input[type=text]').first.is_visible())

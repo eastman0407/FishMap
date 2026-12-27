@@ -30,40 +30,7 @@ exec(src+r'''
     check('C3 JS로 여닫는 길이 그대로 (인라인이 class를 덮는다)', a=='none' and b=='flex', [a,b])
     E("document.querySelector('#xferAsk').style.display='none';document.querySelector('#biteAsk').style.display='none';document.querySelector('#favPanel').classList.remove('show')")
 
-    # 2026-12-07 build-133: 0.9·1.0·1.7배를 도입하고 큰 글씨 잘림을 줄이도록 글자 토큰을 바꿨다.
-    # T-R06에서 크게를 1.3배로 바꿨다.
-    # 안내는 세 배수에서 공통 토큰을 따르고 본문에는 12px 바닥을 적용한다.
-    E("document.querySelector('#onb').hidden=false")
-    previous=E("document.documentElement.dataset.fs")
-    samples=[]
-    for scale, factor in [('s',0.9),('m',1.0),('l',1.3)]:
-        pg.locator(f'#fontSeg button[data-fs={scale}]').evaluate('b=>b.click()')
-        v=E("(()=>{"+G+"""
-            const r=document.querySelector('#onb').getBoundingClientRect();
-            const button=document.querySelector('#onbX').getBoundingClientRect();
-            const probe=document.createElement('span');
-            probe.style.boxShadow='var(--shadow-2)';
-            document.body.append(probe);
-            const shadow=getComputedStyle(probe).boxShadow;
-            probe.remove();
-            return {body:parseFloat(g('#onb','font-size')), title:parseFloat(g('#onb .onbH','font-size')),
-                    captionToken:parseFloat(T('--fs-caption')), bodyToken:parseFloat(T('--fs-body')),
-                    scale:Number(T('--fs')), radius:g('#onb','border-radius'),
-                    buttonRadius:g('#onbX','border-radius'), buttonMin:g('#onbX','min-height'),
-                    buttonHeight:button.height, inside:r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&
-                        r.right<=innerWidth&&r.bottom<=innerHeight,
-                    shadow:g('#onb','box-shadow'), expectedShadow:shadow};
-        })()""")
-        samples.append((factor,v))
-    pg.locator(f'#fontSeg button[data-fs={previous}]').evaluate('b=>b.click()')
-    check('C4 처음 안내 세 배수의 토큰·본문 12px 바닥·둥글기·44px 단추·화면 안·그림자',
-          all(v['scale']==factor and v['body']>=12
-              and math.isclose(v['body'],max(12,v['captionToken']*factor),abs_tol=1e-6)
-              and math.isclose(v['title'],v['bodyToken']*factor,abs_tol=1e-6)
-              and v['radius']=='16px' and v['buttonRadius']=='12px'
-              and v['buttonMin']=='44px' and v['buttonHeight']>=44 and v['inside']
-              and v['shadow']==v['expectedShadow']!='none' for factor,v in samples), samples)
-    E("document.querySelector('#onb').hidden=true")
+    # C4(처음 안내 상자의 모양)는 실제 화면을 비추는 안내로 바뀌어 qa_guide_1228에서 본다.
 
     # ---- C-06-9 떠 있는 판 몸통 통일 ----
     E("document.querySelector('#layerPanel').classList.add('show')"); pg.wait_for_timeout(400)

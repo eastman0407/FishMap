@@ -44,6 +44,14 @@ def open_record(browser, width=390, big=False, log=None):
     page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(700)
     return page
 
+def edit(li):
+    """펼친 카드의 [편집]을 누른다(접혀 있으면 먼저 펼친다)"""
+    b = li.locator('[data-edit]')
+    if not b.is_visible():
+        li.locator('[data-more]').click()
+    b.click()
+
+
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
     errs = []
@@ -61,10 +69,11 @@ with sync_playwright() as playwright:
     for w, big in ((390, False), (360, True)):
         page = open_record(browser, w, big, LOG3); page.on('pageerror', lambda e: errs.append(str(e)))
         li = page.locator('#logList>li').first
-        b1 = li.locator('[data-edit]').bounding_box(); b2 = li.locator('[data-more]').bounding_box()
-        check(f'S3[{w}] 카드에 [편집][자세히] 단추가 나란히, 높이 44px 이상', b1['height'] >= 44 and b2['height'] >= 44 and abs(b1['y'] - b2['y']) < 4 and b1['x'] < b2['x'], [b1, b2])
+        b2 = li.locator('[data-more]').bounding_box(); hid = not li.locator('[data-edit]').is_visible()
+        li.locator('[data-more]').click(); page.wait_for_timeout(200); b1 = li.locator('[data-edit]').bounding_box()
+        check(f'S3[{w}] 접힌 카드에는 펼치기만, 펼치면 [편집][지도에서 보기], 모두 44px 이상', hid and b1['height'] >= 44 and b2['height'] >= 44 and b2['width'] >= 44 and li.locator('[data-go]').is_visible(), [b1, b2])
         check(f'S4[{w}] 채비 줄(에깅 · 3호 · 빨강)이 카드에 보임', '에깅 · 3호 · 빨강' in li.inner_text())
-        li.locator('[data-edit]').click(); page.wait_for_timeout(250)
+        edit(li); page.wait_for_timeout(250)
         check(f'S5[{w}] 편집: 어종·낚시 방식·호수·색·메모 입력칸 + 취소/저장 + 지우기',
               all(page.locator(s).first.is_visible() for s in ('#eF0', '#eG0', '#eL0', '#eC0', '#eM0', '#logEdt0 [data-ecancel]', '#logEdt0 [data-esave]', '#logEdt0 [data-del]')) and page.locator('#eG0').input_value() == '에깅' and page.locator('#eL0').input_value() == '3')
         page.locator('#logEdt0 [aria-controls=eG0List]').click(); page.wait_for_timeout(150)
@@ -80,10 +89,11 @@ with sync_playwright() as playwright:
         saved = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0]")
         check(f'S9[{w}] 저장: 낚시 방식·호수(숫자)·색이 메모와 따로 저장됨',
               saved.get('gear') == '갯바위 견지' and saved.get('lure') == 3 and saved.get('bc') == '빨강' and saved.get('memo') == '새벽 입질', saved)
-        page.locator('#logList>li').first.locator('[data-edit]').click(); page.wait_for_timeout(200)
+        edit(page.locator('#logList>li').first); page.wait_for_timeout(200)
         page.locator('#eL0').fill('abc'); page.locator('#logEdt0 [data-esave]').click(); page.wait_for_timeout(200)
         check(f'S10[{w}] 호수에 숫자 아닌 글: 저장 막고 그 칸에 안내', page.locator('#logEdt0 .eErr').is_visible() and '숫자' in page.locator('#logEdt0 .eErr').inner_text() and page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0].lure") == 3)
         page.locator('#logEdt0 [data-ecancel]').click(); page.wait_for_timeout(150)
+        if page.locator('#logList>li').first.locator('[data-more]').get_attribute('aria-expanded') == 'true': page.locator('#logList>li').first.locator('[data-more]').click()
         check(f'S11[{w}] 취소하면 접힘', not page.locator('#logEdt0').is_visible())
         # 자세히
         li = page.locator('#logList>li').nth(0); li.locator('[data-more]').click(); page.wait_for_timeout(400)
@@ -92,24 +102,27 @@ with sync_playwright() as playwright:
               g['cap'] == ['그날 물높이', '그때 유속'] and g['sat'] and '유속' in (g['aria'] or '') and (g['same'] == (not big)), g)
         li2 = page.locator('#logList>li').nth(1); li2.locator('[data-more]').click(); page.wait_for_timeout(300)
         check(f'S13[{w}] 유속 자료가 없으면 지어내지 않고 안내', page.locator('#logList>li').nth(1).locator('.flowNo').inner_text() == '그때 유속 자료가 없어요' and page.locator('#logList>li').nth(1).locator('.sat').count() == 0)
-        check(f'S14[{w}] 자세히 안에 지도에서 보기 단추', page.locator('#logList>li').nth(0).locator('.dtl [data-go]').is_visible())
+        check(f'S14[{w}] 다른 기록을 펼치면 앞의 것은 접힘(하나만 펼침)', page.locator('#logList>li.open').count() == 1 and page.locator('#logList>li').nth(1).evaluate("e=>e.classList.contains('open')"))
+        check(f'S14b[{w}] 뒤로 가기는 펼친 기록부터 접고, 탭을 나가면 접힘', back(page) and page.locator('#logList>li.open').count() == 0 and active(page).strip().endswith('기록'))
+        edit(page.locator('#logList>li').nth(1)); page.locator('#eM1').fill('쓰던 글'); page.locator('#logList>li').nth(0).locator('[data-more]').click(); page.wait_for_timeout(150)
+        check(f'S14c[{w}] 고치던 글이 있는 카드는 다른 기록을 펼쳐도 닫지 않음', page.locator('#eM1').is_visible() and page.locator('#eM1').input_value() == '쓰던 글')
         page.close()
     # ── 패턴·통계 스와이프 ──
     for w, big in ((390, False), (360, True)):
         page = open_record(browser, w, big, LOG12); page.on('pageerror', lambda e: errs.append(str(e)))
         tabs = page.locator('.insTabs [role=tab]')
-        check(f'S15[{w}] 위쪽에 [내 입질 패턴][기록 통계] 탭(44px), 처음은 패턴이 선택됨',
-              tabs.count() == 2 and tabs.nth(0).get_attribute('aria-selected') == 'true' and tabs.nth(1).bounding_box()['height'] >= 44 and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
-        tabs.nth(1).click(); page.wait_for_timeout(700)
+        check(f'S15[{w}] 위쪽에 [기록][잘 잡힌 때][통계] 탭(44px), 처음은 기록 목록만 보임',
+              tabs.count() == 3 and tabs.nth(0).get_attribute('aria-selected') == 'true' and tabs.nth(1).bounding_box()['height'] >= 44 and page.locator('#logList').is_visible() and not page.locator('#logInsight').is_visible())
+        tabs.nth(2).click(); page.wait_for_timeout(700)
         st = page.evaluate("""()=>{const t=document.querySelector('#insTrack'),p=document.querySelector('#logStatsBox').getBoundingClientRect();return {sl:t.scrollLeft,cw:t.clientWidth,inL:p.left>=0&&p.right<=innerWidth+1,patInert:document.querySelector('#logPat').inert}}""")
-        check(f'S16[{w}] 통계 탭을 누르면 통계 칸이 화면에 꽉 차게 옆으로 넘어감', st['inL'] and abs(st['sl'] - st['cw']) <= 16 and st['patInert'] is True and tabs.nth(1).get_attribute('aria-selected') == 'true', st)
+        check(f'S16[{w}] 통계 탭을 누르면 통계 칸이 화면에 꽉 차게 옆으로 넘어감', st['inL'] and abs(st['sl'] - st['cw']) <= 16 and st['patInert'] is True and tabs.nth(2).get_attribute('aria-selected') == 'true' and not page.locator('#logList').is_visible(), st)
         txt = page.locator('#catchStats').inner_text()
-        check(f'S17[{w}] 통계: 전체 중 채비 적은 기록 수 + 항목별 몇 건 중', '전체 12건 중 채비를 적은 기록 6건' in txt and '낚시 방식 · 6건 중' in txt and '에기 호수 · 5건 중' in txt and '3호' in txt and '에기·미끼 색 · 4건 중' in txt and '세지 않아요' in txt, txt)
+        check(f'S17[{w}] 통계: 전체 중 채비 적은 기록 수 + 항목별 몇 건 중', '전체 12건 중 6건에 적음' in txt and '낚시 방식 · 6건 중' in txt and '에기 호수 · 5건 중' in txt and '3호' in txt and '에기·미끼 색 · 4건 중' in txt, txt)
         page.evaluate("document.querySelector('#insTrack').scrollTo({left:0})"); page.wait_for_timeout(500)
-        check(f'S18[{w}] 손으로 밀어 되돌아오면 패턴 탭이 다시 선택됨', tabs.nth(0).get_attribute('aria-selected') == 'true' and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
+        check(f'S18[{w}] 손으로 밀어 되돌아오면 패턴 탭이 다시 선택됨', tabs.nth(1).get_attribute('aria-selected') == 'true' and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
         pt = page.locator('#logPat').inner_text()
         check(f'S19[{w}] 패턴: 자주 적은 낚시 방식·호수 한 줄(몇 건 중) + 추정 4건은 빼고 셌다는 안내',
-              '자주 적은 낚시 방식' in pt and '6번' in pt and '6건 중' in pt and '자주 적은 에기 호수' in pt and '추정' in pt and '4건' in pt, pt)
+              '자주 쓴 채비' in pt and '낚시 방식' in pt and '6건 중 6번' in pt and '에기 호수' in pt and '물때를 짐작한 4건은 뺐어요' in pt, pt)
         bars = page.evaluate("[...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent)")
         check(f'S20[{w}] 추정 들·날물 4건은 막대에서 제외(8건만)', sum(int(b.split('번')[0]) for b in bars) == 8, bars)
         page.evaluate("localStorage.setItem('fishmap.pref.patEst','1')"); page.close()
@@ -224,14 +237,14 @@ with sync_playwright() as playwright:
     check('S47 파일에는 사진 대신 ‘사진 있음’ 표시만(이미지 글자 없음)', cx.split('\n')[0].rstrip().endswith('"사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠","워킹/선상"') and sum(1 for l in cx.split('\n')[1:] if '"있음",' in l) == 1 and 'data:image' not in cx)
     page.locator('#movePanel #moveClose').click()
     # 편집에서 사진 붙이기 / 지우기
-    page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
+    edit(page.locator('#logList>li').nth(2)); page.wait_for_timeout(250)
     check('S48 편집에 ‘사진 붙이기’ 단추(사진 없는 기록)', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 붙이기')
     page.locator('#logList>li').nth(2).locator('[data-phfile]').set_input_files(big_jpg); page.wait_for_timeout(900)
     check('S49 사진을 붙이면 ‘사진 바꾸기’ + 저장 전에는 저장소에 1장', page.locator('#logList>li').nth(2).locator('[data-phpick]').inner_text() == '사진 바꾸기' and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 1)
     # 2026-12-23: 사진도 글자처럼 '저장'을 눌러야 남는다(취소·편집 닫기는 되돌린다).
     page.locator('#logList>li').nth(2).locator('[data-esave]').click(); page.wait_for_timeout(300)
     check('S50 저장하면 카드에 썸네일이 나타남', page.locator('#logList>li .phBtn img').count() == 2 and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 2)
-    page.locator('#logList>li').nth(2).locator('[data-edit]').click(); page.wait_for_timeout(250)
+    edit(page.locator('#logList>li').nth(2)); page.wait_for_timeout(250)
     page.locator('#logList>li').nth(2).locator('[data-phdel]').click(); page.wait_for_timeout(200); page.locator('#logList>li').nth(2).locator('[data-esave]').click(); page.wait_for_timeout(300)
     check('S51 사진 지우기', page.locator('#logList>li .phBtn img').count() == 1 and len(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('fishmap.logph.v1')))")) == 1)
     page.close()
@@ -242,7 +255,7 @@ with sync_playwright() as playwright:
     check('S52 어종별 막대: 갑오징어 4건·문어 2건, 3건 이상이면 많이 나온 물때, 미만이면 안내', len(ft) == 2 and '갑오징어' in ft[0] and '4건' in ft[0] and '열두물' in ft[0] and '3건 이상 모이면' in ft[1], ft)
     check('S53 어종 안 적은 기록은 세지 않는다고 알림', '어종을 안 적은 기록 1건' in page.locator('#catchStats').inner_text())
     check('S54 갑오징어 막대에 사진(웹피) 썸네일', page.locator('#catchStats .fsRow img').count() >= 2)
-    page.locator('#logList>li').first.locator('[data-edit]').click(); page.wait_for_timeout(250)
+    edit(page.locator('#logList>li').first); page.wait_for_timeout(250)
     looks = page.evaluate("()=>{const li=document.querySelector('#logList>li'); return [li.querySelector('[data-fishpick]'),li.querySelector('.cbBtn')].map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect(); return [c.backgroundColor,c.borderColor,c.borderRadius,c.fontWeight,c.fontSize,Math.round(r.height),Math.round(r.width)]})}")
     check('S54b 어종의 목록 단추와 아래 줄의 목록 단추가 같은 모양·크기', looks[0] == looks[1], looks)
     page.locator('#logList>li').first.locator('[data-fishpick]').click(); page.wait_for_timeout(300)
@@ -262,7 +275,7 @@ with sync_playwright() as playwright:
     check('S61 뒤로가기로 어종 고르기 시트 닫힘', back(page) and page.locator('#fishPick').evaluate("e=>!e.classList.contains('show')"))
     page.close()
     for w, big in ((360, True), (411, False)):
-        page = open_record(browser, w, big, FS); page.locator('#logList>li').first.locator('[data-edit]').click(); page.wait_for_timeout(250)
+        page = open_record(browser, w, big, FS); edit(page.locator('#logList>li').first); page.wait_for_timeout(250)
         page.locator('#logList>li').first.locator('[data-fishpick]').click(); page.wait_for_timeout(300)
         ov = page.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth || [...document.querySelectorAll('#fishPick .fpCard')].some(c=>c.getBoundingClientRect().right>innerWidth+1)")
         check(f'S62[{w}{"·130%" if big else ""}] 어종 고르기 가로 넘침 없음', not ov)
@@ -270,10 +283,11 @@ with sync_playwright() as playwright:
     # ── r19: 어종 필터(목록·지도 복수 / 통계·패턴 한 종) ──
     FL = [rec(i + 1, fish='갑오징어', mul='열두물', phase='중들물') for i in range(4)] + [rec(6, fish='문어'), rec(7, fish='문어'), rec(8, fish='쭈꾸미')]
     page = open_record(browser, 390, False, FL); page.on('pageerror', lambda e: errs.append(str(e)))
-    bt = [page.locator('#statFlt [data-fishstat]').bounding_box(), page.locator('#fishFlt [data-fishflt]').bounding_box()]
-    check('S63 통계·패턴 ‘필터’ 버튼과 목록 ‘필터’ 버튼이 각각 있고 44px 이상', all(b and b['height'] >= 44 for b in bt) and '필터' in page.locator('#statFlt').inner_text() and '필터' in page.locator('#fishFlt').inner_text(), bt)
+    bt = [page.locator('#fishFlt [data-fishflt]').bounding_box()]; one = not page.locator('#statFlt').is_visible()
+    page.locator('#insTabStat').click(); page.wait_for_timeout(300); bt.append(page.locator('#statFlt [data-fishstat]').bounding_box()); one = one and not page.locator('#fishFlt').is_visible(); page.locator('#insTabList').click()
+    check('S63 어종 거르기는 보는 탭 것 하나만 나오고 44px 이상, 처음은 ‘모든 어종’', one and all(b and b['height'] >= 44 for b in bt) and '모든 어종' in page.locator('#statFlt').inner_text() and '모든 어종' in page.locator('#fishFlt').inner_text(), bt)
     page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(250)
-    check('S64 목록 필터: 창 제목·체크 칸 카드(복수 선택 안내)', page.locator('#fishPick h3').inner_text().startswith('목록·지도 필터') and page.locator('#fpGrid .fpChk').count() >= 3 and '여러 종' in page.locator('#fpLead').inner_text())
+    check('S64 목록 필터: 창 제목·체크 칸 카드(복수 선택 안내)', page.locator('#fishPick h3').inner_text().startswith('어종 고르기') and page.locator('#fpGrid .fpChk').count() >= 3 and '여러 종' in page.locator('#fpLead').inner_text())
     page.locator('#fpGrid .fpCard', has_text='갑오징어').first.click(); page.wait_for_timeout(150)
     page.locator('#fpGrid .fpCard', has_text='문어').first.click(); page.wait_for_timeout(150)
     check('S65 여러 종을 함께 고르고 적용 단추에 합계(기록에 있는 어종만 보임)', page.locator('#fpGrid .fpCard').count() == 3 and not page.locator('#fpTabs').is_visible() and '2종 적용 (6건)' in page.locator('#fpApply').inner_text(), page.locator('#fpApply').inner_text())
@@ -285,24 +299,26 @@ with sync_playwright() as playwright:
     check('S68 마지막에 고른 필터를 기억(다시 열어도 6건)', page.locator('#logList>li').count() == 6 and '갑오징어 외 1' in page.locator('#fishFlt [data-fishflt]').inner_text())
     page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(250); page.locator('#fpClear').click()
     page.locator('#fpGrid .fpCard', has_text='문어').first.click(); page.locator('#fpApply').click(); page.wait_for_timeout(300)
-    li = page.locator('#logList>li').first; li.locator('[data-edit]').click(); page.wait_for_timeout(250)
+    li = page.locator('#logList>li').first; edit(li); page.wait_for_timeout(250)
     li.locator('[data-e=memo]').fill('필터메모'); li.locator('[data-esave]').click(); page.wait_for_timeout(400)
     sv = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1')).filter(r=>r.memo==='필터메모').map(r=>r.fish)")
     check('S69 필터 중 편집 저장이 알맞은 기록에 들어감(문어 기록만 바뀜)', sv == ['문어'], sv)
     page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(250); page.locator('#fpClear').click(); page.locator('#fpApply').click(); page.wait_for_timeout(300)
-    check('S70 모두 해제 → 전체 보기(7건, 버튼 ‘필터’만)', page.locator('#logList>li').count() == 7 and page.locator('#fishFlt [data-fishflt]').inner_text().strip() == '필터')
+    check('S70 모두 해제 → 전체 보기(7건, 버튼 ‘모든 어종’)', page.locator('#logList>li').count() == 7 and page.locator('#fishFlt [data-fishflt]').inner_text().strip() == '모든 어종')
+    page.locator('#insTabStat').click(); page.wait_for_timeout(300)
     page.locator('#statFlt [data-fishstat]').click(); page.wait_for_timeout(250)
     rad = page.locator('#fpGrid [role=radio]').count()
-    check('S71 통계·패턴 필터: 한 종만(라디오), 첫 카드 ‘전체’, 창 제목', page.locator('#fishPick h3').inner_text().startswith('통계·패턴 필터') and rad >= 4 and page.locator('#fpGrid .fpCard').first.inner_text().startswith('전체') and page.locator('#fpGrid .fpChk').count() == 0, rad)
+    check('S71 통계·패턴 필터: 한 종만(라디오), 첫 카드 ‘전체’, 창 제목', page.locator('#fishPick h3').inner_text().startswith('어종 고르기') and rad >= 4 and page.locator('#fpGrid .fpCard').first.inner_text().startswith('전체') and page.locator('#fpGrid .fpChk').count() == 0, rad)
     page.locator('#fpGrid .fpCard', has_text='갑오징어').first.click(); page.locator('#fpGrid .fpCard', has_text='쭈꾸미').first.click(); page.wait_for_timeout(150)
     check('S72 하나만 선택됨(쭈꾸미 고르면 갑오징어 해제), 적용 단추에 어종과 건수', page.locator('#fpGrid .fpCard.sel').count() == 1 and '쭈꾸미 적용 (1건)' in page.locator('#fpApply').inner_text(), page.locator('#fpApply').inner_text())
     page.locator('#fpGrid .fpCard', has_text='갑오징어').first.click(); page.locator('#fpApply').click(); page.wait_for_timeout(300)
-    check('S73 적용 후 표시 3곳: 버튼 ‘필터 · 갑오징어’, 띠 ‘갑오징어 기록 4건만으로 계산했어요’, 탭 이름', '필터 · 갑오징어' in page.locator('#statFlt [data-fishstat]').inner_text() and '갑오징어 기록 4건만으로 계산했어요' in page.locator('#statFlt .fltBand').inner_text() and '갑오징어' in page.locator('#insTabPat').inner_text() and '갑오징어' in page.locator('#insTabStat').inner_text())
+    check('S73 적용 후 표시 3곳: 버튼 ‘갑오징어’, 띠 ‘갑오징어 기록 4건만으로 계산했어요’, 탭 이름', '갑오징어' in page.locator('#statFlt [data-fishstat]').inner_text() and '갑오징어 기록 4건만으로 계산했어요' in page.locator('#statFlt .fltBand').inner_text() and '갑오징어' in page.locator('#insTabPat').inner_text() and '갑오징어' in page.locator('#insTabStat').inner_text())
     check('S74 통계가 갑오징어만(어종 막대 1개), 목록은 그대로 7건', page.locator('#catchStats .fsRow').count() == 1 and page.locator('#logList>li').count() == 7)
     page.locator('#statFlt [data-statall]').click(); page.wait_for_timeout(300)
     check('S75 ‘전체 보기’로 해제(띠 사라짐, 막대 3개)', page.locator('#statFlt .fltBand').count() == 0 and page.locator('#catchStats .fsRow').count() == 3, [page.locator('#statFlt').inner_text(), page.locator('#catchStats .fsRow b').all_inner_texts()])
     page.locator('#statFlt [data-fishstat]').click(); page.wait_for_timeout(250)
     check('S76 뒤로가기로 필터 창 닫힘', back(page) and page.locator('#fishPick').evaluate("e=>!e.classList.contains('show')"))
+    page.locator('#insTabList').click(); page.wait_for_timeout(200)
     page.locator('#logPins').check(); page.wait_for_timeout(300); page.locator('[data-main-tab=map]').click(); page.wait_for_timeout(700)
     mf = page.locator('#mapFishFlt')
     check('S77 지도: 기록 위치를 켜면 ‘필터’ 버튼이 보이고 44px', mf.is_visible() and '필터' in mf.inner_text() and mf.locator('[data-fishflt]').bounding_box()['height'] >= 44)
@@ -323,6 +339,7 @@ with sync_playwright() as playwright:
         page = open_record(browser, w, big, FL); page.locator('#fishFlt [data-fishflt]').click(); page.wait_for_timeout(300)
         ov = page.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth || [...document.querySelectorAll('#fishPick .fpCard,#fpFoot .btn')].some(c=>c.getBoundingClientRect().right>innerWidth+1)")
         page.locator('#fpClose').click() if page.locator('#fpClose').count() else page.locator('#fishPickClose').click(); page.wait_for_timeout(200)
+        page.locator('#insTabStat').click(); page.wait_for_timeout(300)
         page.locator('#statFlt [data-fishstat]').click(); page.wait_for_timeout(200); page.locator('#fpGrid .fpCard', has_text='갑오징어').first.click(); page.locator('#fpApply').click(); page.wait_for_timeout(300)
         ov2 = page.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth || [...document.querySelectorAll('#statFlt *')].some(c=>c.getBoundingClientRect().right>innerWidth+1)")
         check(f'S78[{w}{"·130%" if big else ""}] 필터 창·띠 가로 넘침 없음', not ov and not ov2, [ov, ov2])

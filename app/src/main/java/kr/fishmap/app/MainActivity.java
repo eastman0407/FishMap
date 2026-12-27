@@ -457,6 +457,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openNotifySettings() {
             runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception ignored) { } });
         }
+        /** 이 앱의 정보 화면 열기 (위치 권한을 막아 두면 권한 창이 더 뜨지 않는다) */
+        @JavascriptInterface public void openAppSettings() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { } });
+        }
         /** REQ-72: 길 안내 앱 열기 (tmap://, kakaomap://, nmap://). 앱이 없으면 Play 스토어 그 앱 페이지. 결과 "ok" / "store" / "err:…" */
         @JavascriptInterface public String openExt(final String url, final String pkg) {
             try {

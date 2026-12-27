@@ -214,7 +214,7 @@ with sync_playwright() as playwright:
         check('B5 지도 확대·축소 기본 숨김', not page.locator('.zoomb').is_visible())
         page.locator('#layersBtn').click()
         page.locator('#setBtn').click()
-        page.get_by_text('지도 확대·축소 단추 표시', exact=True).click()
+        page.get_by_text('지도에 확대·축소 단추 표시', exact=True).click()
         page.locator('#setClose').click()
         zoom = page.evaluate('__QA.map.getZoom()')
         page.locator('#zoomInBtn').click()

@@ -21,20 +21,16 @@ exec(src+r'''
     go(13,34.93,128.07,0); pg.wait_for_timeout(1200)
     # ── U-16 ──
     E("__QA.pointView&&__QA.pointView('none')"); tapmap(200,470); pg.wait_for_timeout(800)
-    nm=E("document.querySelector('#fcName').innerText"); co=E("(document.querySelector('#fcName .co')||{}).innerText||''")
-    check('A1 바다를 찍으면 이름이 읍·면·동 + 앞바다/바깥 바다, 좌표는 아래 작은 글씨', re.search(r'[가-힣]+(동|면|읍|리)\s*(앞바다|바깥 바다)',nm) and re.match(r'\d+\.\d{3}, \d+\.\d{3}$',co), nm.replace('\n',' | '))
-    fs=E("[getComputedStyle(document.querySelector('#fcName .co')).fontSize, getComputedStyle(document.querySelector('#fcName')).fontSize]")
-    # build-119에서 글자 단계가 전부 올라갔다(11 없앰, 12 15 19 24 30 44). '12px 딱 그 값'을 재던 것은
-    #   그 전 단계를 못 박은 것이다. 재던 **뜻**은 그대로 둔다 — 좌표는 바닥(12px) 이상이고 이름보다 작다.
-    co,nm=float(fs[0][:-2]),float(fs[1][:-2])
-    check('A2 좌표 글씨: 바닥 12px 이상 · 이름보다 작음', co>=12 and co<nm, fs)
+    nm=E("document.querySelector('#fcName').innerText")
+    check('A1 바다를 찍으면 이름이 읍·면·동 + 앞바다/바깥 바다', re.search(r'[가-힣]+(동|면|읍|리)\s*(앞바다|바깥 바다)',nm), nm.replace('\n',' | '))
+    check('A2 좌표 숫자는 카드에 적지 않는다(상세 보기의 자리 정보에 있다)', not re.search(r'\d+\.\d{3}, \d+\.\d{3}',E("document.querySelector('#fCard').innerText")))
     nmS=E("[document.querySelector('#iname').textContent, document.querySelector('#fcName').textContent]")
     check('A3 그래프 시트 이름도 같음', nmS[0]==nmS[1], nmS)
     pn=E("[__QA.placeName(34.90,128.07), __QA.placeName(37.5,127.0), __QA.placeName(34.5,128.07)]")
     check('A4 해안에서 15km 넘게 먼 곳(내륙 서울)은 이름 없음 → 좌표 그대로', pn[1] is None and pn[0], pn)
     E("__QA.select(34.92,128.07,'내 포인트')"); pg.wait_for_timeout(500)
     a5=E("document.querySelector('#fcName').innerText")
-    check('A5 저장한 자리·검색 이름은 그대로 + 같은 모양으로 좌표 작게', a5.split('\n')[:2]==['내 포인트','34.920, 128.070'], a5)
+    check('A5 저장한 자리·검색 이름은 그대로 (좌표는 적지 않는다)', a5.split('\n')[0]=='내 포인트' and '34.920' not in a5, a5)
     # ── U-26 글 읽기 ──
     P=E("""[__QA.shareParse("[네이버 지도]\\n삼천포항\\n경남 사천시 동서동 123-4\\nhttps://naver.me/xAbC12"),
       __QA.shareParse("[TMAP] 남일대해수욕장 경상남도 사천시 향촌동 산 25 https://tmap.life/abc"),

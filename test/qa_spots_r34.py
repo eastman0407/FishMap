@@ -72,6 +72,7 @@ body = r'''
     check('S9 멀리서는 회색 숫자로 묶임', len(multi) >= 1 and all(m[0].isdigit() and m[1].replace(' ', '') == 'rgb(91,103,112)' for m in multi), multi[:3])
     E("document.querySelector('#fishingLayerBtn').click()"); pg.wait_for_timeout(300)
     check('S10 낚시 자리를 끄면 모두 사라짐', E("document.querySelectorAll('.fishingPin').length") == 0)
+    E("document.querySelector('#fishingLayerBtn').click()")   # 2026-12-28: 자리 종류는 낚시 자리를 켰을 때만 보인다
     E("document.querySelector('#layerPanel').classList.add('show')")
     sw = E("""(() => { const q=i=>document.querySelector(i); const p=q('#layerPanel .pbox');
       return {rock:q('#rockSpotName').textContent.trim(), bw:q('#bwSpotName').textContent.trim(), over:p.scrollWidth>p.clientWidth+1,

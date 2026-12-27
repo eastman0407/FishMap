@@ -9,6 +9,14 @@ def pressed(page, box):
     return page.evaluate("b=>[...document.querySelectorAll(b+' [data-way][aria-pressed=true]')].map(x=>x.textContent)", box)
 
 
+def edit(li):
+    """펼친 카드의 [편집]을 누른다(접혀 있으면 먼저 펼친다)"""
+    b = li.locator('[data-edit]')
+    if not b.is_visible():
+        li.locator('[data-more]').click()
+    b.click()
+
+
 with sync_playwright() as playwright:
     browser = launch_chromium(playwright)
     errors = []
@@ -35,17 +43,17 @@ with sync_playwright() as playwright:
     check('W6 전체에는 세 건', count() == 3, count())
     page.locator('#logPins').check(); page.wait_for_timeout(200)
     page.locator('#wayFlt [data-way=b]').click(); page.wait_for_timeout(300)
-    check('W7 선상만 골라 보고, 빠진 안 적음 건수를 알린다', count() == 1 and '선상' in read(page, '#logCount') and '1건은 빠졌어요' in read(page, '#wayFlt'), [count(), read(page, '#wayFlt')])
+    check('W7 선상만 골라 보고, 빠진 안 적음 건수를 알린다', count() == 1 and '선상' in read(page, '#logCount') and '안 적은 기록 1건 보기' in read(page, '#wayFlt'), [count(), read(page, '#wayFlt')])
     page.locator('#wayFlt [data-way=""]').click(); page.wait_for_timeout(300)
 
     # 편집에서 채우기·지우기
     last = page.locator('#logList>li').nth(2)
-    last.locator('[data-edit]').click()
+    edit(last)
     last.locator('.edt [data-way=w]').click()
     last.locator('[data-esave]').click(); page.wait_for_timeout(400)
     check('W8 편집에서 워킹을 채운다', page.evaluate(LOG)[2].get('way') == 'w' and '워킹' in page.locator('#logList>li').nth(2).inner_text())
     last = page.locator('#logList>li').nth(2)
-    last.locator('[data-edit]').click()
+    edit(last)
     last.locator('.edt [data-way=b]').click()
     page.evaluate('__QA.renderLog()'); page.wait_for_timeout(200)
     check('W9 다시 그려도 고르던 값이 남는다', pressed(page, '#logList>li.editing .edt') == ['선상'], pressed(page, '#logList>li.editing .edt'))

@@ -87,7 +87,7 @@ exec(src+r'''
     check('C11 시트: 저장(별)·비교·✕ + 유속 줄 + 수온·바람 칩 + 그래프 + 자리 정보(접힘)',
           E("!!document.querySelector('#starBtn')&&!!document.querySelector('#compareAdd')&&!!document.querySelector('#closeInfo')&&!document.querySelector('#biteBtn,#alertBtn,#infoDown')")
           and E("document.querySelector('#starBtn').textContent.trim()")in('저장','저장됨')
-          and E("/^비교\\(\\d\\/2\\)$/.test(document.querySelector('#compareAdd').textContent.trim())")
+          and E("/^(비교 (담기|보기|바꾸기)|담음)( 1\\/2)?$/.test(document.querySelector('#compareAdd').textContent.trim())")
           and E("document.querySelectorAll('#detailChips .infoChip').length")==2 and E("document.querySelector('#infoMore').open")
           and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==2 and E("document.querySelectorAll('#iMore>.sstrow').length")==0 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | '))
     wcell=E("document.querySelector('#chipWind').textContent")

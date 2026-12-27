@@ -42,6 +42,13 @@ def rec(ms, **kw):
                    fish='', memo='', wt=14, wav=.5, sky='맑음', rain=0, sc=None, scs=''), **kw}
 
 
+def edit(li):
+    """펼친 카드의 [편집]을 누른다(접혀 있으면 먼저 펼친다, 2026-12-28)"""
+    if not li.locator('[data-edit]').is_visible():
+        li.locator('[data-more]').click()
+    li.locator('[data-edit]').click()
+
+
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     br = launch_chromium(pw)
     errs = []
@@ -162,7 +169,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.locator('[data-main-tab=today]').click()
     page.locator('[data-main-tab=record]').click()
     li = page.locator('#logList>li').nth(1)
-    li.locator('[data-edit]').click()
+    edit(li)
     li.locator('[data-e=memo]').fill('쓰던 메모')
     page.locator('#photoAdd').click()
     page.locator('#photoManual').click()
@@ -182,7 +189,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     L = log(page)
     check('X16 같은 시각으로 남은 옛 기록 셋을 떼어 놓음', len({r['t'] for r in L}) == 3 and max(r['t'] for r in L) - base < 5, L)
     page.locator('[data-main-tab=record]').click()
-    page.locator('#logList>li').nth(1).locator('[data-edit]').click()
+    edit(page.locator('#logList>li').nth(1))
     page.locator('#logList>li').nth(1).locator('[data-del]').click()
     check('X17 두 번째를 지우면 두 번째만 사라짐', [r['name'] for r in log(page)] == ['가', '다'])
     page.locator('#toast .undo').click()
@@ -221,10 +228,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
                   [KEY, [rec(base - i * 3600000) for i in range(200)]])
     page.reload(); page.wait_for_timeout(700)
     page.locator('[data-main-tab=record]').click()
-    page.locator('#logList>li').first.locator('[data-edit]').click()
+    edit(page.locator('#logList>li').first)
     page.locator('#logList>li').first.locator('[data-del]').click()
     page.evaluate("document.querySelector('#toast').style.display='none'")
-    page.locator('#logList>li').first.locator('[data-edit]').click()
+    edit(page.locator('#logList>li').first)
     page.locator('#logList>li').first.locator('[data-del]').click()
     page.evaluate("document.querySelector('#toast').style.display='none'")
     page.locator('#photoAdd').click()
@@ -365,7 +372,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page = opened(log=[rec(base, name='편집중')], now=late)
     page.locator('[data-main-tab=record]').click()
     li = page.locator('#logList>li').first
-    li.locator('[data-edit]').click()
+    edit(li)
     li.locator('[data-e=memo]').fill('쓰다 만 메모')
     page.locator('[data-main-tab=today]').click()
     page.clock.set_fixed_time(late + timedelta(minutes=5))

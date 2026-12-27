@@ -71,7 +71,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     check('Q4 사진 기록 저장 실패: 이유를 알리고 그 사진에 머묾', '저장하지 못했어요' in page.locator('#photoErr').inner_text() and '1번째' in page.locator('#photoCount').inner_text() and same())
     page.locator('#photoClose').click()
     li = page.locator('#logList>li').first
-    li.locator('[data-edit]').click()
+    li.locator('[data-more]').click(); li.locator('[data-edit]').click()   # 2026-12-28: 편집은 펼친 기록 안에 있다
     li.locator('[data-e=memo]').fill('고친 메모')
     li.locator('[data-esave]').click()
     check('Q5 편집 저장 실패: 쓰던 글이 남음', '저장하지 못했어요' in li.locator('.eErr').inner_text() and li.locator('[data-e=memo]').input_value() == '고친 메모' and same())

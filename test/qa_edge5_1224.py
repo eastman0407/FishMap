@@ -78,7 +78,7 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     # 10. 뒤로 가기와 펼친 채비 목록
     r = page.evaluate("""async()=>{__QA.saveLog([{t:Date.now()-6e5,lat:34.9,lng:128,name:'자리',fish:'문어',memo:''}]); __QA.renderLog(); document.querySelector('[data-main-tab=record]').click(); await __w(300); const li=document.querySelector('#logList>li'); li.querySelector('[data-edit]').click(); await __w(50); li.querySelector('.cbBtn').click(); const list=li.querySelector('.cbList'), open=!list.hidden;
       const a=[__onBack(),list.hidden,li.classList.contains('editing'),document.body.dataset.main,document.activeElement===li.querySelector('.cbBtn')]; __onBack(); a.push(document.body.dataset.main); __QA.saveLog([]); __QA.renderLog(); return [open,...a];}""")
-    check('10-1 뒤로 가기는 펼친 채비 목록만 먼저 닫고 고치던 기록은 그대로 둔다', r == [True, True, True, True, 'record', True, 'today'], r)
+    check('10-1 뒤로 가기는 펼친 채비 목록만 먼저 닫고 고치던 기록은 그대로 둔다', r == [True, True, True, True, 'record', True, 'record'], r)   # 2026-12-28: 다음 뒤로 가기는 고치던 기록을 닫고, 그다음에 탭을 나간다
 
     # 15. 빈칸으로 검색
     r = page.evaluate("""async()=>{document.querySelector('[data-main-tab=map]').click(); await __w(200); document.querySelector('#q').value=''; document.activeElement.blur(); document.querySelector('#sform .go').click(); await __w(50); const a=document.activeElement.id; document.activeElement.blur(); document.body.click(); return a;}""")
@@ -114,12 +114,12 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     # 18. 비교에서 빼기
     r = page.evaluate("""async()=>{const T=()=>document.querySelector('#toast'), C=__QA.comparePoints, b=document.querySelector('#compareAdd'); C.length=0; document.querySelector('[data-main-tab=map]').click(); __QA.select(34.925,128.06,'가'); b.click(); b.click(); const again=T().innerText; T().querySelector('button').click(); const one=C.length;
       b.click(); __QA.select(34.93,128.07,'나'); b.click(); await __w(80); const open=document.querySelector('#comparePanel').classList.contains('show'); document.querySelector('#compareClear').click(); const zero=[C.length,document.querySelector('#comparePanel').classList.contains('show'),b.textContent]; T().querySelector('button').click(); const back=[C.length,b.textContent]; C.length=0; return [again,one,open,zero,back];}""")
-    check('18-1 담은 한 자리를 빼거나 비교를 비울 수 있고, 비운 것은 되돌릴 수 있다', '빼기' in r[0] and r[1:] == [0, True, [0, False, '비교(0/2)'], [2, '비교(2/2)']], r)
+    check('18-1 담은 한 자리를 빼거나 비교를 비울 수 있고, 비운 것은 되돌릴 수 있다', '빼기' in r[0] and r[1:] == [0, True, [0, False, '비교 담기'], [2, '비교 보기']], r)
     r = page.evaluate("()=>[document.querySelector('#recClear').disabled,document.querySelector('#recShow').style.display]")
     check('18-2 추천 결과가 없으면 핀 단추를 누를 수 없다', r == [True, 'none'], r)
 
     # 19. 이번 주 창을 연 채 끊김
-    r = page.evaluate("""async()=>{__reset('hl'); __QA.WEEK.cache.clear(); __net.obs=()=>'no'; document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:34.925,lng:128.075,name:'주간 시험'}); document.querySelector('#todayWeek').click(); await __w(900); const a=document.querySelector('#weekBody').innerText; __net.obs=()=>'ok'; window.dispatchEvent(new Event('online')); await __w(1500); const b=document.querySelectorAll('#weekBody [data-wi]').length; document.querySelector('#weekClose').click(); return [a.includes('받지 못했어요')||a.includes('끊겨'),b];}""")
+    r = page.evaluate("""async()=>{__reset('hl'); __QA.WEEK.cache.clear(); __net.obs=()=>'no'; document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:34.925,lng:128.075,name:'주간 시험'}); document.querySelector('#todayWeek').click(); await __w(900); const a=document.querySelector('#weekBody').innerText; __net.obs=()=>'ok'; window.dispatchEvent(new Event('online')); await __w(1500); const b=document.querySelectorAll('#weekBody .pcal [data-wi]').length; document.querySelector('#weekClose').click(); return [a.includes('받지 못했어요')||a.includes('끊겨'),b];}""")
     check('19-1 이번 주 창을 연 채 받지 못했다가 연결되면 저절로 다시 받는다', r == [True, 7], r)
     page.close()
 
@@ -162,10 +162,10 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     a = [page.evaluate(clip, s) for s in ('#fcSetToday', '#fcGraph', '#fcNearRec')]
     page.evaluate("()=>{__QA.pointView('none'); document.querySelector('#planBtn').click();}")
     page.wait_for_timeout(400)
-    b = page.evaluate("()=>[...document.querySelectorAll('.ptabs button')].map(e=>[e.getBoundingClientRect().width>0,e.scrollWidth<=e.clientWidth+1])")
+    b = page.evaluate("()=>[...document.querySelectorAll('.ptabs button')].filter(e=>e.style.display!=='none').map(e=>[e.getBoundingClientRect().width>0,e.scrollWidth<=e.clientWidth+1])")
     f = page.evaluate("()=>{const z=()=>['.ptabs button','#fcSetToday'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize)); const l=z(); document.documentElement.dataset.fs='m'; document.documentElement.style.setProperty('--fs','1'); const m=z(); return [l,m];}")
     check('13-3 같은 폭에서 글자 크게가 보통보다 작아지지 않는다', all(x >= y for x, y in zip(*f)), f)
-    check('13-2 같은 폭에서 글자 크게를 골라도 카드 단추와 출조 도우미 탭 글자가 잘리지 않는다', all(all(x) for x in a + b) and len(b) == 3, [a, b])
+    check('13-2 같은 폭에서 글자 크게를 골라도 카드 단추와 출조 도우미 탭 글자가 잘리지 않는다', all(all(x) for x in a + b) and len(b) == 2, [a, b])
     page.close()
     check('99 스크립트 오류 없음', not errs, errs[:3])
     br.close()

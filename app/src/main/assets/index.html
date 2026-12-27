@@ -458,7 +458,8 @@ html[data-fs=l] .ptabs .btn{font-size:min(calc(var(--fs-title)*var(--fs)),max(va
 #catchStats .csBar span{flex:0 0 7em;min-width:0;overflow-wrap:anywhere}
 #catchStats .csBar i{display:block;height:12px;border-radius:6px;background:var(--accent);flex:none}
 #catchStats .csBar em{font-style:normal;color:var(--text-muted);flex:none}
-#catchStats .csNote{color:var(--text-muted)}
+#catchStats .csNote,#catchStats .csSub{color:var(--text-muted)}
+#catchStats .csSub{margin-top:var(--space-2)}
 .pat .estNote{margin-top:var(--space-2)}
 #logList .cardBtns{display:flex;gap:var(--space-2);margin-top:var(--space-2)}
 #logList .cardBtns .btn{flex:1;min-height:44px;height:auto;white-space:normal}
@@ -620,6 +621,72 @@ body.srchOpen .mapFlt{display:none}
 #logList .cardBtns .btn{background:transparent;border:1px solid var(--line-control-contrast)}
 #logList li.open .cardBtns [data-more],#logList li.editing .cardBtns [data-edit]{border-color:var(--accent);color:var(--accent)}
 .dtl .satTag{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.92);color:#222;font-weight:800;font-size:13px}
+/* 2026-12-28 기록 탭 시인성: 이름표는 작고 옅게, 값은 크고 굵게. 거르기(한 덩이)와 보기 탭(밑줄)은 모양을 달리한다 */
+#logSumCard #logCount{font-size:calc(22px*var(--fs))}
+.sfRow{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2)}
+.sfRow>.sfL{flex:none;width:2.4em;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.sfRow>.wayPick{flex:1;margin:0;gap:0;border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);overflow:hidden;background:var(--panel)}
+.sfRow>.wayPick .btn{border:0;border-radius:0;background:transparent;font-weight:400}
+.sfRow>.wayPick .btn+.btn{border-left:1px solid var(--line)}
+.sfRow>.wayPick .btn.on{background:var(--accent);color:var(--on-accent);font-weight:700}
+.sfRow>.fltBtn{flex:1;justify-content:center;border-radius:var(--radius-md);font-weight:400}.sfRow>.fltBtn.on{font-weight:700}
+#logSumCard .insTabs{gap:0;margin-top:var(--space-3);border-bottom:1px solid var(--line)}
+#logSumCard .insTabs button{border:0;border-radius:0;background:none;color:var(--text-muted);font-weight:400;font-size:calc(var(--fs-title)*var(--fs));border-bottom:3px solid transparent;margin-bottom:-1px}
+#logSumCard .insTabs button[aria-selected=true]{background:none;color:var(--accent);font-weight:700;border-bottom-color:var(--accent)}
+.secT{margin:var(--space-4) 0 var(--space-1);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;color:var(--text)}
+.secT small{font-weight:400;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));margin-left:.4em}
+.insPane>.pat>.secT:first-child,#catchStats>.secT:first-child{margin-top:var(--space-3)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin:0}
+.kv>div{min-width:0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel2)}
+.kv dt{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));line-height:1.3}
+.kv dd{margin:2px 0 0;font-weight:700;font-size:calc(17px*var(--fs));line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.kvl{margin:0}
+.kvl>div{display:flex;align-items:baseline;gap:var(--space-2);padding:var(--space-2) 0;border-top:1px solid var(--line)}.kvl>div:first-child{border-top:0}
+.kvl dt{flex:0 0 6.6em;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.kvl dd{flex:1;min-width:0;margin:0;font-weight:700;font-size:calc(16px*var(--fs));overflow-wrap:anywhere}
+.kvl small{flex:none;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#logSumCard .pat .bar{margin:6px 0;font-size:calc(var(--fs-body)*var(--fs))}
+#logSumCard .pat .bar i{height:10px;border-radius:5px;flex:0 1 auto}
+#logSumCard .pat .bar em b{color:var(--text)}
+#catchStats .csBar em{color:var(--text);font-weight:700}
+#logListRow{margin:0!important;padding:0!important}
+.lhTop{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}.lhTop .btn{flex:none;min-height:44px;height:auto}
+#logSumCard #logHead{margin:0}#logSumCard .insTabs+#wayFlt{margin-top:var(--space-3)}
+#recordPage #fishFlt{padding:0}#fishFlt .fltCnt{display:block;margin-top:var(--space-1)}
+.wayNone{min-height:44px;height:auto;width:100%;margin-top:var(--space-2);justify-content:space-between}
+/* 목록과 분석은 한 번에 하나만: 어종 거르기도 보는 쪽 것 하나만 나온다 */
+#tabLog:not([data-view=ins]) :is(#statFlt,#logInsight){display:none!important}
+#tabLog[data-view=ins] :is(#fishFlt,#logListRow,#logList,#fishFltNone,#restBox,#logPinRow,#logSaveNote){display:none!important}
+#recordPage #logList .l1{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-3)}
+#logList .l1 .moreBtn{align-self:start;width:44px;height:44px;margin:-6px -8px 0 0;padding:0;border:0;background:none;box-shadow:none;color:var(--accent);display:flex;align-items:center;justify-content:center}#logList .moreBtn svg{width:24px;height:24px}
+#logList .l1 .phBtn{order:0}
+#logList .addFish{min-height:44px;height:auto;margin-top:var(--space-2);width:100%}#logList li:is(.open,.editing) .addFish{display:none}
+#logList li.editing :is(.l2.more,.dtl){display:none!important}
+#logList .l1>.rcPic{width:64px;height:48px;border-radius:var(--radius-md);overflow:hidden;background:var(--panel2);display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
+#logList .rcPic img{display:block;width:100%;height:100%;object-fit:cover}#logList .rcPic svg{width:28px;height:28px}
+#recordPage #logList .l1>.rcTx{min-width:0;font-weight:400;font-size:calc(var(--fs-body)*var(--fs));line-height:1.35}
+#logList .rcTx b{display:block;font-size:calc(18px*var(--fs));font-weight:700;overflow-wrap:anywhere}#logList .rcTx b.no{color:var(--text-muted);font-weight:400}
+#logList .rcTx .rcD{display:inline-block;color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;margin-right:.4em}#logList .rcTx .rcP{display:inline-block;max-width:100%;color:var(--text);overflow-wrap:anywhere}
+#logList .edt>label:first-child{margin-top:var(--space-1)}
+#catchStats p.secT{margin:var(--space-4) 0 var(--space-1);font-size:calc(var(--fs-title)*var(--fs))}#catchStats .csGear:first-child p.secT{margin-top:var(--space-3)}
+#logList .rcWay{display:inline-block;margin-left:.5em;padding:1px 8px;border-radius:999px;background:var(--panel2);color:var(--text);font-size:calc(var(--fs-body)*var(--fs));font-weight:400;vertical-align:2px}
+#recordPage #logList .l2{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2) var(--space-3);margin-top:var(--space-2);padding:6px var(--space-3);background:var(--panel2);border-radius:var(--radius-md)}
+#recordPage #logList .l2.more{margin-top:var(--space-2)}
+#recordPage #logList .l2 .n{flex-direction:column;justify-content:flex-start;gap:0;padding:0;border:0}
+#recordPage #logList .l2 .n b{font-size:calc(var(--fs-body)*var(--fs));line-height:1.35}
+#recordPage #logList .l2 .n i{text-align:left;white-space:normal;font-weight:700;font-size:calc(16px*var(--fs));line-height:1.3;overflow:visible}
+#recordPage #logList .l2 .n i small{display:block;margin:0;font-weight:400;font-size:calc(var(--fs-body)*var(--fs))}
+html[data-fs=l] #recordPage #logList .l2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#logList .gearLn,#logList .memoLn{display:flex;gap:var(--space-2);margin:var(--space-2) 0 0;padding:0 var(--space-1);font-weight:400;color:var(--text)}
+#logList .gearLn>small,#logList .memoLn>small{flex:none;color:var(--text-muted);font-size:inherit}
+#logList .gearLn>span{font-weight:700;min-width:0}#logList .memoLn>span{min-width:0}
+#logList .cardBtns{display:none;margin-top:var(--space-3)}#logList li.open:not(.editing) .cardBtns{display:flex}
+#logList .cardBtns .btn{min-height:48px}
+.dtl .sat{width:100%;height:auto;aspect-ratio:160/140;margin:0}
+.dtl .satIn{position:absolute;left:50%;top:50%;width:160px;height:160px;transform:translate(-50%,-50%)}.dtl .satIn img{max-width:none}
+.dtl .satCr{text-align:left}
+.dtl .gTxt{display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:0 var(--space-3)}.dtl .gTxt b{color:var(--text);font-variant-numeric:tabular-nums}
+
 .phEdit{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin-top:var(--space-2)}
 .phEdit .btn{min-height:44px;height:auto}
 .phEdit .phHint{flex:1 1 100%;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -846,7 +913,6 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .mapbox.sheeton :is(.zoomb,#torchBtn,#backToday){visibility:hidden}   /* 상세 시트에 반쯤 걸치지 않게 */
 #offBar{pointer-events:none}
 .askov{overflow-y:auto;align-items:safe center}.askov>div{flex:none;max-height:100%;overflow-y:auto}
-.mapbox.sheeton #onb{visibility:hidden}
 .legend,#biteFab{transition:opacity var(--dFast),bottom .22s var(--ease)}
 #mapTime{transition:none} /* r42: 상태창을 닫을 때 재생바가 투명한 흰 판으로 먼저 보였다가 글씨가 차오르던 것 — 돌아올 땐 바로 보인다(나갈 때만 아래로 사라짐, 아래 .slideOut) */
 #mapTime.slideOut{opacity:0;transform:translateY(28px);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .22s var(--ease),visibility 0s .22s}
@@ -924,16 +990,36 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #biteAsk .btn{width:100%;margin-top:var(--space-2)}
 #biteAsk #biteP{height:46px;margin-top:var(--space-3);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #biteAsk #biteNo{height:44px}
-/* 처음 안내(#onb) — 13px·15px·14px·16px·10px가 날값으로 박혀 있어 글자 단계(C-05-4)와
-   둥글기(C-05-6) 체계 밖에 혼자 있었다. 토큰으로 옮겼다. */
-.onbox{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:var(--z-notice);max-width:min(320px,calc(100vw - 24px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4) var(--space-4) var(--space-3);box-shadow:var(--shadow-2);font-size:max(12px,calc(var(--fs-caption)*var(--fs)))}
-.onbox .onbH{font-weight:800;font-size:calc(var(--fs-body)*var(--fs));margin-bottom:var(--space-2)}
-.onbox .onbB{line-height:1.65}
-/* 2026-12-06: 한 문장이 다음 줄로 흐르던 곳이다. **줄마다 한 문장**으로 끊고 접지 않는다.
-   300px 고정이라 글씨 160%에서 열한 자밖에 안 들어갔으므로 화면 폭까지 넓혔다. */
-.onbox .onbB>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.onbox .onbH{white-space:nowrap}
-.onbox button{margin-top:var(--space-3);width:100%;min-height:var(--ctrl-h-md);background:var(--accent);color:var(--on-accent);border:none;border-radius:var(--radius-md);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
+/* ⓘ 도움말(2026-12-28): 보이는 동그라미 20px, 누르는 범위 44px */
+.helpI{flex:none;width:44px;height:44px;margin:-11px -6px;padding:0;border:0;background:none;color:var(--text-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;vertical-align:middle}
+.helpI::before{content:"i";box-sizing:border-box;width:20px;height:20px;border:1.6px solid currentColor;border-radius:50%;font:700 13px/17px Georgia,serif;text-align:center}
+.helpI:active{opacity:.6}
+.ttlHelp{display:flex;align-items:center;gap:2px;min-width:0}
+.layHead{display:flex;align-items:center;gap:2px;margin-top:var(--space-4)}.layHead .fishmapLayerTitle{margin:0;color:var(--text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs))}
+#helpBody p{margin:0 0 var(--space-2);line-height:1.55;font-size:calc(var(--fs-title)*var(--fs));word-break:keep-all}
+#helpBody dl{margin:0}#helpBody dl>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--space-3);align-items:center;padding:var(--space-2) 0;border-top:1px solid var(--line)}
+#helpBody dl>div:first-child{border-top:0}#helpBody dt{font-weight:700}#helpBody dd{margin:0;color:var(--text-muted);grid-column:2;word-break:keep-all}#helpBody dl{font-size:calc(var(--fs-title)*var(--fs));line-height:1.45}
+#helpBody .hk{grid-row:1/3;width:28px;display:flex;justify-content:center}#helpBody .hk i{display:block;width:24px;height:6px;border-radius:3px}
+#helpBody dl+p{margin-top:var(--space-3)}
+/* 지도 보기 창의 켜고 끄기: 이름 · 짧은 설명 · 스위치 한 모양 */
+#layerPanel .lsw{width:100%;min-height:52px;height:auto;padding:var(--space-1) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--text);display:flex;align-items:center;gap:var(--space-2);text-align:left;font-size:calc(var(--fs-title)*var(--fs));font-weight:600}
+#layerPanel .lsw .lswN{flex:1;min-width:0;display:flex;align-items:center;gap:var(--space-2);word-break:keep-all}#layerPanel .lsw .lswN svg{width:22px;height:22px}
+#layerPanel .lsw small{flex:none;color:var(--text-muted);font-weight:400;font-size:calc(var(--fs-body)*var(--fs))}
+#layerPanel .sw{flex:none;box-sizing:border-box;width:44px;height:26px;position:relative;border:1px solid var(--text-muted);border-radius:var(--radius-pill);background:var(--panel2);color:var(--text-muted)}
+#layerPanel .sw::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:currentColor}
+#layerPanel .lsw.on .sw{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#layerPanel .lsw.on .sw::before{left:auto;right:3px}
+#layerPanel .lrows+.lchecks>label:last-child{border-bottom:0}
+#layerPanel .spotSub{display:none;margin-left:var(--space-3);padding-left:var(--space-3);border-left:3px solid var(--line)}#layerPanel .lrows:has(#fishingLayerBtn.on)+.spotSub{display:block}
+/* 지도 오른쪽 단추 이름 */
+.side.under .ibtn{gap:1px;width:58px!important;min-width:58px!important}.side .ibtn .railN{font-size:max(12px,calc(12px*min(var(--fs),1.15)));font-weight:600;line-height:1.1;white-space:nowrap}
+/* 처음 안내(2026-12-28): 실제 화면을 그대로 두고 설명할 곳만 밝게 비춘다 */
+#onb{background:none;overflow:hidden}#onb.show,#onb.show .pbox{animation:none}
+#onbHole{position:absolute;border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent),0 0 0 200vmax rgba(4,16,24,.72);pointer-events:none}
+#onb .pbox{bottom:auto;left:12px;right:12px;max-width:440px;margin:0 auto;max-height:none;border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-4) var(--space-4);box-shadow:var(--shadow-1)}
+#onb .onbTop{margin:0;color:var(--text-muted);font-weight:600;font-size:calc(var(--fs-body)*var(--fs))}#onb .onbTop .x{font-size:calc(var(--fs-body)*var(--fs));min-width:48px;min-height:44px}
+#onbTitle{margin:0 0 var(--space-1);font-size:calc(var(--fs-lg)*var(--fs));line-height:1.3;word-break:keep-all}
+#onbText{margin:0;white-space:pre-line;word-break:keep-all;line-height:1.55;font-size:calc(var(--fs-title)*var(--fs))}
+.onbNav{display:grid;grid-template-columns:1fr 2fr;gap:var(--space-2);padding-top:var(--space-3)}.onbNav .btn{min-height:48px;height:auto;font-size:calc(var(--fs-title)*var(--fs));font-weight:700}
 @media (prefers-reduced-motion:no-preference){  /* T-016: 시트 열림 모션(툭 열림 해소) — 추가만, 닫기·구조 불변 */
   @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
   @keyframes bgFade{from{opacity:0}to{opacity:1}}
@@ -952,7 +1038,6 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
   #fCard.closing{display:none;animation:none} /* r43: 상태창은 닫을 때 서서히 사라지지 않고 바로 꺼진다 — 지도·재생바는 이미 제자리로 돌아와 있어 반투명 카드가 흰 유령 창처럼 비쳤다(영상으로 확인) */
   #biteAsk{animation:fadeIn .18s ease-out}
   #biteAsk>*{animation:popIn .22s var(--ease)}
-  #onb:not([hidden]){animation:fadeIn .25s ease-out}
   #pointDlg[open]::backdrop{animation:fadeIn .18s ease-out}
   #pointDlg[open] form{animation:popIn .22s var(--ease)}
 }
@@ -1018,6 +1103,13 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 @media (prefers-reduced-motion:reduce){.mwv .mw{animation:none}}
 .bdg{font-size:calc(var(--fs-body)*var(--fs));font-weight:700;padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);white-space:nowrap;line-height:1.2}.rr .bdg{padding:var(--space-hair) var(--space-2)}.bdg.now{background:var(--status-now-bg);color:var(--white)}.bdg.soon,.bdg.later{background:var(--line-emphasis);color:var(--white)}.bdg.end{background:var(--panel-inactive);color:var(--text-inactive)}
 .rr .bdg{margin-left:auto;flex-shrink:0;align-self:center}
+#setPanel .namebox>.zoomSetting,#setPanel .namebox>label[for=currentDisplayUnit]{font-size:calc(var(--fs-title)*var(--fs));font-weight:400;color:var(--text)}
+#setPanel .namebox>select{font-size:calc(var(--fs-body)*var(--fs))}
+.setT{margin:var(--space-5,24px) 0 0;padding-bottom:var(--space-1);border-bottom:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs));font-weight:800;color:var(--accent)}.setT+.namebox{margin-top:var(--space-2)!important}
+.calcRow{display:flex;align-items:center;gap:var(--space-2);min-height:48px;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}.calcRow input{flex:none;width:20px;height:20px;margin:0}.calcRow b{display:block;font-weight:600}.calcRow small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.searchMore{display:block;width:calc(100% - 24px);min-height:44px;margin:var(--space-2) 12px}
+.winLbl:has(#todayBestLabel[hidden]){display:none}.winLbl{margin-top:var(--space-2)}.winLbl #todayBestLabel{margin:0}
+.calHelp{display:flex;align-items:center;gap:var(--space-1);margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}
 .sgroups{margin-top:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2)}.sgrp{background:var(--panel2);border-radius:var(--radius-md)}.sgrp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:48px;padding:0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));cursor:pointer}.sgrp>summary::-webkit-details-marker{display:none}.sgrp>summary::before{content:'';display:inline-block;width:1em;height:1em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9.5 6 6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9.5 6 6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;color:var(--text-muted);margin-right:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}.sgrp[open]>summary::before{content:'';display:inline-block;width:1em;height:1em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat}.sgrp>summary span{flex:1}.sgrp>summary em{font-style:normal;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}.sgrp>summary em.ok{color:var(--status-good)}.sgrp .sbody{padding:0 var(--space-3) var(--space-3)}
 
 /* ── U-46 화면 모드 (11-22): 시스템·밝게·어둡게·밤낚시. 위성 지도는 그대로, 창·카드·막대·글자만 바뀜 ── */
@@ -1084,7 +1176,8 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
 .pat .bar{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-2) 0;font-size:calc(var(--fs-title)*var(--fs))}.pat .bar span:first-child{min-width:calc(5.2em);white-space:nowrap;flex:none}.pat .bar i{display:block;height:14px;border-radius:var(--radius-sm);background:var(--accent);min-width:4px}.pat .bar em{font-style:normal;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));white-space:nowrap}
 .pat .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.pat .chip b{color:var(--status-score)}
 .pat .note{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-2)}.pat .prog{height:10px;border-radius:var(--radius-sm);background:var(--line);margin-top:var(--space-2)}.pat .prog i{display:block;height:10px;border-radius:var(--radius-sm);background:var(--accent)}
-.pat .tog{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs));min-height:44px;cursor:pointer}.pat .tog input{width:auto;height:auto}
+.pat .tog{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-3);padding-top:var(--space-2);border-top:1px solid var(--line);font-size:calc(var(--fs-title)*var(--fs));min-height:44px;cursor:pointer}.pat .tog input{width:auto;height:auto}.pat .tog small{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));margin-left:.3em}
+.patWay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}.patWay span{padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel2)}.patWay b{display:block;color:var(--text)}
 .vday{background:var(--status-vday-bg);color:var(--status-score);border-radius:var(--radius-pill);padding:var(--space-1) var(--space-2);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;white-space:nowrap;flex:none}.vday[hidden]{display:none}
 
 /* U-50 📅 날짜별: 3주 달력(일~토 한 줄, 이번 주+2주) + 고른 날 카드 */
@@ -1439,7 +1532,8 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 :is(#fCard,#pinPop) .navs .btn{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 #fCard #iSlackIn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fCard .fc-a .btn{overflow-wrap:anywhere;min-height:44px}
-@media (max-width:349px){html[data-fs=l] #fCard #fcGraph .chev{display:none}}   /* 큰 글씨 + 좁은 폭: 글자가 먼저 보이게 화살표를 뺀다 */
+@media (max-width:349px){html[data-fs=l] #fCard #fcGraph .chev{display:none}}
+@media (max-width:379px){html[data-fs=l] #fCard #fcGraph{gap:0;padding-inline:2px}}   /* 큰 글씨 + 좁은 폭: 글자가 먼저 보이게 화살표를 뺀다 */
 /* r33 A: 요약 카드에서 '상세 보기'만 채워 더 열린다는 걸 알린다(∧ 오른쪽). 폭도 조금 더 준다. */
 :is(#fCard,#pinPop) .fc-a{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.1fr)}   /* 번호 팝업과 칸 폭을 같게 */
 #fCard #fcGraph{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);white-space:nowrap}
@@ -1482,6 +1576,9 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpTable .cmpScore{font-size:calc(20px * var(--fs));font-variant-numeric:tabular-nums}
 .cmpTable .cmpNa{grid-column:2/-1;font-weight:400;color:var(--text-muted)}
 .cmpTable .lvl{padding:var(--space-1) 0;background:var(--panel-highlight)}
+.cmpSafe{white-space:pre-line;color:var(--text);margin:0 0 var(--space-3)}.cmpTop{white-space:pre-line;margin:0 0 var(--space-2)}
+#favList [data-favgo]{display:block;width:100%;margin-top:var(--space-3)}
+#fishNote{width:100%}
 .cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
 .cmpSafe{margin:var(--space-1) 0 0;color:var(--text-muted);font-size:calc(var(--fs-caption) * var(--fs))}
 /* 오늘과 기록은 같은 아래 탭을 쓰고, 지도는 기존 화면을 유지한다. */
@@ -1584,7 +1681,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .todayAxis span{grid-area:1/1;justify-self:start;position:relative;left:50%;transform:translateX(-50%)}
 .todayAxis span:nth-child(2){left:26.5625%}.todayAxis span:nth-child(4){left:73.4375%}
 .todayAxis span:first-child,.todayAxis span:last-child{left:0;transform:none}.todayAxis span:last-child{justify-self:end}
-.todayExtremes{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--space-2);font-variant-numeric:tabular-nums}
+.todayExtremes{grid-template-columns:repeat(2,minmax(0,1fr));margin:var(--space-2) 0;font-variant-numeric:tabular-nums}
 .todayExtremes li{display:flex;flex-wrap:wrap;gap:0 5px}
 .todayPlot figcaption{margin-top:7px}
 .todayRock{border-color:var(--danger-outline)}
@@ -1593,6 +1690,26 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .todayRock .fishmapIcon{margin-inline-end:var(--space-1)}
 #todayRock>div{flex:1 1 180px;min-width:0}
 #fishStart{width:100%;margin-bottom:var(--preview-section-gap)}
+/* 방법과 시작 단추를 한 줄로: 추천 시간이 첫 화면에 더 위로 온다. 큰 글씨에서는 두 줄 */
+.todayStart{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:stretch;margin-bottom:var(--preview-section-gap)}
+.todayStart:not(:has(>:not([hidden]))){display:none}
+.todayStart>#todayWay{flex:1 1 9.5em;margin:0;gap:0;border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);overflow:hidden;background:var(--panel);font-size:calc(var(--fs-body)*var(--fs))}
+.todayStart>#todayWay[hidden]{display:none}
+.todayStart>#todayWay .btn{border:0;border-radius:0;background:transparent;min-height:48px;height:100%}
+.todayStart>#todayWay .btn+.btn{border-left:1px solid var(--line)}
+.todayStart>#todayWay .btn.on{background:var(--panel-highlight);color:var(--text);font-weight:800;box-shadow:inset 0 -3px 0 var(--accent)}
+.todayStart>#fishStart{flex:1 1 9.5em;width:auto;margin:0;min-height:48px}
+#todayRockLeave:empty{display:none}
+#todayRockLeave{margin:0;margin-top:var(--space-1);color:var(--text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs))}
+.plotKey{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);margin:var(--space-2) 0 0}
+.plotKey span{display:inline-flex;align-items:center;gap:6px}
+.plotKey svg{flex:none;width:22px;height:12px}
+.weekTop{margin:var(--space-3) 0;padding:var(--space-3);border-radius:var(--radius-md);background:var(--panel2)}
+.weekTop h4{margin:0 0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}
+.weekTop button{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--space-2);width:100%;min-height:48px;padding:var(--space-2) var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);color:var(--text);font:inherit;text-align:left}
+.weekTop button+button{margin-top:var(--space-2)}
+.weekTop button b{font-size:calc(var(--fs-body)*var(--fs))}
+.weekTop button .sc{margin-left:auto;font-weight:800;color:var(--accent)}
 .fishPrimary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 #todayFind .todayButton,.forecastKey .todayButton{margin-top:8px}
 #todayFind .todayButton{display:block;width:100%}
@@ -1619,7 +1736,12 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishSafety{color:var(--danger-text);font-weight:700}
 #fishWater{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px}
 #fishWater[hidden],#fishWaterGauge[hidden],#fishLocationCard[hidden]{display:none}
-.fishControls{display:grid;gap:8px}
+/* 2026-12-28: 나올 시각을 가장 크게, 히트!는 스크롤해도 탭 바 바로 위에 남는다 */
+.fishTiming[data-leave] #fishSafety{order:-1;margin:0 0 var(--space-2);font-size:min(calc(26px*var(--fs)),7vw);font-weight:800;line-height:1.2;word-break:keep-all}
+.fishTiming[data-leave] #fishTime{font-size:calc(var(--fs-hero)*var(--fs))}
+.fishControls{display:contents}
+.fishControls>*{margin-bottom:8px}
+#fishBite{position:sticky;bottom:0;z-index:5;width:100%;box-shadow:0 0 0 6px var(--bg)}
 #fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
 #fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
 #fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
@@ -1884,10 +2006,10 @@ html[data-theme=night] #pointDlg{
     <div class="crosshair" aria-hidden="true"></div>
     <button type="button" class="mapBackToday" id="backToday" aria-label="오늘로 돌아가기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 4.5 12.5 9 17"/><path d="M4.5 12.5H14a6 6 0 0 1 6 6"/></svg> 오늘로</button>
     <div class="side under" role="group" aria-label="지도 도구">
-      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="pinO" d="M12 19.5 5.5 11A6.5 6.5 0 1 1 18.5 11Z"/><circle class="pRing" cx="12" cy="11" r="2.2"/><circle class="dot pDot" cx="12" cy="11" r="2.4"/><path class="hair pSeek" d="M8 22.5H16"/><path class="hair pWave" d="M3.5 22.5Q7.7 19.8 12 22.5T20.5 22.5"/></svg></button>
-      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg></button>
-      <button class="ibtn btn btn--icon" id="mapFavBtn" title="저장한 자리" aria-label="저장한 자리"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button>
-      <button class="ibtn btn btn--icon" id="planBtn" title="자리 추천" aria-label="자리 추천" data-name="자리 추천"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg></button>
+      <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="pinO" d="M12 19.5 5.5 11A6.5 6.5 0 1 1 18.5 11Z"/><circle class="pRing" cx="12" cy="11" r="2.2"/><circle class="dot pDot" cx="12" cy="11" r="2.4"/><path class="hair pSeek" d="M8 22.5H16"/><path class="hair pWave" d="M3.5 22.5Q7.7 19.8 12 22.5T20.5 22.5"/></svg><span class="railN" aria-hidden="true">내 위치</span></button>
+      <button class="ibtn btn btn--icon" id="layersBtn" title="지도 보기" aria-label="지도 보기 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg><span class="railN" aria-hidden="true">지도 보기</span></button>
+      <button class="ibtn btn btn--icon" id="mapFavBtn" title="저장한 자리" aria-label="저장한 자리"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg><span class="railN" aria-hidden="true">저장</span></button>
+      <button class="ibtn btn btn--icon" id="planBtn" title="자리 추천" aria-label="자리 추천" data-name="자리 추천"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V21H4Z M8 2V6 M16 2V6 M10 11H15L11 18"/><path class="hair" d="M5 8H19"/></svg><span class="railN" aria-hidden="true">추천</span></button>
     </div>
     <!-- 검토 8 (build-117): 한 손으로는 지도를 줄일 수 없었다(두 손가락으로 모으기뿐).
          낱장 아이콘이 늘지 않게 둘을 한 칸에 붙여 뒀다. -->
@@ -1929,7 +2051,6 @@ html[data-theme=night] #pointDlg{
   </div></div>
     <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
-    <div id="onb" class="onbox" hidden role="dialog" aria-label="처음 안내"><div class="onbH">👋 처음 오셨나요?</div><div class="onbB"><span>📍 <b>지도를 눌러</b> 자리 고르기</span><span>🔍 <b>확대</b>하면 물 흐름이 떠요</span><span>🌊 <b>키 입력 없이</b></span><span>실제 예보를 바로 받아요</span></div><button id="onbX">알겠어요</button></div>
     <div class="pinpop" id="pinPop"></div>
     <div id="recCard" role="dialog" aria-labelledby="recCardTitle" hidden></div>
     <!-- F28 자리 카드: 시간 판 위의 두 단계 시트 -->
@@ -1941,7 +2062,7 @@ html[data-theme=night] #pointDlg{
       <div class="fc-h"><span class="nm" id="fcName">-</span><button class="star" id="fcStar" aria-label="저장한 자리" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></button><button class="x" id="fcClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
       <div class="cardSafety" id="iBan" role="status" hidden></div>
       <div class="pointMetrics">
-        <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
+        <div class="pointMetric"><div class="pointLabel"><span class="lb" id="slackLbl">다음 정조</span><button type="button" class="helpI" data-help="slack" aria-haspopup="dialog" aria-label="다음 정조 도움말"></button><span class="bdg soon" id="iSlackIn" style="display:none"></span></div><b class="pointValue" id="iSlack">—</b></div>
         <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="iSpeed">—</b><div class="pointMeta"><b id="iDir"></b> <span id="iState"></span><span class="wt" id="fcTemp"></span></div></div>
       </div>
       <div id="fcMore">
@@ -1958,7 +2079,7 @@ html[data-theme=night] #pointDlg{
       <div class="grip" id="infoGrip" title="끌어서 접기·펴기"><span></span></div>
       <div class="ihead">
         <div class="nm" id="iname">-</div>
-        <button type="button" class="btn" id="compareAdd" aria-label="비교에 담기">비교(0/2)</button>
+        <button type="button" class="btn" id="compareAdd" aria-label="비교에 담기 0/2">비교 담기</button>
         <button class="star" id="starBtn" aria-haspopup="dialog" aria-label="저장"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8Z"/></svg><span class="srOnly">저장</span></button>
         <button class="x" id="closeInfo" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button>
       </div>
@@ -2026,16 +2147,18 @@ html[data-theme=night] #pointDlg{
     </div>
     <div id="todayForecast" hidden>
     <section class="todayCard todayRow todayRock" id="todayRock" aria-labelledby="todayRockTitle" hidden>
-      <div><h2><span data-chart-icon="warning" aria-hidden="true"></span><span id="todayRockTitle">바위 잠김</span></h2><p class="todayNote" id="todayRockInfo"></p></div>
+      <div><h2><span data-chart-icon="warning" aria-hidden="true"></span><span id="todayRockTitle">바위 잠김</span></h2><p class="todayNote" id="todayRockInfo"></p><p id="todayRockLeave"></p></div>
       <button type="button" class="todayButton" id="todayAlert" aria-pressed="false">알림 켜기</button>
     </section>
     <div class="todayCard todayWxWarning" id="todayWxWarning" tabindex="-1" role="status" hidden><strong id="todayWxContext">파고·비 경고</strong><div id="warnChip"></div></div>
-    <div class="fpWB wayPick two" id="todayWay" role="group" aria-label="낚시 방법" hidden></div>
-    <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
+    <div class="todayStart">
+      <div class="fpWB wayPick two" id="todayWay" role="group" aria-label="낚시 방법" hidden></div>
+      <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
+    </div>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
       <div class="todayRow todayTitleRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayOpenMap">지도 보기</button><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
       <button type="button" class="todayButton todayTideLine" id="todayTide" aria-haspopup="dialog"><strong>지금 물때:</strong><strong id="todayMul">물때</strong><span class="todayNote" id="todayNext"></span></button>
-      <p class="todayNote" id="todayBestLabel" hidden></p>
+      <div class="ttlHelp winLbl"><p class="todayNote" id="todayBestLabel" hidden></p><button type="button" class="helpI" data-help="win" aria-haspopup="dialog" aria-label="승부시간 도움말"></button></div>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
         <button type="button" class="todayTag" id="todayWinScore" aria-expanded="false" aria-controls="todayScoreBox" hidden><span id="todayWinScoreText"></span></button>
@@ -2086,7 +2209,7 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="todayButton" id="fishRetry" hidden>따라가기 켜기</button>
     </section>
     <dl class="todayWeather fishConditions">
-      <div><dt class="todayNote">지금 유속</dt><dd id="fishFlow"></dd></div>
+      <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd></div>
       <div><dt class="todayNote">바람</dt><dd id="fishWind"></dd></div>
     </dl>
     <div class="todayCard todayRow forecastKey" id="fishKey" hidden>
@@ -2096,6 +2219,7 @@ html[data-theme=night] #pointDlg{
     <div class="fishControls">
       <div class="fpWB wayPick two" id="fishWayPick" role="group" aria-label="낚시 방법"></div>
       <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
+      <button type="button" class="todayButton" id="fishNote" hidden></button>
       <div class="fishTools">
         <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>기록 남기기</button>
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
@@ -2143,31 +2267,39 @@ html[data-theme=night] #pointDlg{
     <div id="todayPlaces"></div>
   </div>
 </div>
+<div class="panel" id="helpPanel" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="pbox"><h3><span id="helpTitle"></span><button type="button" class="x" id="helpClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3><div id="helpBody"></div></div></div>
+<div class="panel" id="onb" role="dialog" aria-modal="true" aria-labelledby="onbTitle"><div id="onbHole" aria-hidden="true"></div><div class="pbox">
+  <h3 class="onbTop" id="onbHead"><span id="onbCount"></span><button type="button" class="x" id="onbX">건너뛰기</button></h3>
+  <div aria-live="polite"><h2 id="onbTitle"></h2><p id="onbText"></p></div>
+  <div class="onbNav"><button type="button" class="btn" id="onbPrev">이전</button><button type="button" class="btn btn--primary" id="onbNext">다음</button></div>
+</div></div>
 <div class="panel" id="layerPanel" role="dialog" aria-modal="true" aria-label="지도 보기">
   <div class="pbox">
     <h3>지도 보기 <button class="x" id="layerClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></b></button>
-    <div class="lcell" style="margin-top:var(--space-2)"><button class="ibtn btn btn--icon" id="nightBtn" title="밤낚시 화면" aria-pressed="false"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3C10 4 8 7 9 10C10 14 15 15 19 11C15 12 12 8 14 3Z M3 17H21"/><path class="hair" d="M8 21H16"/></svg> 밤낚시</button></div>
-    <h4 class="fishmapLayerTitle">바다 상태</h4>
-    <div class="lgrid">
-      <div class="lcell"><button class="ibtn btn btn--icon on" id="flowBtn" aria-pressed="true" title="흐름선">흐름선</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="windBtn" aria-pressed="false" title="바람 영향">바람</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)">위성 수온</button></div>
-    </div>
-    <h4 class="fishmapLayerTitle">낚시 정보</h4>
-    <div class="lgrid">
-      <div class="lcell"><button class="ibtn btn btn--icon" id="fishingLayerBtn" aria-pressed="false">낚시 자리</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="rockBtn" aria-pressed="false" title="갯바위·간출암">바위</button></div>
+    <div class="lrows"><button type="button" class="btn lsw" id="nightBtn" aria-pressed="false" title="밤낚시 화면"><span class="lswN"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3C10 4 8 7 9 10C10 14 15 15 19 11C15 12 12 8 14 3Z M3 17H21"/><path class="hair" d="M8 21H16"/></svg> 밤낚시 화면</span><small>붉은색</small><i class="sw" aria-hidden="true"></i></button></div>
+    <div class="layHead"><h4 class="fishmapLayerTitle">바다 상태</h4><button type="button" class="helpI" data-help="sea" aria-haspopup="dialog" aria-label="바다 상태 도움말"></button></div>
+    <div class="lrows">
+      <button type="button" class="btn lsw on" id="flowBtn" aria-pressed="true" title="흐름선"><span class="lswN">물 흐름선</span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="windBtn" aria-pressed="false" title="바람 영향"><span class="lswN">바람 영향</span><small>항구 안쪽</small><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)"><span class="lswN">위성 수온</span><small>1~4일 전</small><i class="sw" aria-hidden="true"></i></button>
     </div>
     <div class="lchecks">
+      <label title="보라색 화살표로 조류예보 지점을 보여줘요"><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><svg class="ui cfArrow" viewBox="0 0 24 24"><path d="M5 17 19 7m0 0h-7m7 0v7"/></svg></span>조류예보 지점</span><small id="cfSwitchHint">확대하면</small></label>
+    </div>
+    <div class="layHead"><h4 class="fishmapLayerTitle">낚시 자리</h4><button type="button" class="helpI" data-help="spots" aria-haspopup="dialog" aria-label="낚시 자리 도움말"></button></div>
+    <div class="lrows">
+      <button type="button" class="btn lsw" id="fishingLayerBtn" aria-pressed="false"><span class="lswN">낚시 자리 표시</span><i class="sw" aria-hidden="true"></i></button>
+    </div>
+    <div class="lchecks spotSub">
       <label><input type="checkbox" role="switch" id="rockSpotChk" aria-labelledby="rockSpotName" aria-describedby="rockSpotHint" checked><span id="rockSpotName"><span class="spotKey spotPin k-rock" data-k="rock" aria-hidden="true"></span>갯바위</span><small id="rockSpotHint">공식 1,076곳</small></label>
       <label><input type="checkbox" role="switch" id="bwSpotChk" aria-labelledby="bwSpotName" aria-describedby="bwSpotHint" checked><span id="bwSpotName"><span class="spotKey spotPin k-bw" data-k="bw" aria-hidden="true"></span>방파제</span><small id="bwSpotHint">3,819곳</small></label>
       <label><input type="checkbox" role="switch" id="portSpotChk" aria-labelledby="portSpotName" aria-describedby="portSpotHint" checked><span id="portSpotName"><span class="spotKey spotPin k-port" data-k="port" aria-hidden="true"></span>어항</span><small id="portSpotHint">486곳</small></label>
     </div>
-    <h4 class="fishmapLayerTitle">안전 정보</h4>
-    <div class="lgrid">
-      <div class="lcell"><button class="ibtn btn btn--icon" id="banBtn" aria-pressed="false" title="낚시 금지구역 (참고용·현장 확인 필수)">낚시금지</button></div>
-      <div class="lcell"><button class="ibtn btn btn--icon" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의) — 많이 확대하면 표시">위험구역</button></div>
+    <div class="layHead"><h4 class="fishmapLayerTitle">안전</h4><button type="button" class="helpI" data-help="safe" aria-haspopup="dialog" aria-label="안전 도움말"></button></div>
+    <div class="lrows">
+      <button type="button" class="btn lsw" id="banBtn" aria-pressed="false" title="낚시 금지구역 (참고용·현장 확인 필수)"><span class="lswN">낚시 금지·제한 구역</span><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의)"><span class="lswN">사고 위험 구역</span><small>확대하면</small><i class="sw" aria-hidden="true"></i></button>
     </div>
     <div id="banLeg" class="banLegBox">
       <span class="bl"><span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span></span>
@@ -2176,15 +2308,17 @@ html[data-theme=night] #pointDlg{
       <span id="banLegSoon"></span>
     </div>
     <div class="lchecks">
-      <label><input type="checkbox" role="switch" id="safeSpotChk" aria-labelledby="safeSpotName" aria-describedby="safeSpotHint" checked><span id="safeSpotName"><span class="spotKey spotPin k-safe" data-k="safe" aria-hidden="true"></span>연안사고 구역</span><small id="safeSpotHint">해경 459곳</small></label>
+      <label><input type="checkbox" role="switch" id="safeSpotChk" aria-labelledby="safeSpotName" aria-describedby="safeSpotHint" checked><span id="safeSpotName"><span class="spotKey spotPin k-safe" data-k="safe" aria-hidden="true"></span>연안사고 구역</span><small id="safeSpotHint">확대하면</small></label>
     </div>
-    <h4 class="fishmapLayerTitle">지도 표시</h4>
+    <div class="layHead"><h4 class="fishmapLayerTitle">바위·갯벌</h4><button type="button" class="helpI" data-help="shore" aria-haspopup="dialog" aria-label="바위·갯벌 도움말"></button></div>
+    <div class="lrows">
+      <button type="button" class="btn lsw" id="rockBtn" aria-pressed="false" title="갯바위·간출암"><span class="lswN">물가 바위</span><small>잠김·드러남</small><i class="sw" aria-hidden="true"></i></button>
+    </div>
     <div class="lchecks">
-      <label title="보라색 화살표로 조류예보 지점을 보여줘요"><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><svg class="ui cfArrow" viewBox="0 0 24 24"><path d="M5 17 19 7m0 0h-7m7 0v7"/></svg></span>조류예보 지점</span><small id="cfSwitchHint">확대하면</small></label>
       <label title="서해·남해 갯벌 범위를 점선으로 보여줘요 · 영종도 북쪽은 자료가 없어요"><input type="checkbox" role="switch" id="tidalChk" aria-labelledby="tidalSwitchName" aria-describedby="tidalSwitchHint"><span id="tidalSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><i class="dotLine"></i></span>갯벌 범위 점선</span><small id="tidalSwitchHint">확대하면</small></label>
     </div>
     <!-- U-20 (build-50): 설정은 켜고 끄는 버튼이 아니므로 줄을 긋고 맨 아래 넓은 줄로 -->
-    <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span><span data-chart-icon="settings"></span> 설정 · 키 · 백업</span><span class="lgo">›</span></button>
+    <hr class="lsep"><button class="btn lrow" id="setBtn" title="설정"><span><span data-chart-icon="settings"></span> 설정</span><span class="lgo">›</span></button>
     <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
   </div>
 </div>
@@ -2274,19 +2408,65 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <h3>설정 <button class="x" id="setClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <button type="button" id="acctEntry" data-hap="tick" hidden><span><b>내 계정</b><small id="acctEntrySub">로그인하면 다른 폰에서도 봐요</small></span><span aria-hidden="true">›</span></button>
-    <!-- U-24 (build-50 2차): 자주 바꾸는 3개만 펼쳐 두고 나머지는 접는 묶음 4개 -->
-    <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 표시 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s (초속 미터)</option><option value="km/h">km/h (킬로미터/시간)</option><option value="kn">노트 (kn)</option></select></div>
-    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">'낚시 어려움' 시작 유속</label><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
-    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 안전 알림 시각</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
-    <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label><input type="checkbox" id="hapChk" aria-label="탭·저장 진동" aria-describedby="hapNote" style="width:auto;height:auto"> <span data-chart-icon="vibrate" aria-hidden="true"></span><span>탭·저장 진동</span><small id="hapNote">물 차오름 경고는 별도</small></label></div>
+    <h4 class="setT">화면</h4>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기</span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system"><span data-chart-icon="system"></span> 시스템</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(폰 글꼴 설정 위에 적용)</small></span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 방식 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))">(자동 = 서해 7물식, 그 밖 8물식)</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름 방식"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
-    <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="zoomButtonsChk"> 지도 확대·축소 단추 표시</label></div>
-    <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 패턴에 추정값 쓰기</label></div>
+    <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="zoomButtonsChk"> 지도에 확대·축소 단추 표시</label></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))"><br>같은 날도 방식에 따라 이름이 달라요.<br>자동: 서해 7물식, 그 밖 8물식</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
+    <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="kn">노트(kn)</option></select></div>
+    <h4 class="setT">예보와 알림</h4>
+    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 안전 알림 미리 받기</span><select id="alertLead" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
+    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">낚시하기 어려운 유속</label><button type="button" class="helpI" data-help="hard" aria-haspopup="dialog" aria-label="낚시하기 어려운 유속 도움말"></button><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
+    <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label><input type="checkbox" id="hapChk" aria-label="누를 때 진동" aria-describedby="hapNote" style="width:auto;height:auto"> <span data-chart-icon="vibrate" aria-hidden="true"></span><span>누를 때 진동</span><small id="hapNote">물 차오름 경고는 꺼도 울려요</small></label></div>
+    <h4 class="setT">기록과 백업</h4>
+    <div class="namebox" style="align-items:center"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 짐작한 물때도 세기</label><button type="button" class="helpI" data-help="est" aria-haspopup="dialog" aria-label="짐작한 물때도 세기 도움말"></button></div>
+    <div class="sgroups">
+      <details class="sgrp" id="grpBak"><summary><span><span data-chart-icon="backup"></span> 백업·옮기기</span><em id="sumBak"></em></summary><div class="sbody">
+    <div class="namebox" style="margin-top:var(--space-3)">
+      <button class="btn" id="bakOut"><span data-chart-icon="backup"></span> 백업 내보내기</button>
+      <button class="btn" id="bakIn"><span data-chart-icon="import"></span> 백업 가져오기</button>
+    </div>
+    <div id="bakBox" style="display:none;margin-top:var(--space-2)">
+      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르거나 백업 글·설정 링크를 붙여넣으세요. <br>새 백업에는 인증키가 들어가지 않아요.</div>
+      <input type="file" id="bakFile" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
+      <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
+      <label><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 자료 열쇠(인증키)도 되살리기</label>
+      <div id="bakPreview" role="status"></div>
+      <div class="namebox" id="bakChoices" hidden>
+        <button class="btn" id="bakMerge">합치기</button><button class="btn" id="bakReplace">교체</button><button class="btn" id="bakCancel">취소</button>
+      </div>
+      <button class="btn btn--primary" id="bakApply" style="width:100%;margin-top:var(--space-2)">백업 내용 확인</button>
+    </div>
+    <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="xferOut" style="flex:1"><span data-chart-icon="export"></span> 설정 옮기기 링크</button></div>
+    <div id="xferBox" style="display:none;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))">
+      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfKey"> 공공데이터 키</label>
+      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfVw"> 브이월드 키 (주소)</label>
+      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav" checked> <span class="starKey"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8Z"/></svg></span> 저장한 자리</label>
+      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 7일 동안 유효해요. 인증키를 담았다면 받을 사람에게만 보내세요. 설치한 웹앱에서는 ‘백업 가져오기’에 붙여넣으세요.</div>
+      <button class="btn btn--primary" id="xferMake" style="width:100%">링크 만들어 보내기</button>
+    </div>
+      </div></details>
+    </div>
+    <h4 class="setT">도움말</h4>
     <div class="namebox"><button class="btn" id="onbAgain" style="flex:1">처음 안내 다시 보기</button></div>
     <div class="sgroups">
-      <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 예보 받기</span><em id="sumKey"></em></summary><div class="sbody">
+      <details class="sgrp" id="grpTest"><summary><span><span data-chart-icon="test"></span> 문제 해결</span><em>예보가 안 나올 때</em></summary><div class="sbody">
+        <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="diagBtn" style="flex:1"><span data-chart-icon="search"></span> 진단 보내기</button></div>
+      </div></details>
+      <details id="creditsBox" class="sgrp"><summary><span><span data-chart-icon="map"></span> 자료 출처</span></summary><div class="sbody">
+      <ul class="creditList">
+        <li><b>지도</b> 브이월드(국토교통부) · 보조 위성 지도 Esri, Maxar, Earthstar Geographics · 보조 일반 지도 OpenStreetMap 기여자 · 지도 엔진 Leaflet</li>
+        <li><b>해양 예보·조석·암초</b> 국립해양조사원(해양예보, 조석예보, 전자해도)</li>
+        <li><b>날씨</b> 기상청(단기예보, 지상 관측)</li>
+        <li><b>수온</b> 국립수산과학원(실시간 수온)</li>
+        <li><b>갯바위 낚시 포인트</b> 해양수산부(공공데이터포털, 2022-12-31 기준)</li>
+        <li><b>방파제·어항</b> 국립해양조사원(해안선), 해양수산부(어항·항만), 해양경찰청(인명구조장비함·연안사고 구역), 통영시 · 일부 © OpenStreetMap contributors (ODbL 1.0)</li>
+      </ul>
+      </div></details>
+    </div>
+    <h4 class="setT">고급</h4>
+    <div class="sgroups">
+      <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 예보 연결</span><em id="sumKey"></em></summary><div class="sbody">
     <p class="keyFree"><b>키 없이 바로 쓸 수 있어요.</b><br>예보는 서버가 받아서 나눠 줘요.<br>아래 키는 넣지 않아도 돼요.</p>
     <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (선택 — 서버가 안 될 때 사용)</div>
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
@@ -2300,60 +2480,23 @@ html[data-theme=night] #pointDlg{
       <button class="btn" id="keyTest" style="flex:1">연결 시험</button>
     </div>
       </div></details>
-      <details class="sgrp" id="grpBak"><summary><span><span data-chart-icon="backup"></span> 백업·옮기기</span><em id="sumBak"></em></summary><div class="sbody">
-    <div class="namebox" style="margin-top:var(--space-3)">
-      <button class="btn" id="bakOut"><span data-chart-icon="backup"></span> 백업 내보내기</button>
-      <button class="btn" id="bakIn"><span data-chart-icon="import"></span> 백업 가져오기</button>
-    </div>
-    <div id="bakBox" style="display:none;margin-top:var(--space-2)">
-      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르거나 백업 글·설정 링크를 붙여넣으세요. 새 백업에는 인증키와 연결 주소가 빠집니다.</div>
-      <input type="file" id="bakFile" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
-      <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
-      <label><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 자료 열쇠(인증키)도 되살리기</label>
-      <div id="bakPreview" role="status"></div>
-      <div class="namebox" id="bakChoices" hidden>
-        <button class="btn" id="bakMerge">합치기</button><button class="btn" id="bakReplace">교체</button><button class="btn" id="bakCancel">취소</button>
-      </div>
-      <button class="btn btn--primary" id="bakApply" style="width:100%;margin-top:var(--space-2)">백업 내용 확인</button>
-    </div>
-    <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="xferOut" style="flex:1"><span data-chart-icon="export"></span> 설정 옮기기 링크 (아이폰·다른 폰)</button></div>
-    <div id="xferBox" style="display:none;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))">
-      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfKey"> 공공데이터 키</label>
-      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfVw"> 브이월드 키 (주소)</label>
-      <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav" checked> <span class="starKey"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8Z"/></svg></span> 저장한 자리</label>
-      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 7일 동안 유효해요. 인증키를 담았다면 받을 사람에게만 보내세요. 설치한 웹앱에서는 ‘백업 가져오기’에 붙여넣으세요.</div>
-      <button class="btn btn--primary" id="xferMake" style="width:100%">링크 만들어 보내기</button>
-    </div>
-      </div></details>
       <details class="sgrp" id="grpMap"><summary><span><span data-chart-icon="settings"></span> 계산·보정 방식</span><em id="sumMap"></em></summary><div class="sbody">
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="tbChk" style="width:auto;height:auto"> 조석을 이 자리 좌표로 보정 (TideBED) <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(끄면 예전 관측소 방식)</span></label></div>
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="depthChk" style="width:auto;height:auto"> <span data-chart-icon="anchor"></span> 항내 추정에 수심 반영 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(가장 크게 확대했을 때)</span></label></div>
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="preChk" style="width:auto;height:auto"> <span data-chart-icon="advance"></span> 다음 시각 미리 계산 <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(쉴 때 앞 12시간 치, 시간 막대가 바로 뜸)</span></label></div>
-    <div class="namebox" style="margin-top:var(--space-3)"><label style="font-size:calc(var(--fs-title)*var(--fs));display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="divfChk" style="width:auto;height:auto"> <span><span id="divfIcon"></span> 흐름 보정</span> <span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">(관측점 사이를 메꿀 때 생기는 '물이 솟는' 오류 줄임 · 숫자는 그대로)</span></label></div>
+    <label class="calcRow"><input type="checkbox" id="tbChk"><span><b>조석을 이 자리에 맞춰 보정</b><small>끄면 가까운 관측소 값을 써요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="depthChk"><span><b>항구 안 흐름에 수심 반영</b><small>지도를 많이 확대했을 때만 써요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="preChk"><span><b>다음 시각 미리 계산</b><small>시간 막대를 옮기면 바로 보여요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="divfChk"><span><b><span id="divfIcon"></span> 흐름 보정</b><small>예보 지점 사이의 오차를 줄여요</small></span></label>
       </div></details>
-      <details class="sgrp" id="grpTest"><summary><span><span data-chart-icon="test"></span> 문제 해결</span><em>예보가 안 나올 때</em></summary><div class="sbody">
-        <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="diagBtn" style="flex:1"><span data-chart-icon="search"></span> 진단 보내기</button></div>
-    <details style="margin-top:var(--space-3);background:var(--panel2)"><summary style="font-size:calc(var(--fs-body)*var(--fs))">고급 · 개발용 시험과 자료 설정</summary>
+      <details class="sgrp" id="grpDev"><summary><span><span data-chart-icon="test"></span> 개발자 도구</span><em>시험·자료 주소</em></summary><div class="sbody">
+
     <div class="namebox" style="margin-top:var(--space-2);flex-direction:column;align-items:stretch"><button class="btn" id="tbTest"><span data-chart-icon="test"></span> 조석 시험 (TideBED 응답 보기)</button><button class="btn" id="sstTest" style="margin-top:var(--space-2)"><span data-chart-icon="satellite"></span> 위성 수온 받기 시험</button><input id="shTestIn" type="text" placeholder="지도 앱 공유 글 붙여넣기" style="margin-top:var(--space-2)"><button class="btn" id="shTest" style="margin-top:var(--space-2)"><span data-chart-icon="test"></span> 공유 링크 시험</button><pre id="tbOut" style="display:none;white-space:pre-wrap;word-break:break-all;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));background:var(--panel2);border-radius:var(--radius-sm);padding:var(--space-2);margin:var(--space-2) 0 0;max-height:220px;overflow:auto"></pre></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><button class="btn" id="scBtn"><span data-chart-icon="chart"></span> 점수 점검 (잡은 기록과 점수 비교)</button><div id="scOut" style="display:none;margin-top:var(--space-2)"></div></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><button class="btn" id="scBtn"><span data-chart-icon="chart"></span> 점수 점검</button><div id="scOut" style="display:none;margin-top:var(--space-2)"></div></div>
       <div class="empty" style="padding:var(--space-1) 0 var(--space-1)">요청 주소 (활용신청 화면의 주소와 다르면 수정)</div>
       <div class="namebox"><input id="urlIn"></div>
       <div class="empty" style="padding:var(--space-1) 0 var(--space-hair)">칸 이름 직접 지정 (비우면 자동)</div>
       <div class="namebox"><input id="f_dir" placeholder="유향 칸 (예: crdir)"><input id="f_speed" placeholder="유속 칸 (예: crsp)"></div>
       <div class="namebox"><label style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);display:flex;align-items:center;gap:var(--space-1)"><input type="checkbox" id="dirFrom" style="width:auto;height:auto"> 방향이 반대로 보이면 체크</label></div>
-    </details>
       </div></details>
     </div>
-    <details id="creditsBox" style="margin-top:var(--space-3);background:var(--panel2)"><summary style="font-size:calc(var(--fs-body)*var(--fs))">자료 출처</summary>
-      <ul class="creditList">
-        <li><b>지도</b> 브이월드(국토교통부) · 보조 위성 지도 Esri, Maxar, Earthstar Geographics · 보조 일반 지도 OpenStreetMap 기여자 · 지도 엔진 Leaflet</li>
-        <li><b>해양 예보·조석·암초</b> 국립해양조사원(해양예보, 조석예보, 전자해도)</li>
-        <li><b>날씨</b> 기상청(단기예보, 지상 관측)</li>
-        <li><b>수온</b> 국립수산과학원(실시간 수온)</li>
-        <li><b>갯바위 낚시 포인트</b> 해양수산부(공공데이터포털, 2022-12-31 기준)</li>
-        <li><b>방파제·어항</b> 국립해양조사원(해안선), 해양수산부(어항·항만), 해양경찰청(인명구조장비함·연안사고 구역), 통영시 · 일부 © OpenStreetMap contributors (ODbL 1.0)</li>
-      </ul>
-    </details>
     <pre id="testOut" style="white-space:pre-wrap;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);margin:var(--space-3) 0 0;max-height:30vh;overflow:auto"></pre>
   </div>
 </div>
@@ -2364,11 +2507,11 @@ html[data-theme=night] #pointDlg{
     <div class="empty" id="tideSub" style="padding:0"></div>
     <ul class="tidelist" id="tideList"></ul>
     <section class="tideCast" aria-labelledby="tideCastTitle">
-      <h4 id="tideCastTitle">물돌이 전후표</h4>
-      <label for="tideCastTime">캐스팅 시각</label>
+      <h4 id="tideCastTitle">낚시할 때 물높이</h4>
+      <label for="tideCastTime">낚시할 날짜와 시간</label>
       <input type="datetime-local" id="tideCastTime" lang="ko">
       <div id="tideCastPlot" hidden>
-        <svg id="tideCastSvg" viewBox="0 8 366 106" role="img" aria-label="조위 곡선과 캐스팅 시각을 가리키는 세로 점선">
+        <svg id="tideCastSvg" viewBox="0 8 366 106" role="img" aria-label="물높이 곡선과 고른 시간을 가리키는 세로 점선">
           <path id="tideCastCurve"/><line id="tideCastLine" y1="14" y2="106"/>
         </svg>
       </div>
@@ -2381,7 +2524,7 @@ html[data-theme=night] #pointDlg{
 </div>
 <div class="panel" id="weekPanel" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
   <div class="pbox">
-    <h3 id="weekTitle">이번 주 보기 <button class="x" id="weekClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
+    <h3><span class="ttlHelp"><span id="weekTitle">이번 주 보기</span><button type="button" class="helpI" data-help="week" aria-haspopup="dialog" aria-label="이번 주 보기 도움말"></button></span> <button class="x" id="weekClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <div class="weekHead"><button type="button" class="todayButton" id="weekPrev" aria-label="이전 주"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><b id="weekRange"></b><button type="button" class="todayButton" id="weekNext" aria-label="다음 주"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
     <div id="weekBody"></div>
   </div>
@@ -2390,17 +2533,17 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <div class="phead">
     <h3>출조 도우미 <button class="x" id="planClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <div class="ptabs" role="tablist" aria-label="출조 도우미 탭"><button data-tab="rec" class="btn btn--secondary on" role="tab" aria-selected="true">추천</button><button class="btn btn--secondary" data-tab="plan" role="tab" aria-selected="false"><span data-chart-icon="date"></span> 날짜별</button><button class="btn btn--secondary" data-tab="log" role="tab" aria-selected="false"><span data-chart-icon="log"></span> 기록</button></div>
+    <div class="ptabs" role="tablist" aria-label="출조 도우미 탭"><button data-tab="rec" class="btn btn--secondary on" role="tab" aria-selected="true">추천</button><button class="btn btn--secondary" data-tab="plan" role="tab" aria-selected="false"><span data-chart-icon="date"></span> 날짜별</button><button class="btn btn--secondary" data-tab="log" role="tab" aria-selected="false" style="display:none"><span data-chart-icon="log"></span> 기록</button></div>
     </div>
     <div class="namebox"><button class="btn" id="favBtn" title="저장한 자리" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 저장한 자리 ›</button></div>
     <div id="tabPlan" style="display:none">
       <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
-      <div class="plg"><span><i style="background:#ff8a5c"></i>사리 쪽</span><span><i style="background:#f6c445"></i>중간</span><span><i style="background:#3fa7c9"></i>조금 쪽</span><span><span id="planSunLegend"></span> 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div>
+      <div class="calHelp"><span>흐린 칸은 유속 예보가 아직 없는 날이에요.</span><button type="button" class="helpI" data-help="week" aria-haspopup="dialog" aria-label="달력 보는 법"></button><span id="planSunLegend" hidden></span></div>
       <div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
       <div class="pcal" id="planCal" role="grid" aria-label="3주 달력"></div>
       <div id="planDay"></div>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))" data-plannote>승부 시간 = 만조·간조 앞뒤 1시간 30분 · 조차 세기는 이 3주 안에서 비교 · 유속은 예보가 있는 약 7일, 바람은 약 3일만</div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))" data-plannote>유속은 약 7일, 바람은 약 3일 뒤까지 나와요.</div>
     </div>
     <div id="tabRec">
       <!-- U-11 (build-49): 어디 기준으로 — 찍은 자리 주변 · 내 위치 주변 · 지역(시·도 → 시·군·구 → 읍·면·동) -->
@@ -2415,7 +2558,7 @@ html[data-theme=night] #pointDlg{
       <div class="empty" id="recSub" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
       <ul class="plan" id="recList"></ul>
       <button class="btn" id="recShow" style="width:100%;margin-top:var(--space-2);display:none"><span data-chart-icon="map"></span> 지도에서 핀으로 보기</button>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">⚠️ 참고용: 유속 예보·간출암·물때 규칙으로 계산한 후보예요. 진입로·낚시 금지 구역·안전은 확인하지 못해요 · 행정구역: 통계청 SGIS(2018, 공공누리 1유형)</div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">예보로 계산한 참고용 자리예요.<br>진입로·낚시 금지·안전은 직접 확인하세요.<br><small>행정구역: 통계청 SGIS(2018, 공공누리 1유형)</small></div>
     </div>
     <div id="tabLog" style="display:none">
       <section id="logGuide" hidden>
@@ -2425,19 +2568,20 @@ html[data-theme=night] #pointDlg{
         <button type="button" class="btn" id="photoAdd2">기록 남기기</button>
       </section>
       <section id="logSumCard" aria-label="잡은 기록 요약">
-      <div id="logHead"><strong id="logCount"></strong><p id="logSum"></p></div>
+      <div id="logHead"><div class="lhTop"><strong id="logCount"></strong><button type="button" class="btn btn--primary" id="photoAdd">기록 남기기</button></div><p id="logSum"></p></div>
+      <div class="insTabs" role="tablist" aria-label="기록 보기"><button type="button" role="tab" id="insTabList" aria-selected="true" aria-controls="logList" data-ins="-1">기록</button><button type="button" role="tab" id="insTabPat" aria-selected="false" aria-controls="logPat" data-ins="0">잘 잡힌 때</button><button type="button" role="tab" id="insTabStat" aria-selected="false" aria-controls="logStatsBox" data-ins="1">통계</button></div>
       <div id="wayFlt"></div>
+      <div id="fishFlt" aria-label="기록 목록 어종"></div>
       <div id="statFlt" aria-label="통계·패턴 어종"></div>
       <section id="logInsight" aria-label="패턴과 통계">
-        <div class="insTabs" role="tablist" aria-label="요약 보기"><button type="button" role="tab" id="insTabPat" aria-selected="true" aria-controls="logPat" data-ins="0">잘 잡힌 때</button><button type="button" role="tab" id="insTabStat" aria-selected="false" aria-controls="logStatsBox" data-ins="1">기록 통계</button></div>
+
         <div class="insTrack" id="insTrack" data-hswipe>
           <div id="logPat" class="insPane" role="tabpanel" aria-labelledby="insTabPat"></div>
-          <div id="logStatsBox" class="insPane" role="tabpanel" aria-labelledby="insTabStat"><h4 class="insH">잡은 기록 통계</h4><div id="catchStats" class="fishmapStatus"></div></div>
+          <div id="logStatsBox" class="insPane" role="tabpanel" aria-labelledby="insTabStat"><div id="catchStats" class="fishmapStatus"></div></div>
         </div>
       </section>
       </section>
-      <div id="logListRow"><h2 id="logListHead">최근 기록</h2><button type="button" class="btn" id="photoAdd">기록 남기기</button></div>
-      <div id="fishFlt" class="fltRow" aria-label="기록 목록 어종"></div>
+      <div id="logListRow"><h2 id="logListHead" class="srOnly">최근 기록</h2></div>
       <ul class="plan" id="logList"></ul>
       <p class="empty" id="fishFltNone" hidden>고른 어종의 기록이 없어요 · 위 ‘필터’에서 바꿔 보세요</p>
       <!-- build-137: 켬/끔은 네모(67×20px)만 눌리던 것을 줄 전체(44px)로 넓혔다 -->
@@ -2470,9 +2614,9 @@ html[data-theme=night] #pointDlg{
     <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요.<br>기록은 이 휴대폰에 저장돼요.</p>
     <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
-        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록 저장하기</button>
-        <button class="btn" id="logImp"><span data-chart-icon="import"></span> 저장해 둔 기록 불러오기</button>
-        <p class="note">가져오면 기존 기록이 모두 바뀌어요. 되돌릴 수 있어요.</p>
+        <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록 내보내기</button>
+        <button class="btn" id="logImp"><span data-chart-icon="import"></span> 기록 파일 열기</button>
+        <p class="note">파일을 열면 지금 기록이 파일 내용으로 바뀌어요.<br>되돌릴 수 있어요.</p>
         <input type="file" id="logFile" accept=".csv,text/csv,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
         <button class="btn" id="logUndoImp" style="display:none;flex:1 1 100%"></button>
         <details id="logPasteWrap" style="flex:1 1 100%"><summary id="logPasteSum">붙여넣기로 가져오기</summary>
@@ -2488,7 +2632,7 @@ html[data-theme=night] #pointDlg{
     <div id="photoChoose">
       <button type="button" class="btn btn--primary phOpt" id="photoShoot" data-hap="selection"><span data-chart-icon="camera" aria-hidden="true"></span><span><b>카메라로 찍기</b><small id="photoShootSub">찍은 시각·위치로 기록을 만들어요</small></span></button>
       <button type="button" class="btn phOpt" id="photoPick" data-hap="selection"><span data-chart-icon="album" aria-hidden="true"></span><span><b>앨범에서 고르기</b><small>사진의 찍은 시각·위치로 기록을 만들어요</small></span></button>
-      <button type="button" class="btn phOpt" id="photoManual" data-hap="selection"><span data-chart-icon="pen" aria-hidden="true"></span><span><b>사진 없이 넣기</b><small>시각·자리·어종만 적어서 기록해요</small></span></button>
+      <button type="button" class="btn phOpt" id="photoManual" data-hap="selection"><span data-chart-icon="pen" aria-hidden="true"></span><span><b>직접 입력</b><small>시각·자리·어종만 적어서 기록해요</small></span></button>
       <p class="phNote" id="photoStoreNote">앱에는 작게 줄인 사진만 저장해요.</p>
     </div>
     <input type="file" id="photoFile" accept="image/*" multiple style="display:none" aria-hidden="true" tabindex="-1">
@@ -2497,14 +2641,14 @@ html[data-theme=night] #pointDlg{
       <div class="phRow" id="photoRow"><img id="photoThumb" alt="고른 사진 작게 보기"><p class="moveLead" id="photoTimeMsg" style="margin:0"></p></div>
       <label for="photoTime">찍은 시각</label><input type="datetime-local" id="photoTime">
       <label for="photoPlace">자리</label><select id="photoPlace"></select>
-      <label for="photoName">자리 이름 (선택)</label><input type="text" id="photoName" maxlength="30" autocomplete="off" placeholder="예: 늑도항">
+      <label for="photoName">기록에 남길 이름 (선택)</label><input type="text" id="photoName" maxlength="30" autocomplete="off" placeholder="예: 늑도항">
       <div id="photoWay"></div>
       <label for="photoFish">어종</label><div class="fishRow"><input type="text" id="photoFish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어"><button type="button" class="btn" data-fishpick="photoFish">목록 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></div><div id="photoFishChips"></div>
       <div id="photoCombos"></div>
       <label for="photoMemo">메모 (선택)</label><input type="text" id="photoMemo" maxlength="80" autocomplete="off" placeholder="비우면 ‘사진 기록’">
       <p class="phErr" id="photoErr" role="alert" hidden></p>
       <div id="photoDup" hidden><button type="button" class="btn" id="photoAttach">그 기록에 사진 붙이기</button><button type="button" class="btn" id="photoMore">따로 하나 더 넣기</button></div>
-      <div class="btns"><button type="button" class="btn" id="photoBack">다시 고르기</button><button type="button" class="btn btn--primary" id="photoSave">기록 넣기</button></div>
+      <div class="btns"><button type="button" class="btn" id="photoBack">다시 고르기</button><button type="button" class="btn btn--primary" id="photoSave">기록 저장</button></div>
     </div>
   </div>
 </div>
@@ -2534,11 +2678,11 @@ html[data-theme=night] #pointDlg{
     <h3>저장한 자리 <button class="x" id="favClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <div id="favList"></div>
     <div class="namebox" style="margin-top:var(--space-3)">
-      <button class="btn" id="favExport" style="flex:1"><span data-chart-icon="export"></span> 백업 보내기</button>
-      <button class="btn" id="favImportOpen" style="flex:1"><span data-chart-icon="import"></span> 백업 넣기</button>
+      <button class="btn" id="favExport" style="flex:1"><span data-chart-icon="export"></span> 자리 목록 보내기</button>
+      <button class="btn" id="favImportOpen" style="flex:1"><span data-chart-icon="import"></span> 자리 목록 붙여넣기</button>
     </div>
     <div id="favImportBox" style="display:none;margin-top:var(--space-2)">
-      <textarea id="favImportText" placeholder="백업한 글을 여기에 붙여넣기" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))"></textarea>
+      <textarea id="favImportText" placeholder="받은 자리 목록을 붙여넣으세요" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))"></textarea>
       <button class="btn btn--primary" id="favImport" style="width:100%;margin-top:var(--space-2)">추가하기</button>
     </div>
   </div>
@@ -5796,6 +5940,8 @@ function banMatches(lat,lon){
   }
   return found.sort((a,b)=>safetyOrder.indexOf(a.k)-safetyOrder.indexOf(b.k)||String(a.n).localeCompare(String(b.n),'ko'));
 }
+// 상세·비교에 쓰는 안내: 항만구역은 할 일을 먼저 말한다(근거 문구 '항만법 항만구역'은 이름과 겹쳐 뺀다)
+const banGuide=z=>z.k==='항만'?[z.n,'항만구역'].filter(Boolean).join(' · ')+'\n낚시가 제한될 수 있어요.\n낚시 전에 항만청에 확인해 주세요.':banStatusText(z)+(z.b?' · '+z.b:'');
 function banStatusText(z){
   if(!BAN.data)return BAN.error?'통제 정보를 확인하지 못했어요':'통제 정보 확인 중';
   if(!z)return '';   // 2026-12-06 사용자 지시: 걸리는 것이 없으면 **아무 말도 안 한다**
@@ -6192,7 +6338,7 @@ function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
 function renderTideCast(ser,value){
   const plot=$('#tideCastPlot'), status=$('#tideCastStatus'), at=Date.parse(value);
   plot.hidden=true; $('#tideCastRows').hidden=$('#tideCastFish').hidden=true;
-  if(!value){status.textContent='캐스팅 시각을 골라 주세요';return;}
+  if(!value){status.textContent='날짜와 시간을 골라 주세요';return;}
   if(!ser.t?.length){status.textContent='조석 자료가 없어요';return;}
   if(tideAtMs(ser,at)==null){status.textContent='예보 범위 밖이에요';return;}
   const ex=tideExtremes(ser,at-14*3600e3,at+14*3600e3).filter(e=>e.ms>=ser.t[0]&&e.ms<=ser.t.at(-1));
@@ -6213,13 +6359,13 @@ function renderTideCast(ser,value){
     const delta=upcoming?`${duration} 남았어요`:m?`${duration} 전`:e.ms===at?'지금':'1분 이내';
     return `<p><b>${upcoming?'다음':'직전'} ${e.hi?'만조':'간조'} ${day}${hhmm(e.ms)}</b> · ${delta}</p>`;
   };
-  status.innerHTML=row(prev,false)+row(next,true);
+  status.innerHTML=`<p><b>이때 물높이 ${tideAtMs(ser,at).toFixed(1)} m</b></p>`+row(prev,false)+row(next,true);
   // 시간대별 목록: 캐스팅 시각부터 이어지는 만조·간조와 물높이(예보값). 준비·좋음 같은 판정은 어종별 근거가 없어 넣지 않는다.
   const day=ms=>new Date(ms).toDateString()===new Date(at).toDateString()?'':`${new Date(ms).getMonth()+1}/${new Date(ms).getDate()} `;
   const ph=tidePhaseFrom(ex,at), castRow=(ms,name,h)=>`<li><b>${day(ms)}${hhmm(ms)}</b><span>${name}</span><small>물높이 ${h.toFixed(1)} m</small></li>`;
   const later=tideExtremes(ser,at+60000,at+26*3600e3).filter(e=>e.ms<=ser.t.at(-1)), seq=[];
   for(const e of later){const q=seq.at(-1)||next; if(e.ms-q.ms>11*3600e3)break; seq.push(e); if(seq.length===3)break;}
-  $('#tideCastRows').innerHTML=castRow(at,`캐스팅${ph?` · ${ph.name}`:''}`,tideAtMs(ser,at))+seq.map(e=>castRow(e.ms,e.hi?'만조':'간조',e.h)).join('');
+  $('#tideCastRows').innerHTML=castRow(at,`고른 시간${ph?` · ${ph.name}`:''}`,tideAtMs(ser,at))+seq.map(e=>castRow(e.ms,e.hi?'만조':'간조',e.h)).join('');
   $('#tideCastRows').hidden=false;
   const card=SPECIES.cards?.get(pref('fishTarget','')), box=$('#tideCastFish');
   if(card){box.innerHTML=`<b>${escH(card.name)} 입질</b>`+[].concat(card.lines?.tide||[]).map(x=>`<span class="ts">${escH(x)}</span>`).join(''); box.hidden=false;}
@@ -6425,7 +6571,7 @@ function moonTimes(dayMs,lat,lng){let rise=null,set=null,p=moonAlt(dayMs,lat,lng
   return {rise,set};}
 function moonText(dayMs,lat,lng,short){const ph=moonPhase(dayMs+21*3600e3), mt=moonTimes(dayMs,lat,lng);
   if(short)return `${ph.pct}%`;
-  return `🌙 ${ph.name} ${ph.pct}%`+(mt.rise||mt.set?` (${[mt.rise?'뜸 '+hhmm(mt.rise):'',mt.set?'짐 '+hhmm(mt.set):''].filter(Boolean).join(' · ')})`:'')+(ph.pct>=80?' — 밤이 밝아요':ph.pct<=15?' — 밤이 어두워요':'');}
+  return `🌙 ${ph.name} ${ph.pct}%`+(mt.rise||mt.set?` (${[mt.rise?'뜸\u00a0'+hhmm(mt.rise):'',mt.set?'짐\u00a0'+hhmm(mt.set):''].filter(Boolean).join(' · ')})`:'')+(ph.pct>=80?' — 밤이 밝아요':ph.pct<=15?' — 밤이 어두워요':'');}
 // ── 앞바람·뒷바람 (REQ-64): 이 자리에서 바다가 있는 쪽(바라보는 방향)과 바람이 불어오는 쪽 비교 ──
 // 바다 쪽: 화면 바다판별(16방향 × 120·250·400m)로 물 쪽 평균 방향. 판별 전이면 유속 예보 칸(바다 점) 쪽으로
 function seaDir(lat,lng){let x=0,y=0,n=0,t=0; const K=111320, cl=Math.cos(lat*Math.PI/180);
@@ -6521,7 +6667,7 @@ function planWx(b){
 function renderPlan(){
   const R=PLAN.res, C=$('#planCal'); if(!R){C.innerHTML='';$('#planDay').innerHTML='';return;}
   const today=tideDay(), b=R.base, fe=RD.times.length?RD.times[RD.times.length-1]:0; PLAN.face=seaDir(b.la,b.lo);
-  $('#planSub').textContent=`${R.st.bed?`기준항 ${R.st.n} 값을 이 자리에 맞게 보정`:`${R.st.n} 관측소 기준 (약 ${R.st.km.toFixed(0)}km)`} · ${isWestSea(b.la,b.lo)?'7물때식':'8물때식'} · 날짜를 누르면 자세히`;
+  $('#planSub').textContent=`${R.st.bed?`기준항 ${R.st.n} 값을 이 자리에 맞게 보정`:`${R.st.n} 관측소 기준${R.st.km>=1?` (약 ${R.st.km.toFixed(0)}km)`:''}`} · ${isWestSea(b.la,b.lo)?'7물때식':'8물때식'} · 날짜를 누르면 자세히`;
   if(PLAN.sel==null||!R.days[PLAN.sel]||R.days[PLAN.sel].d<today)PLAN.sel=Math.max(0,R.days.findIndex(d=>d.d===today));
   C.innerHTML=R.days.map((d,i)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',i===PLAN.sel?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
@@ -6537,16 +6683,16 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
   const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부 시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wc=planWx(b), wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
-  const ch=[`${CURRENT_ICON} ${numHtml(fl==='after'||fl==null?'유속 예보 전':`유속 최대 ${spdText(fl)}`)}`,
+  const ch=[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 전':`유속 최대 ${spdText(fl)}`)}`,
     `${WIND_ICON} ${numHtml(wd!=null?`바람 최대 ${wd.toFixed(0)}m/s`:'바람 예보 전')}`];
   if(T!=null)ch.push(`${TEMP_VALUE_ICON} ${numHtml(`${T.toFixed(1)}℃`)}`);
   ch.push(...[bw?planSky(((bw.s+bw.t)/2-t0.getTime())/3600000,wc.wx):'',
-    d.sun?chartIcon('sun')+' '+numHtml(`${hhmm(d.sun.rise)} / ${hhmm(d.sun.set)}`):'',
-    chartIcon('moon')+' '+numHtml(moonText(d.d,b.la,b.lo,true))].filter(Boolean));
+    d.sun?chartIcon('sun')+' 해 '+numHtml(`${hhmm(d.sun.rise)}~${hhmm(d.sun.set)}`):'',
+    chartIcon('moon')+' 달 '+numHtml(moonText(d.d,b.la,b.lo,true))].filter(Boolean));
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일 · ${R.st.n} 기준</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
-    +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">${chartIcon('map')} 이 날 지도로</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div></div>`;
+    +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">${chartIcon('map')} 이 날 지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천은 7일까지':'이 날 자리 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
@@ -6596,7 +6742,7 @@ function fishPickDraw(){const mode=fishPickMode, filter=fpIsFilter(), cnt=fpCoun
   const sec=t=>`<h4 class="fpSec">${t}</h4>`, note=t=>`<p class="moveLead">${t}</p>`;
   const byCard=new Map(); for(const [f,n] of cnt){const id=normSpecies(f); if(id)byCard.set(id,(byCard.get(id)||0)+n);}
   const row=(c,via)=>fpRow(fpVal(c),c.name,c,via||(byCard.get(c.id)?'내 기록 '+byCard.get(c.id)+'건':''));
-  $('#fpQ').hidden=$('#fpWB').hidden=$('#fpTabs').hidden=filter;
+  $('#fpQ').hidden=filter; $('#fpWB').hidden=$('#fpTabs').hidden=filter||!!fishPickQ;   // 검색은 늘 모든 어종에서 찾는다
   let h='';
   if(filter){
     const mine=gearFreqFishAll(Infinity); for(const n of fishPickSel)if(!mine.some(m=>fishSame(m,n)))mine.push(n);
@@ -6620,7 +6766,7 @@ function fishPickDraw(){const mode=fishPickMode, filter=fpIsFilter(), cnt=fpCoun
   $('#fpGrid').innerHTML=h;
   $('#fpGrid').setAttribute('role',mode==='radio'?'radiogroup':'group');
   $('#fpFoot').hidden=!filter; $('#fpClear').hidden=mode!=='multi';
-  $('#fishPick h3').firstChild.textContent=mode==='multi'?'목록·지도 필터 ':mode==='radio'?'통계·패턴 필터 ':mode==='dex'?'어종 도감 ':'어종 고르기 ';
+  $('#fishPick h3').firstChild.textContent=mode==='dex'?'어종 도감 ':'어종 고르기 '; $('#fishPick').setAttribute('aria-label',mode==='dex'?'어종 도감':'어종 고르기');
   $('#fpLead').textContent=mode==='multi'?'여러 종을 함께 고를 수 있어요':mode==='radio'?'어종 하나를 고르면 그 어종 기록만으로 계산해요':'';
   $('#fpLead').hidden=!filter; $('#fpLead2').hidden=mode!=='one';
   if(filter){let n=0; const set=fishPickSel; for(const r of loadLog())if([...set].some(f=>fishSame(r.fish,f)))n++; const k=set.size;
@@ -6635,9 +6781,9 @@ function fishPickLoad(){speciesData().then(()=>{if($('#fishPick').classList.cont
 function fishPickClose(chosen){$('#fishPick').classList.remove('show'); const t=fishPickTarget&&$('#'+fishPickTarget), back=fltOpener; fishPickTarget=null; fishPickMode='one'; fltOpener=null; if(t&&(chosen||!back||!document.contains(back)))t.focus(); else if(back&&document.contains(back))back.focus();}
 function fishPickChoose(v){const mode=fishPickMode, opener=fltOpener; haptic('tick');
   if(mode==='one'){const inp=fishPickTarget&&$('#'+fishPickTarget); if(inp){inp.value=v; inp.dispatchEvent(new Event('input',{bubbles:true}));} fishPickClose(true); return;}
-  fishPickClose();
+  const kept={opener,q:fishPickQ,tab:fishPickTab,top:$('#fishPick .pbox').scrollTop,v}; fishPickClose();
   if(mode==='target'){$('#fishTargetSel').value=v; $('#fishTargetSel').onchange();}
-  else if(mode==='dex')speciesOpen(v,opener);
+  else if(mode==='dex'){speciesOpen(v,opener); if($('#speciesSheet').classList.contains('show')){SPECIES.back=kept; $('#speciesClose').setAttribute('aria-label','목록으로');}}
   else if(mode==='rest')restPickFish(v);}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-fishpick]'); if(o){fishPickOpen(o.dataset.fishpick,'one',o); return;}
   const fb=e.target.closest('[data-fishflt]'); if(fb){fishPickOpen(null,'multi',fb); return;}
@@ -6659,7 +6805,7 @@ $('#fishPickClose').onclick=()=>fishPickClose(); $('#fishPick').addEventListener
 // 어종별 입질 막대: 3건 이상이면 많이 나온 물때·들날물을 한 줄로
 function fishStatsBlock(records){const by=new Map(); for(const r of records){const f=fishCanon(r.fish); if(!f)continue; if(!by.has(f))by.set(f,[]); by.get(f).push(r);}
   const arr=[...by].sort((a,b)=>b[1].length-a[1].length), none=records.length-arr.reduce((u,x)=>u+x[1].length,0), box=document.createElement('div'); box.className='csGear';
-  const h=document.createElement('p'); h.className='csH'; h.textContent=arr.length?`어종별 기록 · ${records.length-none}건 중`:'어종을 적은 기록이 아직 없어요 · 카드의 ‘편집’에서 적을 수 있어요'; box.append(h);
+  const h=document.createElement('p'); h.className=arr.length?'secT':'csNote'; h.innerHTML=arr.length?`어종별 기록<small>${records.length-none}건</small>`:'어종을 적은 기록이 아직 없어요.<br>기록의 ‘편집’에서 적을 수 있어요.'; box.append(h);
   if(!arr.length)return box; const mx=arr[0][1].length;
   const top=(rs,key,skip)=>{const c=new Map(); for(const r of rs){const v=key(r); if(v&&v!==skip)c.set(v,(c.get(v)||0)+1);} const a=[...c].sort((x,y)=>y[1]-x[1]); return a.length&&a[0][1]>=2?a[0][0]:null;};
   for(const [f,rs] of arr.slice(0,6)){const n=rs.length, row=document.createElement('div'); row.className='fsRow';
@@ -6675,8 +6821,8 @@ const FLT_KEY='fishmap.fishflt.v1', SF_KEY='fishmap.fishstat.v1';
 // 워킹(방파제·갯바위) / 선상 (2026-12-26 사용자 요청). 적지 않은 옛 기록은 '안 적음'이다 — 위치로 짐작하지 않는다
 const WAYS={w:'워킹',b:'선상'};
 const wayOk=v=>WAYS[v]?v:'';
-const wayFlt=()=>wayOk(pref('fishWayFlt',''));
-const wayIn=r=>!wayFlt()||r.way===wayFlt();
+const wayFlt=()=>{const v=pref('fishWayFlt',''); return v==='n'?v:wayOk(v);};   // n = 방법을 안 적은 기록만
+const wayIn=r=>{const w=wayFlt(); return !w||(w==='n'?!WAYS[r.way]:r.way===w);};
 function wayBtns(value,opts,attrs=''){return opts.map(([v,t])=>`<button type="button" class="btn${v===value?' on':''}" data-way="${v}" aria-pressed="${v===value}" ${attrs}>${t}</button>`).join('');}
 const WAY_EDIT=[['','안 적음'],['w','워킹'],['b','선상']], WAY_FLT=[['','전체'],['w','워킹'],['b','선상']], WAY_TWO=[['w','워킹'],['b','선상']];
 // 편집·남기기 창의 칸. 값은 숨긴 글 칸에 둔다(다시 그려도 쓰던 값이 남게)
@@ -6684,7 +6830,7 @@ function wayField(value,attr){value=wayOk(value); return `<label>워킹 / 선상
 function waySync(root){for(const i of root.querySelectorAll('.wayPick input'))for(const b of i.parentElement.querySelectorAll('[data-way]')){const on=b.dataset.way===i.value; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));}}
 function wayDraw(){const v=wayOk(fishSession?fishSession.way:pref('fishWay',''));
   for(const [el,val] of [[$('#todayWay'),wayOk(pref('fishWay',''))],[$('#fishWayPick'),v]]){const h=wayBtns(val,WAY_TWO); if(el&&el._h!==h){el.innerHTML=h; el._h=h;}}}
-function waySet(v){setPref('fishWay',v); if(fishSession){fishSession.way=v; setPref(FISH_SESSION_KEY,JSON.stringify(fishSession));} haptic('selection'); wayDraw();}
+function waySet(v){setPref('fishWay',v); if(fishSession){fishSession.way=v; setPref(FISH_SESSION_KEY,JSON.stringify(fishSession));} haptic('selection'); wayDraw(); if(patOn())nowRecRender(true);}   // 내 패턴은 고른 방법의 기록만 쓰므로 추천을 다시 만든다
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-way]'); if(!b)return;
   if(b.closest('#todayWay,#fishWayPick')){const id=b.closest('.wayPick').id, v=b.dataset.way; waySet(v); $('#'+id).querySelector(`[data-way="${v}"]`)?.focus({preventScroll:true}); return;}
   if(b.hasAttribute('data-wayflt')){const box=b.closest('#wayFlt,#mapFishFlt').id; setPref('fishWayFlt',b.dataset.way); haptic('selection'); recCardClose(); renderLog(); drawLogPins(); $('#'+box).querySelector(`[data-way="${b.dataset.way}"]`)?.focus({preventScroll:true}); return;}
@@ -6700,15 +6846,17 @@ function fltSet(arr){try{localStorage.setItem(FLT_KEY,JSON.stringify(arr));}catc
 function sfSet(v){try{localStorage.setItem(SF_KEY,JSON.stringify(v||''));}catch(e){} renderLog();}
 const FLT_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 function fltLabel(fl){return fl.length?fl[0]+(fl.length>1?` 외 ${fl.length-1}`:''):'';}
-function fltBtn(attr,fl,what){const on=fl.length>0; return `<button type="button" class="btn fltBtn${on?' on':''}" ${attr} aria-haspopup="dialog" aria-label="${attrH(what+' 필터'+(on?' · '+fl.join(', ')+' 적용 중':' · 전체'))}">${FLT_ICON}<span>필터${on?' · '+escH(fltLabel(fl)):''}</span></button>`;}
+function fltBtn(attr,fl,what,all=''){const on=fl.length>0; return `<button type="button" class="btn fltBtn${on?' on':''}" ${attr} aria-haspopup="dialog" aria-label="${attrH(what+' 필터'+(on?' · '+fl.join(', ')+' 적용 중':' · 전체'))}">${FLT_ICON}<span>${all?(on?escH(fltLabel(fl)):all):`필터${on?' · '+escH(fltLabel(fl)):''}`}</span></button>`;}
 function mapFltDraw(){const el=$('#mapFishFlt'); if(!el)return; const on=pref('logPins','0')==='1'&&loadLog().length>0; el.hidden=!on; if(on)el.innerHTML=fltBtn('data-fishflt',fltGet(),'지도 기록')+`<div class="fpWB wayPick" role="group" aria-label="지도 기록 낚시 방법">${wayBtns(wayFlt(),WAY_FLT,'data-wayflt')}</div>`;}
 function renderCatchStats(records){
   const dest=$('#catchStats');
   dest.replaceChildren();
-  const summary=document.createElement('p');
-  summary.textContent=records.length?`잡은 기록 ${records.length}건 · 기록 건수 기준`:'잡은 기록을 남기면 여기에 모여요.';
-  dest.append(summary);
-  if(!records.length)return;
+  if(!records.length){const p=document.createElement('p'); p.textContent='잡은 기록을 남기면 여기에 모여요.'; dest.append(p); return;}
+  dest.append(fishStatsBlock(records));
+  const secT=(t,s)=>{const h=document.createElement('p'); h.className='secT'; h.append(t); if(s){const m=document.createElement('small'); m.textContent=s; h.append(m);} return h;};
+  const bars=(box,arr,mx)=>{for(const [v,n] of arr){const row=document.createElement('div'); row.className='csBar';
+    const s=document.createElement('span'); s.textContent=v; const bar=document.createElement('i'); bar.style.width=Math.max(6,Math.round(n/mx*120))+'px'; bar.setAttribute('aria-hidden','true');
+    const em=document.createElement('em'); em.textContent=n+'건'; row.append(s,bar,em); box.append(row);}};
   const groups=[['물때',r=>r.mul||'자료 없음'],['유속 (m/s)',r=>{
     if(r.sp==null||!Number.isFinite(r.sp))return '자료 없음';
     const m=r.sp*.514444;
@@ -6717,23 +6865,17 @@ function renderCatchStats(records){
   for(const [label,key] of groups){
     const counts=new Map();
     for(const r of records){const k=key(r);counts.set(k,(counts.get(k)||0)+1);}
-    const row=document.createElement('p');
-    row.textContent=label+' · '+[...counts].sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n+'건').join(' · ');
-    dest.append(row);
+    const arr=[...counts].sort((a,b)=>b[1]-a[1]), box=document.createElement('div'); box.append(secT(label)); bars(box,arr.slice(0,6),arr[0][1]);
+    const rest=arr.slice(6).reduce((u,x)=>u+x[1],0); if(rest)bars(box,[['그 밖',rest]],Math.max(rest,arr[0][1]));
+    dest.append(box);
   }
-  dest.append(fishStatsBlock(records));
   // r15: 채비 3칸 — 적은 기록만 센다. 항목마다 '몇 건 중'을 같이 보여 준다
   const wg=records.filter(r=>r.gear||r.lure!=null||r.bc).length, box=document.createElement('div'); box.className='csGear';
-  const head=document.createElement('p'); head.className='csH';
-  head.textContent=wg?`전체 ${records.length}건 중 채비를 적은 기록 ${wg}건`:'채비는 아직 적은 기록이 없어요 · 카드의 ‘편집’에서 적을 수 있어요';
-  box.append(head);
+  box.append(secT('채비',`전체 ${records.length}건 중 ${wg}건에 적음`));
+  if(!wg){const p=document.createElement('p'); p.className='csNote'; p.textContent='기록의 ‘편집’에서 적을 수 있어요.'; box.append(p);}
   for(const [f,label,fmt] of GEAR_FIELDS){const t=gearTally(records,f); if(!t.total)continue;
-    const h=document.createElement('p'); h.className='csH'; h.textContent=`${label} · ${t.total}건 중`; box.append(h);
-    const mx=t.arr[0][1];
-    for(const [v,n] of t.arr.slice(0,5)){const row=document.createElement('div'); row.className='csBar';
-      const s=document.createElement('span'); s.textContent=fmt(v); const bar=document.createElement('i'); bar.style.width=Math.max(6,Math.round(n/mx*90))+'px'; bar.setAttribute('aria-hidden','true');
-      const em=document.createElement('em'); em.textContent=n+'건'; row.append(s,bar,em); box.append(row);}}
-  if(wg){const nt=document.createElement('p'); nt.className='csNote'; nt.textContent='채비를 안 적은 기록은 세지 않아요.'; box.append(nt);}
+    const h=document.createElement('p'); h.className='csSub'; h.textContent=`${label} · ${t.total}건 중`; box.append(h);
+    bars(box,t.arr.slice(0,5).map(([v,n])=>[fmt(v),n]),t.arr[0][1]);}
   dest.append(box);
 }
 function openPlan(tab='rec', basis, recommendation){
@@ -6847,7 +6989,7 @@ function biteSave(lat,lng,name,conditions,extra){const a=loadLog(), rec=Object.a
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng,a[0].t); if(fishSession)renderFish();
   const saved=a[0].t;
-  if(toastAct(`${hhmm(saved)} 히트! 기록했어요${name?'\n'+name:''}`,'기록 보기',()=>logReveal(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
+  if(toastAct(`${hhmm(saved)} 히트! 기록했어요${name?'\n'+name:''}`,'어종·메모 적기',()=>logNote(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
 // 한 번 누르려다 두 번 눌린 것(0.4초 안)은 한 번으로 본다
 const TAP={at:-1e9}, tapOnce=f=>()=>{const n=performance.now(); if(n-TAP.at<400)return; TAP.at=n; const was=loadLog().length; f(); if(loadLog().length===was&&$('#biteAsk').style.display!=='flex')TAP.at=-1e9;};   // 안내만 뜬 누름은 다음 누름을 막지 않는다
 $('#biteFab').onclick=tapOnce(()=>biteDo());
@@ -6906,11 +7048,11 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
   const sg=R.sg, P=R.pick.slice(0,3);
   if(box._R!==R)drawTodayRanks(P,sg);
   box._R=R;
-  const html=`<p class="todayNote">${escH(R.Q?R.Q.label:sg.n)}</p>`+P.map((c,i)=>{
+  const ps=patState(), html=`<p class="todayNote">${escH(R.Q?R.Q.label:sg.n)}${ps?'<br>'+escH(ps):''}</p>`+P.map((c,i)=>{
     const w=tideWin(c), km=distM(request.Q.la,request.Q.lo,c.la,c.lo)/1000, badge=w?winBadge(w):null;
     const timing=badge?(badge.k==='soon'?`승부시간까지 ${badge.t.replace(/ 뒤$/,'')}`:badge.t):'';
     const detail=[timing,`${km<10?km.toFixed(1):Math.round(km)} km`].filter(Boolean).join(' · ');
-    return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${shownScore(c.score)}점</span></button>`;
+    return `<button type="button" class="btn btn--ghost rr" data-i="${i}"><span class="rrRank">${i+1}</span><span class="rrPlace"><strong>${recNameMarkup(c,sg)}</strong>${detail?`<small>${escH(detail)}</small>`:''}</span><span class="sc">${c.noflow?'점수 없음':shownScore(c.score)+'점'}</span></button>`;
   }).join('');
   if(box._html!==html||!box.querySelector('.rr')){const at=document.activeElement?.closest?.('#nowRec .rr')?.dataset.i; box.innerHTML=html; box._html=html; if(at!=null)box.querySelector(`.rr[data-i="${at}"]`)?.focus({preventScroll:true});}   // 내용이 같으면 그대로 둔다(누르던 줄·초점을 잃지 않게)
   if(start&&todayStale(R))todayRun(request);
@@ -6996,26 +7138,26 @@ function renderLog(){
   renderRest();
   const drafts=[...logDrafts(),...keptDrafts]; keptDrafts=[];
   logMngSync(); const PHM=phLoad(); renderPat(); const rawLog=loadLog(), wf=wayFlt(), all=rawLog.filter(wayIn), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>fishSame(r.fish,sf)):all, lst=fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!rawLog.length;
-  { const skip=wf?rawLog.filter(r=>!WAYS[r.way]).length:0;
-    $('#wayFlt').innerHTML=none?'':`<div class="fpWB wayPick" role="group" aria-label="기록 낚시 방법">${wayBtns(wf,WAY_FLT,'data-wayflt')}</div>${skip?`<p class="todayNote wayNote">워킹·선상을 안 적은 기록 ${skip}건은 빠졌어요</p>`:''}`; }
+  { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]).length:0;
+    $('#wayFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">방법</span><div class="fpWB wayPick" role="group" aria-label="기록 낚시 방법">${wayBtns(wf,WAY_FLT,'data-wayflt')}</div></div>${skip?`<button type="button" class="btn wayNone" data-way="n" data-wayflt>방법을 안 적은 기록 ${skip}건 보기 ${uiI('rt')}</button>`:wf==='n'?'<p class="todayNote wayNote">워킹·선상을 안 적은 기록이에요.<br>펼쳐서 ‘편집’에서 골라 주세요.</p>':''}`; }
   const g={};for(const r of a){if(r.ep&&!patEstOn())continue; const k=phaseGroup(r.phase,r.sp);if(k)g[k]=(g[k]||0)+1;}
   const mc={};for(const r of a)if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
   $('#logGuide').hidden=!none;
   for(const id of ['#logSumCard','#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'])$(id).style.display=none?'none':'';
-  $('#fishFlt').innerHTML=none?'':fltBtn('data-fishflt',fl,'기록 목록')+(fl.length?`<span class="fltCnt">전체 ${all.length}건 중 ${lst.length}건</span>`:''); $('#fishFltNone').hidden=none||!fl.length||lst.length>0;
-  $('#statFlt').innerHTML=none?'':`<div class="fltRow">${fltBtn('data-fishstat',sf?[sf]:[],'통계·패턴')}${sf?'':'<span class="fltCnt">통계·패턴 · 어종: 전체</span>'}</div>`+(sf?`<div class="fltBand" role="status"><span><b>${escH(sf)}</b> 기록 ${a.length}건만으로 계산했어요</span><button type="button" class="btn" data-statall>전체 보기</button></div>`:'');
-  for(const [id,t] of [['#insTabPat','잘 잡힌 때'],['#insTabStat','기록 통계']]){const el=$(id); if(el)el.innerHTML=escH(t)+(sf?` · <b>${escH(sf)}</b>`:'');}
-  $('#logCount').textContent=none?'':`${wf?WAYS[wf]+' · ':''}잡은 기록 ${all.length}건`;
-  $('#logSum').innerHTML=none?'':[Object.keys(g).length?Object.entries(g).map(([k,n])=>`<span class="nwi">${escH(k)} ${n}</span>`).join(' · '):'',topm.length?'많이 온 물때: '+topm.map(([k,n])=>`<span class="nwi">${escH(k)}(${n})</span>`).join(' '):''].filter(Boolean).join('<br>');
+  $('#fishFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">어종</span>${fltBtn('data-fishflt',fl,'기록 목록','모든 어종')}</div>`+(fl.length?`<span class="fltCnt">전체 ${all.length}건 중 ${lst.length}건</span>`:''); $('#fishFltNone').hidden=none||!fl.length||lst.length>0;
+  $('#statFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">어종</span>${fltBtn('data-fishstat',sf?[sf]:[],'통계·패턴','모든 어종')}</div>`+(sf?`<div class="fltBand" role="status"><span><b>${escH(sf)}</b> 기록 ${a.length}건만으로 계산했어요</span><button type="button" class="btn" data-statall>전체 보기</button></div>`:'');
+  for(const [id,t] of [['#insTabPat','잘 잡힌 때'],['#insTabStat','통계']]){const el=$(id); if(el)el.innerHTML=escH(t)+(sf?` · <b>${escH(sf)}</b>`:'');}
+  $('#logCount').textContent=none?'':`${wf?(WAYS[wf]||'방법 안 적음')+' · ':''}잡은 기록 ${all.length}건`;
+  $('#logSum').innerHTML=none||a.length>=PAT_MIN?'':[Object.keys(g).length?Object.entries(g).map(([k,n])=>`<span class="nwi">${escH(k)} ${n}</span>`).join(' · '):'',topm.length?'많이 온 물때: '+topm.map(([k,n])=>`<span class="nwi">${escH(k)}(${n})</span>`).join(' '):''].filter(Boolean).join('<br>');
   $('#logSum').style.display=$('#logSum').textContent?'':'none';
   $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
   L.classList.toggle('long',lst.length>200);   // 많으면 화면 밖 카드의 배치를 미룬다(3,000건에서 탭이 10초 넘게 걸렸다)
   // r15: 카드 = 물때·들날물·유속 + 채비·메모 줄 + [편집][자세히]. 편집·자세히 안 내용은 누를 때 채운다
-  L.innerHTML=rawLog.map((r,i)=>!wayIn(r)||!fltIn(r,fl)?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1"><span>${dstrY(r.t)} ${hhmm(r.t)} · ${escH(r.name||'이름 없는 자리')}${WAYS[r.way]?' · '+WAYS[r.way]:''}</span>${r.fish?`<span class="lcFish">${fishThumb(r.fish)?`<img src="${attrH(fishThumb(r.fish))}" alt="" width="56" height="28">`:`<i class="fsNo" aria-hidden="true">${FISH_ICON}</i>`}${escH(r.fish)}</span>`:'<span></span>'}${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:''}</div>`
-    +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}`
-    +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-more aria-expanded="false" aria-controls="logMore${i}">자세히 ${uiI('dn')}</button></div>`
-    +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div><div class="edt" id="logEdt${i}"></div></li>`).join('');
+  L.innerHTML=rawLog.map((r,i)=>!wayIn(r)||!fltIn(r,fl)?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1">${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:`<span class="rcPic" aria-hidden="true">${r.fish&&fishThumb(r.fish)?`<img src="${attrH(fishThumb(r.fish))}" alt="">`:FISH_ICON}</span>`}<div class="rcTx"><b${r.fish?'':' class="no"'}>${escH(r.fish||'어종 안 적음')}${WAYS[r.way]?`<span class="rcWay">${WAYS[r.way]}</span>`:''}</b><span class="rcD">${dstrY(r.t)} ${hhmm(r.t)}</span> <span class="rcP">${escH(r.name||'이름 없는 자리')}</span></div><button type="button" class="btn moreBtn" data-more aria-expanded="false" aria-controls="logMore${i}" aria-label="자세히">${uiI('dn')}</button></div>`
+    +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}${r.fish?'':'<button type="button" class="btn addFish" data-addfish>어종 적기</button>'}`
+    +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div>`
+    +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-go>${chartIcon('map')} 지도에서 보기</button></div><div class="edt" id="logEdt${i}"></div></li>`).join('');
   for(const d of drafts){const li=L.querySelector(`li[data-t="${d.t}"]`); if(li)logEditOpen(li,d); else if(rawLog.some(r=>String(r.t)===d.t))keptDrafts.push(d);}   // 거르기로 숨은 기록의 쓰던 내용은 다시 보일 때까지 간직한다
   if(all.some(logNeedsEst))setTimeout(logBackfill,400);
   insFit(); requestAnimationFrame(insFit); setTimeout(insFit,300);
@@ -7105,14 +7247,27 @@ function renderLogKeep(anchorT,hold=true){
 }
 // ── 카드: 메모·채비 줄, 편집, 자세히(그날 물높이 + 그때 유속)
 function logNotes(r){const g=[r.gear,r.lure!=null?lureTxt(r.lure):'',r.bc].filter(Boolean).join(' · ');
-  return (g?`<p class="gearLn">${escH(g)}</p>`:'')+(r.memo?`<p class="memoLn">${escH(r.memo)}</p>`:'');}
-function logToggleOpen(li){li.classList.toggle('open'); const on=li.classList.contains('open'), mb=li.querySelector('[data-more]');
-  mb.setAttribute('aria-expanded',String(on)); mb.innerHTML=(on?'접기 ':'자세히 ')+uiI(on?'up':'dn'); if(on){logGridOne(); logDetailFill(li);}}
+  return (g?`<p class="gearLn"><small>채비</small><span>${escH(g)}</span></p>`:'')+(r.memo?`<p class="memoLn"><small>메모</small><span>${escH(r.memo)}</span></p>`:'');}
+// 한 번에 하나만 펼친다(2026-12-28 사용자 요청). 위쪽 카드가 접혀도 방금 누른 카드는 화면의 같은 자리에 둔다
+function logCloseOthers(li){const others=[...document.querySelectorAll('#logList>li')].filter(l=>l!==li&&(l.classList.contains('open')||l.classList.contains('editing')&&!logEditDirty(l))); if(!others.length)return;
+  const box=$('#recordPage'), top=li?.getBoundingClientRect().top;
+  for(const l of others){if(l.classList.contains('open'))logToggleOpen(l); if(l.classList.contains('editing')&&!logEditDirty(l))logEditFold(l);}
+  if(li){const d=li.getBoundingClientRect().top-top; if(Math.abs(d)>1)box.scrollTop+=d;}}
+const logEditVals=li=>[...li.querySelectorAll('.edt input[type=text]')].map(x=>x.value).join('\u0001'), logEditDirty=li=>li._ph!==undefined||logEditVals(li)!==li._e0;   // 고치던 글이 있으면 접지 않는다
+function logEditFold(li){li.classList.remove('editing'); const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집';}}
+function logToggleOpen(li){if(!li.classList.contains('open'))logCloseOthers(li); li.classList.toggle('open'); const on=li.classList.contains('open'), mb=li.querySelector('[data-more]');
+  mb.setAttribute('aria-expanded',String(on)); mb.setAttribute('aria-label',on?'접기':'자세히'); mb.innerHTML=uiI(on?'up':'dn'); if(on){logGridOne(); logDetailFill(li);}}
 // 기록 탭으로 가서 그 기록을 펼쳐 보여 준다. 필터에 가려졌으면 필터를 푼다.
+// 방금 히트한 기록의 편집 칸을 바로 연다. 낚시 중이었으면 저장·취소한 뒤 낚시 화면으로 돌아온다
+let noteBack=0;
+function logNote(t){logReveal(t); const li=$('#logList li.open'); if(!li||+li.dataset.t!==t)return;
+  { const m=$('#toast'); if(m&&m.dataset.record){clearTimeout(m._h); m.style.display='none';} }   // 남은 알림이 저장 단추를 가리지 않게
+  noteBack=fishSession?t:0; if(!li.classList.contains('editing'))li.querySelector('[data-edit]').click(); li.querySelector('[data-e=fish]')?.focus({preventScroll:true}); li.scrollIntoView({block:'start'});}
+const noteDone=li=>{const go=noteBack&&+li.dataset.t===noteBack; noteBack=0; if(go&&fishSession)showMain('fish',true);};
 function logReveal(t){
   { const r=loadLog().find(x=>x.t===t); if(r&&!wayIn(r)){setPref('fishWayFlt',''); renderLog(); drawLogPins();} }
   for(const p of document.querySelectorAll('.panel.show'))p.classList.remove('show');
-  showMain('record');
+  showMain('record'); logView(-1);
   const i=loadLog().findIndex(r=>r.t===t); if(i<0)return;
   let row=$('#logList').querySelector(`li[data-i="${i}"]`);
   if(!row){fltSet([]); row=$('#logList').querySelector(`li[data-i="${i}"]`);}
@@ -7121,17 +7276,17 @@ function logReveal(t){
   row.scrollIntoView({block:'center'}); row.querySelector('[data-edit]').focus({preventScroll:true});
 }
 const logAt=li=>{const a=loadLog(), i=a.findIndex(r=>r.t===+li.dataset.t); return {a,i,r:a[i]};};
-function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
+function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; if(!draft)logCloseOthers(li); li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
   e.innerHTML=`<label for="eF${i}">어종</label><div class="fishRow"><input type="text" id="eF${i}" data-e="fish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어" value="${attrH(r.fish||'')}"><button type="button" class="btn" data-fishpick="eF${i}">목록 ${uiI('dn')}</button></div>`+wayField(r.way,'data-e="way"')
     +comboHtml(`eG${i}`,'gear','낚시 방식',r.gear)+comboHtml(`eL${i}`,'lure','에기 호수(호)',r.lure)+comboHtml(`eC${i}`,'bc','에기·미끼 색',r.bc)
     +`<label for="eM${i}">메모 (선택)</label><input type="text" id="eM${i}" data-e="memo" maxlength="80" autocomplete="off" placeholder="예: 새벽 입질 좋음" value="${attrH(r.memo||'')}">`
     +`<div class="phEdit"><button type="button" class="btn" data-phpick>${phGet(PHM0,r)?'사진 바꾸기':'사진 붙이기'}</button>${phGet(PHM0,r)?'<button type="button" class="btn" data-phdel>사진 지우기</button>':''}<input type="file" accept="image/*" data-phfile style="display:none" aria-hidden="true" tabindex="-1">${r.ph0&&!phGet(PHM0,r)?'<span class="phHint">저장해 둔 파일에는 사진이 있었어요. 다시 붙여 주세요.</span>':''}</div>`
     +`<p class="eErr" role="alert" hidden></p><div class="btns"><button type="button" class="btn" data-ecancel>취소</button><button type="button" class="btn btn--primary" data-esave>저장</button></div>`
     +`<button type="button" class="btn delBtn" data-del>${chartIcon('trash')} 이 기록 지우기</button>`;
-  li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기';
+  li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기'; li._e0=logEditVals(li);
   if(draft){const f=[...e.querySelectorAll('input[type=text]')]; f.forEach((x,k)=>{x.value=draft.v[k]??x.value;}); waySync(e); if(draft.ph!==undefined){li._ph=draft.ph; const pick=e.querySelector('[data-phpick]'); pick.textContent=draft.ph?'사진 바꾸기':'사진 붙이기'; if(!draft.ph)e.querySelector('[data-phdel]')?.remove();} if(draft.at>=0)f[draft.at]?.focus({preventScroll:true}); return;}
   e.querySelector('input:not([hidden])').focus();}
-function logEditClose(li){li.classList.remove('editing'); if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; b.focus();}}
+function logEditClose(li){li.classList.remove('editing'); if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; (li.classList.contains('open')?b:li.querySelector('[data-more]')).focus({preventScroll:true});}}
 function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySelector('.edt'), err=e.querySelector('.eErr');
   const v=k=>(e.querySelector(`[data-e="${k}"]`)||{}).value||'', c=k=>(e.querySelector(`[data-cb="${k}"]`)||{}).value||'';
   const lureRaw=c('lure').trim(), lure=normLure(lureRaw);
@@ -7161,14 +7316,14 @@ function flowFig(r){const k=DIRS.indexOf(r.dir), real=r.sp!=null&&k>=0, est=real
   if(real){const col=r.sp<0.4?'#8fd3ff':r.sp<1?'#ffe082':'#ff9e80';
     arrow=`<line ${B} stroke="#0b2a3a" stroke-width="9" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="#0b2a3a" stroke="#0b2a3a" stroke-width="6" stroke-linejoin="round"/>`
       +`<line ${B} stroke="${col}" stroke-width="5" stroke-linecap="round"/><polygon points="${tip} ${p1} ${p2}" fill="${col}"/>`;
-    txt=`<p class="fTxt">${escH(`유속 ${spdText(r.sp)} · ${r.dir} 방향`)}<br>기록할 때 앱이 가진 값이에요</p>`;}
+    txt=`<p class="fTxt">${escH(r.dir)} 방향으로 흘렀어요</p>`;}
   else{const f=(d)=>{const q=(deg+d)*Math.PI/180; return `${(80+Math.sin(q)*70).toFixed(1)} ${(80-Math.cos(q)*70).toFixed(1)}`;};
     arrow=`<path d="M80 80 L${f(-30)} A70 70 0 0 1 ${f(30)} Z" fill="#fff" opacity=".28"/>`
       +`<line ${B} stroke="#0b2a3a" stroke-width="10" stroke-dasharray="9 7"/><polygon points="${tip} ${p1} ${p2}" fill="none" stroke="#0b2a3a" stroke-width="7" stroke-linejoin="round"/>`
       +`<line ${B} stroke="#fff" stroke-width="5" stroke-dasharray="9 7"/><polygon points="${tip} ${p1} ${p2}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 3"/>`;
     tag='<span class="satTag">추정</span>';
     txt=`<p class="fTxt"><b>${escH(name)} 방향쯤 (추정)</b><br>같은 자리 내 기록 ${est.n}건으로 짐작했어요. 실제 흐름과 다를 수 있어요.</p>`;}
-  return `<div class="sat">${navigator.onLine===false?'':satTiles(r.lat,r.lng,15)}<svg viewBox="0 0 160 160" role="img" aria-label="${attrH(lbl)}">${arrow}<circle cx="80" cy="80" r="5" fill="#fff" stroke="#0b2a3a" stroke-width="2"/></svg>${tag}</div>${txt}<p class="satCr">위성영상 © Esri</p>`;}
+  return `<div class="sat"><div class="satIn">${navigator.onLine===false?'':satTiles(r.lat,r.lng,15)}<svg viewBox="0 0 160 160" role="img" aria-label="${attrH(lbl)}">${arrow}<circle cx="80" cy="80" r="5" fill="#fff" stroke="#0b2a3a" stroke-width="2"/></svg></div>${tag}</div>${txt}<p class="satCr">위성영상 © Esri</p>`;}
 function logGraphSvg(x,r){const {ser,d0}=x, L0=10,R0=150,T0=18,B0=108, pts=[];
   for(let ms=d0;ms<=d0+864e5;ms+=20*60000){const h=tideAtMs(ser,ms); if(h!=null)pts.push([ms,h]);}
   if(pts.length<10)return null;
@@ -7182,13 +7337,12 @@ function logGraphSvg(x,r){const {ser,d0}=x, L0=10,R0=150,T0=18,B0=108, pts=[];
     +`<line class="ax" x1="${L0}" y1="${B0}" x2="${R0}" y2="${B0}"/>`+`<line class="rl" x1="${cx.toFixed(1)}" y1="${T0-6}" x2="${cx.toFixed(1)}" y2="${B0}"/>`
     +`<circle class="dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5"/><text class="tm" x="${tx.toFixed(1)}" y="${Math.max(12,T0-8)}" text-anchor="middle">${hhmm(r.t)}</text>${ticks}</svg>`;}
 async function logDetailFill(li){if(li._dtl)return; li._dtl=1; const {r}=logAt(li); if(!r)return; const d=li.querySelector('.dtl');
-  d.innerHTML=`<div class="dtlGrid"><figure><figcaption>그날 물높이</figcaption><div class="gwrap"><div class="gNo">불러오는 중…</div></div></figure><figure><figcaption>그때 유속</figcaption>${flowFig(r)}</figure></div>`
-    +`<div class="row"><button type="button" class="btn btn--sm" data-go>${chartIcon('map')} 지도에서 보기</button></div>`;
+  d.innerHTML=`<div class="dtlGrid"><figure><figcaption>그날 물높이</figcaption><div class="gwrap"><div class="gNo">불러오는 중…</div></div></figure><figure><figcaption>그때 유속</figcaption>${flowFig(r)}</figure></div>`;
   d.querySelectorAll('.sat img').forEach(im=>im.addEventListener('error',()=>im.remove()));
   const x=await logSeriesFor(r), w=li.isConnected?d.querySelector('.gwrap'):null; if(!w)return;
   const svg=x?logGraphSvg(x,r):null;
-  if(svg){const ex=tideExtremes(x.ser,x.d0,x.d0+864e5).map(q=>`${q.hi?'만조':'간조'} ${hhmm(q.ms)}`).join(' · ');
-    w.innerHTML=svg+`<p class="gTxt">${escH(ex)}</p>`;
+  if(svg){const ex=tideExtremes(x.ser,x.d0,x.d0+864e5).map(q=>`<span>${q.hi?'만조':'간조'} <b>${hhmm(q.ms)}</b></span>`).join(' ');
+    w.innerHTML=svg+`<p class="gTxt">${ex}</p>`;
     if(logNeedsEst(r))logBackfill();}
   else{w.innerHTML=`<div class="gNo"><span class="nw">그날의 물높이 자료를 받지 못했어요</span>${CONF.realData?'':' <span class="nw">인터넷 연결이 필요해요</span>'} <span class="nw">기록을 접었다 펴면 다시 받아요</span></div>`; li._dtl=0;}}
 // ── 사진으로 넣기: 사진 한 장의 찍은 시각·위치로 기록 한 건을 만든다 (사진 파일은 저장하지 않는다)
@@ -7223,6 +7377,7 @@ function photoDone(saved,msg,ms){if(saved)PHOTO_ST.saved++; PHOTO_ST.n++;
 function photoBuildBody(info){
   const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:r.name,lat:r.lat,lng:r.lng});}
   PHOTO_ST.places=[...seen.values()].slice(0,8);
+  for(const q of [savedTodayPlace,...loadFavs()])if(q&&q.name&&Number.isFinite(q.lat)&&PHOTO_ST.places.length<16&&!PHOTO_ST.places.some(x=>cmpSame(x,q)))PHOTO_ST.places.push({name:q.name,lat:q.lat,lng:q.lng});   // 오늘 자리와 저장한 자리도 고른다
   const me=PHOTO_ST.me=meNow();   // 창을 연 때의 자리. 오래된 위치는 고를 수 없다
   const opts=[`<option value="">자리 고르기</option>`]; if(PHOTO_ST.gps)opts.push(`<option value="gps">사진에 남은 위치</option>`);
   PHOTO_ST.places.forEach((p,k)=>opts.push(`<option value="p${k}">${escH(p.name)}</option>`));
@@ -7232,7 +7387,7 @@ function photoBuildBody(info){
   const fr=gearFreqFish(); $('#photoFishChips').innerHTML=fr.map(f=>`<button type="button" class="btn chipBtn" data-fish="${attrH(f)}">${escH(f)}</button>`).join('');
   $('#photoCombos').innerHTML=comboHtml('pG','gear','낚시 방식',null)+comboHtml('pL','lure','에기 호수(호)',null)+comboHtml('pC','bc','에기·미끼 색',null);
   $('#photoTimeMsg').textContent=PHOTO_ST.manual?'지금 시각으로 넣었어요. 지난 일이면 고쳐 주세요.':info&&info.t?'사진에 남은 시각을 넣었어요. 틀리면 고쳐 주세요.':'사진에 찍은 시각이 없어요. 시각을 직접 골라 주세요.';
-  $('#photoThumb').hidden=!!PHOTO_ST.manual; $('#photoMemo').placeholder=PHOTO_ST.manual?'비우면 ‘기록’':'비우면 ‘사진 기록’';
+  $('#photoThumb').hidden=!!PHOTO_ST.manual; $('label[for=photoTime]').textContent=PHOTO_ST.manual?'잡은 시각':'찍은 시각'; $('#photoMemo').placeholder='예: 새벽 입질 좋음';
   $('#photoErr').hidden=true; $('#photoBody').hidden=false; $('#photoChoose').hidden=true;}
 function gearFreqFish(){const c=new Map(); for(const r of loadLog()){if(r.fish)c.set(r.fish,(c.get(r.fish)||0)+1);}
   return [...new Set([...[...c].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),'갑오징어','문어','쭈꾸미','한치'])].slice(0,4);}
@@ -7273,7 +7428,7 @@ $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoCl
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
 $('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
-if(NATIVE)$('#photoShootSub').textContent='찍은 사진은 갤러리에도 저장돼요 · 안드로이드 10 이상';
+if(NATIVE)$('#photoShootSub').textContent='안드로이드 10부터 갤러리에도 저장돼요';
 $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
@@ -7293,15 +7448,18 @@ $('#photoPlace').onchange=()=>{const v=$('#photoPlace').value, el=$('#photoName'
   if(p)el.value=PHOTO_ST.autoName=p.name||''; else if(PHOTO_ST.autoName&&el.value===PHOTO_ST.autoName)el.value='';};   // 자리를 바꾸면 앞 자리에서 따라온 이름은 지운다(직접 쓴 이름은 둔다)
 $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[data-fish]'); if(b){$('#photoFish').value=b.dataset.fish;}});
 $('#photoSave').onclick=photoSave;
-$('#photoManual').onclick=()=>{$('#photoSave').disabled=false; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=PHOTO_ST.me; $('#photoPlace').value=me?'me':'map';};   // 2026-12-18: 사진 없이 기록만
+$('#photoManual').onclick=()=>{$('#photoSave').disabled=false; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=PHOTO_ST.me; $('#photoPlace').value=me?'me':'';};   // 2026-12-18: 사진 없이 기록만
 $('#photoBack').onclick=()=>{if(PHOTO_ST.queue.length>1)photoDone(false); else photoReset();};
 // ── 패턴/통계: 좌우로 밀어서 보기 (위쪽 탭 단추로도 갈 수 있다)
-{const tr=$('#insTrack'), tabs=[...document.querySelectorAll('.insTabs [role=tab]')], panes=[...tr.children]; let raf=0;
-  const mark=i=>{tabs.forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j)); b.tabIndex=i===j?0:-1;}); panes.forEach((p,j)=>{p.inert=i!==j;}); tr.style.height=panes[i]&&panes[i].offsetHeight>0?panes[i].offsetHeight+'px':'';};
+let logView=()=>{};   // -1 기록 목록, 0 잘 잡힌 때, 1 통계
+{const tr=$('#insTrack'), tabs=[...document.querySelectorAll('.insTabs [role=tab]')], panes=[...tr.children], insOn=()=>$('#tabLog').dataset.view==='ins'; let raf=0;
+  const mark=i=>{tabs.forEach(b=>{const on=+b.dataset.ins===i; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1;}); if(i<0)return; panes.forEach((p,j)=>{p.inert=i!==j;}); tr.style.height=panes[i]&&panes[i].offsetHeight>0?panes[i].offsetHeight+'px':'';};
   addEventListener('resize',()=>insFit());
-  mark(0);
-  tr.addEventListener('scroll',()=>{cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>mark(Math.round(tr.scrollLeft/(tr.clientWidth||1))));},{passive:true});
-  tabs.forEach((b,i)=>{b.onclick=()=>{haptic('tick'); mark(i); tr.scrollTo({left:i*tr.clientWidth,behavior:RM()?'auto':'smooth'});};
+  logView=(i,move)=>{const was=insOn(); if(i<0)delete $('#tabLog').dataset.view; else $('#tabLog').dataset.view='ins'; mark(i); if(i<0)return;
+    logCloseOthers(null); tr.scrollTo({left:i*tr.clientWidth,behavior:move&&was&&!RM()?'smooth':'auto'}); insFit();};
+  mark(-1);
+  tr.addEventListener('scroll',()=>{cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>{if(insOn())mark(Math.round(tr.scrollLeft/(tr.clientWidth||1)));});},{passive:true});
+  tabs.forEach((b,i)=>{b.onclick=()=>{haptic('tick'); logView(+b.dataset.ins,true);};
     b.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const j=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length; tabs[j].focus(); tabs[j].click(); e.preventDefault();}};});}
 {const c=$('#patEstChk'); if(c){c.checked=patEstOn(); c.onchange=()=>{setPref('patEst',c.checked?'1':''); renderLog();};}}
 // 예전 판에서 같은 시각으로 남은 기록이 있으면 처음 켤 때 한 번 떼어 놓는다. 자리가 다르면 사진도 따라간다
@@ -7443,7 +7601,7 @@ function logImportText(text){
   if(!String(text||'').trim()){toast('읽을 글이 없어요');return;}
   let next; try{next=logParse(text);}
   catch(err){console.error('가져오기 읽기 실패',err);
-    toast('표를 읽지 못했어요\n‘기록 저장하기’로 만든 글인지 봐 주세요',6000);return;}
+    toast('표를 읽지 못했어요\n‘기록 내보내기’로 만든 글인지 봐 주세요',6000);return;}
   if(next.skipped){$('#movePanel').classList.remove('show'); $('#toast').removeAttribute('data-fav-undo');
     toastAct(`${next.length}건 읽음 · ${next.skipped}건은 못 읽었어요\n바꾸면 기록이 ${next.length}건이 돼요`,'바꾸기',()=>logImportApply(next),10000); return;}
   logImportApply(next);}
@@ -7498,15 +7656,16 @@ $('#logList').addEventListener('click',e=>{const li=e.target.closest('#logList>l
   if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r)){$('#phViewImg').src=phGet(m,r); $('#phView').classList.add('show');} return;}
   if(e.target.closest('[data-phpick]')){const r=loadLog()[i]; if(r)try{localStorage.setItem(PICK_FOR,JSON.stringify({k:logKey(r),at:Date.now()}));}catch(e){} li.querySelector('[data-phfile]').click(); return;}
   if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){li._phN=(li._phN||0)+1; li.querySelector('[data-esave]').disabled=false; li._ph=null; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}
-  if(e.target.closest('[data-esave]')){logEditSave(li);return;}
-  if(e.target.closest('[data-ecancel]')){logEditClose(li);return;}
+  if(e.target.closest('[data-esave]')){logEditSave(li); if(!li.isConnected||!li.classList.contains('editing'))noteDone(li); return;}
+  if(e.target.closest('[data-ecancel]')){logEditClose(li); if(!li.classList.contains('editing'))noteDone(li); return;}
+  if(e.target.closest('[data-addfish]')){logEditOpen(li); return;}
   if(e.target.closest('[data-edit]')){if(li.classList.contains('editing'))logEditClose(li); else logEditOpen(li); return;}
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); if(!saveLog(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;} renderLog();drawLogPins();
     goneKeep();
     logGone.list.push({i,r});
     toastUndo('기록을 지웠어요',goneUndo); logGone.btn=$('#toast .undo'); return;}
   if(e.target.closest('[data-go]')){const r=loadLog()[i]; if(!hasPos(r)){toast('이 기록에는 자리가 남아 있지 않아요');return;} $('#planPanel').classList.remove('show');showMain('map');map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
-  if(e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
+  if(li.classList.contains('editing')||e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
   logToggleOpen(li);});
 // ================= 안전 알림 (REQ-45, 강의자료 2부 8장): 만조·바위 잠김 전에 휴대폰 알림 =================
 // 한 번에 한 곳만: 누른 지점의 '다음 만조' 1번 + 300m 안 간출암이 '다음에 잠기는 때' 1번 (24시간 안)
@@ -7569,11 +7728,11 @@ async function alertEvents(lat,lng,tide=TIDE.cur,fixed,minAhead=0){
     if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
   await rockEnsure();
   const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
-  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 간출암(약 ${(-best.d).toFixed(1)}m)이 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 나오세요.`});
+  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 바위(높이 약 ${(-best.d).toFixed(1)}m)가 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 나오세요.`});
   return out.sort((a,b)=>a.ms-b.ms);
 }
 function cancelSafetyAlarm(id){
-  if(NATIVE?.cancelAlarm)NATIVE.cancelAlarm(id);
+  if(NATIVE?.cancelAlarm)try{NATIVE.cancelAlarm(id);}catch(e){console.warn('알림 취소 실패',e);}   // 취소가 실패해도 낚시 끝내기는 막히지 않게
   else if(window.__alarms)delete window.__alarms[id];
 }
 function scheduleSafetyAlarm(e,id,now,keep){   // keep: 앞서 걸어 둔 시각 그대로 다시 걸 때
@@ -7748,7 +7907,7 @@ function winAvgSpeed(lat,lon,ms){
 // 오늘 물 세기 (음력): 사리 쪽 / 조금 쪽 / 중간
 function tideStrength(ms){const m=((lunarDay(ms)-1)%15)+1;return (m<=4||m>=13)?'strong':(m>=7&&m<=10)?'weak':'mid';}
 function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
-  const P=sg.p, n=P.length/2, str=tideStrength(day0+12*3600e3), cand=[], PAT=patOn()?myPattern():null; kinds=kinds||'lbf';
+  const P=sg.p, n=P.length/2, str=tideStrength(day0+12*3600e3), cand=[], PAT=patOn()?scorePattern():null; kinds=kinds||'lbf';
   const pts=[]; for(let i=0;i<n;i++){const k=kindOf?kindOf(i):'l'; if(!kinds.includes(k))continue; pts.push({la:P[2*i],lo:P[2*i+1],dong:sg.d?sg.d[sg.di[i]]:'',kind:k,ring:sg.ri?sg.ri[i]:-1,sgN:sg.sn?sg.sn[i]:undefined,sgC:sg.sc?sg.sc[i]:undefined});}
   for(const f of favs||[])pts.push({la:f.lat,lo:f.lng,fav:f.name});
   if(target)pts.push({la:target.lat,lo:target.lng,target:true});
@@ -7789,7 +7948,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
   coast.sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)); const top=[];
   for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const favC=cand.filter(c=>c.fav);
-  return {pick:top.concat(favC).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)),str,n:pts.length-(favs||[]).length,cov:coast.length,nfav:favC.length,kinds,Tmed,r48};
+  return {pick:top.concat(favC).sort((a,b)=>(a.noflow?1:0)-(b.noflow?1:0)||(b.score-a.score)||(b.rawScore-a.rawScore)),str,n:pts.length-(favs||[]).length,cov:coast.length,nfav:favC.length,kinds,Tmed,r48};
 }
 // ── 육지·섬 나누기 (11-19, REQ-56): 해안 점마다 육지/다리로 가는 섬/배 타는 섬 ──
 // 섬인지: SGIS 해안선이 바다로 둘러싸여 닫힌 고리면 섬(sgg.json ri=고리 번호, -1=육지).
@@ -7899,7 +8058,7 @@ async function recArea(Q,day0,say,keepMap=false){await recLoad(); const parts=re
   const all=[]; for(const R of ok)for(const c of R.pick){c.sgN=c.sgN||R.sgO.n; c.sgC=c.sgC||R.sgO.c; all.push(c);}
   const coast=all.filter(c=>!c.fav).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)), top=[]; for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const main=ok.slice().sort((a,b)=>b.pick.length-a.pick.length)[0], favC=all.filter(c=>c.fav);
-  return {pick:top.concat(favC).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)),sg:Object.assign({},main.sgO,{n:Q.type==='radius'?Q.label:main.sgO.n}),str:main.str,kinds:main.kinds,kindSrc:main.kindSrc,day0,
+  return {pick:top.concat(favC).sort((a,b)=>(a.noflow?1:0)-(b.noflow?1:0)||(b.score-a.score)||(b.rawScore-a.rawScore)),sg:Object.assign({},main.sgO,{n:Q.type==='radius'?Q.label:main.sgO.n}),str:main.str,kinds:main.kinds,kindSrc:main.kindSrc,day0,
     Tmed:main.Tmed,r48:main.r48,n:ok.reduce((a,R)=>a+R.n,0),cov:ok.reduce((a,R)=>a+R.cov,0),nfav:favC.length,favs:favC.length,Q,parts:parts.map(p=>p[0].n),noTide:ok.some(R=>R.noTide)};}
 // 추천 계산 (📍 추천·⭐ 오늘 공통): 지도를 그 지역으로 옮겨 유속 예보를 받고, 해안 점 + 그 지역 즐겨찾기를 같은 점수로
 async function recCompute(sg,day0,say,o){o=o||{}; const B=o.bounds||[[sg.b[0],sg.b[1]],[sg.b[2],sg.b[3]]];
@@ -7965,11 +8124,11 @@ function renderRecCards(ul,R,P){
   ul.innerHTML=P.map((c,i)=>{const w=tideWin(c), sc=shownScore(c.score), g=scoreGrade(sc), mix=R.kinds&&R.kinds.size>1;
     // U-45: 자리마다 카드 — 순위 동그라미·이름·점수 크게·등급 / ⏰ 승부 시간 크게 + 조석 지점 + 딱지 / 이유 칩
     const ch=[c.best?[`${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'',CURRENT_ICON+'<span class="srOnly">유속</span>']:null,
-      c.rocks?[`바위 ${c.rocks}${c.gan?`(간출암 ${c.gan})`:''}`,'',chartIcon('rock')]:null, c.ch>=0.4?['물골','',chartIcon('waves')]:null,
+      c.rocks?[`바위 ${c.rocks}${c.gan?` · 잠기는 바위 ${c.gan}`:''}`,'',chartIcon('rock')]:null, c.ch>=0.4?['물골','',chartIcon('waves')]:null,
       c.T!=null?[`${c.T.toFixed(1)}℃${c.tnote?' '+c.tnote:''}`,'',TEMP_VALUE_ICON]:null, c.wav!=null&&c.wav>=1.5?[`파고 ${c.wav.toFixed(1)}m`,'',chartIcon('warning')]:null,
       c.km!=null?[`${c.km<10?c.km.toFixed(1):Math.round(c.km)}km`,'',chartIcon('compass')]:null, c.isl&&!c.fav&&mix?[`${KIND_NAME[c.isl]}${c.isl!=='l'&&!/^(osm|pre)$/.test(R.kindSrc)?'(추정)':''}`,'']:null,
       c.kind?[c.kind,/잔잔/.test(c.kind)?'ok':'']:null, c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
-    return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs"><b>${sc}</b><small class="grade g${g.k}">${g.t}</small></span></div>`
+    return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
       +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
       +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${hhmm(w.s)}~${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}${c.best.st?` · ${escH(c.best.st)}`:''}</span>${bdgHtml(winBadge(w))}</div>`:'')
       +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
@@ -8018,7 +8177,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
   const thW=(w||c.best)?((w||c.best.w).ms-t0.getTime())/3600000:tH(), spT=c.best?spTag(c.best.sp,c.best.f):'', spC=c.best?spCls(c.best.sp,c.best.f):'s';
   const sub=[c.isl&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`🧭 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
-  box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><span class="co pp-score"><b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b></span></span><button class="star" data-a="fav" aria-label="저장한 자리"></button><button class="x" data-a="x" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>`
+  box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${escH(nm)}</span><span class="co pp-score">${c.noflow?'유속 예보가 없어 점수를 내지 않았어요':`<b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b>`}</span></span><button class="star" data-a="fav" aria-label="저장한 자리"></button><button class="x" data-a="x" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>`
     +`<div class="cardSafety pp-ban" role="status"></div>`
     +`<div class="pointMetrics">`
     +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
@@ -8100,7 +8259,7 @@ function nowRecQ(){
   const place=todayLocation();
   return place?{type:'radius',la:place.lat,lo:place.lng,km:5,b:'today',label:'오늘 낚시 자리 주변 5km'}:null;
 }
-const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0].join('|');
+const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,patOn()?'p'+wayOk(pref('fishWay','')):''].join('|');
 // 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
 const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.ms<R.day0&&c.best.w.t<=Date.now());   // 어젯밤부터 이어진 구간이 끝나면 오늘 것으로 다시 고른다
 async function todayRun(request=NOWREC.request){
@@ -8411,7 +8570,6 @@ function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard
   //   ☆가 x=238로 밀려 안내 카드 112~299 안에 들어가고, ☆ 대신 '알겠어요'가 눌려
   //   즐겨찾기가 저장되지 않는다 — qa_flow T3가 2026-12-07에 네 번에 두 번 꼴로 걸렸다).
   //   좁히는 판정은 때에 따라 갈려서 **가끔만** 터졌다. 겹치지 않게 미루는 대신 **치운다.**
-  if(m!=='none'){const o=$('#onb'); if(o&&!o.hidden){o.hidden=true; setPref('onbSeen','1');}}
   fc.classList.toggle('show',m==='card'); if(m==='card')cardHintShow(); else cardHintHide(); inf.classList.toggle('show',m==='sheet'); inf.classList.remove('fold'); inf.style.height='';
   if(opening)$('.infoBody').scrollTop=0;
   mb.classList.toggle('sheeton',m==='sheet');
@@ -8518,9 +8676,6 @@ function cardHintShow(){
   setPref('cardHint','1'); h.hidden=false; $('#fcGrip').classList.add('nudge');
   clearTimeout(h._t); h._t=setTimeout(cardHintHide,7000);
 }
-$('#onbX').onclick=()=>{$('#onb').hidden=true; setPref('onbSeen','1');};
-// 한 번만 나오는 두 안내(지도 쓰는 법 · 자리 카드 여는 법)를 설정에서 다시 볼 수 있게 한다
-$('#onbAgain').onclick=()=>{setPref('onbSeen',''); setPref('cardHint',''); setPref('rockHintN','0'); haptic('tick'); $('#setPanel').classList.remove('show'); if(sel)pointView('none'); showMain('map',true); $('#onb').hidden=false; $('#onbX').focus();};
 function cardHintHide(){
   const h=$('#cardHint'); if(!h||h.hidden)return;
   h.hidden=true; clearTimeout(h._t); $('#fcGrip').classList.remove('nudge');
@@ -8683,7 +8838,7 @@ function updateBanStatus(){
     const list=document.createElement('ul');
     for(const item of zones){
       const li=document.createElement('li');
-      li.textContent=banStatusText(item)+(item.b?' · '+item.b:'');
+      li.style.whiteSpace='pre-line'; li.textContent=banGuide(item);
       list.append(li);
     }
     detail.append(list);
@@ -8973,7 +9128,7 @@ function updateUI(){
   drawWindChip();
   if(ROCK.on&&TIDE.cur&&!updateUI._rt){updateUI._rt=1;setTimeout(()=>{updateUI._rt=0;drawRocks();},800);}
   if(!sel)return;
-  {const name=escH(sel.name), co=sel.co&&sel.name!==sel.co?`<small class="co">${sel.co}</small>`:'';
+  {const name=escH(sel.name), co='';   // 좌표는 상세의 '자리 정보'에 있다
     const tchip=`<button type="button" class="timeChip" data-timechip="1" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${fmt(tMin)} 기준 값이에요. 누르면 시각을 바꾸는 줄로 가요"><span>${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${fmt(tMin)} 기준 ›</span></button>`;
     const mul=`<span class="timeMul">${mulText(d.getTime(),sel.lat,sel.lng)}</span>`, trow=`<span class="timeRow">${tchip}${mul}</span>`;   // 재생바가 없어진 자리에서도 ‘음 N일 · 물때’는 계속 보인다
     const hi=name+co+trow, hf=`<span class="fc-title">${name}</span>`+co+trow; for(const [q,h] of [['#iname',hi],['#fcName',hf]]){const e=$(q); if(e._h!==h||!e.firstChild){e.innerHTML=h; e._h=h;}}} // U-16: 이름 + 좌표는 작게
@@ -8996,7 +9151,7 @@ function updateUI(){
     const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):'바람 정보 없음');
     $('#detailChips').innerHTML=`<div class="infoChip" id="chipTemp">${wtTxt}</div><div class="infoChip" id="chipWind">${wsTxt}</div>`;
     const cells=[cell('가까운 유속 관측점',cf?numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`:'<small>500m 안에 없음</small>',chartIcon('pin')),
-      cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'')),chartIcon('moon'))];
+      cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,'\n$1').replace(/ — /,'\n')).replace(/\n/g,'<br>'),chartIcon('moon'))];
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
   const v0=flowNow(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
@@ -9004,8 +9159,8 @@ function updateUI(){
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
   $('#iNear').textContent=nf?(nf.k==='sea'?`${nf.dir} ${nf.m}m 앞바다 값`:'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
   updatePointDataStatus(v);
-  if(!v){['#iSpeed','#iDir','#iState','#iSlack'].forEach(q=>$(q).textContent='-');
-    setSlackIn(null); $('#iState').textContent=CONF.realData?'자료 없음':'-'; $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
+  if(!v){['#iDir','#iState'].forEach(q=>$(q).textContent=''); ['#iSpeed','#iSlack'].forEach(q=>$(q).textContent='예보 없음');
+    setSlackIn(null); $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
   // U-38 (build-52): ⚓ 계산이 덜 끝난 값(덜 된 결과·다른 단계 대략 값)은 숫자 대신 '계산 중', 끝나면 숫자 + ✓ 0.6초. ROMS·조류예보 값은 바로 표시
   const sk=selKey();
   if(v.pend){const sp0=$('#iSpeed'); sp0.innerHTML='<span class="calc">🐟 계산 중…</span>'; sp0._k=sk; $('#iDir').textContent='—'; $('#iState').innerHTML='<span class="tag s">계산 중</span>';
@@ -9100,6 +9255,7 @@ function placeMe(la,lo,ac){
   meCircle=L.circle([la,lo],{radius:ac,color:'#2f8cff',weight:1,fillOpacity:.12}).addTo(map);
   meMarker=L.marker([la,lo],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
 }
+const LOCSET={wait:false}, locSetOpen=()=>FOLLOW.error==='denied'&&!!NATIVE?.openAppSettings;   // 권한을 막아 두면 다시 물어도 창이 안 뜬다. 앱 설정으로 보낸다
 function followStop(msg){
   if(!FOLLOW.on)return; FOLLOW.on=false; FOLLOW.camFree=false; RISE.ev=null; RISE.pos=null; riseHide();
   if(FOLLOW.watch!=null){navigator.geolocation.clearWatch(FOLLOW.watch);FOLLOW.watch=null;}
@@ -9223,22 +9379,12 @@ $('#q').addEventListener('focus',async e=>{
   firstResult.insertAdjacentHTML('beforebegin',
     `<section class="speciesDirectory" aria-labelledby="speciesDirectoryTitle"><div class="hd" id="speciesDirectoryTitle" role="heading" aria-level="2">어종 도감</div><div class="speciesDirectoryChips">${chips}<button type="button" class="btn speciesAll" data-fishdex aria-haspopup="dialog">어종 ${SPECIES.cards.size}종 찾기</button></div></section>`);
 });
-$('#q').addEventListener('input',()=>{++searchSeq; showResults('');});
-document.addEventListener('click',e=>{if(e.target.closest('.search, #speciesSheet, #fishPick'))return;
-  if(todayChoice('search')&&(res.style.display==='block'||e.target.closest('.mapbox')))todayMapChoice=null;   // 검색을 그만뒀으면 다음 검색은 오늘 자리와 상관없다
-  ++searchSeq;showResults('');});
-let lastQ=0;
-$('#sform').addEventListener('submit',async e=>{
-  e.preventDefault(); const q=$('#q').value.trim(); if(!q){++searchSeq; showResults(''); $('#q').focus(); return;}   // 빈칸으로 누르면 바로 쓸 수 있게
-  const seq=++searchSeq; shareCancel();
-  // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
-  const xy=typedCoords(q);
-  if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
-  if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
+// 폰 안 자료(어종·낚시 자리·저장한 자리·주요 항구)에서 찾기. typing: 치는 중이라 어종 이름 일부만 맞아도 보여 준다
+async function searchLocal(q,seq,typing){
   const norm=s=>s.replace(/\s/g,'');
   const term=norm(q);
   const [data]=await Promise.all([fishingData().catch(()=>null),speciesData()]);
-  if(seq!==searchSeq)return;
+  if(seq!==searchSeq)return null;
   const spots=data?.spots||[];
   const matches=spots.filter(p=>[p.name,...(p.aliases||[])].some(n=>norm(n).includes(term)));
   const card=SPECIES.cards?.get(normSpecies(q));
@@ -9253,16 +9399,37 @@ $('#sform').addEventListener('submit',async e=>{
   const local=SPOTS.filter(s=>norm(s[0]).includes(term));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind,p.lat,p.lng,p.id)).join(''):'';
   const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
-  if(card)html=`<div class="hd">어종 카드</div><button type="button" class="btn speciesResult" data-species="${attrH(card.id)}" aria-haspopup="dialog">${escH(card.name)}</button>`+html;
+  const like=typing&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
+  if(like.length)html=`<div class="hd">어종 카드</div>${like.map(c=>`<button type="button" class="btn speciesResult" data-species="${attrH(c.id)}" aria-haspopup="dialog">${escH(c.name)}</button>`).join('')}`+html;
   if(species.length){
-    html+='<div class="hd">'+escH(q)+' 자리</div>'+species.map(p=>{
+    html+='<div class="hd">'+escH(q)+' 낚시터</div>'+species.map(p=>{
       const target=p.targets?.some(matchesSpecies);
-      const label=target&&caught.has(p.id)?'대상 어종 · 과거 조과':target?'대상 어종':'과거 조과';
+      const label=target&&caught.has(p.id)?'많이 노리는 곳 · 잡힌 기록 있음':target?'많이 노리는 곳':'잡힌 기록 있음';
       return item(p.name,p.kind+' · '+label,p.lat,p.lng,p.id);
     }).join('');
-    if(!matches.length&&!local.length){showResults(html);return;}
+    if(!matches.length&&!local.length)return {html,done:true};
   }
   if(local.length)html+='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],'',s[1],s[2])).join('');
+  return {html,done:false};
+}
+let typeT=0;
+$('#q').addEventListener('input',()=>{const seq=++searchSeq; showResults(''); clearTimeout(typeT);
+  const q=$('#q').value.trim(); if(!q||q.length>20||/\d|https?:/.test(q))return;   // 좌표·주소·공유 글은 검색을 눌렀을 때 읽는다
+  typeT=setTimeout(async()=>{const f=await searchLocal(q,seq,true); if(!f||seq!==searchSeq||document.activeElement!==$('#q'))return;
+    showResults((f.html||'')+'<button type="submit" form="sform" class="btn searchMore">‘'+escH(q)+'’ 지역 검색</button>');},250);});
+document.addEventListener('click',e=>{if(e.target.closest('.search, #speciesSheet, #fishPick'))return;
+  if(todayChoice('search')&&(res.style.display==='block'||e.target.closest('.mapbox')))todayMapChoice=null;   // 검색을 그만뒀으면 다음 검색은 오늘 자리와 상관없다
+  ++searchSeq;showResults('');});
+let lastQ=0;
+$('#sform').addEventListener('submit',async e=>{
+  e.preventDefault(); const q=$('#q').value.trim(); if(!q){++searchSeq; showResults(''); $('#q').focus(); return;}   // 빈칸으로 누르면 바로 쓸 수 있게
+  const seq=++searchSeq; shareCancel();
+  // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
+  const xy=typedCoords(q);
+  if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
+  if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
+  const found=await searchLocal(q,seq,false); if(!found)return;
+  const html=found.html; if(found.done){showResults(html);return;}
   showResults(html+'<div class="hd">검색 중…</div>');
   const wait=Math.max(0,1100-(Date.now()-lastQ)); await new Promise(r=>setTimeout(r,wait));
   if(seq!==searchSeq)return;
@@ -9499,6 +9666,7 @@ $('#pointRemove').onclick=()=>{
   favGoneAdd(removed,index,next,'뺐어요',refreshPointFavorites);
 };
 function renderFavList(){
+  $('#favExport').hidden=!loadFavs().length;
   const a=loadFavs(), th=nowMin()/60, now=t0.getTime()+th*3600e3, me=recMe();
   const tides=new Map();
   $('#favList').innerHTML=a.length?a.map((f,i)=>{
@@ -9524,7 +9692,7 @@ function renderFavList(){
     const name=escH(f.name), dot=sp==null?'':` style="background:${COLORS[bucket(sp)]}"`;
     const memo=typeof f.memo==='string'&&f.memo.trim()?`<small class="favMemo">${escH(f.memo)}</small>`:'';
     return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${dot}></span><button type="button" class="fn" data-fav-open><b>${name}</b>${memo}<small>${info.join(' · ')}</small></button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">${uiI('dots')}</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn btn--ghost" data-del="${i}">지우기</button></div></div>`;}).join('')
-    :'<div class="empty">아직 저장한 자리가 없어요.<br>지도에서 자리를 누르고 <b>☆ 저장</b>을 누르세요.</div>';
+    :'<div class="empty">아직 저장한 자리가 없어요.<br>지도에서 자리를 누른 뒤 ☆을 눌러 주세요.<button type="button" class="btn btn--primary" data-favgo>지도에서 고르기</button></div>';
 }
 let favFromPlan=false;
 new MutationObserver(()=>{if(favFromPlan&&!$('#favPanel').classList.contains('show')){favFromPlan=false; $('#planPanel').classList.add('show');}}).observe($('#favPanel'),{attributes:true,attributeFilter:['class']});
@@ -9554,7 +9722,7 @@ async function pointSnapshot(p,at){
   const win=ex?{ms:ex.ms,hi:ex.hi,s:ex.ms-90*60000,t:ex.ms+90*60000}:null;
   return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,win,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
     tide:phase&&tide.st?`${tide.st.n} 기준 · ${phase.name}`:'이 자리 조석 자료 없음',
-    safety:safety.map(z=>banStatusText(z)+(z.b?' · '+z.b:''))};   // 2026-12-06: 없으면 빈 목록
+    safety:safety.map(banGuide)};   // 2026-12-06: 없으면 빈 목록
 }
 // 두 자리 비교 (2026-12-22 승인 시안 '나'): 같은 구역(5km 안)이면 추천 점수 + 항목별 5단계 말(숫자·가중치는 안 보임), 구역이 다르면 점수를 견주지 않고 실제 값만.
 // 물때 맞음·물골은 '같은 구역 안에서의 상대 비교'라 구역이 다른 두 자리의 값은 같은 기준이 아니다.
@@ -9594,7 +9762,7 @@ function compareView(rows,at){
   const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return {k,t:SCORE_LEVELS[k]};};
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?'값 없음':spdText(x.speed)+' · '+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':''); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?'예보 없음':spdText(x.speed)+' · '+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':''); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   line('승부 시간',A.win?hhmm(A.win.s)+'~'+hhmm(A.win.t):'자료 없음',B.win?hhmm(B.win.s)+'~'+hhmm(B.win.t):'자료 없음');
   const scored=same&&A.sc&&B.sc;
@@ -9602,17 +9770,19 @@ function compareView(rows,at){
     line('추천 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
     A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),cell(a?a.t:'—','cmpV'+(a?' lvl lvl'+a.k:'')),cell(b?b.t:'—','cmpV'+(b?' lvl lvl'+b.k:'')));});
   }
-  const note=document.createElement('p');note.className='cmpNote';
+  const nameOf=x=>(x===A?'A ':'B ')+(x.name||'고른 자리');
+  const note=document.createElement('p');note.className='cmpNote cmpTop';
   if(scored){
     const d=B.sc.score-A.sc.score, ahead=d>=5?'B':d<=-5?'A':'';
     const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&!a.na&&!b.na&&a.k!==b.k&&(b.k>a.k)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
-    note.textContent=ahead?`${ahead}가 더 좋아요${why.length?' (다른 점: '+why.join('·')+')':''}`:'두 자리 점수가 비슷해요';
+    note.textContent=ahead?`${nameOf(ahead==='A'?A:B)} 쪽이 더 좋아요.${why.length?'\n다른 점: '+why.join(' · '):''}`:'두 자리 추천 점수가 비슷해요.';
   }else if(!same){
     addRow(lab('물때·물골'),attr(cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'),'aria-colspan','2'));
-    note.textContent='점수로는 견줄 수 없어요 — 위의 실제 값을 확인해 주세요';
-  }else note.textContent='점수 자료가 부족해서 실제 값만 보여 드려요';
-  const wrap=document.createElement('div');wrap.append(el,note);
+    note.textContent='두 자리가 멀어 점수로는 견줄 수 없어요.\n아래 값을 비교해 주세요.';
+  }else note.textContent='점수를 낼 자료가 부족해요.\n아래 값을 비교해 주세요.';
+  const wrap=document.createElement('div');wrap.append(note);
   for(const x of [A,B])for(const t of x.safety){const q=document.createElement('p');q.className='cmpSafe';q.textContent=(x===A?'A ':'B ')+t;wrap.append(q);}
+  wrap.append(el);   // 고르기 전에 볼 것(결론·제한)을 표보다 먼저
   const foot=document.createElement('p');foot.className='cmpNote';foot.textContent='안전 정보는 현장 안내와 최신 고시를 확인하세요.';wrap.append(foot);
   return wrap;
 }
@@ -9621,7 +9791,7 @@ const cmpSame=(a,b)=>pointId(a)===pointId(b)||(Math.abs(a.lat-b.lat)<1e-4&&Math.
 function compareLabel(){
   const b=$('#compareAdd'); if(!b)return;
   const n=comparePoints.length, here=!!sel&&comparePoints.some(p=>cmpSame(p,sel));
-  b.textContent=`비교(${n}/2)`; b.classList.toggle('on',n>0); b.setAttribute('aria-label',n===2&&here?'두 자리 비교 보기':`비교에 담기 ${n}/2`);
+  b.textContent=n===2?(here?'비교 보기':'비교 바꾸기'):here?'담음 1/2':n?'비교 담기 1/2':'비교 담기'; b.classList.toggle('on',n>0); b.setAttribute('aria-label',n===2?(here?'두 자리 비교 보기':'먼저 담은 자리와 바꿔 비교하기'):here?'비교에 담은 자리 1/2':`비교에 담기 ${n}/2`);
 }
 // 알림이 가리킨 자리만 뺀다(그사이 담은 다른 자리는 남긴다)
 const compareDrop=p=>()=>{const i=comparePoints.findIndex(q=>cmpSame(q,p)); if(i>=0)comparePoints.splice(i,1); compareLabel(); toast(i>=0?'비교에서 뺐어요':'이미 빠진 자리예요');};
@@ -10149,7 +10319,7 @@ function speciesLayout(){
 function speciesOpen(id,trigger){
   const card=SPECIES.cards?.get(id);
   if(!card)return;
-  SPECIES.returnFocus=trigger;
+  SPECIES.returnFocus=trigger; SPECIES.back=null; $('#speciesClose').setAttribute('aria-label','닫기');
   speciesRenderPhoto(card);
   $('#speciesName').textContent=card.name;
   $('#speciesAliases').textContent=card.aliases.length?'다른 이름 · '+card.aliases.join(', '):'';
@@ -10185,15 +10355,16 @@ function speciesOpen(id,trigger){
 }
 function speciesAimShow(){const b=$('#speciesAim'), on=pref('fishTarget','')===b.dataset.id; b.disabled=on; b.textContent=on?'노리는 어종이에요':'이 어종 노리기';}
 $('#speciesAim').onclick=()=>{const id=$('#speciesAim').dataset.id; setPref('fishTarget',id); haptic('selection');
-  if(fishSession){SPECIES.returnFocus=null; speciesClose(); if($('#fishingPanel').classList.contains('show'))fishingClose(); showMain('fish',true); fishTargetInit().then(()=>$('#fishTarget').scrollIntoView({block:'nearest'})); return;}
+  if(fishSession){SPECIES.returnFocus=SPECIES.back=null; speciesClose(); if($('#fishingPanel').classList.contains('show'))fishingClose(); showMain('fish',true); fishTargetInit().then(()=>$('#fishTarget').scrollIntoView({block:'nearest'})); return;}
   speciesAimShow(); $('#speciesClose').focus({preventScroll:true}); toast('노리는 어종으로 정했어요\n낚시를 시작하면 화면에 나와요',3000);};
 function speciesClose(){
   speciesEndPhotoPress();
   speciesHidePhotoCredit();
   $('#speciesSheet').classList.remove('show');
   $('#fishingPanel').inert=false;
-  const trigger=SPECIES.returnFocus;
-  SPECIES.returnFocus=null;
+  const trigger=SPECIES.returnFocus, list=SPECIES.back;
+  SPECIES.returnFocus=SPECIES.back=null;
+  if(list){fishPickOpen(null,'dex',list.opener); fishPickQ=$('#fpQ').value=list.q; fishPickTab=list.tab; fishPickDraw(); $('#fishPick .pbox').scrollTop=list.top; [...document.querySelectorAll('#fpGrid [data-fpname]')].find(x=>x.dataset.fpname===list.v)?.focus({preventScroll:true}); return;}
   if(trigger?.isConnected)trigger.focus();
   else (res.querySelector('.speciesResult')||$('#q')).focus();
 }
@@ -10302,7 +10473,6 @@ function fishingCount(){
   const set=(id,t)=>{const el=$(id); if(el)el.textContent=t;};
   set('#rockSpotHint',`공식 ${n('rock').toLocaleString('ko-KR')}곳`);
   set('#bwSpotHint',`${n('bw').toLocaleString('ko-KR')}곳`);
-  set('#safeSpotHint',`해경 ${n('safe').toLocaleString('ko-KR')}곳`);
   set('#portSpotHint',`${n('port').toLocaleString('ko-KR')}곳`);
 }
 // r36: 눌렀을 때 보여 줄 칸(지역·거리·대상어·안전)과 안내 줄. 점수에는 쓰이지 않는다.
@@ -10330,10 +10500,14 @@ function plainInfo(p){
   const kind=p.k==='rock'?'갯바위 · 해양수산부 공식':p.k==='port'?'어항 · 공공데이터':'방파제 · '+(srcName==='osm_kr_breakwaters_piers'?'OpenStreetMap':srcName.endsWith('lifesaving_eq')?'해경 인명구조장비함 위치':'공식 자료');
   return {kind,facts,notes};
 }
+const SAFE_ZOOM=12;
+function fishingNeed(){if(FISHING.need)return; FISHING.need=Promise.all([fishingData(),officialLoad(),coastalLoad(),lifeLoad()]).then(()=>{fishingBuild();fishingCount();if(FISHING.all)fishingDraw();}).catch(()=>{FISHING.need=null;});}
 function fishingDraw(){
   FISHING.layer.clearLayers();
-  if(!FISHING.on||!FISHING.data||!FISHING.all)return;
-  const bounds=map.getBounds().pad(0.1), groups=new Map(), show={rock:FISHING.rock,bw:FISHING.bw,port:FISHING.port,safe:FISHING.safe,etc:true};
+  const on=FISHING.on;   // 연안사고 구역은 안전 표시라 '낚시 자리'를 꺼도 스위치대로 보인다. 그때는 확대했을 때만(넓게 보면 핀이 지도를 덮는다)
+  if(!on&&(!FISHING.safe||map.getZoom()<SAFE_ZOOM))return;
+  if(!FISHING.data||!FISHING.all){if(!on)fishingNeed(); return;}
+  const bounds=map.getBounds().pad(0.1), groups=new Map(), show={rock:on&&FISHING.rock,bw:on&&FISHING.bw,port:on&&FISHING.port,safe:FISHING.safe,etc:on};
   for(const point of FISHING.all){
     if(!show[point.k]||!inB(bounds,point.lat,point.lng))continue;
     const xy=map.project([point.lat,point.lng]);
@@ -10345,7 +10519,7 @@ function fishingDraw(){
     const point=points[0], count=points.length;
     const kind=SPOT_KIND(point), glyph=kind!=='etc'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[kind]}</g></svg>`:chartIcon('flag');
     const pre=kind==='rock'?'갯바위':kind==='bw'?'방파제':kind==='port'?'어항':kind==='safe'?'연안사고 구역':'';
-    const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:count+'개 낚시 자리',
+    const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:points.every(p=>p.k==='safe')?'연안사고 구역 '+count+'곳':count+'개 낚시 자리',
       icon:L.divIcon({className:'fishingPin '+(count===1?'k-'+kind:'multi'),html:'<span aria-hidden="true">'+(count===1?glyph:count)+'</span>',iconSize:[44,44],iconAnchor:[22,count===1&&kind!=='etc'?42:22]})});
     pin.on('click',e=>{
       L.DomEvent.stopPropagation(e);
@@ -10358,7 +10532,7 @@ function fishingDraw(){
 }
 function fishingChoose(points,pin){
   closeFloats();FISHING.point=null;FISHING.returnFocus=pin.getElement?.()||null;
-  $('#fishingName').textContent='낚시 자리';
+  $('#fishingName').textContent=points.every(p=>p.k==='safe')?'연안사고 구역':'낚시 자리';
   $('#fishingPanel').classList.add('show','choose');
   $('#fishingChoices').replaceChildren(...points.map(point=>{
     const row=document.createElement('li'), b=document.createElement('button');
@@ -10408,7 +10582,7 @@ for(const [id,step] of [['fishingPrev',-1],['fishingNext',1]])$('#'+id).onclick=
   fishingRenderMonth();
 };
 map.on('moveend',fishingDraw);
-if(FISHING.on)fishingSet(true);
+if(FISHING.on)fishingSet(true); else fishingDraw();
 // 열린 순서와 시각 순서를 함께 관리한다. 같은 작업 안의 여러 class 변경도 순서대로 반영한다.
 const LAYERS=[];
 function updateLayers(records){
@@ -10451,6 +10625,7 @@ window.__onBack=()=>{
     else if(el.id==='speciesSheet')speciesClose();
     else if(el.id==='photoPanel')photoClose();
     else if(el.id==='fishPick')fishPickClose();
+    else if(el.id==='onb')guideStep(-1);
     else if(el.id==='favPanel'&&$('#favList .favMore[aria-expanded=true]')){const b=$('#favList .favMore[aria-expanded=true]'); b.click(); b.focus();}   // 펼친 더 보기부터
     else el.classList.remove('show');
     updateLayers(layerObserver.takeRecords());
@@ -10459,7 +10634,8 @@ window.__onBack=()=>{
   if(!$('#recCard').hidden){recCardClose();return true;}
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
   if(SHARE.move||todayMapChoice?.move){SHARE.move=null; if(todayMapChoice?.move)todayMapChoice=null; toast('옮기기를 그만뒀어요');return true;}
-  if(document.body.dataset.main==='record'){showMain(recFromFish&&fishSession?'fish':'today',true);return true;}
+  if(document.body.dataset.main==='record'){if($('#logList>li.open')||[...document.querySelectorAll('#logList>li.editing')].some(l=>!logEditDirty(l))){logCloseOthers(null);return true;}   // 펼친 기록부터 접는다
+    showMain(recFromFish&&fishSession?'fish':'today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
   if(res.style.display==='block'){++searchSeq; showResults(''); if(todayChoice('search'))todayMapChoice=null; return true;}
@@ -10488,6 +10664,7 @@ function favGoneAdd(f,i,next,word,back){
   favGone.btn=$('#toast .undo');}
 $('#favPanel').addEventListener('click',e=>{
   if(e.target.id==='favPanel'){$('#favPanel').classList.remove('show');return;}
+  if(e.target.closest('[data-favgo]')){favFromPlan=false; $('#favPanel').classList.remove('show'); showMain('map'); return;}
   const row=e.target.closest('#favList .fav'); if(!row)return;
   const more=row.querySelector('.favMore');
   if(e.target.closest('.favMore')){
@@ -10645,6 +10822,17 @@ function myPattern(a){a=a||(sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())
   const fc={}; a.forEach(r=>{const f=fishCanon(r.fish); if(f)fc[f]=(fc[f]||0)+1;}); const fish=Object.entries(fc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   return {n,ready:true,g,exc:patEstOn()?0:a.filter(r=>r.ep).length,...gearStats(a),spR:sp.length>=5?[q(sp,.25),q(sp,.75)]:null,wtR:wt.length>=5?[q(wt,.25),q(wt,.75)]:null,hR:bv>=3?[bh,(bh+2)%24,bv]:null,mul,fish};}
 const patOn=()=>pref('patOn','')==='1';
+// 점수에는 워킹과 선상을 섞지 않는다(2026-12-28 사용자 결정): 오늘 탭에서 고른 방법의 기록만 쓰고, 안 골랐으면 반영하지 않는다. 방법을 안 적은 옛 기록은 짐작해 넣지 않는다
+const patRecs=w=>loadLog().filter(r=>r.way===w);
+const scorePattern=()=>{const w=wayOk(pref('fishWay','')); return w?myPattern(patRecs(w)):null;};
+// 오늘 추천 아래 한 줄: 켜 둔 것과 지금 점수에 들어간 것은 다르므로 알려 준다
+function patState(){if(!patOn())return ''; const w=wayOk(pref('fishWay','')); if(!w)return '워킹·선상을 고르면 내 패턴을 반영해요'; const n=patRecs(w).length;
+  return n>=PAT_MIN?`내 ${WAYS[w]} 기록 ${n}건을 점수에 반영했어요`:`${WAYS[w]} 기록이 ${PAT_MIN-n}건 더 모이면 내 패턴을 반영해요`;}
+function patTog(){const n={w:patRecs('w').length,b:patRecs('b').length}, all=loadLog().length; if(Math.max(all,n.w,n.b)<PAT_MIN)return '';
+  return `<label class="tog"><span style="flex:1">추천 점수에 내 패턴 반영 <small>최대 +10점</small></span><input type="checkbox" id="patChk" ${patOn()?'checked':''}></label>`
+    +`<div class="patWay">${['w','b'].map(k=>`<span><b>${WAYS[k]}</b> ${n[k]>=PAT_MIN?`${n[k]}건으로 반영`:`${PAT_MIN-n[k]}건 더 모이면 반영`}</span>`).join('')}</div>`
+    +`<div class="note"><span class="nw">워킹과 선상은 따로 계산해요.</span> <span class="nw">오늘 탭에서 고른 방법의 기록만 써요.</span></div>`;}
+const patTogBind=()=>{const c=$('#patChk'); if(c)c.onchange=e=>{setPref('patOn',e.target.checked?'1':''); nowRecRender(true); toast(e.target.checked?'추천에 내 패턴을 조금 반영해요':'내 패턴 반영을 껐어요',2200);};};
 // 추천 점수 보정(켰을 때만): 유속이 내 범위면 +0.05(아니면 −0.03), 승부 시간이 내 시간대면 +0.03 → 보이는 점수 최대 +10점
 function patBias(c,P){if(!P||!P.ready||!c.best)return 0; let b=0; const sp=c.best.sp, w=c.best.w;
   if(P.spR&&sp!=null)b+=sp>=P.spR[0]-0.05&&sp<=P.spR[1]+0.05?0.05:-0.03;
@@ -10654,15 +10842,18 @@ const hrPart=h=>(h%=24)<1||h>=21?'밤':h<6?'새벽':h<12?'오전':h<18?'낮':'�
 const hrTxt=h=>`${hrPart(h)} ${h%12||12}시`;
 const hrSpan=(a,b)=>`${hrTxt(a)}~${hrPart(a)===hrPart(b)?`${b%12||12}시`:hrTxt(b)}`;
 function renderPat(){const box=$('#logPat'); if(!box)return; const P=myPattern((sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())):loadLog()).filter(wayIn));
-  if(!P.ready){box.innerHTML=P.n?`<div class="pat"><h4>잘 잡힌 때</h4><div class="note" style="margin:0">기록 ${P.n}번 · ${PAT_MIN}번이 되면 패턴을 보여 드려요</div><div class="prog" role="progressbar" aria-valuenow="${P.n}" aria-valuemax="${PAT_MIN}"><i style="width:${Math.round(P.n/PAT_MIN*100)}%"></i></div><div class="note"><span class="nw">잡으면 ${BITE_KEY}를 누르세요.</span><span class="nw">물때·유속·수온은 저절로 적혀요.</span></div></div>`:''; return;}
+  if(!P.ready){box.innerHTML=P.n?`<div class="pat"><div class="note">기록 ${P.n}번 · ${PAT_MIN}번이 되면 패턴을 보여 드려요</div><div class="prog" role="progressbar" aria-valuenow="${P.n}" aria-valuemax="${PAT_MIN}"><i style="width:${Math.round(P.n/PAT_MIN*100)}%"></i></div><div class="note"><span class="nw">잡으면 ${BITE_KEY}를 누르세요.</span><span class="nw">물때·유속·수온은 저절로 적혀요.</span></div>${patTog()}</div>`:''; patTogBind(); return;}
   const mx=Math.max(1,...Object.values(P.g)), tot=Object.values(P.g).reduce((x,y)=>x+y,0)||1;
-  const bar=(k,ic)=>`<div class="bar"><span>${ic} ${k}</span><i style="width:${Math.round(P.g[k]/mx*150)}px"></i><em>${P.g[k]}번 (${Math.round(P.g[k]/tot*100)}%)</em></div>`;
-  const ch=[P.spR?`잘 잡힌 유속 <b>${speedNumber(P.spR[0])}~${spdText(P.spR[1])}</b>`:'',P.hR?`시간 <b>${hrSpan(P.hR[0],P.hR[1]||24)}</b>`:'',P.wtR?`수온 <b>${P.wtR[0].toFixed(0)}~${P.wtR[1].toFixed(0)}℃</b>`:'',P.mul.length?`물때 <b>${P.mul.join('·')}</b>`:'',...GEAR_FIELDS.filter(([f])=>P.gt[f]).map(([f,l,fmt])=>`자주 적은 ${l} <b>${escH(fmt(P.gt[f].top))}</b> ${P.gt[f].n}번${P.gt[f].tie?' (공동 1위)':''} <small>· ${P.gt[f].total}건 중</small>`)].filter(Boolean);
-  box.innerHTML=`<div class="pat"><h4>잘 잡힌 때</h4><div class="note" style="margin:0">잡은 기록 ${P.n}건${P.fish.length?' · '+P.fish.map(([f,n])=>`${escH(f)} ${n}`).join(' · '):''}</div>`
-    +bar('들물',chartIcon('tide-in'))+bar('날물',chartIcon('tide-out'))+bar('물 멈춤',chartIcon('tide-stop'))+`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
-    +(P.exc?`<div class="note estNote">사진 기록의 추정 들·날물 ${P.exc}건은 빼고 셌어요 · 설정에서 바꿀 수 있어요</div>`:'')+(P.n<30?`<div class="note"><span class="nw">${P.n}번은 아직 적어요.</span> <span class="nw">우연일 수 있어 경향으로만 봐 주세요.</span></div>`:'')
-    +`<label class="tog"><span style="flex:1">추천 점수에 내 패턴 조금 반영 <small style="color:var(--text-muted)">(최대 +10점)</small></span><input type="checkbox" id="patChk" ${patOn()?'checked':''}></label></div>`;
-  $('#patChk').onchange=e=>{setPref('patOn',e.target.checked?'1':''); toast(e.target.checked?'다음 추천부터 내 패턴을 조금 반영해요':'내 패턴 반영을 껐어요',2200);};}
+  const bar=(k,ic)=>`<div class="bar"><span>${ic} ${k}</span><i style="width:${Math.round(P.g[k]/mx*150)}px"></i><em><b>${P.g[k]}번</b> (${Math.round(P.g[k]/tot*100)}%)</em></div>`;
+  const rng=(a,b)=>a===b?b:`${a}~${b}`, sp0=P.spR&&speedNumber(P.spR[0]), sp1=P.spR&&spdText(P.spR[1]);
+  const when=[P.hR?['시간',hrSpan(P.hR[0],P.hR[1]||24)]:0,P.mul.length?['물때',escH(P.mul.join('·'))]:0,P.spR?['유속',sp1.startsWith(sp0+' ')?sp1:`${sp0}~${sp1}`]:0,P.wtR?['수온',rng(P.wtR[0].toFixed(0),P.wtR[1].toFixed(0))+'℃']:0].filter(Boolean);
+  const gear=GEAR_FIELDS.filter(([f])=>P.gt[f]).map(([f,l,fmt])=>`<div><dt>${l}</dt><dd>${escH(fmt(P.gt[f].top))}</dd><small>${P.gt[f].total}건 중 ${P.gt[f].n}번${P.gt[f].tie?' (공동 1위)':''}</small></div>`).join('');
+  box.innerHTML=`<div class="pat">`+(when.length?`<div class="ttlHelp"><p class="secT">이럴 때 많이 잡았어요</p><button type="button" class="helpI" data-help="pat" aria-haspopup="dialog" aria-label="잘 잡힌 때 도움말"></button></div><dl class="kv">${when.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:'')
+    +`<p class="secT">물 흐름</p>`+bar('들물',chartIcon('tide-in'))+bar('날물',chartIcon('tide-out'))+bar('물 멈춤',chartIcon('tide-stop'))
+    +(P.exc?`<div class="note estNote"><span class="nw">물때를 짐작한 ${P.exc}건은 뺐어요.</span> <span class="nw">설정에서 바꿀 수 있어요.</span></div>`:'')
+    +(gear?`<p class="secT">자주 쓴 채비</p><dl class="kvl">${gear}</dl>`:'')
+    +(P.n<30?`<div class="note"><span class="nw">${P.n}번은 아직 적어요.</span> <span class="nw">우연일 수 있어 경향으로만 봐 주세요.</span></div>`:'')
+    +patTog()+`</div>`; patTogBind();}
 
 // ================= U-46 화면 모드 · U-47 손전등 · H-7 물때 방식 (11-22) =================
 const THEME={pref:pref('theme','system'),night:pref('nightOn','')==='1',torch:false};
@@ -10799,7 +10990,6 @@ recLoad().then(()=>{
   BAN.on=pref('banOn','0')==='1'; $('#banBtn').classList.toggle('on',BAN.on);
   BAN.risk=pref('banRiskOn','0')==='1'; syncBanToggles(); drawBan();
   $('#slackLbl').textContent='다음 정조'; // U-6: '물 약해짐' → '다음 정조'
-  if(pref('onbSeen','')!=='1'){ const o=$('#onb'); if(o){ o.hidden=false; } }  // 첫 실행 온보딩(배치A·한 번만)
 })();
 // U-24 (build-50 2차): 설정 묶음 줄 오른쪽 요약 — 🔑 연결됨/키 필요 · 💾 마지막 백업 날짜 · 🗺️ n개 중 n개 켜짐
 function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=pref('dataKey','')?'내 키 있음':k?'서버로 받는 중':'키 필요'; e.className=k?'ok':'';
@@ -10867,7 +11057,7 @@ function enterView(element,offset=0){
 }
 let recFromFish=false;   // 낚시 화면의 '전체 기록'으로 왔으면 뒤로 가기가 낚시로 돌아간다
 function showMain(tab,focus=false,swiping=false){
-  if(tab!=='record'&&!swiping)recFromFish=false;
+  if(tab!=='record'&&!swiping){recFromFish=false; if(document.body.dataset.main==='record')logCloseOthers(null);}
   if(tab!=='map'&&tab!==document.body.dataset.main&&!swiping&&typeof SHARE==='object')shareCancel();
   if(!swiping){
     mainSwipe=null;
@@ -11396,16 +11586,16 @@ function renderFishLocation(){
   const me=FOLLOW.fix, far=me&&distM(fishSession.lat,fishSession.lng,me.lat,me.lng)>BITE_NEAR_M;
   const now=Date.now(), noTide=me&&!fishTideAt(me,now);
   const basis='';   // r42: 지도가 생겨 '남은 시간은 시작한 자리 기준' 안내는 뺀다
-  const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요.\n물 차오름 경고가 안 뜹니다.':
-    FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요.\n물 차오름 경고가 안 뜹니다.':
-    !FOLLOW.on?'따라가기가 꺼져 있어 물 차오름 경고가 안 뜹니다.':
+  const msg=FOLLOW.error==='denied'?'위치 권한이 거부됐어요.\n물 차오름 경고가 안 떠요.':
+    FOLLOW.error==='unavailable'?'위치 기능을 쓸 수 없어요.\n물 차오름 경고가 안 떠요.':
+    !FOLLOW.on?'따라가기가 꺼져 있어요.\n물 차오름 경고가 안 떠요.':
     !me&&FOLLOW.weak?'GPS 신호가 약해 내 위치를 못 찾고 있어요.\n하늘이 트인 곳에서 기다려 주세요.\n위치를 확인해야 물 차오름 경고가 떠요.':
     !me?'내 위치를 찾고 있어요.\n위치를 확인해야 물 차오름 경고가 떠요.':
     me.ac>RISE.ACC&&!RISE.pos?`내 위치 오차가 약 ${Math.round(me.ac/10)*10}m로 커요.\n위치가 정확해져야 물 차오름 경고가 떠요.`:
-    [basis,noTide?'내 위치의 조석 예보를 확인할 수 없어 물 차오름 경고가 안 뜹니다.':''].filter(Boolean).join(' ');
+    [basis,noTide?'조석 예보를 확인할 수 없어요.\n물 차오름 경고가 안 떠요.':''].filter(Boolean).join(' ');
   fishText('fishLocation',msg);
   $('#fishLocationCard').hidden=!msg;
-  $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable';
+  $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable'; $('#fishRetry').textContent=locSetOpen()?'위치 권한 설정':'따라가기 켜기';
 }
 // 낚시 중 물때 그래프와 물돌이 전후표의 조위 표본 및 SVG 좌표.
 function tideGraphCurve(ser,t0,t1){
@@ -11510,6 +11700,7 @@ function renderFish(){
       !rocks.length?'':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';   // r42: 바위 자료가 없으면 없다는 문구를 띄우지 않는다
   }
   $('#fishTime').toggleAttribute('data-message',!!(passed||submerged));
+  $('.fishTiming').toggleAttribute('data-leave',!!(rock&&fresh&&!passed&&!submerged));   // 바위가 잠기기 전에는 '몇 시까지 나오세요'가 먼저 보인다
   $('#fishSafety').hidden=!safety;
   const gauge=$('#fishWaterGauge');
   gauge.hidden=$('#fishWater').hidden=!rock||water==null;
@@ -11518,6 +11709,8 @@ function renderFish(){
   {const min=Math.max(0,Math.floor((now-place.started)/60000)), bites=sesLog(place), lastB=bites.length?Math.max(...bites.map(r=>r.t)):0;
    const dur=min<1?'방금 시작한 낚시':'낚시 '+(min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`);
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
+   { const r=bites.length?loadLog().filter(x=>x.ses===fishSession?.started).sort((a,b)=>b.t-a.t)[0]:null, nb=$('#fishNote');   // 고기를 처리한 뒤에도 이어서 적을 수 있게 남긴다
+     nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} }
    const sum=$('#fishSummary'); const html=`<b>${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건</span> · <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
@@ -11526,6 +11719,7 @@ function renderFish(){
   $('#fishKey').hidden=CONF.realData;
   const text={
     fishPlace:place.name,fishTimingTitle:title,fishTimeValue:time,fishTimeUnit:unit,fishTimeInfo:info,fishSafety:safety,
+    fishFlowLbl:next?`지금 유속 · ${next.hi?'들물':'날물'}`:'지금 유속',
     fishHeight:water==null?'':`물 ${water.toFixed(1)} m`,
     fishRockHeight:rock?`바위 ${(-rock.d).toFixed(1)} m`:'',
     fishFlow:v?.pend?'계산 중':v?.stuck?'계산 어려움':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)}${Math.hypot(v.vE,v.vN)<0.01?'':` ${dirName(bearing(v.vE,v.vN))}쪽`}`:
@@ -11645,7 +11839,8 @@ $('#fishStart').onclick=()=>{
   haptic('done');
 };
 $('#fishResume').onclick=()=>showMain('fish',true);
-$('#fishRetry').onclick=()=>followStart();
+$('#fishRetry').onclick=()=>{if(locSetOpen()){LOCSET.wait=true; NATIVE.openAppSettings();} else followStart();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!LOCSET.wait)return; LOCSET.wait=false; if(fishSession&&!FOLLOW.on)followStart(true);});   // 설정에서 권한을 켜고 돌아오면 물 차오름 경고를 바로 다시 켠다
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
 // ── 쉬어간 날 (승인 기능 5): 입질 없이 끝낸 낚시를 '다음을 위한 기록'으로 남긴다. 입질 기록(log)과 따로 둔다.
@@ -11810,8 +12005,8 @@ function todayPlot(ser,d0,ex,win,rock){
     <svg viewBox="0 0 320 105" data-bw="${bw.toFixed(2)}" aria-hidden="true"><path d="M10 18H310 M10 57H310 M10 96H310" stroke="var(--line-control-contrast)" opacity=".45"/>
       ${range}${line}${curves}${dots}</svg>
     <div class="todayAxis todayNote" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
+    ${win||line?`<figcaption class="todayNote plotKey">${(win?'<span class="bandCap"><svg viewBox="0 0 22 12" aria-hidden="true"><rect width="22" height="12" fill="var(--forecast-window)" opacity=".24"/><path d="M2 12 14 0M9 12 21 0" stroke="var(--text-accent-soft)" stroke-width="2.4"/></svg>승부시간</span>':'')+(line?'<span><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M0 6H22" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 3.5"/></svg>바위 높이</span>':'')}</figcaption>`:''}
     ${labels?`<ul class="todayExtremes" aria-label="만조와 간조">${labels}</ul>`:''}
-    ${win||line?`<figcaption class="todayNote">${(win?'<span class="bandCap">빗금은 위 승부시간'+(line?' · ':'')+'</span>':'')+(line?'점선은 바위 높이':'')}</figcaption>`:''}
   </figure>`;
 }
 
@@ -11828,7 +12023,7 @@ function scoreParts(c){
     ['수온',0.1*c.tc*K,0.1*K,c.tnote||'이 지역 평균과 비슷']
   ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why,na:c.fac&&name==='주변 암초'}));
   const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파고 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:''].filter(Boolean).join(' · ')}:null;
-  const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건'}:null;
+  const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:(WAYS[pref('fishWay','')]?WAYS[pref('fishWay','')]+' 기록에서 ':'')+(c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건')}:null;
   // r28: 감점이 없을 때도 날씨를 봤는지 알 수 있게 — 자료가 있으면 '양호', 없으면 '자료 없음'(자료 없는데 양호라고 하면 거짓)
   const wxState=c.pen?'pen':(c.wav!=null||c.wsp!=null)?'ok':'none';
   return {rows,pen,pb,wxState,raw:c.score*S,capped:c.score*S>100,wxCap:!!c.wxCap};
@@ -11917,13 +12112,14 @@ function renderToday(){
   const tideOnly=!rocks.length&&tide?tideExtremes(tide.ser,now,now+DAY).find(e=>e.hi&&e.ms>now+60000):null;
   const text={
     todayHours:win?todayWinTime(win,d0):'',
-    todayBestLabel:win?(win.s<=now?'지금 승부':'다음 승부'):'',
+    todayBestLabel:win?(win.s<=now?'지금 승부':best&&remaining.some(r=>r.win.s<win.s)?'오늘 남은 시간 중 최고 점수':'다음 승부'):'',
     todayWinScoreText:recommendation!=null?`추천 점수 ${recommendation}점${best.parts?(todayScoreOpen?' '+uiI('up'):' '+uiI('dn')):''}`:forecastMissing('유속 예보',RD.loading),
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:'만조 알림'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준\n${rockLeaveText(rock,now)}`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
     todayAlert:enabled?(alertMuted()?'알림 막힘':'알림 끄기'):'알림 켜기',
     todayWind:wind||wxShort(forecastMissing('바람 예보',WIND.loading||loading)),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:wxShort(forecastMissing('파고 예보',WIND.loading||loading)),
@@ -11947,7 +12143,7 @@ function renderToday(){
   todayBandFit();
   const options=$('#todayOptions');
   options.hidden=!other.length;
-  const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<now?' · 지남':''}</span><span class="${score!=null?'sc':'scNo'}">${score!=null?score+'점':'점수 없음'}</span></li>`).join('')}</ul>`:'';
+  const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<now?' · 지남':''}</span>${score!=null?`<span class="sc">${score}점</span>`:other.some(r=>r.score!=null)?'<span class="scNo">점수 없음</span>':''}</li>`).join('')}</ul>`:'';
   if(options._markup!==markup){options.innerHTML=markup;options._markup=markup;}
 }
 
@@ -12000,13 +12196,9 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
     heading('★ 저장한 자리');
     favs.forEach(f=>button(list,f.name,()=>choose(f.name,f.lat,f.lng)));
   }
-  heading('최근 본 곳');
   // 저장은 지금 곳까지 5곳이지만, 보여 줄 때는 바로 위 '지금 보는 곳'과 겹치지 않게 뺀다.
   const cur=savedTodayPlace, recent=todayRecentPlaces().filter(p=>!cur||Math.abs(p.lat-cur.lat)>=1e-4||Math.abs(p.lng-cur.lng)>=1e-4);
-  if(!recent.length){
-    const empty=document.createElement('span');
-    empty.className='todayNote';empty.textContent='최근 본 곳이 없어요';list.append(empty);
-  }
+  if(recent.length)heading('최근 본 곳');
   recent.forEach(p=>button(list,p.name,()=>choose(p.name,p.lat,p.lng),p.at));
   button(list,'지역 이름으로 찾기',()=>todaySearch(true)).id='todayPlaceSearch';
   const ports=document.createElement('details'), summary=document.createElement('summary');
@@ -12022,7 +12214,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel','restPanel','acctPanel']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel','restPanel','acctPanel','helpPanel','onb']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');
@@ -12160,6 +12352,13 @@ function weekBest(res,day,now){
   const scored=pool.filter(r=>r.score!=null);
   return scored.length?scored.reduce((a,b)=>b.score>a.score?b:a):pool[0]||null;
 }
+// 이번 주 추천: 유속 예보가 있어 점수가 나온 날끼리만 견줘 가장 높은 두 날. 견줄 날이 둘보다 적으면 내지 않는다
+function weekTopHTML(res,days,today,now){
+  const rows=days.filter(d=>d.d>=today).map(d=>({d,b:weekBest(res,d,now)})).filter(r=>r.b?.score!=null&&r.b.win.t>=now);
+  if(rows.length<2)return '';
+  const top=rows.sort((a,b)=>b.b.score-a.b.score||a.d.d-b.d.d).slice(0,2);
+  return `<section class="weekTop" aria-label="점수 높은 날"><h4>점수 높은 날</h4>${top.map(r=>`<button type="button" data-wi="${res.days.indexOf(r.d)}"><b>${r.d.d===today?'오늘':dstr(r.d.d)}</b><span>${todayWinTime(r.b.win,r.d.d)}</span><span class="sc">${r.b.score}점</span></button>`).join('')}</section>`;
+}
 const weekInRange=(D,ms)=>!!(D&&D.times&&D.times.length&&ms>=D.times[0]-3*3600e3&&ms<=D.times.at(-1)+3*3600e3);
 const weekWinKey=(win,now)=>win?`${win.s}|${win.t<now}`:'';
 function weekDraw(place,res){
@@ -12190,9 +12389,9 @@ function weekDraw(place,res){
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):'예보 전'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':'예보 전'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd>${tp!=null?tp.toFixed(1)+' ℃':k<=0||mid<fe?'없음':'예보 전'}</dd></div></dl>`
-      +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도로</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?'추천 (7일 안만)':'이 날 추천'}</button></div>`;
-  }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도로</button></div>';
-  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>${SUN_ICON} 해뜰·해질녘에 물 돔</span><span>흐린 칸 = 유속 예보 전</span></div><p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준 · 승부시간은 만조·간조 앞뒤 1시간 30분 · 유속은 약 7일, 바람은 약 3일만 예보가 있어요</p>`;
+      +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?'추천은 7일까지':'이 날 자리 추천'}</button></div>`;
+  }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>이 날 지도 보기</button></div>';
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보 전</span></div>${weekTopHTML(res,days,today,now)}<p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준 · 유속 예보 약 7일 · 바람 예보 약 3일</p>`;
 }
 async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=WEEK.day=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;
@@ -12290,6 +12489,77 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
   if(savedTodayPlace)map.flyTo([savedTodayPlace.lat,savedTodayPlace.lng],Math.max(12,map.getZoom()),{animate:false});
   showMain('today');
 }
+// ── ⓘ 도움말 (2026-12-28): 보기만 해서는 모를 것에만 붙인다. 줄 하나 = 한 문장
+const HELP={
+  win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 유속·물때·날씨로 계산한 참고값이에요.','높을수록 조건이 좋아요.']],
+  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜨거나 질 때 만조·간조가 겹치는 날']]],
+  slack:['다음 정조',['고른 시각 뒤에 물살이 약해지는 때예요.','완전히 멈추지 않을 수도 있어요.']],
+  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽 흐름 계산에 바람을 더해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
+  spots:['낚시 자리',['켜면 갯바위·방파제·어항을 핀으로 보여 줘요.','핀을 누르면 자세히 볼 수 있어요.']],
+  safe:['안전 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'표시가 없어도 안전하다는 뜻은 아니에요.']],
+  shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
+  pat:['잘 잡힌 때',['내 기록에서 자주 잡은 조건이에요.','앞으로도 잡힌다는 뜻은 아니에요.']],
+  est:['짐작한 물때도 세기',['사진 기록의 들물·날물은 조석표로 짐작한 값이에요.','켜면 ‘잘 잡힌 때’에 함께 세요.']],
+  hard:['낚시하기 어려운 유속',['유속이 이보다 빠르면 낚시하기 어렵다고 봐요.','지도 색 띠의 마지막 색이 여기서 시작해요.']]
+};
+function helpOpen(k){const h=HELP[k]; if(!h)return; $('#helpTitle').textContent=h[0]; let html='', dl='';
+  const flush=()=>{if(dl)html+=`<dl>${dl}</dl>`; dl='';};
+  for(const x of h[1]){if(Array.isArray(x))dl+=`<div>${x[0]?`<span class="hk" aria-hidden="true">${x[0]}</span>`:''}<dt${x[0]?'':' style="grid-column:1/-1"'}>${x[1]}</dt><dd${x[0]?'':' style="grid-column:1/-1"'}>${x[2]}</dd></div>`; else {flush(); html+=`<p>${x}</p>`;}}
+  flush(); $('#helpBody').innerHTML=html; $('#helpPanel').classList.add('show'); haptic('tick');}
+const helpHide=()=>$('#helpPanel').classList.remove('show');
+$('#helpClose').onclick=helpHide;
+$('#helpPanel').onclick=e=>{if(e.target.id==='helpPanel')helpHide();};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-help]'); if(b){e.preventDefault(); e.stopPropagation(); helpOpen(b.dataset.help);}},true);
+// ── 처음 안내 (2026-12-28): 실제 화면에서 설명할 곳만 비춘다. 처음 설치한 사람은 장소를 정한 직후 한 번, 설정에서 다시 볼 수 있다
+//   [탭, 비출 곳, 제목, 설명, 준비]  화면에 없는 것(예: 바위가 없는 자리의 잠김 카드)은 저절로 건너뛴다
+const GUIDE=[
+  ['today','#todayPlace','낚시할 자리','여기를 누르면 장소를 바꿀 수 있어요.'],
+  ['today','#todayRock','바위에서 나올 시각','‘까지 나오세요’에 적힌 시각을 지켜 주세요.\n알림 켜기를 누르면 미리 알려 줘요.'],
+  ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 30분이에요.\n점수는 예보로 계산한 참고값이에요.'],
+  ['today','#todayCurve .todayPlot>svg','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
+  ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
+  ['map','#map','물 흐름 지도','지도를 누르면 그 자리의 유속이 나와요.\n예보가 없는 곳도 있어요.'],
+  ['map','.legend','유속 색','빨간색에 가까울수록 물살이 빨라요.'],
+  ['map','#timeControls','시간 막대','좌우로 밀면 다른 시각의 예보가 보여요.'],
+  ['map','.side.under','지도 단추','지도 보기: 바람·바위·금지구역 켜기\n추천: 예보로 고른 자리 보기'],
+  ['record','#photoAdd,#photoAdd2','기록 남기기','잡은 사진으로도 기록할 수 있어요.\n10건이 모이면 잘 잡힌 때를 보여 줘요.'],
+  ['today','.todayHero .winLbl','모르는 표시는 ⓘ','누르면 뜻을 알려 줘요.\n예보와 실제 바다는 다를 수 있어요.']
+];
+const GUIDE_ST={i:0,list:[],raf:0,back:null}; $('#onb .pbox').setAttribute('aria-labelledby','onbTitle');
+const guideEl=g=>[...document.querySelectorAll(g[1])].find(e=>e.getClientRects().length&&e.getBoundingClientRect().height>4);
+function guidePlace(){const g=GUIDE_ST.list[GUIDE_ST.i], e=g&&guideEl(g), hole=$('#onbHole'), box=$('#onb .pbox'), W=innerWidth, H=innerHeight, gap=14; if(!g)return;
+  const r=e?e.getBoundingClientRect():{left:W/2,right:W/2,top:H/2,bottom:H/2}, pad=e&&r.height>H*.5?-6:6, bh=box.offsetHeight;
+  let t=Math.max(6,r.top-pad), b=Math.min(H-6,r.bottom+pad); const l=Math.max(6,r.left-pad), q=Math.min(W-6,r.right+pad);
+  const below=H-b-gap, above=t-gap; let y;
+  if(below>=bh+8)y=b+gap; else if(above>=bh+8)y=t-gap-bh; else y=below>=above?H-bh-10:10;   // 비춘 곳이 커서 옆에 놓을 데가 없으면 화면 끝에 겹쳐 둔다
+  const key=[l,t,q,b,y].map(Math.round).join(); if(GUIDE_ST.key===key)return; GUIDE_ST.key=key;
+  hole.style.cssText=`left:${l}px;top:${t}px;width:${q-l}px;height:${b-t}px`; box.style.top=Math.max(8,y)+'px';}
+function guideTick(){if(!$('#onb').classList.contains('show')){GUIDE_ST.raf=0; return;} guidePlace(); GUIDE_ST.raf=requestAnimationFrame(guideTick);}
+function guideDraw(){const i=GUIDE_ST.i, n=GUIDE_ST.list.length, g=GUIDE_ST.list[i], end=i===n-1;
+  if(document.body.dataset.main!==g[0])showMain(g[0]);
+  if(g[0]==='map'&&sel)pointView('none');
+  const e=guideEl(g); if(e&&g[0]!=='map')e.scrollIntoView({block:'center',behavior:'auto'});
+  $('#onbCount').textContent=`${i+1} / ${n}`; $('#onbTitle').textContent=g[2]; $('#onbText').textContent=g[3];
+  $('#onbPrev').style.visibility=i?'visible':'hidden'; $('#onbNext').textContent=end?'마치기':'다음'; $('#onbX').style.visibility=end?'hidden':'visible'; guidePlace();}
+function guideOpen(){
+  if(fishSession){toast('낚시를 끝낸 뒤 볼 수 있어요'); return;}
+  const from=document.body.dataset.main, open=[...document.querySelectorAll('.panel.show')]; open.forEach(p=>p.classList.remove('show'));
+  if(!savedTodayPlace){toast('먼저 낚시할 장소를 골라 주세요'); showMain('today'); GUIDE_ST.wait=true; guideWait(); return;}
+  GUIDE_ST.wait=false; GUIDE_ST.back={c:map.getCenter(),z:map.getZoom()};
+  GUIDE_ST.list=GUIDE.filter(g=>{if(g[0]!=='today')return true; if(document.body.dataset.main!=='today')showMain('today'); return !!guideEl(g);});
+  map.setView([savedTodayPlace.lat,savedTodayPlace.lng],Math.max(13,map.getZoom()),{animate:false});
+  GUIDE_ST.i=0; GUIDE_ST.key=''; $('#onb').classList.add('show'); guideDraw(); if(!GUIDE_ST.raf)GUIDE_ST.raf=requestAnimationFrame(guideTick);}
+function guideClose(){if(!$('#onb').classList.contains('show'))return; $('#onb').classList.remove('show'); setPref('onbSeen','1'); showMain('today'); $('#todayPage').scrollTop=0;}
+function guideStep(d){const i=GUIDE_ST.i+d; if(i<0||i>=GUIDE_ST.list.length){guideClose(); return;} GUIDE_ST.i=i; haptic('tick'); guideDraw();}
+// 장소를 정하고 승부시간이 나오면 시작한다. 예보가 늦으면 6초까지만 기다린다
+function guideWait(){let since=0; clearInterval(GUIDE_ST.t); GUIDE_ST.t=setInterval(()=>{
+  if(!GUIDE_ST.wait){clearInterval(GUIDE_ST.t); return;}
+  if(!savedTodayPlace||document.hidden||fishSession||document.body.dataset.main!=='today'||document.querySelector('.panel.show')){since=0; return;}
+  if($('#todayHours').hidden&&++since<12)return;
+  clearInterval(GUIDE_ST.t); guideOpen();},500);}
+$('#onbX').onclick=guideClose; $('#onbNext').onclick=()=>guideStep(1); $('#onbPrev').onclick=()=>guideStep(-1);
+$('#onbAgain').onclick=()=>{haptic('tick'); guideOpen();};
+if(pref("onbSeen","")!=="1"&&!savedTodayPlace){GUIDE_ST.wait=true; guideWait();}
 findTodayNearby(); autoTodayPlace();
 // 날이 바뀌어 새로 연 화면이면 보던 탭과 지도 자리로 돌아간다
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);

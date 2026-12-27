@@ -39,8 +39,8 @@ with sync_playwright() as playwright:
     page.click('#fishBite'); page.wait_for_timeout(900)
     page.locator('#toast button').click(); page.wait_for_timeout(900)
     got = page.evaluate("""()=>[document.body.dataset.main, document.querySelector('#planPanel').classList.contains('show'),
-        !!document.querySelector('#logList li.open'), document.activeElement.matches('[data-edit]'), document.querySelector('#toast').innerText]""")
-    check('F1 기록 보기 → 기록 탭에서 방금 기록을 펼친다', got[:4] == ['record', False, True, True] and '저장 공간' not in got[4], got)
+        !!document.querySelector('#logList li.open'), document.activeElement.matches('#logList li.editing [data-e=fish]'), document.querySelector('#toast').innerText]""")
+    check('F1 어종·메모 적기 → 방금 기록의 어종 칸이 바로 열린다', got[:4] == ['record', False, True, True] and '저장 공간' not in got[4], got)
     check('F1 스크립트 오류 없음', not errors, errors[:2])
     page.close()
 

@@ -69,9 +69,11 @@ exec(src+r'''
     # ---- P5 임시로 그렸어도 진짜 계산은 계속한다 ----
     E("__QA.simTimeChanged(true)"); pg.wait_for_timeout(900)
     v=E("(()=>{const T=__QA.SIM.tiles.get('%s');const q=__QA.SIM.queue.some(x=>x.tile===T);"
-        "return [q, T.wantedHash!=='prov', __QA.SIM.job&&__QA.SIM.job.tile===T]})()" % KEY)
+        "return [q, T.wantedHash!=='prov', __QA.SIM.job&&__QA.SIM.job.tile===T,"
+        "!!(T.cur&&T.cur.done&&!T.cur.prov&&T.cur.h!=='prov'&&T.cur.h===T.wantedHash&&T.cur.t===__QA.SIM.wantT),"
+        "T.cur&&[T.cur.h,T.cur.prov,T.cur.t,T.cur.done],T.wantedHash,__QA.SIM.wantT,T.state]})()" % KEY)
     check('P5 임시로 그려도 계산을 멈추지 않는다 (안 그러면 영영 묵은 채로 남는다)',
-          (v[0] or v[2]) and v[1], v)
+          (v[0] or v[2] or v[3]) and v[1], v)   # v[3]: 이미 진짜 결과로 갈아 끼웠다(빠른 PC·캐시). 임시 값에 머물면 h가 'prov'라 걸린다
 
     # ---- P6 진짜 결과 위에 묵은 값을 덮지 않는다 ----
     E(("(()=>{const T=__QA.SIM.tiles.get('%s');"

@@ -4,7 +4,7 @@ from pathlib import Path
 source = Path('test/qa_realshape.py').read_text().split('    c0=calls()')[0]
 exec(source + r'''
     main_tab('map')
-    E("__QA.FISHING.rock=false; __QA.FISHING.port=false; __QA.FISHING.safe=false; __QA.LIFE&&0"); E("__QA.COAST.rows=[]; __QA.COAST.meta={labels:[],srcs:[],regions:['']}; __QA.COAST.load=Promise.resolve()")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
+    E("__QA.FISHING.rock=false; __QA.FISHING.port=false; __QA.FISHING.safe=false; __QA.LIFE&&0"); E("__QA.COAST.rows=[]; __QA.COAST.meta={labels:[],srcs:[],regions:['']}; __QA.COAST.load=Promise.resolve(); __QA.FISHING.all=null; __QA.FISHING.need=null")   # r34: 이 시험은 조행기 포인트만 본다(공식 갯바위 ▲는 qa_spots_r34가 시험)
     if pg.locator('#onbX').is_visible():
         pg.locator('#onbX').click()
     go(14,36.3308,126.5107,600)
@@ -81,11 +81,11 @@ exec(source + r'''
     pg.locator('#q').fill('갑오징어')
     pg.locator('#q').press('Enter')
     pg.wait_for_function("document.querySelector('#results [data-spot=sacheon-palpo]')!==null")
-    check('갑오징어 검색의 팔포항은 대상 어종','대상 어종' in pg.locator('#results [data-spot=sacheon-palpo]').inner_text())
+    check('갑오징어 검색의 팔포항은 많이 노리는 곳','많이 노리는 곳' in pg.locator('#results [data-spot=sacheon-palpo]').inner_text())
     pg.locator('#q').fill('숭어')
     pg.locator('#q').press('Enter')
     pg.wait_for_function("document.querySelector('#results [data-spot=sacheon-daebangjin]')!==null")
-    check('숭어 검색의 대방진굴항은 과거 조과', '과거 조과' in pg.locator('#results [data-spot=sacheon-daebangjin]').inner_text())
+    check('숭어 검색의 대방진굴항은 잡힌 기록 있음', '잡힌 기록 있음' in pg.locator('#results [data-spot=sacheon-daebangjin]').inner_text())
     # 검색 결과가 열린 채로 지도 보기를 누르지 않도록 뒤로가기로 닫는다.
     E("window.__onBack()")
     pg.locator('#results').wait_for(state='hidden')

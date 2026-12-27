@@ -54,7 +54,7 @@ exec(src+r'''
     main_tab('map')
     E("AndroidBridge.torchOk=()=>'0'; AndroidBridge.torch=on=>{window.__torch=on;return 'ok'}; AndroidBridge.setNight=on=>{window.__nb=on;}")
     pg.locator('#layersBtn').click()
-    night_btn=pg.locator('#layerPanel .lcell #nightBtn')
+    night_btn=pg.locator('#layerPanel #nightBtn')
     pg.wait_for_function("document.querySelector('#layerPanel').getAnimations({subtree:true}).every(a=>a.playState!=='running')")   # 창이 올라오는 도중에 재면 43.99997처럼 나온다
     nb=night_btn.bounding_box()
     night_btn.click()

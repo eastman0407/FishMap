@@ -34,9 +34,10 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(200)
     on = page.locator('#fpWB .on').count()
     found = page.locator('#fpGrid .fpCard').count()
+    hid = not page.locator('#fpWB').is_visible() and not page.locator('#fpTabs').is_visible(); page.locator('#fpQ').fill(''); page.wait_for_timeout(200)
     page.locator('[data-fpwb=b]').click()
     r = [on, found, page.locator('#fpQ').input_value(), page.locator('[data-fpwb=b].on').count(), page.locator('#fpGrid .fpCard').count()]
-    check('E4 검색 중에는 워킹·선상이 켜진 것처럼 보이지 않고, 누르면 그 목록으로 바뀐다', r[0] == 0 and r[1] >= 1 and r[2] == '' and r[3] == 1 and r[4] > r[1], r)
+    check('E4 검색 중에는 분류 줄을 감추고, 지우면 다시 나와 고를 수 있다', hid and r[0] == 0 and r[1] >= 1 and r[2] == '' and r[3] == 1 and r[4] > r[1], r)
     page.evaluate('()=>__onBack()')
 
     r = page.evaluate("""()=>{const n=Date.now()-864e5, rec=(k,o)=>({t:n-k*36e5,ms:n-k*36e5,fish:'감성돔',lat:34.92,lng:128.07,name:'가',...o}); __QA.saveLog([rec(1,{mul:'한물'}),rec(2,{}),rec(3,{ph0:1,mul:'한물'})]); __QA.renderLog();

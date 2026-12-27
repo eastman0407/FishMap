@@ -15,7 +15,7 @@ def tile(z,x,y):  # 위쪽 육지 띠 + 오른쪽 아래 섬, 나머지 바다
     d.ellipse([P(CX+300,CY+400),P(CX+900,CY+900)],fill=(242,239,233))
     b=io.BytesIO(); im.save(b,'PNG'); return b.getvalue()
 stub=(QA_DIR / 'stub.js').read_text(encoding='utf-8')
-BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},
+BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K',onbSeen:'1'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},
  httpGet(url,id,m){const reply=(c,b)=>setTimeout(()=>window.__nativeCb(id,c,b),3);
   if(!url.includes('/roms/'))return reply(200,JSON.stringify({response:{header:{resultCode:'03'}}}));
   fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};"""

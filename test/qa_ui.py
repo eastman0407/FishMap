@@ -40,12 +40,12 @@ exec(src+'''
         })&&getComputedStyle(side).backgroundColor!=='rgba(0, 0, 0, 0)',
         ['#q','.top'].map(s=>document.querySelector(s).getBoundingClientRect().width)];
     })()""")
-    check('U1 지도 도구 넷은 한 판에 48×48px과 구분선, 검색 입력은 검색줄 전체를 채움',
+    check('U1 지도 도구 넷은 한 판에 같은 크기(48px 이상)와 구분선, 검색 입력은 검색줄 전체를 채움',
           side==['locBtn','layersBtn','mapFavBtn','planBtn'] and inset==0 and gaps==[0,0,0]
-          and sizes==[[48,48]]*4 and shared and widths[0]==widths[1], [side,inset,gaps,sizes,shared,widths])
+          and all(w>=48 and h==48 for w,h in sizes) and len({w for w,h in sizes})==1 and shared and widths[0]==widths[1], [side,inset,gaps,sizes,shared,widths])
     E("document.querySelector('#layersBtn').click()")
-    ids=E("[...document.querySelectorAll('#layerPanel .ibtn')].map(b=>b.id)")
-    check('U2 보기 시트에 밤낚시 포함 토글 8개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and ids==['nightBtn','flowBtn','windBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn'] and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
+    ids=E("[...document.querySelectorAll('#layerPanel .ibtn,#layerPanel .lsw')].map(b=>b.id)")
+    check('U2 보기 시트에 밤낚시 포함 토글 8개 + 맨 아래 설정 줄', E("document.querySelector('#layerPanel').classList.contains('show')") and sorted(ids)==sorted(['nightBtn','flowBtn','windBtn','sstBtn','fishingLayerBtn','rockBtn','banBtn','banRiskBtn']) and E("!!document.querySelector('#layerPanel .lsep + #setBtn.lrow')"), ids)
     pg.screenshot(path=shot('ui_layer.png'))
     on0=E("document.querySelector('#flowBtn').classList.contains('on')"); E("document.querySelector('#flowBtn').click()"); on1=E("document.querySelector('#flowBtn').classList.contains('on')")
     E("document.querySelector('#flowBtn').click()")

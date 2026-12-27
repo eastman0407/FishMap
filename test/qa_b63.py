@@ -57,7 +57,7 @@ exec(src+r'''
     p1=E("[document.querySelector('#logPat').textContent, document.querySelector('#logPat .prog i').style.width]")
     check('P1 기록 10번 전: "기록 3번 · 10번이 되면" + 모으는 막대(30%)', '기록 3번' in p1[0] and '10번이 되면' in p1[0] and p1[1]=='30%', p1)
     mk(14)
-    p2=E("[document.querySelector('#logPat').textContent, [...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent), [...document.querySelectorAll('#logPat .chip')].map(e=>e.textContent)]")
+    p2=E("[document.querySelector('#logPat').textContent, [...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent), [...document.querySelectorAll('#logPat .kv>div')].map(e=>e.textContent)]")
     check('P2 기록 14번: 들물·날물·물 멈춤 막대(횟수·비율)', p2[1]==['9번 (64%)','3번 (21%)','2번 (14%)'], p2[1])
     check('P3 잘 잡힌 유속·시간·수온·물때 칩 + 적은 기록 안내', any('유속' in c and 'm/s' in c for c in p2[2]) and any('시간' in c for c in p2[2]) and any('수온' in c for c in p2[2]) and any('7물' in c for c in p2[2]) and '경향' in p2[0], p2[2])
     check('P4 점수 반영 스위치는 처음엔 꺼짐', E("document.querySelector('#patChk').checked") is False and E("AndroidBridge.getPref('patOn')")=='')
@@ -65,7 +65,7 @@ exec(src+r'''
     pb=E("""(()=>{const P=__QA.myPattern(), d=new Date(); d.setHours(5,0,0,0); const w={s:d.getTime(),t:d.getTime()+3*3600e3};
       return [__QA.patBias({best:{sp:0.45,w}},P), __QA.patBias({best:{sp:1.5,w:{s:w.s+10*3600e3,t:w.t+10*3600e3}}},P), __QA.patBias({best:{sp:0.45,w}},null)].map(v=>+v.toFixed(3));})()""")
     check('P5 켜면 저장, 내 패턴과 맞는 자리 +0.08(보이는 점수 +10), 안 맞으면 −0.03, 꺼짐이면 0', on=='1' and pb==[0.08,-0.03,0], [on,pb])
-    E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=log]').click()"); pg.wait_for_timeout(300)
+    E("document.querySelector('#planBtn').click(); document.querySelector('.ptabs [data-tab=log]').click(); document.querySelector('#insTabPat').click()"); pg.wait_for_timeout(300)
     sw=E("(()=>{const r=document.querySelector('#logPat .tog').getBoundingClientRect();return Math.round(r.height)})()")
     check('P6 스위치 줄 누르는 범위 44 이상', sw>=44, sw)
     E("AndroidBridge.setPref('patOn','')")

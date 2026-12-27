@@ -169,7 +169,7 @@ with sync_playwright() as playwright:
           page.get_by_role('heading', name='오늘의 승부시간', level=1, exact=True).is_visible()
           and page.locator('.todayHero h1').all_inner_texts() == ['오늘의 승부시간']
           and page.locator('#todayHours').inner_text() == '07:30–10:30'
-          and '점선은 바위 높이' in page.locator('#todayCurve figcaption').inner_text()
+          and '바위 높이' in page.locator('#todayCurve figcaption').inner_text()
           and page.locator('#todayCurve .bandText, #todayCurve .bandHatch').count() == 2
           and page.locator('.todayExtremes strong').all_inner_texts() == [
               '만조 03:00', '간조 09:00', '만조 15:00', '간조 21:00']
@@ -248,7 +248,7 @@ with sync_playwright() as playwright:
       setT(600);
     }""")
     expect(page.locator('#todayHours')).to_have_text('13:30–16:30')
-    expect(page.locator('#todayBestLabel')).to_have_text('다음 승부')
+    expect(page.locator('#todayBestLabel')).to_have_text('오늘 남은 시간 중 최고 점수')
     check('A4d 지난 고득점은 제외하고 남은 최고점을 강조, 지난 구간은 맨 아래',
           page.locator('#todayOptions li strong').all_inner_texts() == [
               '07:30–10:30', '19:30–22:30', '01:30–04:30']

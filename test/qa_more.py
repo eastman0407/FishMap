@@ -120,7 +120,7 @@ exec(src+'''
       });
     })()""")
     check('M17 (U-50) 📅 날짜별로 고른 날의 달 밝기 표시',
-          len(pl)==3 and len({row[0] for row in pl})==3 and all(selected and actual==expected for _,selected,actual,expected in pl), pl)
+          len(pl)==3 and len({row[0] for row in pl})==3 and all(selected and actual=='달 '+expected for _,selected,actual,expected in pl), pl)
     check('M18 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

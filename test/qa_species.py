@@ -118,6 +118,8 @@ def check_directory(page):
     pick.locator('#fpGrid .fpCard').first.click()
     check('찾기 창에서 고르면 어종 카드가 열림', sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
     page.locator('#speciesClose').click()
+    check('카드를 닫으면 보던 검색 목록으로 돌아온다', pick.is_visible() and pick.locator('#fpQ').input_value() == 'ㄱㅊ' and sheet.is_hidden())
+    page.locator('#fishPickClose').click()
     query.click()
     directory.wait_for()
     query.fill('풀치')
@@ -476,6 +478,7 @@ def main():
         check('오프라인 단일 HTML file://에서 내장 사진 디코딩', image.is_visible()
               and image.get_attribute('src').startswith('data:image/jpeg;base64,'))
         page.locator('#speciesClose').click()
+        page.locator('#fishPickClose').click()   # 도감에서 연 카드는 닫으면 목록으로 돌아온다
         open_spot(page, '구미동방파제', 'namhae-gumidong')
         page.locator('#fishingTargets').get_by_role('button', name='갈치').click()
         check('임베드 자료로 어종 파일 통신 없이 열림', page.locator('#speciesSheet').is_visible() and not requests)

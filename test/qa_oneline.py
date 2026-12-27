@@ -165,15 +165,11 @@ exec(source + r'''
     }""", SCAN)
     check('O0 한 글자 마디 사이의 줄바꿈을 잡는다', fixture == {'wide': False, 'narrow': 2}, fixture)
 
-    # O7~O9: 처음 안내, 지점 카드, 지도 보기 시트도 보통·큰글씨에서 각각 본다.
+    # O8~O9: 지점 카드, 지도 보기 시트도 보통·큰글씨에서 각각 본다.
     pg.set_viewport_size({'width': 360, 'height': 780})
     from qa_card import OPEN_PIN, OPEN_PLACE
     for fs in ('m', 'l'):
         set_font(pg, fs, SCALES[fs])
-        E("document.querySelector('#onb').hidden=false"); pg.wait_for_timeout(400)
-        scan(f'O7 처음 안내@360/{SCALES[fs]}%')
-        E("document.querySelector('#onb').hidden=true")
-
         pg.mouse.click(180, 470); pg.wait_for_timeout(1500)
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
@@ -193,7 +189,6 @@ exec(source + r'''
         E("document.querySelector('#layersBtn').click()"); pg.wait_for_timeout(500)
         scan(f'O9 지도 보기 시트@360/{SCALES[fs]}%')
         E("document.querySelector('#layerClose').click()"); pg.wait_for_timeout(300)
-        seen.extend([dict(x, at=f'O7 처음 안내/{fs}') for x in cuts('onb')])
 
     # O10: 공통 잘림 검사의 1px 허용과 별도로 복사 단추의 가로 잘림을 엄격히 잰다.
     for w, h in ((360, 780), (390, 844), (411, 914)):

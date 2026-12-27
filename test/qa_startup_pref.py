@@ -1,4 +1,5 @@
 """켜 둔 설정이 저장된 채로 앱을 다시 켜도 시작이 끝까지 되는지 본다(설정마다 한 번씩 새로 연다)."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import sys
@@ -50,31 +51,40 @@ def start(browser, prefs, logs, stored=None):
     return errors, all(tabs)
 
 
-with sync_playwright() as p:
-    br = launch_chromium(p)
-    verdict('설정 목록을 코드에서 읽음', len(NAMES) > 10 and 'logPins' in NAMES, NAMES)
-    for logs, what in ((LOG, '기록 있음'), (None, '기록 없음')):
-        bad = {}
-        for name in ['', *(n for n in NAMES if n not in KEYS)]:
-            for value in VALUES.get(name, ['1']):
-                errors, tabs = start(br, {name: value} if name else {}, logs)
-                if errors or not tabs:
-                    bad[f'{name}={value}'] = [errors[:1], tabs]
-        verdict(f'{what}: 설정을 하나씩 켠 채 다시 열어도 오류 없이 세 탭이 열린다', not bad, bad)
+def survey(cases):
+    """(이름표, 설정, 기록, 저장된 값) 묶음을 브라우저 하나로 차례로 열어 보고, 잘못된 것만 돌려준다."""
     bad = {}
-    for name in MORE:
-        if name not in KEYS:
-            errors, tabs = start(br, {name: '1'}, LOG)
+    with sync_playwright() as p:
+        br = launch_chromium(p)
+        for group, name, prefs, logs, stored in cases:
+            errors, tabs = start(br, prefs, logs, stored)
             if errors or not tabs:
-                bad[name] = [errors[:1], tabs]
-    verdict('백업에 안 담는 설정도 하나씩 켠 채 다시 열린다', not bad, bad)
-    bad = {}
-    for value in BROKEN:
-        for what, prefs, stored in (('설정', dict.fromkeys(SHAPED, value), None), ('기록', {}, dict.fromkeys(STORES, value))):
-            errors, tabs = start(br, prefs, None, stored)
-            if errors or not tabs:
-                bad[f'{what} {value}'] = [errors[:1], tabs]
-    verdict('저장된 값이 깨져 있어도 앱은 열린다', not bad, bad)
-    br.close()
+                bad.setdefault(group, {})[name] = [errors[:1], tabs]
+        br.close()
+    return bad
+
+
+CASES = []
+for logs, what in ((LOG, '기록 있음'), (None, '기록 없음')):
+    for name in ['', *(n for n in NAMES if n not in KEYS)]:
+        for value in VALUES.get(name, ['1']):
+            CASES.append((what, f'{name}={value}', {name: value} if name else {}, logs, None))
+CASES += [('백업 밖', name, {name: '1'}, LOG, None) for name in MORE if name not in KEYS]
+for value in BROKEN:
+    CASES.append(('깨진 값', f'설정 {value}', dict.fromkeys(SHAPED, value), None, None))
+    CASES.append(('깨진 값', f'기록 {value}', {}, None, dict.fromkeys(STORES, value)))
+
+verdict('설정 목록을 코드에서 읽음', len(NAMES) > 10 and 'logPins' in NAMES, NAMES)
+WORKERS = 3   # 경우마다 새로 여는 독립된 확인이라 브라우저 셋이 나눠 본다(확인하는 경우의 수는 같다)
+with ThreadPoolExecutor(WORKERS) as pool:
+    parts = list(pool.map(survey, [CASES[k::WORKERS] for k in range(WORKERS)]))
+BAD = {}
+for part in parts:
+    for group, items in part.items():
+        BAD.setdefault(group, {}).update(items)
+print('열어 본 경우', len(CASES), flush=True)
+for group, label in (('기록 있음', '기록 있음: 설정을 하나씩 켠 채 다시 열어도 오류 없이 세 탭이 열린다'), ('기록 없음', '기록 없음: 설정을 하나씩 켠 채 다시 열어도 오류 없이 세 탭이 열린다'),
+                     ('백업 밖', '백업에 안 담는 설정도 하나씩 켠 채 다시 열린다'), ('깨진 값', '저장된 값이 깨져 있어도 앱은 열린다')):
+    verdict(label, group not in BAD, BAD.get(group))
 print(f'결과: {sum(results)}/{len(results)}')
 sys.exit(0 if all(results) else 1)

@@ -76,11 +76,11 @@ exec(src+r'''
     TAPS[0]=0
     recorded=tap(pg.get_by_role('button',name='잡은 기록 남기기',exact=True))
     n=E("__QA.loadLog().length")
-    opened=recorded and tap(pg.locator('#toast').get_by_role('button',name='기록 보기'))
+    opened=recorded and tap(pg.locator('#toast').get_by_role('button',name='어종·메모 적기'))
     if opened:
         press('이름 없는','#logList') or press('내 위치','#logList')
     if opened:  # r15: 어종은 카드의 '편집'에서 적고 '저장'을 눌러야 반영
-        pg.locator('#logList>li [data-edit]').first.evaluate('(b)=>b.click()'); pg.wait_for_timeout(200)
+        if not pg.locator('#logList>li.editing').count(): pg.locator('#logList>li [data-edit]').first.evaluate('(b)=>b.click()'); pg.wait_for_timeout(200)
         pg.locator('#logList>li .edt [data-e=fish]').first.evaluate("(i)=>{i.value='갑오징어';}")
         pg.locator('#logList>li .edt [data-esave]').first.evaluate('(b)=>b.click()'); pg.wait_for_timeout(200)
     E("document.querySelector('#planClose').click()"); E("document.querySelector('#planBtn').click()"); press('기록','.ptabs')

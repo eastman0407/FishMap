@@ -33,6 +33,7 @@ with sync_playwright() as p:
         page.evaluate("t=>document.querySelector(`#logList>li[data-t=\"${t}\"]`).scrollIntoView({block:'start'})", t)
         page.wait_for_timeout(300)
         row = page.locator(f'#logList>li[data-t="{t}"]')
+        row.locator('[data-more]').click(); page.wait_for_timeout(200)   # 2026-12-28: 편집은 펼친 기록 안에 있다
         row.locator('[data-edit]').click()
         page.wait_for_timeout(400)
         row.locator('[data-e=memo]').fill('고친 메모')
@@ -64,7 +65,7 @@ with sync_playwright() as p:
     now = page.evaluate(ROW, t)
     page.evaluate("()=>{document.querySelector('[data-main-tab=today]').click();document.querySelector('[data-main-tab=record]').click()}")
     page.wait_for_timeout(400)
-    verdict('다른 탭에 다녀와도 펼친 기록이 그대로다', page.evaluate(ROW, t)[1])
+    verdict('다른 탭에 다녀오면 펼친 기록이 접힌다(2026-12-28 사용자 요청)', not page.evaluate(ROW, t)[1])
     verdict('어종 자료가 늦게 와도 펼친 기록이 닫히거나 튀지 않는다', late and was[1] and now[1] and abs(now[0] - was[0]) <= 2, [late, was, now])
     # 직접 적은 긴 어종 이름과 긴 자리 이름: 좁은 폰·큰 글씨에서도 카드 밖으로 넘치지 않는다
     page.set_viewport_size({'width': 320, 'height': 740})
@@ -72,7 +73,7 @@ with sync_playwright() as p:
                   [dict(r, fish=['아주긴이름으로직접적은어종입니다', '감성돔', '긴꼬리벵에돔'][i % 3], name=['삼천포', '삼천포신항동방파제끝등대앞자리입니다'][i % 2]) for i, r in enumerate(LOG[:6])])
     page.evaluate("()=>{document.documentElement.style.setProperty('--fs','1.3');document.querySelector('[data-main-tab=today]').click();document.querySelector('[data-main-tab=record]').click()}")
     page.wait_for_timeout(600)
-    over = page.evaluate("()=>[document.querySelectorAll('#logList .lcFish').length,[...document.querySelectorAll('#logList .l1>*')].filter(e=>e.getBoundingClientRect().right>e.closest('li').getBoundingClientRect().right-4||e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),document.querySelector('#recordPage').scrollWidth-innerWidth]")
+    over = page.evaluate("()=>[document.querySelectorAll('#logList .rcTx>b').length,[...document.querySelectorAll('#logList .l1>*')].filter(e=>e.getBoundingClientRect().right>e.closest('li').getBoundingClientRect().right-4||e.scrollWidth>e.clientWidth+1).map(e=>e.textContent),document.querySelector('#recordPage').scrollWidth-innerWidth]")
     verdict('긴 어종·자리 이름이 320px·큰 글씨에서 카드 밖으로 넘치지 않는다', over[0] == 6 and not over[1] and over[2] <= 0, over)
     verdict('스크립트 오류 없음', not errors, errors)
     br.close()

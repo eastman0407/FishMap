@@ -111,7 +111,7 @@ with sync_playwright() as pw:
         page.locator('#todayTide').click()
         rows = page.locator('#tideCastRows li').all_inner_texts()
         flat = [r.replace('\n', ' ') for r in rows]
-        check(T + 'F16 캐스팅부터 이어지는 물돌이 목록', len(flat) >= 3 and '10:30' in flat[0] and '캐스팅' in flat[0] and '15:00' in flat[1] and '만조' in flat[1] and '21:00' in flat[2] and '간조' in flat[2], flat)
+        check(T + 'F16 고른 시간부터 이어지는 물돌이 목록', len(flat) >= 3 and '10:30' in flat[0] and '고른 시간' in flat[0] and '15:00' in flat[1] and '만조' in flat[1] and '21:00' in flat[2] and '간조' in flat[2], flat)
         check(T + 'F17 노리는 어종의 입질 문장', '우럭 입질' in page.locator('#tideCastFish').inner_text() and '간조·만조 직전과 직후' in page.locator('#tideCastFish').inner_text())
         check(T + 'F18 글자 넘침 없음(전후표)', not page.evaluate(WRAP), page.evaluate(WRAP))
         page.locator('#tideCastFish').scroll_into_view_if_needed()

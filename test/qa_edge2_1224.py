@@ -68,7 +68,7 @@ with sync_playwright() as pw:
 
     # 2. 비교: 같은 자리 두 번, 세 번째 자리
     page.evaluate("()=>{__QA.select(34.92,128.07,'가');document.querySelector('#compareAdd').click();document.querySelector('#compareAdd').click();}")
-    check('F4 같은 자리를 두 번 담으면 하나로 두고 알림', '(1/2)' in page.locator('#compareAdd').inner_text() and '이미 담은' in toast(page), toast(page))
+    check('F4 같은 자리를 두 번 담으면 하나로 두고 알림', '담음 1/2' in page.locator('#compareAdd').inner_text() and '이미 담은' in toast(page), toast(page))
     page.evaluate("()=>{__QA.select(34.95,128.10,'나');document.querySelector('#compareAdd').click();}")
     page.wait_for_timeout(900)
     first = page.locator('#compareResults').inner_text()
@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     n = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")
     check('F15 안내만 뜬 누름은 바로 다음 입질을 막지 않음', n == 1, [n, toast(page)])
     page.evaluate("()=>{__QA.select(34.92,128.07,'가');document.querySelector('#compareAdd').click();__QA.select(34.92004,128.07004,'가 옆');document.querySelector('#compareAdd').click();}")
-    check('F16 몇 m 옆의 같은 자리는 비교 양쪽에 들어가지 않음', '(1/2)' in page.locator('#compareAdd').inner_text(), page.locator('#compareAdd').inner_text())
+    check('F16 몇 m 옆의 같은 자리는 비교 양쪽에 들어가지 않음', '담음 1/2' in page.locator('#compareAdd').inner_text(), page.locator('#compareAdd').inner_text())
     page.evaluate("()=>{const q=document.querySelector('#q');q.focus();q.value='35.1, 129.0 x';document.querySelector('#sform').requestSubmit();}")
     page.wait_for_timeout(300)
     page.evaluate("()=>{const q=document.querySelector('#q');q.value='';q.dispatchEvent(new Event('input'));document.querySelector('#sform').requestSubmit();}")

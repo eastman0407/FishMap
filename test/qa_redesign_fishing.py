@@ -277,11 +277,17 @@ with sync_playwright() as playwright:
           read(page, '#fishTimingTitle') == '다음 물돌이까지' and read(page, '#fishTime') == '4:30'
           and not visible(page, '#fishSafety'))
     check('C23 위치 거부 이유와 경고가 안 뜨는 사실을 글로 표시',
-          '위치 권한이 거부' in read(page, '#fishLocation') and '경고가 안 뜹니다' in read(page, '#fishLocation')
+          '위치 권한이 거부' in read(page, '#fishLocation') and '경고가 안 떠요' in read(page, '#fishLocation')
           and not page.evaluate('__QA.FOLLOW.on') and not visible(page, '#riseWarn'))
     page.locator('#fishRetry').click()
     page.evaluate('([lat,lng])=>gps.move(lat,lng)', SPOT)
     check('C24 권한 재시도 후 위치 상태 갱신', page.evaluate('__QA.FOLLOW.on') and not visible(page, '#fishLocationCard'))
+    # 2026-12-28: 앱에서는 권한을 막아 두면 다시 물어도 창이 안 뜬다 → 앱 설정으로 보내고, 돌아오면 바로 다시 켠다
+    page.evaluate("()=>{AndroidBridge.openAppSettings=()=>{window.__set=(window.__set||0)+1}; gps.deny();}")
+    label = read(page, '#fishRetry'); page.locator('#fishRetry').click()
+    went = page.evaluate('[window.__set,__QA.FOLLOW.on]')
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    check('C24b 권한이 막히면 [위치 권한 설정]이 앱 설정을 열고, 돌아오면 다시 따라간다', label == '위치 권한 설정' and went == [1, False] and page.evaluate('__QA.FOLLOW.on'), [label, went])
     page.close()
 
     page = open_page(browser, [], errors)
@@ -339,7 +345,7 @@ with sync_playwright() as playwright:
     check('C25 현재 시각을 포함해도 오래된 조석 자료로 안전 시간을 보여주지 않음',
           read(page, '#fishTime') == '—' and '오래됐어요' in read(page, '#fishTimeInfo')
           and '잠김 알림이 없어요' in read(page, '#fishSafety')
-          and '경고가 안 뜹니다' not in read(page, '#fishLocation'))
+          and '경고가 안 떠요' not in read(page, '#fishLocation'))
     # 2026-12-24: 물 차오름 경고는 오래된 예보로도 뜬다(천문 계산이라 값이 같다). 받은 때를 함께 적는다.
     check('C25b 신호가 없어 예보가 오래돼도 물 차오름 경고는 뜨고 받은 때를 적음',
           visible(page, '#riseWarn') and '7시간 전에 받은' in read(page, '#riseEst'))
@@ -417,9 +423,9 @@ with sync_playwright() as playwright:
         rock = page.evaluate(f"{alarms}[-2]")
         fish_text = read(page, '#fishSafety')
         tab(page, 'today')
-        page.wait_for_function("text=>document.querySelector('#todayRockInfo').textContent.includes(text)",
+        page.wait_for_function("text=>document.querySelector('#todayRock').textContent.includes(text)",
                                arg=expected)
-        today_text = read(page, '#todayRockInfo')
+        today_text = read(page, '#todayRockInfo') + read(page, '#todayRockLeave')
         delay = (rock['at'] - START.timestamp() * 1000) / 1000
         check(f'A{5 + [30, 60, 120].index(lead)} {lead}분 설정에서 안내 문구와 휴대폰 예약 일치',
               expected == fish_text and expected in today_text and expected in rock['text']

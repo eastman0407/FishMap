@@ -3,8 +3,8 @@
 import sys, time, urllib.request
 sys.argv=sys.argv[:1]
 src=open('test/qa_realshape.py').read().split("    c0=calls()")[0].replace("res.append(c)","res.append(bool(c))")
-src=src.replace('''BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},''',
-'''BRIDGE=r"""window.__cache=new Map();window.__drops=0;window.__cleans=[];window.AndroidBridge={_p:{dataKey:'K'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(u){if(window.__cache.delete(u))window.__drops++},clearCache(){},shareText(t){window.__shared=t},
+src=src.replace('''BRIDGE=r"""window.AndroidBridge={_p:{dataKey:'K',onbSeen:'1'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(){},clearCache(){},shareText(t){window.__shared=t},''',
+'''BRIDGE=r"""window.__cache=new Map();window.__drops=0;window.__cleans=[];window.AndroidBridge={_p:{dataKey:'K',onbSeen:'1'},getPref(k){return this._p[k]||''},setPref(k,v){this._p[k]=v},dropCache(u){if(window.__cache.delete(u))window.__drops++},clearCache(){},shareText(t){window.__shared=t},
  cleanCache(r){window.__cleans.push(r);return '3,4096'},appVersion(){return '시험 (22)'},''')
 src=src.replace("""  fetch(url.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService','__QA_MOCK_URL__/roms')).then(r=>r.text().then(t=>reply(r.status,t)));}};""",
 """  const c=window.__cache.get(url); if(m>0&&c&&Date.now()-c.at<m*60000)return reply(2000000+Math.floor((Date.now()-c.at)/60000),c.body);

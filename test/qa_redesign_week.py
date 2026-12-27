@@ -119,7 +119,7 @@ with sync_playwright() as playwright:
     chips.nth(chips.count() - 1).click()
     check('W4 다른 날짜 칸을 누르면 그날로 바뀜(칸 눌림 표시·날짜 줄)',
           page.locator('#weekBody .pc.on').count() == 1 and page.locator('#weekBody .pc.on.today').count() == 0
-          and page.locator('#weekBody .todayPlot svg').count() == 1,
+          and page.locator('#weekBody .todayPlot>svg').count() == 1,
           [first, page.locator('#weekBody .todayHours').inner_text()])
     if SHOTS:
         page.screenshot(path=os.path.join(SHOTS, 'week-panel-other-day.png'))
