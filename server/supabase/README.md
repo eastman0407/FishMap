@@ -3,7 +3,7 @@
 앱의 `index.html`에 있는 `ACCT`의 `url`·`key`·`terms`·`privacy` 중 하나라도 비어 있으면 '내 계정'은 보이지 않는다.
 
 **아직 실제 서버로 확인한 적이 없다.** 앱 쪽은 흉내 낸 서버로(`test/qa_account.py`), 네이버 함수는 흉내 낸 네이버로(`test/qa_naver_userinfo.js`) 시험했다.
-네이버 버튼만 켜지 않으려면 `ACCT.providers`에서 `'custom:naver'`를 뺀다.
+네이버 버튼은 꺼 두었다(서버에 제공자가 없음, 2026-12-27). 5번을 마친 뒤 `ACCT.providers`에 `'custom:naver'`를 더한다.
 
 ## 켜기 전에 끝낼 것
 - 가입 동의 화면은 만들었다. 문구는 초안이니 법률 검토를 받고, 약관을 바꾸면 `AGREE_VER`와 `schema.sql`의 `c.version >= 1`을 함께 올린다.

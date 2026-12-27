@@ -3935,7 +3935,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const SIMV='v72';
+const SIMV='v73';
 const simKey=(T,t,h)=>`${SIMV}${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.
@@ -9762,8 +9762,9 @@ for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id
 };
 // ── 회원 계정: 로그인(Supabase Auth, PKCE)과 서버 저장 ─────────────────────────
 // url·key·약관 주소 중 하나라도 비어 있으면 '내 계정' 입구가 안 보인다(서버를 만들기 전 빌드는 지금과 같다). key는 공개용 anon 키만.
+// 네이버는 서버에 제공자를 등록한 뒤 providers에 'custom:naver'를 더한다(등록 전에는 누르면 오류).
 // 서버에 올리는 것은 백업 묶음에서 사진을 뺀 것(자리·기록·설정). API 키는 BAK_PRIVATE라 들어가지 않는다. server/supabase/README.md
-const ACCT=window.__ACCT||{url:'https://fkhwlgmkvtigypagfnol.supabase.co',key:'sb_publishable_c6Md4NKtbCCqfr80kWTQgA_fVK2jhCe',providers:['google','kakao','custom:naver'],terms:'',privacy:''};
+const ACCT=window.__ACCT||{url:'https://fkhwlgmkvtigypagfnol.supabase.co',key:'sb_publishable_c6Md4NKtbCCqfr80kWTQgA_fVK2jhCe',providers:['google','kakao'],terms:'',privacy:''};
 const ACCT_ON=!!(ACCT.url&&ACCT.key&&ACCT.terms&&ACCT.privacy), AGREE_VER=1;   // 읽을 약관이 없으면 동의를 받을 수 없다
 const ACCT_VIA={google:'Google',kakao:'카카오','custom:naver':'네이버'};
 const acctGet=()=>{try{const s=JSON.parse(pref('acct',''));return s&&s.rt?s:null;}catch(e){return null;}};
