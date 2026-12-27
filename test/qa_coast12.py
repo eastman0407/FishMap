@@ -21,6 +21,15 @@ ck('C4 뭍을 바다로 본 곳이 0.6% 아래',len(wet)<=len(use)*.006,[len(wet
 def wall(pts): return [max(cell(a+i*5e-5,b+j*5e-5) for i in (-1,0,1) for j in (-1,0,1)) for a,b in pts]
 v=wall([(34.9260,128.0640),(34.9255,128.0640),(34.9250,128.0640)]); g=[cell(34.92640,128.0640),cell(34.9255,128.0650),cell(34.9255,128.0625)]
 ck('C10 삼천포구항 서쪽 둑(한 칸보다 얇고 종류가 방파제가 아님)이 벽이고, 다리 밑 틈과 양쪽은 물',all(x==2 for x in v) and g==[0,0,0],[v,g])
+def along(l):   # 선을 약 5m 간격으로 따라간 점
+    return [(p[1]+(q[1]-p[1])*i/n,p[0]+(q[0]-p[0])*i/n) for p,q in zip(l,l[1:]) for n in [max(1,int(math.hypot((q[0]-p[0])*90000,(q[1]-p[1])*111000)/5))] for i in range(n+1)]
+X=json.load(open('DB/coastal_points/extra_breakwaters.json',encoding='utf-8'))['items']; bad=[]
+for it in X:
+    c=[(a,b) for a,b in along(it['line']) if cell(a,b) is not None]; m=sum(max((cell(a+i*1e-4,b+j*1e-4) or 0) for i in (-1,0,1) for j in (-1,0,1))==0 for a,b in c)
+    if not c or m: bad.append((it['osm'],m,len(c)))
+ck('C12 공식 해안선에 없던 방파제(위성사진 확인 55개)가 끊긴 데 없이 벽',len(X)==55 and not bad,bad[:5])
+v=[cell(37.4192,129.2160),cell(37.4128,129.2194),cell(36.6765,129.4541)]; g=[cell(35.15472,129.15711),cell(35.1550,129.1600),cell(35.4980,129.4330)]
+ck('C13 맹방 방파제·후포 물양장은 물이 아니고, 해운대 수중 구조물과 일산 방파제 안쪽은 물',all(x>0 for x in v) and g==[0,0,0],[v,g])
 LOW=zlib.decompress(open('app/src/main/assets/coast-low.bin','rb').read())
 def low(la,lo):
     n=2**25/192; X=int((lo+180)/360*n)-147840; s=math.sin(math.radians(la)); Y=int((0.5-math.log((1+s)/(1-s))/(4*math.pi))*n)-67008

@@ -3863,7 +3863,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const SIMV='v72';
+const SIMV='v73';
 const simKey=(T,t,h)=>`${SIMV}${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.

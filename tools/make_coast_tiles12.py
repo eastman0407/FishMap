@@ -9,15 +9,18 @@
   - 북한 쪽은 해안선 자료가 없다. 타일이 닿는 곳은 한강 하구뿐이라 강 가운데 선(RIVER) 위만 막는다.
     (처음에는 북위 37.7° 위 전체에 옛 방식을 남겨, 고성 북쪽·백령·연평·석모수로 바다가 뭍이었다)
   - 선 굵기(한 칸) 때문에 바다와 끊긴 항 안쪽 물(BASIN)은 지도 그림으로 확인한 곳만 물로 둔다.
+공식 해안선에 없는 방파제(--extra, 2026-12-27): OSM 선 가운데 위성사진에서 물 위로 드러난 것만 골라 벽(2)으로 더한다.
+  물속 구조물, 밀물에 잠기는 갯벌 선착장, 사진으로 확인 못 한 곳은 넣지 않는다.
+  BASIN에 맹방 방파제 속(37.4192)과 후포 물양장(36.6765)이 잘못 들어 있던 것을 뺐다.
 얇은 구조물: 칸보다 좁은 둑·안벽·바위는 종류와 상관없이 벽(2)으로 남긴다(2026-12-27).
-사용: python tools/make_coast_tiles12.py --coast <해안선 geojson.gz> --bada DB/BADA2024_v1.1.txt.gz --out <dir> [--cache <dir>]"""
+사용: python tools/make_coast_tiles12.py --coast <해안선 geojson.gz> --bada DB/BADA2024_v1.1.txt.gz --extra DB/coastal_points/extra_breakwaters.json --out <dir> [--cache <dir>]"""
 import argparse, gzip, json, math, os, time, zlib
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
 CELL_PX = 3; TILE = 512; MARGIN = 48; G = 64; Z15 = 256 * 2 ** 15
-BASIN = [(37.7345, 128.9902), (34.9583, 127.8362), (37.4192, 129.216), (36.0261, 129.5779), (34.4143, 126.8462), (34.4496, 127.0337), (34.9228, 128.3511), (36.6765, 129.4541), (33.3989, 126.2428), (34.3943, 126.7104), (34.356, 126.8382), (33.3234, 126.1663), (33.3905, 126.2281), (34.2037, 126.9046), (34.7336, 127.7398), (33.4952, 126.4252)]
+BASIN = [(37.7345, 128.9902), (34.9583, 127.8362), (36.0261, 129.5779), (34.4143, 126.8462), (34.4496, 127.0337), (34.9228, 128.3511), (33.3989, 126.2428), (34.3943, 126.7104), (34.356, 126.8382), (33.3234, 126.1663), (33.3905, 126.2281), (34.2037, 126.9046), (34.7336, 127.7398), (33.4952, 126.4252)]
 # 한강 하구 가운데 선(경도, 위도). 건너편 해안선이 자료에 없어 이 선 위는 물로 두지 않는다. 다른 곳은 위도로 자르지 않는다
 RIVER = [(126.1478, 37.7197), (126.178, 37.7218), (126.2, 37.7761), (126.2164, 37.8087), (126.237, 37.8282), (126.3263, 37.8358), (126.4087, 37.8434), (126.4499, 37.8304), (126.5186, 37.7848), (126.5872, 37.7653), (126.6422, 37.7924)]
 def north(la, lo): x, y = zip(*RIVER); return (lo > x[0]) & (lo < x[-1]) & (la > np.interp(lo, x, y))
@@ -27,7 +30,7 @@ def px(lon, lat):
 def lonlat(cx, cy):
     n = Z15 / CELL_PX; return cx / n * 360 - 180, np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * cy / n))))
 ap = argparse.ArgumentParser()
-ap.add_argument('--coast', required=True); ap.add_argument('--bada', required=True); ap.add_argument('--out', required=True); ap.add_argument('--cache')
+ap.add_argument('--coast', required=True); ap.add_argument('--bada', required=True); ap.add_argument('--out', required=True); ap.add_argument('--cache'); ap.add_argument('--extra', required=True)
 ap.add_argument('--bbox', nargs=4, type=float, default=[124.5, 33.0, 131.9, 38.7])
 a = ap.parse_args(); W, S, E, N = a.bbox; os.makedirs(a.out, exist_ok=True); t0 = time.time()
 def cached(name, fn):
@@ -69,6 +72,17 @@ for v in SEG[:len(K)]:
     for bx in range(int((v[:, 0].min() - MARGIN) // TILE), int((v[:, 0].max() + MARGIN) // TILE) + 1):
         for by in range(int((v[:, 1].min() - MARGIN) // TILE), int((v[:, 1].max() + MARGIN) // TILE) + 1): want.add((bx, by))
 want = {k for k in want if x0 / TILE - 1 <= k[0] <= x1 / TILE and y0 / TILE - 1 <= k[1] <= y1 / TILE}
+EXTRA = {}   # 공식 해안선에 없는 방파제(위성사진으로 확인한 OSM 선)
+for it in (json.load(open(a.extra, encoding='utf-8'))['items']):
+    v = np.asarray(it['line'], float); v = np.stack(px(v[:, 0], v[:, 1]), 1)
+    for bx in range(int((v[:, 0].min() - G) // TILE), int((v[:, 0].max() + G) // TILE) + 1):
+        for by in range(int((v[:, 1].min() - G) // TILE), int((v[:, 1].max() + G) // TILE) + 1): EXTRA.setdefault((bx, by), []).append(v)
+def draw_extra(k, m):
+    im = Image.new('L', (TILE + 2 * m, TILE + 2 * m), 0); d = ImageDraw.Draw(im); ox, oy = k[0] * TILE - m, k[1] * TILE - m
+    for v in EXTRA.get(k, []):
+        p = [(x - ox, y - oy) for x, y in v]; d.line(p, fill=255, width=1)
+        if len(p) >= 4 and p[0] == p[-1]: d.polygon(p, fill=255)
+    return np.asarray(im) > 0
 def draw(k, idx, m, fill=False):
     im = Image.new('L', (TILE + 2 * m, TILE + 2 * m), 0); d = ImageDraw.Draw(im); ox, oy = k[0] * TILE - m, k[1] * TILE - m
     for i in idx:
@@ -131,6 +145,7 @@ for (bx, by) in sorted(want):
         l1, _ = ndimage.label(st == 0); c1 = np.bincount(l1[main], minlength=l1.max() + 1); c1[0] = 0; c1[c1.argmax()] = 0
         rim = np.unique(np.concatenate([l1[0], l1[-1], l1[:, 0], l1[:, -1]])); c1[rim] = 0
         lost = np.isin(l1, np.nonzero(c1 >= 4)[0]); st[thin & ndimage.binary_dilation(lost, structure=np.ones((3, 3), bool), iterations=2)] = 0
+    if (bx, by) in EXTRA: ex = draw_extra((bx, by), MARGIN); st[ex & (st == 0)] = 2
     # 모서리 열기: 벽 칸 둘이 대각선으로만 맞닿아 항 안팎 물을 갈라놓으면 한 칸을 연다(칸이 실제 방파제 폭보다 굵다, 석병항 2026-12-18)
     for _ in range(4):
         chg = 0
