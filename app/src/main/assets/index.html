@@ -891,11 +891,11 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .fcard,.pinpop{position:absolute;z-index:var(--z-floating-card);display:none;width:var(--fcW);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-2) var(--space-2);box-shadow:var(--shadow-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text)}
 .pinpop{left:8px;right:auto;bottom:auto;z-index:var(--z-pin-popup);background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* 본체와 꼬리가 각각 지도에 블러를 걸도록 본체의 유리를 별도 층으로 둔다. */
-.pinpop::before{content:"";position:absolute;inset:0;z-index:var(--z-behind);pointer-events:none;border-radius:calc(var(--radius-lg) - 1px);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pinpop::before{content:"";position:absolute;inset:0;z-index:var(--z-behind);pointer-events:none;border-radius:calc(var(--radius-lg) - 1px);background:var(--panel)}   /* 뒤의 지도 표식이 비쳐 글과 섞이지 않게 불투명 (2026-12-28) */
 .fcard.show,.pinpop.show{display:block;animation:fcin var(--dFast) var(--ease)}
 @keyframes fcin{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 .fcard .tail,.pinpop .tail{position:absolute;bottom:-7px;width:12px;height:12px;background:var(--glass);border-right:1px solid var(--glass-line);border-bottom:1px solid var(--glass-line);transform:rotate(45deg)}
-.pinpop .tail{clip-path:polygon(100% 0,100% 100%,0 100%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pinpop .tail{clip-path:polygon(100% 0,100% 100%,0 100%);background:var(--panel)}
 .fcard.below .tail,.pinpop.below .tail{bottom:auto;top:-7px;transform:rotate(225deg)}
 .fc-h{display:flex;align-items:center;gap:var(--space-1)}.fc-h .nm{flex:1;min-width:0;font-size:calc(var(--fs-title)*var(--fs));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm .co{display:block;font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-top:var(--space-hair)} /* U-16 */
@@ -9882,7 +9882,7 @@ async function pointSnapshot(p,at){
   const ex=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at))[0]:null;
   const win=ex?{ms:ex.ms,hi:ex.hi,s:ex.ms-90*60000,t:ex.ms+90*60000}:null;
   return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,win,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
-    tide:phase&&tide.st?`${tide.st.n} 기준 · ${phase.name}`:'이 자리 조석 자료 없음',
+    tide:phase&&tide.st?`${phase.name}\n${tide.st.n} 기준`:'이 자리 조석 자료 없음',
     safety:safety.map(banGuide)};   // 2026-12-06: 없으면 빈 목록
 }
 // 두 자리 비교 (2026-12-22 승인 시안 '나'): 같은 구역(5km 안)이면 추천 점수 + 항목별 5단계 말(숫자·가중치는 안 보임), 구역이 다르면 점수를 견주지 않고 실제 값만.
@@ -9923,7 +9923,7 @@ function compareView(rows,at){
   const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':'예보 없음'):spdText(x.speed)+' · '+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?'\n추정 포함':''); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':''); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
   line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':'자료 없음'));
