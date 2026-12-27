@@ -49,12 +49,22 @@ with sync_playwright() as p:
         pg.route('**/leaflet*.js', lambda r: r.fulfill(path=str(QA_DIR / 'stub.js')))
         init = "if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('onbSeen','1');localStorage.setItem('fishmap.favs.v1',JSON.stringify([{name:'갯바위',lat:34.9,lng:128.0,at:1}]));}"
         if conf: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao','custom:naver'],terms:'https://acct.test/terms',privacy:'https://acct.test/privacy'}};"
+        if conf is None: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao'],terms:'',privacy:''}};"
         pg.add_init_script(init)
         pg.goto(PAGE); pg.wait_for_timeout(1500)
         return pg
 
-    pg = page(False)
-    ok('설정 전에는 내 계정 입구가 없다', pg.eval_on_selector('#acctEntry', 'e=>e.hidden'))
+    pg = page(None)
+    ok('약관 주소가 비면 내 계정 입구가 없다', pg.eval_on_selector('#acctEntry', 'e=>e.hidden'))
+    pg.close()
+
+    pg = page(False)   # 앱에 든 실제 설정값 (로그인 단추는 누르지 않는다)
+    pg.evaluate("document.querySelector('#setBtn').click()"); pg.wait_for_timeout(500); pg.click('#acctEntry'); pg.wait_for_timeout(600)
+    ok('실제 설정: Google·카카오만 보이고 등록 안 된 네이버는 숨긴다',
+       [pg.is_visible(f'[data-p="{v}"]') for v in ('google', 'kakao', 'custom:naver')] == [True, True, False])
+    ok('실제 설정: 약관·방침은 공개 사이트의 두 쪽',
+       [pg.get_attribute(q, 'href') for q in ('#agTermsLink', '#agPrivacyLink')] == ['https://sites.google.com/view/badaflow-privacy/' + v for v in ('terms', 'privacy')])
+    ok('동의 표의 이메일은 방침과 같이 Google만', '이메일(Google)' in pg.text_content('#acctAgree') and '이메일·프로필' not in pg.text_content('#acctAgree'))
     pg.close()
 
     pg = page(True)
