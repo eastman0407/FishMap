@@ -1619,6 +1619,8 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpTop{white-space:pre-line;margin:0 0 var(--space-2)}
 #favList [data-favgo]{display:block;width:100%;margin-top:var(--space-3)}
 #fishNote{width:100%}
+#fishQuick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}#fishQuick[hidden]{display:none}#fishQuick small{flex:1 0 100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}#fishQuick .todayButton{flex:1 1 0;min-width:max-content;min-height:48px;padding:0 var(--space-3);margin:0}
+#fishSlack{white-space:nowrap}
 .cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
 .cmpSafe{white-space:pre-line;margin:var(--space-2) 0 0;padding-inline-start:var(--space-3);border-inline-start:3px solid var(--danger);color:var(--text);font-size:calc(var(--fs-body)*var(--fs))}
 /* 오늘과 기록은 같은 아래 탭을 쓰고, 지도는 기존 화면을 유지한다. */
@@ -1796,7 +1798,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 /* 손전등도 히트! 옆에 늘 남긴다: 밤 갯바위에서 찾아 내려가지 않게 (2026-12-28) */
 #fishSummary b{margin-inline-end:var(--space-1)}
 #toast .endRow{display:flex;justify-content:center;gap:var(--space-2);margin-top:var(--space-1)}#toast .endRow .undo{margin:0}
-.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;gap:var(--space-2);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;gap:var(--space-4);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
 .fishStick #fishBite{flex:1;min-width:0;margin:0}
 .fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
 .fishStick #fishTorch .fishmapIcon{width:26px;height:26px;margin:0}
@@ -2276,7 +2278,7 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="todayButton fishPrimary" id="fishMove" hidden>지금 위치로 바꾸기</button>
     </section>
     <dl class="todayWeather fishConditions">
-      <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd></div>
+      <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd><dd class="todayNote" id="fishSlack" hidden></dd></div>
       <div><dt class="todayNote">바람</dt><dd id="fishWind"></dd></div>
     </dl>
     <div class="todayCard todayRow forecastKey" id="fishKey" hidden>
@@ -2290,6 +2292,7 @@ html[data-theme=night] #pointDlg{
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
       </div>
       <button type="button" class="todayButton" id="fishNote" hidden></button>
+      <div id="fishQuick" role="group" aria-label="어종 바로 적기" hidden></div>
       <div class="fishTools">
         <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>기록 남기기</button>
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
@@ -11925,6 +11928,17 @@ $('#fishRecentList').addEventListener('click',e=>{const b=e.target.closest('[dat
 // '전체 기록'이므로 마지막에 고른 어종 필터는 푼다(입질 기록은 어종이 비어 있어 필터에 걸리면 통째로 안 보인다). 요약이 아니라 목록부터 보인다
 $('#fishRecentAll').onclick=()=>{haptic('tick'); showMain('record',true); recFromFish=true; if(noFish){noFish=false; renderLog();} if(wayFlt()){setPref('fishWayFlt',''); renderLog(); drawLogPins();} const had=fltGet().length; if(had){fltSet([]); toast('어종 필터를 풀었어요',2000);}
   $('#logListRow').scrollIntoView({block:'start'});};
+// 최근 적은 어종은 한 번에 적는다. 노리는 어종을 골랐으면 그것부터 (2026-12-28)
+function fishQuickDraw(r){const box=$('#fishQuick'); let names=[];
+  if(r){const aim=SPECIES.cards?.get($('#fishTargetSel').value)?.name; names=[...new Set([aim,...loadLog().sort((a,b)=>b.t-a.t).map(x=>x.fish)].filter(Boolean))].filter(n=>n.length<=8).slice(0,3);}
+  const key=r&&names.length?r.t+'|'+names.join('|'):''; box.hidden=!key; if(box.dataset.key===key)return; box.dataset.key=key;
+  box.innerHTML=key?'<small>어종 바로 적기</small>'+names.map(n=>`<button type="button" class="todayButton">${escH(n)}</button>`).join(''):'';
+  [...box.querySelectorAll('button')].forEach((b,i)=>{b.onclick=()=>fishQuickSet(r.t,names[i]);});}
+function fishQuickSet(t,name){const put=(from,to)=>{const a=loadLog(), r=a.find(x=>x.t===t); if(!r||(r.fish||'')!==from)return false; if(to)r.fish=to; else delete r.fish; if(!saveLog(a))return false; renderLog(); drawLogPins(); if(fishSession)renderFish(); return true;};
+  if(!put('',name)){toast('적지 못했어요\n폰 저장 공간을 확인해 주세요',4000);return;} haptic('done'); toastUndo(`${hhmm(t)} 히트에 ${name} 적었어요`,()=>put(name,''));}
+// 낚시 자리의 다음 정조. 지도의 '다음 정조'와 같은 10분 칸·같은 예보로 찾는다
+function fishNextSlack(la,lo){const m=nowMin(), sp=x=>{const v=realAt(la,lo,x/60); return v?Math.hypot(v.vE,v.vN):null;};
+  let x=Math.floor(m/10)*10, a=sp(x-10), b=sp(x); for(;x<=Math.min(2870,m+780);x+=10){const c=sp(x+10); if(x>m&&a!=null&&b!=null&&c!=null&&b<a&&b<=c)return x; a=b;b=c;} return null;}
 function renderFish(){
   wayDraw();
   const place=fishSession, now=Date.now(), th=nowMin()/60;
@@ -11987,7 +12001,7 @@ function renderFish(){
    const dur=min<1?'방금 시작한 낚시':'낚시 '+(min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`);
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
    { const r=bites.length?loadLog().filter(x=>x.ses===fishSession?.started).sort((a,b)=>b.t-a.t)[0]:null, nb=$('#fishNote');   // 고기를 처리한 뒤에도 이어서 적을 수 있게 남긴다
-     nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} }
+     nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} fishQuickDraw(nb.hidden?null:r); }
    const sum=$('#fishSummary'); const html=`<b class="nwi">${dur}</b> `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건 · 마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'<span class="nwi">잡은 기록은 아직 없어요</span>');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
@@ -12004,6 +12018,7 @@ function renderFish(){
     fishWind:wind?windText(th,wind):!coastal?blocked:fishShort(forecastMissing('바람 예보',fishData.pending?.wind))
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
+  {const ns=v&&!v.stuck?fishNextSlack(place.lat,place.lng):null; $('#fishSlack').hidden=ns==null; if(ns!=null)fishText('fishSlack',`다음 정조 ${fmt(ns)}`);}
   fishTargetNow.last={place,tide:fresh?tide:null,th,coastal}; fishTargetNow(); depthShow();
   fishMiniUpdate(FOLLOW.fix&&!(FOLLOW.fix.ac>RISE.ACC)?FOLLOW.fix:place,v,th);
   renderFishLocation();
@@ -12122,9 +12137,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return; let
 $('#fishMove').onclick=()=>{const me=FOLLOW.fix; if(!fishSession||!me||me.ac>RISE.ACC||!coastPlace(me))return;
   // 앞 자리 알림은 여기서 지우지 않는다. 새 자리 조석을 받으면 같은 번호로 갈아 끼우고, 통신이 안 되면 앞 알림이라도 남는다
   fishData.tide=fishData.wind=fishData.pending=null;
-  const was=fishSession.name||'시작한 자리';
+  const was=fishSession.name||'시작한 자리', old={...fishSession};
   startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:'내 위치',rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
-  toast('지금 위치 기준으로 바꿨어요',2500); haptic('done');};
+  const moved=fishSession;
+  toastUndo('지금 위치 기준으로 바꿨어요',()=>{if(fishSession!==moved)return false;   // 그새 끝냈거나 또 옮겼으면 되돌릴 것이 아니다
+    fishData.tide=fishData.wind=fishData.pending=null;
+    startFish({...old,way:moved.way,alarms:(moved.alarms||[]).map(({from,...x})=>from===was?x:{...x,from:from||'내 위치'})});}); haptic('done');};
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
 // ── 쉬어간 날 (승인 기능 5): 입질 없이 끝낸 낚시를 '다음을 위한 기록'으로 남긴다. 입질 기록(log)과 따로 둔다.
