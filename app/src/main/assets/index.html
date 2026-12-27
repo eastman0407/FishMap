@@ -1189,11 +1189,15 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
 .pc{min-height:63px;min-width:0;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;padding:var(--space-hair) 0;font:inherit;cursor:pointer}
 .pc .dn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.pc .ml{max-width:100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);line-height:1.1;overflow-wrap:anywhere}
 .pc .bar{align-self:stretch;margin:auto 6px 0;min-height:5px;border-radius:var(--radius-sm)}.pc.s .bar{background:var(--tide-spring)}.pc.m .bar{background:var(--tide-mid)}.pc.w .bar{background:var(--tide-neap)}
+/* 색을 못 가려도(밤낚시·색약) 알게 길이로도 나눈다: 사리 쪽 길게 · 중간 반 · 조금 쪽 짧게 */
+.pc.m .bar{margin-inline:calc(6px + 16%)}.pc.w .bar{margin-inline:calc(6px + 32%)}
+i[style*=tide-spring]{width:24px!important}i[style*=tide-mid]{width:15px!important}i[style*=tide-neap]{width:7px!important}
 .pc em{display:flex}.fishmapIcon.sunIcon{width:16px;height:16px}
 .pc.we .dn{color:var(--danger-calendar)}.pc.today{border:2px solid var(--accent)}.pc.on{border:2px solid var(--status-score);background:var(--panel-highlight)}
 .pc.nf{opacity:.72}.pc:disabled{opacity:.3;cursor:default}
 .pday{margin-top:var(--space-3);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3)}.pday h4{margin:0;font-size:calc(var(--fs-title)*var(--fs))}.pday h4 small{font-size:calc(var(--fs-body)*var(--fs));color:var(--danger-calendar);margin-left:var(--space-1)}.pday .sub{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-hair)}
 .pday .win{margin-top:var(--space-2);background:var(--panel-forecast);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2)}.pday .win b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.pday .win small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+.pday .win .sc{display:inline-block;margin-left:var(--space-1);font-size:calc(var(--fs-body)*var(--fs));font-weight:700;color:var(--status-score)}
 .pday .chips{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}
 .pday .acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-3)}.pday .acts .btn{font-size:calc(var(--fs-title)*var(--fs));font-weight:700}
 .pday .acts button:disabled{opacity:.5}
@@ -6686,8 +6690,10 @@ const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Mat
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
   daySpill(R.days,d,R.prev);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
-  const W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=bestWin(d);
-  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b><small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부 시간이 없어요')+'</div>';
+  // 대표 승부시간은 '이번 주 보기'와 같은 함수로 고른다. 따로 고르면 같은 날에 두 화면이 다른 시간을 권한다
+  const place={lat:b.la,lng:b.lo}; d.rankedKey=null; const top=weekBest({days:R.days,prev:R.prev,area:sggOf(b.la,b.lo),place,c:weekCtx(place)},d,now);
+  const same=w=>top&&w.s===top.win.s, W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(same(y)?1:0)-(same(x)?1:0)||(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=top?d.wins.find(same)||bestWin(d):bestWin(d);
+  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}~${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0?` · 도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}~${hhmm(w.s-3600e3)}`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부 시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wc=planWx(b), wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
   const ch=[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 전':`유속 최대 ${spdText(fl)}`)}`,
     `${WIND_ICON} ${numHtml(wd!=null?`바람 최대 ${wd.toFixed(0)}m/s`:'바람 예보 전')}`];
@@ -7848,18 +7854,20 @@ function recDongOpts(){const sg=(REC.data||[]).find(r=>r.c===$('#recSgg').value)
   if(sg.d&&sg.di)for(const x of sg.di)n[x]=(n[x]||0)+1;
   $('#recDong').innerHTML=`<option value="-1">읍·면·동 전체</option>`+(sg.d||[]).map((nm,i)=>n[i]?`<option value="${i}">${escH(nm||'이름 없는 섬 해안')}</option>`:'').join('');}
 // 기준 고르기 상태 (한 함수에서만)
-function recBasis(){const b=pref('recBasis','');return b||(sel?'pt':recMe()?'me':'area');}
+// 달력에서 넘어온 자리(REC.from). 고른 자리가 바뀌면 저절로 풀린다. 저장한 기준은 건드리지 않는다
+const recFrom=()=>REC.from&&REC.from.sel===sel?REC.from:null;
+function recBasis(){if(recFrom())return 'pt'; const b=pref('recBasis','');return b||(sel?'pt':recMe()?'me':'area');}
 function recBasisUI(b){if(b)setPref('recBasis',b); b=recBasis(); const km=+pref('recKm','5');
   document.querySelectorAll('#recBasis button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
   document.querySelectorAll('#recKm button').forEach(x=>x.classList.toggle('on',+x.dataset.km===km));
   $('#recRad').style.display=b==='area'?'none':''; $('#recAreaBox').style.display=b==='area'?'':'none';
-  $('#recCenter').textContent=b==='pt'?(sel?sel.name:'지도에서 자리를 먼저 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
+  $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:'지도에서 자리를 먼저 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
 function recQ(){const b=recBasis(), km=+pref('recKm','5');
-  if(b==='pt'){if(!sel)return {err:'📍 지도에서 자리를 먼저 찍어 주세요'}; return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
+  if(b==='pt'){const f=recFrom(); if(f)return {type:'radius',la:f.la,lo:f.lo,km,b,label:`${f.name} 주변 ${km}km`}; if(!sel)return {err:'📍 지도에서 자리를 먼저 찍어 주세요'}; return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
   if(b==='me'){const me=recMe(); if(!me)return {err:'◎ 현위치를 먼저 켜 주세요'}; return {type:'radius',la:me.lat,lo:me.lng,km,b,label:`내 위치 주변 ${km}km`};}
   const sg=(REC.data||[]).find(r=>r.c===$('#recSgg').value); if(!sg)return {err:'시·군·구를 골라 주세요'}; const dong=+$('#recDong').value;
   return {type:'area',sg,dong:isNaN(dong)?-1:dong,b,label:sg.n+(dong>=0&&sg.d?' '+sg.d[dong]:'')};}
-$('#recBasis').addEventListener('click',e=>{const x=e.target.closest('button'); if(x)recBasisUI(x.dataset.b);});
+$('#recBasis').addEventListener('click',e=>{const x=e.target.closest('button'); if(x){REC.from=null; recBasisUI(x.dataset.b);}});
 $('#recKm').addEventListener('click',e=>{const x=e.target.closest('button'); if(x){setPref('recKm',x.dataset.km); recBasisUI();}});
 function recSggOpts(a,b){a=a||'#recSido';b=b||'#recSgg';const s=$(a).value;$(b).innerHTML=REC.data.filter(r=>r.s===s).map(r=>`<option value="${r.c}">${r.n} (해안선 ${r.km}km)</option>`).join('');}
 // 어떤 점이 속한 해안 시·군·구: 해안선 점 가운데 가장 가까운 곳 (15km 안)
@@ -8229,8 +8237,9 @@ function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.current
 const strText={strong:'사리 쪽 (물살 셈) → 잔잔한 곳 유리',weak:'조금 쪽 (물살 약함) → 물살 센 곳 유리',mid:'중간 물때 → 물때 영향 적음'};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
 function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(s){recDayOpts(); s.value=String(k);}
+  REC.from={la,lo,name:name||'고른 자리',sel}; recBasisUI();
   return recRun({type:'radius',la,lo,km,b:'day',label:`${name||'고른 자리'} 주변 ${km}km`},tideDay()+k*DAY);}
-const recCond=()=>[recBasis(),pref('recKm','5'),$('#recSgg').value,$('#recDong').value,$('#recDay').value,recBasis()==='pt'&&sel?sel.lat+','+sel.lng:''].join('|');
+const recCond=()=>[recBasis(),pref('recKm','5'),$('#recSgg').value,$('#recDong').value,$('#recDay').value,recBasis()==='pt'?(recFrom()?recFrom().la+','+recFrom().lo:sel?sel.lat+','+sel.lng:''):''].join('|');
 async function recRun(Qin,day0In){
   if(REC.busy){toast('계산 중이에요 · 끝나면 다시 눌러 주세요');return;} await recLoad();
   if(!CONF.realData){$('#recSub').textContent='공공데이터 키를 ⚙️ 설정에 넣어야 유속으로 추천할 수 있어요';return;}
@@ -8312,7 +8321,7 @@ setTimeout(drawLogPins,0);   // 핀은 아래에서 만드는 어종 자료(SPEC
 $('#planBase').onchange=buildPlan;
 $('#planClose').onclick=()=>$('#planPanel').classList.remove('show');
 $('#planPanel').addEventListener('click',e=>{if(e.target.id==='planPanel'){$('#planPanel').classList.remove('show');return;}
-  const pc=e.target.closest('#planCal .pc'); if(pc&&!pc.disabled){PLAN.sel=+pc.dataset.pi; renderPlan(); $('#planCal').querySelector(`[data-pi="${PLAN.sel}"]`)?.focus({preventScroll:true}); haptic('tick');}});
+  const pc=e.target.closest('#planCal .pc'); if(pc&&!pc.disabled){PLAN.sel=+pc.dataset.pi; renderPlan(); $('#planCal').querySelector(`[data-pi="${PLAN.sel}"]`)?.focus({preventScroll:true}); $('#planDay').scrollIntoView({block:'nearest',behavior:RM()?'auto':'smooth'}); haptic('tick');}});
 $('#tidePanel').onclick=e=>{if(e.target.id==='tidePanel')$('#tidePanel').classList.remove('show');};
 // 지금(슬라이더 시각) 조위(m, 약최저저조면 기준). 없으면 null
 function tideNow(){return TIDE.cur?tideAtMs(TIDE.cur.ser,t0.getTime()+tMin*60000):null;}

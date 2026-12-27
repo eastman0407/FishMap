@@ -53,6 +53,13 @@ exec(src+'''
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200)
     dt=E("[document.querySelector('#planCal .pc.on').dataset.pi, document.querySelector('#planDay').textContent, document.querySelector('#pdMap').textContent, document.querySelector('#pdRec').textContent]")
     check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='이 날 지도 보기' and dt[3].strip()=='이 날 자리 추천', dt[1][:160])
+    eq=E("""(()=>{const R=__QA.PLAN.res,b=R.base,place={lat:b.la,lng:b.lo},o=[],h=m=>{const d=new Date(m);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+      for(const i of [%d,%d,%d]){document.querySelectorAll('#planCal .pc')[i].click(); const d=R.days[i], t=__QA.weekBest({days:R.days,prev:R.prev,area:__QA.sggOf(b.la,b.lo),place,c:__QA.weekCtx(place)},d,Date.now());
+        o.push([t?h(t.win.s):null,(document.querySelector('#planDay .win b')?.textContent.match(/\\d\\d:\\d\\d/)||[''])[0],t&&t.score]);} return o;})()""" % (i0+1,i0+2,i0+3))
+    check('P8b 날짜별의 첫 승부 시간은 이번 주 보기의 대표 시간과 같다', all(x[0] and x[0]==x[1] for x in eq), eq)
+    pg.wait_for_timeout(700)
+    vis=E("(()=>{const b=document.querySelector('#planPanel .pbox').getBoundingClientRect(),w=document.querySelector('#planDay .win').getBoundingClientRect();return [Math.round(w.top),Math.round(w.bottom),Math.round(b.top),Math.round(b.bottom)]})()")
+    check('P8c 날짜를 누르면 그날 승부 시간이 창 안에 보인다', vis[0]>=vis[2] and vis[1]<=vis[3]+1, vis)
     pg.screenshot(path=shot('shot_cal.png'))
     # U-50 이 날 지도로 / 오늘로 / 이 날 추천
     E(f"document.querySelectorAll('#planCal .pc')[{i0+10}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdMap').click()"); pg.wait_for_timeout(400)
@@ -71,6 +78,8 @@ exec(src+'''
     E(f"document.querySelectorAll('#planCal .pc')[{i0+2}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdRec').click()"); pg.wait_for_timeout(300)
     r=E("[document.querySelector('.ptabs [data-tab=rec]').classList.contains('on'), document.querySelector('#recDay').value]")
     check('P15 [⭐ 이 날 추천] → 추천 탭이 그 날짜로', r==[True,'2'], r)
+    r=E("[__QA.PLAN.res.base.n, document.querySelector('#recBasis button.on').dataset.b, document.querySelector('#recCenter').textContent, AndroidBridge.getPref('recBasis')]")
+    check('P15b 추천 탭의 기준에 달력에서 보던 자리가 보인다', r[1]=='pt' and r[2] and '찍어 주세요' not in r[2] and r[2] in r[0], r)
     E("while(window.__onBack&&window.__onBack()){}")
     # 기준 바꾸기: 저장한 자리 추가 후 다시 열기
     pg.screenshot(path=shot('shot_plan.png'))
