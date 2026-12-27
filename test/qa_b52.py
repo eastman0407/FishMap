@@ -45,6 +45,8 @@ body=r'''
     E("__QA.pointView('none')")
     # ── U-28 ──
     openP6()
+    keep=E("localStorage.getItem('fishmap.todayPlace')||''"); want=E("(()=>{const P=document.querySelector('#pinPop')._c; return [P.c.la,P.c.lo,P.nm]})()"); bx=E("(()=>{const r=document.querySelector('#pinPop .ppToday').getBoundingClientRect(); return [Math.round(r.height),r.right<=innerWidth]})()")
+    check('B0 추천 창에 44px 이상의 오늘 자리로 정하기가 있다', bx[0]>=44 and bx[1], bx)
     lab=E("[...document.querySelectorAll('#pinPop .fc-a button')].map(b=>b.textContent)")
     check('B1 추천 상태창 버튼 이름 [📈 그래프] (U-43: 지점 상태창과 같은 이름·같은 3개)', lab==E("[...document.querySelectorAll('#fCard .fc-a button')].map(b=>b.textContent)"), lab)
     nm0=E("document.querySelector('#pinPop')._c.nm")

@@ -344,6 +344,14 @@ with sync_playwright() as playwright:
       recRender(list,list._R);
       return wasOpen&&!popup.classList.contains('show');
     }"""))
+    picked = page.evaluate("""() => {
+      const {REC}=__QA, popup=document.querySelector('#pinPop'), before=document.body.dataset.main;
+      REC.layer.getLayers()[0].fire('click'); const c=popup._c;
+      popup.querySelector('[data-a=today]').click();
+      const at=__QA.todayLocation(), r=[popup.classList.contains('show'), document.body.dataset.main, Math.abs(at.lat-c.c.la)<1e-6&&Math.abs(at.lng-c.c.lo)<1e-6, at.name===c.nm];
+      document.querySelector('[data-main-tab=map]').click(); return r;
+    }""")
+    check('B27b 추천 창의 오늘 자리로 정하기가 그 자리로 바꾸고 오늘 화면으로 간다', picked==[False,'today',True,True], picked)
     for width in (360,390):
         page.set_viewport_size({'width':width,'height':844})
         for mode,percent in (('m',100),('l',130)):

@@ -1760,9 +1760,12 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 /* r42: 카운트다운 왼쪽에 정사각형 현위치 지도 — 손으로는 못 움직이고 내 위치를 따라서만 움직인다 */
 .fishTiming{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:var(--space-3);align-items:center}
 .fishTiming>:not(#fishMini){grid-column:2}
+.fishTiming>#fishTideBar:not([hidden])~#fishAlertStatus{grid-column:1/-1}
 #fishTimeInfo{text-wrap:balance}
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
+#fishMini.noTile::after{content:'지도를\A 못 받았어요';white-space:pre;position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);z-index:var(--z-local-control)}
+.ppToday{display:block;width:calc(100% + 2*var(--space-1));margin-inline:calc(-1*var(--space-1));min-height:44px;margin-top:var(--space-1);font-weight:700}
 #fishMiniFlow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay)}
 #fishTime{font-weight:800;white-space:nowrap;font-size:min(calc(56px * var(--fs)),15vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
 #fishTime[data-message]{white-space:normal;font-size:calc(24px * var(--fs));line-height:1.2}
@@ -2478,7 +2481,7 @@ html[data-theme=night] #pointDlg{
     </div>
     <div id="bakBox" style="display:none;margin-top:var(--space-2)">
       <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르거나 백업 글·설정 링크를 붙여넣으세요. <br>새 백업에는 인증키가 들어가지 않아요.</div>
-      <input type="file" id="bakFile" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
+      <input type="file" id="bakFile" aria-label="백업 파일 고르기" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
       <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
       <label><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 자료 열쇠(인증키)도 되살리기</label>
       <div id="bakPreview" role="status"></div>
@@ -2542,7 +2545,7 @@ html[data-theme=night] #pointDlg{
     <div class="namebox" style="margin-top:var(--space-2);flex-direction:column;align-items:stretch"><button class="btn" id="tbTest"><span data-chart-icon="test"></span> 조석 시험 (TideBED 응답 보기)</button><button class="btn" id="sstTest" style="margin-top:var(--space-2)"><span data-chart-icon="satellite"></span> 위성 수온 받기 시험</button><input id="shTestIn" type="text" placeholder="지도 앱 공유 글 붙여넣기" style="margin-top:var(--space-2)"><button class="btn" id="shTest" style="margin-top:var(--space-2)"><span data-chart-icon="test"></span> 공유 링크 시험</button><pre id="tbOut" style="display:none;white-space:pre-wrap;word-break:break-all;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));background:var(--panel2);border-radius:var(--radius-sm);padding:var(--space-2);margin:var(--space-2) 0 0;max-height:220px;overflow:auto"></pre></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><button class="btn" id="scBtn"><span data-chart-icon="chart"></span> 점수 점검</button><div id="scOut" style="display:none;margin-top:var(--space-2)"></div></div>
       <div class="empty" style="padding:var(--space-1) 0 var(--space-1)">요청 주소 (활용신청 화면의 주소와 다르면 수정)</div>
-      <div class="namebox"><input id="urlIn"></div>
+      <div class="namebox"><input id="urlIn" aria-label="예보 서버 주소"></div>
       <div class="empty" style="padding:var(--space-1) 0 var(--space-hair)">칸 이름 직접 지정 (비우면 자동)</div>
       <div class="namebox"><input id="f_dir" placeholder="유향 칸 (예: crdir)"><input id="f_speed" placeholder="유속 칸 (예: crsp)"></div>
       <div class="namebox"><label style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);display:flex;align-items:center;gap:var(--space-1)"><input type="checkbox" id="dirFrom" style="width:auto;height:auto"> 방향이 반대로 보이면 체크</label></div>
@@ -2589,7 +2592,7 @@ html[data-theme=night] #pointDlg{
     </div>
     <div class="namebox"><button class="btn" id="favBtn" title="저장한 자리" style="width:100%"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg> 저장한 자리 ›</button></div>
     <div id="tabPlan" style="display:none">
-      <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
+      <div class="namebox" style="align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">기준</span><select id="planBase" aria-label="기준 자리" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select></div>
       <div class="empty" id="planSub" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))"></div>
       <div class="calHelp"><span>흐린 칸은 유속 예보가 없어요.</span><button type="button" class="helpI" data-help="week" aria-haspopup="dialog" aria-label="달력 보는 법"></button><span id="planSunLegend" hidden></span></div>
       <div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
@@ -2605,7 +2608,7 @@ html[data-theme=night] #pointDlg{
       <div id="recAreaBox" class="namebox" style="flex-wrap:wrap;gap:var(--space-1)"><select id="recSido" style="flex:1;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="시·도"></select>
         <select id="recSgg" style="flex:1.3;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="시·군·구"></select><select id="recDong" style="flex:1 1 100%;height:40px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);min-width:0" aria-label="읍·면·동"></select></div>
       <div class="namebox kindbox" style="margin-top:var(--space-2);gap:var(--space-1);flex-wrap:wrap;font-size:calc(var(--fs-body)*var(--fs))"><label><input type="checkbox" data-k="l"> <span data-chart-icon="car"></span> 육지</label><label><input type="checkbox" data-k="b"> <span data-chart-icon="bridge"></span> 다리로 가는 섬</label><label><input type="checkbox" data-k="f"> <span data-chart-icon="ferry"></span> 배 타는 섬</label></div>
-      <div class="namebox" style="margin-top:var(--space-2);align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">날짜</span><select id="recDay" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select><select id="recSort" style="flex:none;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="score">점수순</option><option value="near">가까운 순</option></select></div>
+      <div class="namebox" style="margin-top:var(--space-2);align-items:center"><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none">날짜</span><select id="recDay" aria-label="추천 받을 날짜" style="flex:1;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"></select><select id="recSort" style="flex:none;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="score">점수순</option><option value="near">가까운 순</option></select></div>
       <div class="namebox" style="margin-top:var(--space-2)"><button class="btn btn--primary" id="recGo" style="flex:2">추천 받기</button><button class="btn" id="recClear" aria-pressed="true" style="flex:1" disabled>핀 숨기기</button></div>
       <div class="empty" id="recSub" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
       <ul class="plan" id="recList"></ul>
@@ -8309,10 +8312,10 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
     +`<div class="pointMetrics">`
     +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부 시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
     +`<div class="pointMetric"><div class="lb">유속 예보</div><b class="pointValue" data-spd>${c.best?spdText(c.best.sp):'—'}</b><div class="pointMeta">${c.best?`<span class="tag ${spC}">${spT}</span>`:''} <span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div></div></div>`
-    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${c.best?.st?` · <span class="nwi">${escH(c.best.st)} 기준</span>`:''}${b.end?' · '+b.end:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부 시간은 비웠어요</div>':'')
+    +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)} 앞뒤 ${winDur((w.t-w.s)/120000)}${c.best?.st?` <span class="nwi">· ${escH(c.best.st)} 기준</span>`:''}${b.end?' · '+b.end:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부 시간은 비웠어요</div>':'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
     +`<div class="pp-addr"><span id="ppAddr" class="pp-l q">${chartIcon('mail')} 주소 찾는 중…</span><button class="btn" data-a="copy">복사</button></div></div>`
-    +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-haspopup="dialog">길 안내</button><button class="btn" data-a="near">주변 추천</button></div>`
+    +`<div class="fc-a"><button class="btn" data-a="sel">상세 보기</button><button class="btn" data-a="navs" aria-haspopup="dialog">길 안내</button><button class="btn" data-a="near">주변 추천</button></div><button class="btn ppToday" data-a="today">오늘 자리로 정하기</button>`
     +`<i class="tail"></i>`;
   wtEnsure(c.la,c.lo,()=>{if(box._c&&box._c.c===c){const e=$('#ppTemp'); if(e)e.innerHTML=wtText(c.la,c.lo,thW); fcFit(); fcPlace();}}); // U-49
   if(PV.mode!=='none')pointView('none');
@@ -8320,12 +8323,13 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   renderCardSafety(box.querySelector('.cardSafety'),banMatches(c.la,c.lo));
   if(!BAN.data)banEnsure();
   updatePinStar(); box.classList.add('show'); fcPlace();
-  const fb=`${c.dong||sg.n} 해안 근처 (${c.la.toFixed(4)}, ${c.lo.toFixed(4)})`;
+  const fb=`${c.dong||sg.n} 해안 근처 (${c.la.toFixed(4)},\u00a0${c.lo.toFixed(4)})`;
   addrOf(c.la,c.lo).then(a=>{if(box._c!==popup)return; const t=a?(a.road||a.parcel):''; popup.addr=t||fb; const el=$('#ppAddr');
     el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); el.classList.toggle('q',!t); fcPlace();});}
 $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c; if(!P)return; const b=e.target.closest('button'); if(!b)return; e.stopPropagation();
   const a=b.dataset.a; if(a==='x'){haptic('tick'); pinPopClose();return;}
   if(a==='navs'){navPickOpen(P.c.la,P.c.lo,P.dest); return;}
+  if(a==='today'){const at={lat:P.c.la,lng:P.c.lo,name:P.nm}; pinPopClose(); saveTodayPlace(at); haptic('done'); if(coastPlace(at)||todayCoastLoading)showMain('today',true); return;}   // 자리 카드의 같은 단추와 같은 동작
   if(a==='near'){haptic('tick'); pinPopClose(); nearRecFrom(P.c.la,P.c.lo); return;}
   if(a==='copy'){
     const t=P.addr||`${P.c.la.toFixed(5)}, ${P.c.lo.toFixed(5)}`;
@@ -11750,7 +11754,7 @@ function fishMiniUpdate(pos,v,th){
   try{
     if(!fishMiniMap){
       fishMiniMap=L.map(el,{zoomControl:false,attributionControl:false,dragging:false,touchZoom:false,doubleClickZoom:false,scrollWheelZoom:false,boxZoom:false,keyboard:false,tap:false,zoomAnimation:false}).setView([pos.lat,pos.lng],15);
-      L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})).addTo(fishMiniMap);
+      {const tl=L.tileLayer(sat._url,Object.assign({},sat.options,{attribution:''})); let bad=0; tl.on?.('tileload',()=>{bad=0; el.classList.remove('noTile');}); tl.on?.('tileerror',()=>{if(++bad>=2&&!el.querySelector('.leaflet-tile-loaded:not([src=""])'))el.classList.add('noTile');}); tl.addTo(fishMiniMap);}
       fishMiniMark=L.marker([pos.lat,pos.lng],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:'',iconSize:[0,0]})}).addTo(fishMiniMap);
       const cv=document.createElement('canvas'); cv.id='fishMiniFlow'; cv.setAttribute('aria-hidden','true'); el.appendChild(cv);
       FM.cv=cv; FM.dpr=Math.min(2,window.devicePixelRatio||1); FM.cx=cv.getContext('2d'); FM.still=flowMotion.matches;
@@ -12322,7 +12326,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:CONF.realData&&!tide?(tideBusy||loading?'만조 시각 확인 중':'만조 시각을 몰라요'):'만조 알림'):!tide&&CONF.realData?(tideBusy||loading?'나올 시각 확인 중':'나올 시각을 몰라요'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`:tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide?'\n이번 시각에만 알려 드려요.':''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled?'\n이번 시각에만 알려 드려요.':''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
     todayWinLeave:rock&&win&&win.s<rock.ms&&win.t>safetyTime(rock.ms)?'바위 자리는 '+rockLeaveText(rock,now)
       .replace('바위 위라면 ',''):rock&&win&&win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?`바위 자리는 ${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)}에 잠겨요.`:'',
@@ -12592,7 +12596,7 @@ function weekDraw(place,res){
       +(parts&&WEEK.open?`<div class="scoreBox" role="region" aria-label="추천 점수 근거">${scoreBoxHTML(best.parts)}</div>`:'')
       +`<p class="todayNote" style="white-space:pre-line">${escH(why)}</p>`
       +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
-      +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선')
+      +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선').replaceAll('todayHatch','weekHatch')
       +`<dl class="todayWeather" aria-label="이날 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):c.wind?'예보 전':'못 받음'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':c.wx?'예보 전':'못 받음'}</dd></div>
