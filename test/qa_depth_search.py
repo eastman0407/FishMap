@@ -25,7 +25,7 @@ with sync_playwright() as p:
         page.locator(f'[data-step="{step}"]').click()
     page.locator('#depthBottom').click()
     page.locator('[data-step="-5"]').click()
-    check('D4 바닥에서 5 m 위', page.locator('#depthFloor').inner_text() == '바닥에서 5 m 위' and page.locator('#depthNow').inner_text() == '17 m',
+    check('D4 바닥에서 5 m 위', page.locator('#depthFloor').inner_text() == '바닥에서 약 5 m 위' and page.locator('#depthNow').inner_text() == '17 m',
           [page.locator('#depthNow').inner_text(), page.locator('#depthFloor').inner_text()])
     page.locator('#depthBite').scroll_into_view_if_needed()
     page.screenshot(path=os.environ['QA_DIR'] + '/depth.png')

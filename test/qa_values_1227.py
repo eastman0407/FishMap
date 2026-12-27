@@ -22,8 +22,10 @@ with sync_playwright() as playwright:
       const f=dx=>{W.data=mk(dx); N.data=mk(dx); try{const q=__QA.biteRecord(34.92,128.07,'시험'); return [q.wav,q.wind];}catch(e){return String(e);}}; const out=[f(0),f(9)]; W.data=x; N.data=n; return out;}""")
     check('V4 멀리 있는 칸의 바람·파고를 이 자리 기록에 적지 않는다', r == [[1.7, 5], [None, None]], r)
 
-    r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, down={...tide,ser:{...tide.ser,h:tide.ser.t.map(t=>300-(t-base)/M/60*10)}}, f=t=>{R.ev={ms:Date.now()+6e5,dm:10,d:-1,tide:t,key:'시험'}; __QA.riseShow(); return document.querySelector('#riseTide').textContent.includes('들어오는 중');}; const o=[f(tide),f(down)]; R.ev=null; __QA.riseShow(); R.ev=was; return o;}")
-    check("V5 물이 내려가는 중이면 경고에 '들어오는 중'이라 하지 않는다", r == [True, False], r)
+    r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, down={...tide,ser:{...tide.ser,h:tide.ser.t.map(t=>300-(t-base)/M/60*10)}}, f=t=>{R.ev={ms:Date.now()+6e5,dm:10,d:-1,tide:t,key:'시험'}; __QA.riseShow(); return document.querySelector('#riseTide').textContent.includes('차는 중');}; const o=[f(tide),f(down)]; R.ev=null; __QA.riseShow(); R.ev=was; return o;}")
+    check("V5 물이 내려가는 중이면 경고에 '차는 중'이라 하지 않는다", r == [True, False], r)
+    r = page.evaluate("()=>{"+SER+"const R=__QA.RISE, was=R.ev, f=m=>{R.ev={ms:Date.now()+m*6e4,dm:10,d:-1,tide,key:'시험2'}; __QA.riseShow(); return !document.querySelector('#riseLater').hidden;}; const o=[f(25),f(12)]; R.ev=null; __QA.riseShow(); R.ev=was; return o;}")
+    check('V5b 12분 이하로 남으면 10분 뒤 다시 단추를 내지 않는다', r == [True, False], r)
 
     r = page.evaluate("""()=>{const T=__QA.TIDE, c=T.cur, F=__QA.fishData, ft=F.tide, d=__QA.todayData, t=d.tide, B=__QA.nearestStation(34.92,128.07), far=__QA.nearestStation(35.1,129.03), now=Date.now(), ser=o=>({at:now,got:now,t:[...Array(13)].map((_,i)=>now+o-36e5+i*6e5),h:Array(13).fill(100),unit:.01});
       T.cur={k:0,st:far,la:35.02,lo:128.07,ser:ser(0)}; d.tide=null; F.tide={k:0,st:B,ser:ser(-864e5)}; const a=__QA.tideFor(34.92,128.07)===T.cur; F.tide={k:0,st:B,ser:ser(0)}; const b=__QA.tideFor(34.92,128.07)===F.tide; T.cur=c; F.tide=ft; d.tide=t; return [a,b];}""")

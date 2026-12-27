@@ -11,7 +11,7 @@ exec(src+r'''
     E(SETUP)
     E(f"__QA.riseCheck({LA},{LO},true)")
     w=E("[!document.querySelector('#riseWarn').hidden, document.querySelector('#riseMin').textContent, document.querySelector('#riseEst').textContent, window.__riseBuzz]")
-    check('R1 50m 안 간출암이 30분 안에 잠기면 → 화면 전체 경고 + 긴 진동, 남은 분·추정 안내', w[0] and w[1] in ('약 24','약 25') and '삼천포' in w[2] and '추정' in w[2] and w[3]==1, w)
+    check('R1 50m 안 간출암이 30분 안에 잠기면 → 화면 전체 경고 + 긴 진동, 남은 분·추정 안내', w[0] and w[1] in ('약 24','약 25') and '삼천포' in w[2] and '예보로 계산' in w[2] and '더 빨리' in w[2] and w[3]==1, w)
     full=E("(()=>{const r=document.querySelector('#riseWarn').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),innerWidth,innerHeight]})()")
     bt=E("[...document.querySelectorAll('#riseWarn .btns button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.height),Math.round(r.bottom)]})")
     # 🔴 2026-12-06 사용자 판정: 재어 보니 단추가 52px이고 build-63이 적어 둔 값은 56px이었다.

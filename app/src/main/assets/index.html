@@ -1171,13 +1171,13 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
 .rc .rcn .vl{font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-left:var(--space-1)}
 
 /* U-30 물 차오름 경고 (11-22 승인 A안): 처음 = 화면 전체 빨강 + 긴 진동 3번 → 확인 뒤 지도 위 빨간 띠 */
-.risew{position:fixed;inset:0;z-index:var(--z-top);background:rgba(120,10,6,.95);color:var(--white);display:flex;flex-direction:column;padding:var(--space-6) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));overflow:auto}
+.risew{position:fixed;inset:0;z-index:var(--z-top);background:rgb(120,10,6);color:var(--white);display:flex;flex-direction:column;padding:var(--space-6) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));overflow:auto}
 .risew[hidden],.riseb[hidden],.risep[hidden]{display:none}
 .risew .ic{font-size:calc(var(--fs-alarm)*var(--fs));line-height:1}.risew h3{font-size:calc(var(--fs-hero)*var(--fs));margin:var(--space-3) 0 var(--space-2)}.risew .big{font-size:calc(var(--fs-alarm)*var(--fs));font-weight:800;font-variant-numeric:tabular-nums;margin:var(--space-1) 0}.risew .big small{font-size:calc(var(--fs-lg)*var(--fs));font-weight:600}
 /* C-06-2 되받음(build-119): 백로그는 이 값을 --panel-sunk로 바꾸라고 적었는데 틀렸다. .risew는 바탕이 rgba(120,10,6,.95)로 박힌 경보 화면이고 글자가 --white다 —
    모드를 안 따른다. --panel-sunk는 밝은 모드에서 #dde1e3(연회색)이라 흰 글자가 그 위에 놓여 오히려 깨진다. 빨강 위에 얹는 어둡게 깔개라서 반투명 검정이 맞다. 그대로 둔다.
    (.fcard .stats는 떠 있는 유리 카드라 사정이 달라 이미 --panel-sunk로 갔다.) */
-.risew .row{background:rgba(0,0,0,.28);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);margin-top:var(--space-3);font-size:calc(var(--fs-title)*var(--fs))}.risew .row b{font-variant-numeric:tabular-nums}.risew .est{font-size:calc(var(--fs-body)*var(--fs));opacity:.9;margin-top:var(--space-3)}
+.risew .row{background:rgba(0,0,0,.28);border-radius:var(--radius-md);padding:var(--space-2) var(--space-3);margin-top:var(--space-3);font-size:calc(var(--fs-title)*var(--fs))}.risew .row b{font-variant-numeric:tabular-nums}.risew .est{white-space:pre-line;font-size:calc(var(--fs-body)*var(--fs));opacity:.9;margin-top:var(--space-3)}
 .risew .btns{margin-top:auto;padding-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2)}.risew .btns .btn{border-radius:var(--radius-lg);font-size:calc(var(--fs-title)*var(--fs));font-weight:700;width:100%}
 .risew .ok{background:var(--white);color:var(--danger-surface);border:none}.risew .later{background:transparent;color:var(--white);border:2px solid rgba(255,255,255,.7)}
 .riseb{position:absolute;left:10px;right:10px;top:10px;z-index:var(--z-warning);background:var(--danger-surface);border:2px solid var(--danger-outline);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2) var(--space-1) var(--space-3);display:flex;align-items:center;gap:var(--space-2);color:var(--white)}
@@ -2073,7 +2073,7 @@ html[data-theme=night] #pointDlg{
     <button class="biteFab" id="biteFab" title="잡은 기록 남기기 (지금 시각·물때·유속 자동 저장)" aria-label="잡은 기록 남기기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg><small>히트</small></button>
     <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))"><span data-chart-icon="warning"></span></span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
     <button class="risep" id="risePill" hidden aria-label="물 차오름 경고 다시 보기"><span data-chart-icon="warning"></span> <b id="risePillT"></b></button>
-    <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic"><span data-chart-icon="warning"></span></div><h3 id="riseH">물이 차오르고 있어요</h3><div>서 있는 바위가 잠기기까지</div>
+    <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic"><span data-chart-icon="warning"></span></div><h3 id="riseH"><span class="nwi">지금 안전한 곳으로</span> <span class="nwi">나오세요</span></h3><div>물이 차올라요 · 근처 바위가 잠기기까지</div>
       <div class="big"><span id="riseMin"></span><small>분</small></div><div class="row" id="riseTide"></div><div class="row" id="riseShore"></div>
       <div class="est" id="riseEst"></div>
       <div class="btns"><button class="btn btn--lg ok" id="riseOk">확인했어요 · 지금 나갈게요</button><button class="btn btn--lg later" id="riseLater">10분 뒤 다시 알려 주기</button></div></div>
@@ -2282,7 +2282,7 @@ html[data-theme=night] #pointDlg{
         <h3 id="depthHead">수심 탐색</h3>
         <div class="depthTop">
           <svg id="depthBar" viewBox="0 0 84 150" role="img" aria-label="줄 길이와 바닥"></svg>
-          <div><p class="depthNow">내린 줄 <b id="depthNow">0 m</b></p>
+          <div><p class="depthNow">풀어 준 줄 <b id="depthNow">0 m</b></p>
             <p id="depthSrc" hidden></p></div>
         </div>
         <div class="depthSteps"><button type="button" class="todayButton" data-step="-5">−5</button><button type="button" class="todayButton" data-step="-1">−1</button><button type="button" class="todayButton" data-step="1">+1</button><button type="button" class="todayButton" data-step="5">+5</button></div>
@@ -2651,14 +2651,15 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="restPanel" role="dialog" aria-modal="true" aria-labelledby="restTitle"><div class="pbox">
   <h3 id="restTitle">오늘 낚시는 어땠나요? <button class="x" id="restClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
   <p class="restSub" id="restSub"></p>
-  <button type="button" class="btn btn--primary restWide" id="restSave">쉬어간 날로 남길게요</button>
   <button type="button" class="btn restWide" id="restBite">잡은 게 있어요</button>
-  <button type="button" class="btn restWide" id="restSkip">남기지 않고 끝내기</button>
   <p class="restLbl" id="restWhyLbl">짚이는 이유 (안 골라도 돼요)</p>
   <div class="restChips" id="restWhy" role="group" aria-labelledby="restWhyLbl"></div>
   <p class="restLbl" id="restFishLbl">노린 어종 (안 골라도 돼요)</p>
   <div class="restChips" id="restFish" role="group" aria-labelledby="restFishLbl"></div>
   <p class="restSub">시각·물때·유속·수온·기압·바람은 같이 남아요.</p>
+  <p class="restLbl" id="restAlarm" hidden>끝내면 이 낚시의 안전 알림이 꺼져요.</p>
+  <button type="button" class="btn btn--primary restWide" id="restSave">쉬어간 날로 남기고 끝내기</button>
+  <button type="button" class="btn restWide" id="restSkip">남기지 않고 끝내기</button>
 </div></div>
 <div class="panel" id="movePanel" role="dialog" aria-modal="true" aria-label="이동">
   <div class="pbox">
@@ -10950,12 +10951,12 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   const min=Math.max(1,Math.ceil((e.ms-now)/60000)), ser=e.tide.ser, h=tideAtMs(ser,now), h2=tideAtMs(ser,now+600000), hi=tideExtremes(ser,now,now+12*3600e3).find(x=>x.hi);
   const sh=e.shore?`뭍까지 약 ${e.shore.m}m ${e.shore.dir}쪽`:'', hiT=hi?`만조 ${hhmm(hi.ms)}`:'';
   $('#riseMin').textContent='약 '+min;
-  $('#riseTide').innerHTML=`🌊 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m ${h2!=null&&h!=null&&h2>h?uiI('arup')+'</b> 들어오는 중':'</b>'}${hiT?' · '+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
-  $('#riseShore').innerHTML='🧭 들어온 길로 바로 나오세요'+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
+  $('#riseTide').innerHTML=`<span class="nwi">${chartIcon('waves')} 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m</b>${h2!=null&&h!=null&&h2>h?` ${uiI('arup')} 차는 중`:''}</span>${hiT?'<br>'+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
+  $('#riseShore').innerHTML=chartIcon('compass')+' 들어온 길로 바로 나오세요'+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
   const old=Math.floor((now-serGot(ser))/3600e3);
-  $('#riseEst').textContent=`ℹ️ ${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조위 예보로 계산한 추정이에요. 실제 물이 더 빨리 찰 수 있어요.`;
-  $('#riseBandT').textContent=`잠기기 ${min}분 전`; $('#riseBandS').textContent=[sh,hiT].filter(Boolean).join(' · ');
-  $('#risePillT').textContent=min+'분';
+  $('#riseEst').textContent=`${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조석 예보로 계산했어요.\n실제로는 더 빨리 찰 수 있어요.`;
+  $('#riseBandT').textContent=`잠기기 ${min}분 전`; $('#riseBandS').innerHTML=['지금 안전한 곳으로 나오세요',sh].filter(Boolean).map(x=>`<span class="nwi">${x}</span>`).join('<br>');
+  $('#risePillT').textContent=`잠기기 ${min}분 전`; $('#riseLater').hidden=min<=12;   // 다시 알릴 때는 이미 잠겨 있을 수 있으면 미루기를 내지 않는다
   const warn=!riseQuiet(e.key,now);
   $('#riseWarn').hidden=!warn; $('#riseBand').hidden=warn||RISE.mini; $('#risePill').hidden=warn||!RISE.mini;
   // 위층에 열린 모달이 화면 전체 안전 경고를 가리지 않게 한다.
@@ -11960,7 +11961,7 @@ function depthShow(){
   const on=$('#fishTargetSel').value==='galchi'&&!!fishSession; $('#depthBox').hidden=!on; if(!on)return;
   const dz=fishSession.dz||0, moved=floorMoved(), fl=moved?null:fishSession.fl;
   $('#depthNow').textContent=dz+' m';
-  $('#depthFloor').textContent=fl==null?(moved?'자리를 옮겨서 바닥을 다시 재야 해요':'바닥을 아직 재지 않았어요'):dz===fl?`${fishSession.fs===3?'지난번 바닥':'잰 바닥'}과 같은 길이예요`:dz<fl?`${fishSession.fs===3?'지난번 ':''}바닥에서 ${fl-dz} m 위`:`잰 바닥(${fl} m)보다 길어요`;
+  $('#depthFloor').textContent=fl==null?(moved?'자리를 옮겨서 바닥을 다시 재야 해요':'바닥을 아직 재지 않았어요'):dz===fl?`${fishSession.fs===3?'지난번 바닥':'잰 바닥'}과 같은 길이예요`:dz<fl?`${fishSession.fs===3?'지난번 ':''}바닥에서 약 ${fl-dz} m 위`:`잰 바닥(${fl} m)보다 길어요`;
   $('#depthSrc').hidden=$('#depthClear').hidden=fl==null; if(fl!=null)$('#depthSrc').textContent=`바닥 ${fl} m · ${FLOOR_SRC[fishSession.fs]||FLOOR_SRC[1]}${fishSession.flAt?'':'\n위치가 정확하지 않아 이번 낚시에만 써요'}`;
   if(document.activeElement!==$('#depthSonar'))$('#depthSonar').value=fishSession.fs===2&&fl!=null?fl:'';
   // 이번 낚시의 입질 층
@@ -12057,6 +12058,7 @@ async function restOpen(){
   const chip=(v)=>`<button type="button" class="btn" aria-pressed="false" data-v="${escH(v)}">${escH(v)}</button>`;
   $('#restWhy').innerHTML=REST_WHY.map(chip).join('');
   $('#restFish').innerHTML=''; $('#restFishLbl').hidden=true;
+  $('#restAlarm').hidden=!(p.alarms||[]).some(x=>x.at>now);
   $('#restPanel .pbox').scrollTop=0; $('#restPanel').classList.add('show');
   await speciesData(); if(!SPECIES.cards?.size)return;
   // 69종을 다 늘어놓지 않는다: 노리던 어종 + 최근 어종, 나머지는 '다른 어종'에서 찾는다

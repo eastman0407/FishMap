@@ -36,6 +36,7 @@ with sync_playwright() as p:
     page.locator('#fishEnd').click()
     page.wait_for_timeout(500)
     check('R2 입질 없이 30분 뒤 끝내면 창이 뜸', page.evaluate(shown, '#restPanel .pbox'))
+    check('R2b 알림이 없으면 꺼진다는 말을 하지 않고, 저장 단추는 고르기 아래에 있다', not page.locator('#restAlarm').is_visible() and page.evaluate("document.querySelector('#restSave').getBoundingClientRect().top>document.querySelector('#restWhy').getBoundingClientRect().bottom"))
     check('R3 입질 기록이 없으면 다른 어종 찾기 단추만', page.locator('#restFish button').all_inner_texts() == ['다른 어종 찾기'])
     sizes = page.evaluate("[...document.querySelectorAll('#restPanel button')].map(b=>b.getBoundingClientRect()).map(r=>Math.min(r.width,r.height))")
     check('R4 누르는 곳 44px 이상', min(sizes) >= 43.5, round(min(sizes), 1))
