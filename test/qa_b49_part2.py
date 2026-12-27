@@ -70,7 +70,7 @@
     m3=E("[document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec').textContent,[...document.querySelectorAll('#nowRec .rr small')].map(e=>e.textContent)]")
     # R8의 5km 범위와 상위 3곳은 그대로 잰다. 줄마다 거리가 적히고 모두 5km 안이어야 한다.
     check('R8 오늘 추천: 오늘 낚시 자리 주변 5km, 상위 3곳, 줄마다 거리',
-          1<=m3[0]<=3 and '5km' in m3[1] and len(m3[2])==m3[0] and all(float(__import__('re').search(r'([\d.]+) km',t).group(1))<=5 for t in m3[2]), m3)
+          1<=m3[0]<=3 and '5km' in m3[1] and len(m3[2])==m3[0] and all(float(__import__('re').search(r'([\d.]+)\s+km',t).group(1))<=5 for t in m3[2]), m3)
     E("__QA.pointView('none')"); E("document.querySelector('#nowRec .rr')?.click()"); pg.wait_for_timeout(1300)
     pp=rect('#pinPop'); pin=E("(()=>{const P=document.querySelector('#pinPop')._c; if(!P)return null; const p=__QA.map.latLngToContainerPoint([P.c.la,P.c.lo]);const m=document.querySelector('#map').getBoundingClientRect();return [p.x+m.left,p.y+m.top]})()")
     # 2026-12-24: 번호 창은 r30(승인)부터 핀 옆이 아니라 지도 한가운데에 뜨고, 그 자리는 핀 강조(.sel)로 알린다. 가운데·지도 안·강조·세 단추를 잰다.

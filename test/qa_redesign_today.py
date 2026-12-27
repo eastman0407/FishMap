@@ -404,7 +404,7 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='부산 기장 대변항').click()
     page.wait_for_function("document.querySelector('#todayPlace').textContent.includes('부산')")
     check('A12 새 장소에 이전 조석·날씨·바위 수치가 남지 않음',
-          not page.locator('#todayRock').is_visible()
+          '나올 시각' in page.locator('#todayRock').inner_text() and not re.search(r'\d', page.locator('#todayRock').inner_text())
           and not page.locator('#todayCurve polyline').is_visible()
           and not page.locator('#todayWinScore').is_visible()
           and '0.7' not in page.locator('#todayWave').inner_text()

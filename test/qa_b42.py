@@ -46,7 +46,7 @@ exec(src+'''
         pg.wait_for_timeout(300)
     rows=lambda: E("[...document.querySelectorAll('#nowRec .rr')].map(r=>[r.querySelector('.rrRank').textContent,r.querySelector('strong').textContent.trim(),r.querySelector('small')?.textContent||'',r.querySelector('.sc').textContent])")
     rr=rows(); sc=[int(re.sub('[^0-9]','',x[3]) or -1) for x in rr]
-    check('K1 오늘 추천 3곳: 순위·이름·점수(높은 순)·거리', len(rr)==3 and [x[0] for x in rr]==['1','2','3'] and all(x[1] for x in rr) and sc==sorted(sc,reverse=True) and min(sc)>=0 and all(' km' in x[2] for x in rr), rr)
+    check('K1 오늘 추천 3곳: 순위·이름·점수(높은 순)·거리', len(rr)==3 and [x[0] for x in rr]==['1','2','3'] and all(x[1] for x in rr) and sc==sorted(sc,reverse=True) and min(sc)>=0 and all('\xa0km' in x[2] for x in rr), rr)
     check('K2 승부는 지금·시각·끝남·날짜 중 하나로 적는다', all(re.search('지금 승부 · |승부 [0-9]+:[0-9]+–|승부는 끝났어요|승부 내일 |승부 .*[0-9]+:[0-9]+',x[2]) for x in rr), [x[2] for x in rr])
     bad=[]
     for w in (320,360,411):
