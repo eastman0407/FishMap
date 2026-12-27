@@ -237,8 +237,8 @@ with sync_playwright() as p:
     n1=len(calls); E(pg,"_map.panBy(50,0)"); pg.wait_for_timeout(2500)
     n2=E(pg,"__calls.filter(c=>c.startsWith('GetTideFcstHghLwApiService')).length")
     check('G3 실패 후 지도 이동해도 재탐색 안 함(하루)', n2==n1, f"{n1}→{n2}")
-    tool('#setBtn'); pg.evaluate("document.querySelector('#grpKey').open=true"); pg.click('#keySave'); pg.wait_for_timeout(300)
-    check('G4 설정 저장하면 재탐색 허용', E(pg,"AndroidBridge.getPref('tideScanFailAt2')")=='0')
+    tool('#setBtn'); pg.evaluate("document.querySelector('#grpKey').open=true"); before_save=E(pg,"+AndroidBridge.getPref('tideScanFailAt2')"); pg.click('#keySave'); pg.wait_for_timeout(300)
+    check('G4 설정 저장하면 재탐색 허용', before_save>0 and (lambda v:v==0 or v>before_save)(E(pg,"+AndroidBridge.getPref('tideScanFailAt2')")))   # 풀리자마자 다시 찾다 실패하면 새 시각이 적힌다
     check('G5 스크립트 오류 없음', not errs, errs[:2])
     pg.close()
     print('\n[H] 개선 5종 (REQ-22~26)')

@@ -173,6 +173,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     li.locator('[data-e=memo]').fill('쓰던 메모')
     page.locator('#photoAdd').click()
     page.locator('#photoManual').click()
+    page.locator('#photoPlace').select_option('map')
     page.locator('#photoSave').click()
     page.wait_for_timeout(400)
     ed = page.locator('#logList>li.editing')
@@ -347,6 +348,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.set_input_files('#photoFile', [a, b, c])
     page.evaluate("document.querySelector('#photoManual').click()")
     page.wait_for_timeout(500)
+    page.locator('#photoPlace').select_option('map')
     page.locator('#photoSave').click()
     page.wait_for_timeout(500)
     if page.locator('#photoMore').is_visible():

@@ -49,7 +49,7 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         page.evaluate("[...document.querySelectorAll('#fpGrid .fpCard')].find(b=>b.textContent.includes('감성돔')).click()")
         page.wait_for_timeout(700)
-        box = page.evaluate("()=>{const n=document.querySelector('#speciesName').getBoundingClientRect(), s=[...document.querySelector('#speciesName').closest('.pbox').querySelectorAll('button')].find(b=>/닫기/.test(b.getAttribute('aria-label')||'')).getBoundingClientRect(); return [n.height>0&&n.bottom<=innerHeight,s.height>0&&s.bottom<=innerHeight]}")
+        box = page.evaluate("()=>{const n=document.querySelector('#speciesName').getBoundingClientRect(), s=[...document.querySelector('#speciesName').closest('.pbox').querySelectorAll('button')].find(b=>/닫기|목록으로/.test(b.getAttribute('aria-label')||'')).getBoundingClientRect(); return [n.height>0&&n.bottom<=innerHeight,s.height>0&&s.bottom<=innerHeight]}")
         verdict(f'{w}x{h} 어종 카드를 열면 이름과 닫기가 바로 보인다', all(box), box)
         page.set_viewport_size({'width': 360, 'height': 740})
         page.wait_for_timeout(500)

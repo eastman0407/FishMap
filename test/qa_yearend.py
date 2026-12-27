@@ -63,11 +63,11 @@ with sync_playwright() as playwright:
       localStorage.setItem('fishmap.log.v1',JSON.stringify([r(2027,0,1),r(2026,11,25),r(2020,11,25)])); __QA.renderLog();}""")
     page.locator('[data-main-tab=record]').click()
     page.wait_for_timeout(500)
-    heads = page.locator('#logList>li .l1>span:first-child').all_inner_texts()
+    heads = page.locator('#logList>li .l1 .rcD').all_inner_texts()
     check('Y8 올해가 아닌 기록에만 연도를 붙인다', heads[0].startswith('1/1(금)') and heads[1].startswith('2026/12/25(금)') and heads[2].startswith('2020/12/25(금)'), heads)
     for width in (320, 390):
         page.set_viewport_size({'width': width, 'height': 844})
-        over = page.evaluate("document.documentElement.scrollWidth-innerWidth+[...document.querySelectorAll('#logList .l1')].filter(e=>e.scrollWidth>e.clientWidth+1).length")
+        over = page.evaluate("document.documentElement.scrollWidth-innerWidth+[...document.querySelectorAll('#logList>li')].filter(e=>e.scrollWidth>e.clientWidth+1||[...e.querySelectorAll('.rcTx,.rcTx *')].some(x=>x.getBoundingClientRect().right>e.getBoundingClientRect().right+1)).length")
         check(f'Y9 {width}px에서 연도가 붙어도 넘치지 않는다', over <= 0, over)
 
     # 5. 빈 칸과 끊긴 자료
