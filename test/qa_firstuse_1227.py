@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
     page.locator('#fishEnd').click()
     page.wait_for_timeout(300)
     ended = page.evaluate("[document.body.dataset.main, AndroidBridge.getPref('fishingSession'), Object.keys(JSON.parse(localStorage.getItem('qa:alarms')||'{}')).length]")
-    back = page.evaluate("()=>{const B=window.AndroidBridge, n=B.notifyStatus; const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide; T.cur=null; d.tide=null; document.querySelector('#toast .undo').click(); const k=Object.keys(JSON.parse(localStorage.getItem('qa:alarms')||'{}')).length; T.cur=c; d.tide=t; return k;}")
+    back = page.evaluate("()=>{const B=window.AndroidBridge, n=B.notifyStatus; const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide; T.cur=null; d.tide=null; document.querySelector('#toast .undo:not([data-endrec])').click(); const k=Object.keys(JSON.parse(localStorage.getItem('qa:alarms')||'{}')).length; T.cur=c; d.tide=t; return k;}")
     page.wait_for_timeout(1500)
     after = page.evaluate("[JSON.parse(AndroidBridge.getPref('fishingSession')).started, Object.keys(JSON.parse(localStorage.getItem('qa:alarms')||'{}')).length, document.body.dataset.main]")
     check('U5 잘못 끝낸 낚시는 되돌리면 안전 알림까지 그대로 이어진다', ended == ['today', 'null', 0] and before[1] > 0 and back == before[1] and after == [before[0], before[1], 'fish'], [before, ended, back, after])
@@ -43,7 +43,7 @@ with sync_playwright() as playwright:
       AndroidBridge.setPref('alertSet','null'); await __QA.toggleAlert(p,tide,()=>true); B.scheduleAlarm=s; const out=[n,document.querySelector('#toast').textContent]; if(__QA.loadAlert())await __QA.toggleAlert(p,tide,()=>true); return out;}""")
     check('U7 알림 일부를 예약하지 못하면 빠진 알림을 이름으로 알린다', r[0] >= 2 and '예약하지 못했어요' in r[1] and '→' in r[1], r)
     r = page.evaluate("""()=>{const now=Date.now(), s=__QA.fishSession(), a={id:-1,kind:'hi',ms:now+6e5,at:now+3000,deadline:__QA.safetyTime(now+6e5),title:'시험',text:'시험'}; const T=__QA.TIDE, c=T.cur, d=__QA.todayData, t=d.tide; const al=()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}');
-      const go=()=>{__QA.fishSession().alarms=[{...a}]; document.querySelector('#fishEnd').click(); T.cur=null; d.tide=null; document.querySelector('#toast .undo').click(); T.cur=c; d.tide=t; return al()['-1'];};
+      const go=()=>{__QA.fishSession().alarms=[{...a}]; document.querySelector('#fishEnd').click(); T.cur=null; d.tide=null; document.querySelector('#toast .undo:not([data-endrec])').click(); T.cur=c; d.tide=t; return al()['-1'];};
       const one=go(), was=AndroidBridge.getPref('alertSet'); AndroidBridge.setPref('alertSet',JSON.stringify({lat:s.lat,lng:s.lng,name:'시험',items:[{...a,id:777}]})); const two=go(); AndroidBridge.setPref('alertSet',was||'null'); return [one?.at===a.at,two===undefined];}""")
     check('U5c 되살린 알림은 걸어 둔 시각 그대로이고, 직접 켠 같은 알림과 겹치지 않는다', r == [True, True], r)
     page.evaluate("document.querySelector('#fishEnd').click()")

@@ -137,18 +137,21 @@ public class AlarmReceiver extends BroadcastReceiver {
         NotificationManager nmc = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         // 알림이 꺼져 있으면 예약을 남겨 둔다 → 위험 시각 전에 켜고 앱에 돌아오면 다시 건다
         if (!nmc.areNotificationsEnabled() || nmc.getNotificationChannel(CH).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        long until = store(c).getLong("u" + id, 0);   // take가 지우기 전에 읽는다
         if (!take(c, id)) return;
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(c, CH)
+        Notification.Builder b = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_fg)
                 .setContentTitle(in.getStringExtra("title"))
                 .setContentText(in.getStringExtra("text"))
                 .setStyle(new Notification.BigTextStyle().bigText(in.getStringExtra("text")))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setAutoCancel(true)
-                .setContentIntent(tap)
-                .build();
+                .setContentIntent(tap);
+        // '지금 나오세요'가 몇 시간 뒤까지 남아 있지 않게, 위험 시각이 30분 지나면 저절로 내린다
+        if (until > 0) b.setTimeoutAfter(Math.max(60_000L, until - System.currentTimeMillis() + 30 * 60_000L));
+        Notification n = b.build();
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, n); } catch (SecurityException ignore) { }
     }
 }

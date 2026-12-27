@@ -7861,13 +7861,13 @@ function alertRock(rocks,lat,lng,now,tide){
   }
   return best;
 }
-async function alertEvents(lat,lng,tide=TIDE.cur,fixed,minAhead=0){
-  const now=Date.now(), out=[];
+async function alertEvents(lat,lng,tide=TIDE.cur,fixed,minAhead=0,name=''){
+  const now=Date.now(), out=[], nm=name?name+' · ':'';   // 잠금화면에서는 첫 줄만 보일 수 있다: 제목은 할 일부터, 글은 어느 자리인지부터 (2026-12-28)
   if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi&&e.ms>now+minAhead);
-    if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
+    if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${nm}${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
   await rockEnsure();
   const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
-  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 바위 잠김 ${hhmm(best.ms)} — 고립 주의`,text:`${Math.round(best.dm)}m 옆 바위(높이 약 ${(-best.d).toFixed(1)}m)가 ${hhmm(best.ms)}쯤 물에 잠겨요. 바위 위라면 미리 나오세요.`});
+  if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 지금 나오세요 · 바위 잠김 ${hhmm(best.ms)}`,text:`${nm}${Math.round(best.dm)}m 옆 바위(높이 약 ${(-best.d).toFixed(1)}m)가 ${hhmm(best.ms)}쯤 물에 잠겨요.`});
   return out.sort((a,b)=>a.ms-b.ms);
 }
 function cancelSafetyAlarm(id){
@@ -7918,7 +7918,7 @@ async function toggleAlert(target,tide,isCurrent){
     setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n돌아오면 이어서 예약해요',5000);
     setTimeout(()=>{if(document.hidden){setPref('exactAsked','');return;}   // 그새 앱을 나갔으면 설정을 띄우지 않고 다음에 다시 안내한다
       setWait={target,tide,isCurrent}; try{NATIVE.openExactAlarmSettings();}catch(e){setWait=null;}},1800); return;}
-  alertBusy=true; let ev; try{ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000);}finally{alertBusy=false;}
+  alertBusy=true; let ev; try{ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000,target.name);}finally{alertBusy=false;}
   if(!isCurrent()){const at=todayLocation(), t2=at&&at===target?todayTideAt(at):null; if(t2&&t2!==tide)return alertAgain({target,tide,isCurrent}); return;}
   if(!ev.length){toast('24시간 안에 알릴 게 없어요',3000);return;}
   const now=Date.now(), items=[],msg=[],missed=[], label=e=>`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)}`; let k=0, inexact=false;
@@ -11625,7 +11625,7 @@ async function syncFishAlerts(place,tide,tideReason){
   const request={tide,rock,early,lead,until:Infinity,failed:false};
   fishAlertRequest=request;
   try{
-    const all=(await alertEvents(place.lat,place.lng,tide,{rock})).filter(e=>e.ms>Date.now()+5000);
+    const all=(await alertEvents(place.lat,place.lng,tide,{rock},0,place.name)).filter(e=>e.ms>Date.now()+5000);
     if(fishSession!==place||fishAlertRequest!==request)return;
     const manual=alertHere(place.lat,place.lng);
     const events=all.filter(e=>!manual?.items.some(m=>m.kind===e.kind&&m.ms===e.ms&&m.deadline===safetyTime(e.ms)));
