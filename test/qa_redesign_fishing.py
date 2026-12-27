@@ -180,6 +180,14 @@ with sync_playwright() as playwright:
                 if width == 390 and theme == 'dark' and shot_dir:
                     page.screenshot(path=Path(shot_dir) / f"실제_낚시중_{'390' if scale == 'm' else '170'}.png")
 
+    keep = page.viewport_size
+    for width, scale in ((320, 'l'), (390, 'm')):
+        page.set_viewport_size({'width': width, 'height': 740}); page.evaluate("(s)=>document.querySelector('#fontSeg [data-fs='+s+']').click()", scale)
+        page.evaluate("document.querySelector('#fishPage').scrollTop=0"); page.wait_for_timeout(200)
+        r = page.evaluate("""()=>{const t=document.querySelector('#fishTorch'), T=t.getBoundingClientRect(), B=document.querySelector('#fishBite').getBoundingClientRect(), bar=document.querySelector('[data-main-tab=today]').getBoundingClientRect(); return [T.width>=48&&T.height>=48, T.left>=B.right, T.right<=innerWidth, T.bottom<=bar.top+1, t.scrollWidth<=t.clientWidth+1, B.width>=150]}""")
+        check(f'C2b {width}px 스크롤하지 않아도 히트! 옆에 손전등이 있다', all(r), r)
+        if os.environ.get('SHOT_TORCH'): page.screenshot(path=f"{os.environ['SHOT_TORCH']}/torch_{width}.png")
+    page.set_viewport_size(keep)
     page.locator('#fishRed').click()
     check('C3 밤낚시 버튼으로 보통 화면 복귀',
           page.locator('#fishRed').get_attribute('aria-pressed') == 'false')

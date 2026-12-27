@@ -1765,7 +1765,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
 #fishMini.noTile::after{content:'지도를\A 못 받았어요';white-space:pre;position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted);z-index:var(--z-local-control)}
-@media(max-width:380px){html[data-fs=l] #pinPop .ppDur{display:none}html[data-fs=l] #pinPop .pp-addr{flex-wrap:nowrap}html[data-fs=l] #pinPop #ppAddr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:380px){html[data-fs=l] #pinPop :is(.ppDur,.ppCo){display:none}}
 .ppToday{display:block;width:calc(100% + 2*var(--space-1));margin-inline:calc(-1*var(--space-1));min-height:44px;margin-top:var(--space-1);font-weight:700}
 #fishMiniFlow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay)}
 #fishTime{font-weight:800;white-space:nowrap;font-size:min(calc(56px * var(--fs)),15vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
@@ -1783,7 +1783,14 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .fishTiming[data-leave] #fishTime{font-size:calc(var(--fs-hero)*var(--fs))}
 .fishControls{display:contents}
 .fishControls>*{margin-bottom:8px}
-#fishBite{position:sticky;bottom:0;z-index:var(--z-local-control);width:100%;box-shadow:0 0 0 6px var(--bg)}
+/* 손전등도 히트! 옆에 늘 남긴다: 밤 갯바위에서 찾아 내려가지 않게 (2026-12-28) */
+#fishSummary b{margin-inline-end:var(--space-1)}
+#toast .endRow{display:flex;justify-content:center;gap:var(--space-2);margin-top:var(--space-1)}#toast .endRow .undo{margin:0}
+.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;gap:var(--space-2);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.fishStick #fishBite{flex:1;min-width:0;margin:0}
+.fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
+.fishStick #fishTorch .fishmapIcon{width:26px;height:26px;margin:0}
+.fishStick #fishTorch[hidden]{display:none}
 #fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
 #fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
 #fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
@@ -2268,11 +2275,13 @@ html[data-theme=night] #pointDlg{
     </div>
     <div class="fishControls">
       <div class="fpWB wayPick two" id="fishWayPick" role="group" aria-label="낚시 방법"></div>
-      <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
+      <div class="fishStick">
+        <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
+        <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
+      </div>
       <button type="button" class="todayButton" id="fishNote" hidden></button>
       <div class="fishTools">
         <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>기록 남기기</button>
-        <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
       </div>
     </div>
@@ -3541,7 +3550,9 @@ function requestReal(){
 const staleText=m=>m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`;
 // H-15: 계산 중엔 '⚓ 정밀 계산 중 n/m' (화면 구역 중 끝난 수)
 function simProg(){const t=sT(), V=SIM.view.map(k=>SIM.tiles.get(k)).filter(T=>T&&T.state!=='skip'&&T.state!=='failed'&&!T.nodata); const n=V.filter(T=>T.cur&&T.cur.t===t&&T.cur.done).length; return `⚓ 정밀 계산 중 ${n}/${V.length}`;}
-$('#dataModeBadge').onclick=()=>{if(!CONF.realData)$('#setBtn').click();else toast('유속과 예보 시각은 상세 보기에서 봐요\n먼저 자리를 골라 주세요');};
+$('#dataModeBadge').onclick=()=>{if(!CONF.realData)$('#setBtn').click();else if(map.getZoom()<REAL_MIN_ZOOM)toast('지도를 확대하면 유속이 나와요');
+  else if(!RD.loading&&RD.failed?.length)toastAct('유속 예보를 못 받았어요','다시 받기',()=>{RD.retryN=0; requestReal();},5000);
+  else toast(sel?'유속과 예보 시각은 상세 보기에서 봐요':'유속과 예보 시각은 상세 보기에서 봐요\n먼저 자리를 골라 주세요');};
 // 크게 확대하면 화면 안에 예보 점이 하나도 없어도 둘레 점으로 이어 흐름선이 나온다. 그때 '예보 없음'이라고 하지 않게 화면 25곳에 값이 있는지 본다
 function viewFlow(){try{const z=map.getSize(), th=tH(); for(let i=1;i<10;i+=2)for(let j=1;j<10;j+=2){const p=map.containerPointToLatLng([z.x*i/10,z.y*j/10]); const v=flowAt(p.lat,p.lng,th); if(v&&!v.pend||baseAt(p.lat,p.lng,th))return true;}}catch(e){} return false;}
 function updateBadge(){
@@ -8326,7 +8337,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   updatePinStar(); box.classList.add('show'); fcPlace();
   const fb=`${c.dong||sg.n} 해안 근처 (${c.la.toFixed(4)},\u00a0${c.lo.toFixed(4)})`;
   addrOf(c.la,c.lo).then(a=>{if(box._c!==popup)return; const t=a?(a.road||a.parcel):''; popup.addr=t||fb; const el=$('#ppAddr');
-    el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); el.classList.toggle('q',!t); fcPlace();});}
+    el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); if(!t)el.innerHTML=el.innerHTML.replace(/ \([^)]*\)$/,'<span class="ppCo">$&</span>'); el.classList.toggle('q',!t); fcPlace();});}
 $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c; if(!P)return; const b=e.target.closest('button'); if(!b)return; e.stopPropagation();
   const a=b.dataset.a; if(a==='x'){haptic('tick'); pinPopClose();return;}
   if(a==='navs'){navPickOpen(P.c.la,P.c.lo,P.dest); return;}
@@ -9242,7 +9253,7 @@ function mapNowLine(){
   nx.innerHTML=ns!=null?` · 다음 정조 <b>${(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns)}</b>`:'';
   st.hidden=!!v?.pend;
   el.classList.toggle('pending',st.hidden);
-  if(!v){el.textContent='—'; st.className='tag s'; st.textContent=CONF.realData?'유속 예보 없음':'샘플'; return;}
+  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':RD.loading?'유속 받는 중':RD.failed?.length&&!flowNoneAt(at)?'유속을 못 받았어요':'유속 예보 없음';} return;}
   if(v.pend){el.textContent='유속 계산 중…'; return;}
   if(v.stuck){el.textContent='—'; st.className='tag s'; st.textContent=STUCK_TEXT; nx.innerHTML=''; return;}
   const sp=Math.hypot(v.vE,v.vN);
@@ -9463,6 +9474,8 @@ $('#locBtn').onclick=()=>{
     if(!KOREA.contains([la,lo]))toast('국내 범위 밖이에요\n조류는 국내 바다만 알려 줘요',3500);
   },err=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
     if(todayPoint&&todayPoint!==todayMapChoice)return;
+    if(todayPoint?.kind==='location'&&todayPoint.returnToToday&&document.body.dataset.main==='map'){todayMapChoice=null; showMain('today',true); $('#todayChoose').click();   // 지도에 혼자 남지 않게 장소 목록을 다시 연다
+      toast(err.code===1?'위치 없이도 장소를 고를 수 있어요':'위치를 못 찾았어요\n장소를 직접 골라 주세요',4000); return;}
     if(todayPoint)todayMapChoice=null;   // 못 찾았으면 자리 고르기를 끝낸다. 뒤에 누르는 '내 위치'가 오늘 자리를 바꾸지 않게
     const msg={1:`위치 권한이 없어요\n${NATIVE?'폰 설정의 앱 권한':'브라우저 설정'}에서 위치를 허용해 주세요`,2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
     toast(msg+(location.protocol==='http:'&&location.hostname!=='localhost'?' (https 주소에서만 동작)':''),4000);
@@ -11497,6 +11510,7 @@ function renderTodayNearby(place){
 }
 // 날씨 줄 값 칸용 짧은 말(이름은 옆 칸에 이미 있다): '수온 예보 받지 못함'→'못 받음', 받았는데 값이 없으면 '없음'
 const wxShort=t=>t.replace(/^.+ 예보 받지 못함$/,'못 받음').replace(/^.+ 예보 없음$/,'없음').replace(/^.+ 예보 받는 중$/,'확인 중').replace('인증키 필요','—');
+const fishShort=t=>t.includes('인증키')?t:wxShort(t);   // 낚시 화면은 키가 없다는 말을 그대로 남긴다
 // 받았는데 그 자리에 값이 없는 것과 못 받은 것을 나눠 말한다 (2026-12-28)
 const flowNoneAt=p=>{const c=p&&ROMS.plan({s:p.lat,n:p.lat,w:p.lng,e:p.lng},null)[0], m=c&&ROMS.mem.get(c.key); return !!m&&Date.now()-m.at<m.ttl;};
 function forecastMissing(source,loading,none){
@@ -11910,7 +11924,7 @@ function renderFish(){
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
    { const r=bites.length?loadLog().filter(x=>x.ses===fishSession?.started).sort((a,b)=>b.t-a.t)[0]:null, nb=$('#fishNote');   // 고기를 처리한 뒤에도 이어서 적을 수 있게 남긴다
      nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} }
-   const sum=$('#fishSummary'); const html=`<b>${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건 ·</span> <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
+   const sum=$('#fishSummary'); const html=`<b class="nwi">${dur}</b> `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건 · 마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'<span class="nwi">잡은 기록은 아직 없어요</span>');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
@@ -11922,8 +11936,8 @@ function renderFish(){
     fishHeight:water==null?'':`물 ${water.toFixed(1)} m`,
     fishRockHeight:rock?`바위 ${(-rock.d).toFixed(1)} m`:'',
     fishFlow:v?.pend?'계산 중':v?.stuck?'계산 어려움':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)}${Math.hypot(v.vE,v.vN)<0.01?'':` ${dirName(bearing(v.vE,v.vN))}쪽`}`:
-      !coastal?blocked:forecastMissing('유속 예보',RD.loading,flowNoneAt(place)),
-    fishWind:wind?windText(th,wind):!coastal?blocked:forecastMissing('바람 예보',fishData.pending?.wind)
+      !coastal?blocked:fishShort(forecastMissing('유속 예보',RD.loading,flowNoneAt(place))),
+    fishWind:wind?windText(th,wind):!coastal?blocked:fishShort(forecastMissing('바람 예보',fishData.pending?.wind))
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
   fishTargetNow.last={place,tide:fresh?tide:null,th,coastal}; fishTargetNow(); depthShow();
@@ -12040,7 +12054,7 @@ $('#fishStart').onclick=()=>{
 };
 $('#fishResume').onclick=()=>showMain('fish',true);
 $('#fishRetry').onclick=()=>{if(locSetOpen()){LOCSET.wait=true; NATIVE.openAppSettings();} else followStart();};
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!LOCSET.wait)return; LOCSET.wait=false; if(fishSession&&!FOLLOW.on)followStart(true);});   // 설정에서 권한을 켜고 돌아오면 물 차오름 경고를 바로 다시 켠다
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return; let ok=LOCSET.wait; try{ok=ok||FOLLOW.error==='denied'&&NATIVE?.locationGranted?.()==='yes';}catch(e){} if(!ok)return; LOCSET.wait=false; if(fishSession&&!FOLLOW.on)followStart(true);});   // 설정에서 권한을 켜고 돌아오면 물 차오름 경고를 바로 다시 켠다
 $('#fishMove').onclick=()=>{const me=FOLLOW.fix; if(!fishSession||!me||me.ac>RISE.ACC||!coastPlace(me))return;
   // 앞 자리 알림은 여기서 지우지 않는다. 새 자리 조석을 받으면 같은 번호로 갈아 끼우고, 통신이 안 되면 앞 알림이라도 남는다
   fishData.tide=fishData.wind=fishData.pending=null;
@@ -12142,11 +12156,12 @@ $('#fishEnd').onclick=()=>{
   fishEndUndo();
 };
 function fishEndUndo(){
-  const was={...fishSession}, ended=Date.now(), off=(was.alarms||[]).some(x=>x.kind!=='hi'&&x.at>Date.now()); fishFinish();
+  const was={...fishSession}, ended=Date.now(), off=(was.alarms||[]).some(x=>x.kind!=='hi'&&x.at>Date.now()), got=restBites(was); fishFinish();
   toastUndo(off?'낚시를 끝냈어요\n바위 잠김 알림도 꺼졌어요':'낚시를 끝냈어요',()=>{if(fishSession)return false; const now=Date.now();
     const mine=alertHere(was.lat,was.lng)?.items||[];
     was.alarms=(was.alarms||[]).filter(x=>x.at>ended&&x.ms>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>{const y=scheduleSafetyAlarm(x,x.id,now,Math.max(x.at,now+1000)); return y&&x.from?{...y,from:x.from}:y;}).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
     startFish(was);});   // 잘못 눌러 안전 알림까지 꺼진 채로 두지 않게
+  const t=$('#toast'), undo=t.querySelector('.undo'); if(got&&undo){const b=document.createElement('button'); b.type='button'; b.className='undo'; b.dataset.endrec=''; b.textContent='기록 보기'; b.onclick=e=>{e.stopPropagation(); t.style.display='none'; showMain('record');}; const row=document.createElement('span'); row.className='endRow'; undo.before(row); row.append(b,undo);}
 }
 function fishFinish(){
   if($('#biteAsk').style.display==='flex')closeBiteAsk();   // 끝낸 낚시의 '어디에 기록할까요'가 남지 않게
@@ -12730,7 +12745,9 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-help]');
 const GUIDE=[
   ['today','#todayPlace','낚시할 자리','누르면 장소를 바꿔요.'],
   ['today','#todayRock','바위에서 나올 시각','이 시각 전에 꼭 나오세요.\n알림을 켜면 미리 알려 줘요.',
-    ()=>/만조/.test($('#todayRockTitle').textContent)&&['만조 시각','물이 가장 높아지는 때예요.\n알림을 켜면 미리 알려 줘요.']],
+    ()=>{const t=$('#todayRockTitle').textContent, al=$('#todayAlert').getClientRects().length?'\n알림을 켜면 미리 알려 줘요.':'', hi=/만조/.test(t);
+      if(/몰라요|확인 중/.test(t))return [hi?'만조 시각':'나올 시각','조석 예보를 받으면\n여기에 시각이 나와요.'];
+      return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','이 시각 전에 꼭 나오세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot>svg','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
   ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
