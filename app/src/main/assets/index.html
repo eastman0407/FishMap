@@ -889,7 +889,8 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .stats{display:flex;gap:var(--space-1);margin-top:var(--space-2)}
 .stats div{flex:1;background:var(--panel2);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2);font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);min-width:0}
 .stats b{display:block;color:var(--text);font-size:calc(var(--fs-title)*var(--fs));margin-top:var(--space-hair);font-variant-numeric:tabular-nums;white-space:nowrap}
-#tide{width:100%;height:200px;display:block;margin-top:var(--space-2);touch-action:pan-y}   /* r40: 그래프에 끌기 기능이 없으니 위아래로 밀어 시트를 넘길 수 있게 */
+#tide{width:100%;height:200px;display:block;margin-top:var(--space-2);touch-action:pan-y;cursor:pointer}   /* 옆으로 밀면 시각, 위아래로 밀면 시트 (2026-12-28) */
+#tideDragTip{margin:0;text-align:center}#tideNow{display:block;min-height:44px;margin:var(--space-1) auto 0;padding:0 var(--space-4);font-weight:700}#tideNow[hidden]{display:none}
 /* U-10 (build-49): 자리 카드(F28)·추천 상태창(P6) — 반투명(85%) 떠 있는 창, 꼬리가 자리를 가리킴, 자리를 가리지 않게 위(안 되면 아래) */
 :root{--z-local-overlay:2;--z-local-control:3;--z-map-overlay:450;--z-map-tool:1000;--z-info:1001;--z-floating-card:1040;--z-map-card:1050;--z-pin-popup:1060;--z-toast-base:1100;--z-notice:1200;--z-fish-resume:1499;--z-main-nav:1500;--z-warning:1600;--z-sheet:2000;--z-toast-undo:2001;--z-toast:2100;--z-modal:3000;--z-top:5000;--z-behind:-1;--fcW:min(max(286px,calc(270px * var(--fs))),calc(100% - 20px));--dFast:.16s;--dMid:.3s;--ease:cubic-bezier(.2,.8,.2,1)}
 .fcard,.pinpop{position:absolute;z-index:var(--z-floating-card);display:none;width:var(--fcW);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-2) var(--space-2);box-shadow:var(--shadow-2);font-size:calc(var(--fs-body)*var(--fs));color:var(--text)}
@@ -1535,6 +1536,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #info .pointMetric{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1);background:none;border:0;border-radius:0;padding:0}
 #info .pointMetric .pointValue{display:inline;font-size:calc(var(--fs-lg)*var(--fs))}
 #info .pointMetric:first-child .pointValue{font-size:calc(var(--fs-hero)*var(--fs))}
+#info #slackGo{min-height:44px;align-items:center;color:inherit;font:inherit;text-align:start;cursor:pointer}#slackGo .goI{color:var(--accent);font-weight:700}#slackGo:disabled .goI{display:none}
 #info .pointMetric .fc-near{flex:1 0 100%}
 #pointDataStatus:empty{display:none}
 #detailBan,#pointDataStatus,#infoRows .irow b{word-break:keep-all}   /* 한 문장은 낱말 중간에서 꺾이지 않고 띄어쓰기에서만 넘어간다 */
@@ -2146,12 +2148,12 @@ html[data-theme=night] #pointDlg{
         <div id="detailBan" class="fishmapStatus" style="display:none"></div>
         <div class="pointMetrics" id="iSum">
           <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="detailSpeed">—</b><div class="fc-near" id="detailNear" hidden></div></div>
-          <div class="pointMetric"><span class="lb">다음 정조</span><b class="pointValue" id="detailSlack">—</b></div>
+          <button type="button" class="pointMetric" id="slackGo" aria-label="다음 정조 시각으로 가기"><span class="lb">다음 정조</span><b class="pointValue" id="detailSlack">—</b><span class="goI" aria-hidden="true">›</span></button>
         </div>
         <div class="fishmapStatus" id="pointDataStatus"></div>
         <div id="detailChips"></div>
         <div id="pointTime">
-          <canvas id="tide"></canvas>
+          <canvas id="tide" data-hswipe></canvas><p class="todayNote" id="tideDragTip" hidden>그래프를 옆으로 밀면 시각이 바뀌어요.</p><button type="button" class="btn" id="tideNow" hidden>지금으로</button>
           <div class="winfo" id="iTide"></div>
         </div>
         <details class="infoMore" id="infoMore" open><summary onclick="event.preventDefault()">자리 정보</summary>
@@ -9239,9 +9241,21 @@ function updatePointDataStatus(v){
   row('좌표',escH(sel.co||''));
   $('#infoRows').innerHTML=rows.join('');
 }
+// 상세 그래프를 누르거나 옆으로 밀면 그 시각으로 간다. 하루가 화면 폭이라 이틀짜리 막대보다 세밀하다 (2026-12-28)
+const nextSlackAt=()=>/\d/.test($('#iSlack').textContent)?EV.slack.find(x=>x>tMin):null;
+{let g=null, raf=0;
+  const go=x=>{const G=cT._g; if(!G)return; const r=cT.getBoundingClientRect(), k=Math.max(0,Math.min(144,Math.round((x-r.left-30)/(r.width-38)*144))), m=G.m0+Math.min(k*10,1430); if(m===tMin)return;
+    NOWF.on=false; if(playing)setPlaying(false); cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>setT(m)); if(pref('tideDragSeen','')!=='1')setPref('tideDragSeen','1');};
+  cT.addEventListener('pointerdown',e=>{if(e.button)return; g={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};});
+  cT.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return; const dx=Math.abs(e.clientX-g.x), dy=Math.abs(e.clientY-g.y);
+    if(!g.on){if(dx<8&&dy<8)return; if(dx<=dy){g=null;return;} g.on=true; try{cT.setPointerCapture(e.pointerId);}catch(err){} haptic('tick');} go(e.clientX);});
+  cT.addEventListener('pointerup',e=>{if(g&&e.pointerId===g.id){if(!g.on)haptic('selection'); go(e.clientX);} g=null;});
+  cT.addEventListener('pointercancel',()=>{g=null;});}
+$('#tideNow').onclick=()=>{haptic('tick'); $('#nowBtn').click();};
+$('#slackGo').onclick=()=>{const m=nextSlackAt(); if(m==null)return; NOWF.on=false; if(playing)setPlaying(false); haptic('selection'); setT(m);};
 function renderDetailValues(){
   $('#detailSpeed').textContent=$('#iSpeed').textContent.replace(' ✓','');
-  $('#detailSlack').textContent=$('#iSlack').textContent; $('#detailSlack').parentElement.hidden=$('#iSlack').textContent==='예보 없음';
+  $('#detailSlack').textContent=$('#iSlack').textContent; $('#slackGo').hidden=$('#iSlack').textContent==='예보 없음'; $('#slackGo').disabled=!nextSlackAt(); $('#tideDragTip').hidden=pref('tideDragSeen','')==='1'; $('#tideNow').hidden=NOWF.on;
   const near=$('#detailNear'); near.textContent=$('#iNear').textContent; near.hidden=!near.textContent;
   renderOfficialSpot(); compareLabel();
 }
