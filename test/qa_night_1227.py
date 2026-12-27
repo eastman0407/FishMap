@@ -67,5 +67,17 @@ with sync_playwright() as playwright:
       const a=[go(0),go(1),go(2)]; await new Promise(r=>setTimeout(r,8000)); L.Util=U; a.forEach(([t])=>t.remove()); return a.map(([t,l])=>l);}""")
     check('N10 못 받은 조각은 한 번 더 받고, 또 안 되면 Esri로 메웠다가 원래 사진으로 되돌린다', seen == [['own'], ['own'], ['esri', 'own']], seen)
     check('N11 자기 키가 있으면 브이월드에 직접 묻는다', all(u.startswith('https://api.vworld.kr/req/wmts/1.0.0/MYKEY/') for u in r['mine'][:3]) and r['own'] == ['esri', 'street', 'sat'] and not r['spare'], r['mine'][:3])
+    # 사진 없는 바다를 채운 보라색만 바다색으로 바꾸고, 파란 지붕이 흩어진 육지는 그대로 둔다
+    src = page.evaluate("[...document.scripts].map(s=>s.textContent).join('\\n')")
+    i = src.find('const SEAFILL='); body = src[i:src.index('function setupLayers(){', i)] if i >= 0 else 'const seaFill=()=>"";'
+    r = page.evaluate("""async body=>{const f=new Function(body+';return seaFill;')();
+      const pic=async draw=>{const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); draw(x); const im=new Image(); im.src=c.toDataURL(); await im.decode(); return im;};
+      const at=async(u,x,y)=>{const im=new Image(); im.src=u; await im.decode(); const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); g.drawImage(im,0,0); return [...g.getImageData(x,y,1,1).data].slice(0,3);};
+      const sea=await pic(x=>{x.fillStyle='rgb(17,63,74)';x.fillRect(0,0,256,256);x.fillStyle='rgb(59,82,113)';x.fillRect(60,60,120,140);});
+      const strip=await pic(x=>{x.fillStyle='rgb(17,63,74)';x.fillRect(0,0,256,256);x.fillStyle='rgb(59,82,113)';x.fillRect(0,20,12,90);});
+      const land=await pic(x=>{x.fillStyle='rgb(110,115,100)';x.fillRect(0,0,256,256);x.fillStyle='rgb(59,82,113)';for(let k=0;k<30;k++)x.fillRect(k%6*40+3,(k/6|0)*48+5,12,7);});
+      const u=f(sea,12), v=f(strip,12); return {hole:u&&await at(u,120,120), keep:u&&await at(u,20,20), strip:v&&await at(v,4,60), land:f(land,14)};}""", body)
+    near = lambda c, t: bool(c) and all(abs(a - b) < 14 for a, b in zip(c, t))
+    check('N12 사진 없는 바다의 보라색 네모를 바다색으로 바꾸고, 육지의 파란 지붕은 그대로 둔다', near(r['hole'], (17, 65, 75)) and near(r['keep'], (17, 63, 74)) and near(r['strip'], (17, 65, 75)) and r['land'] == '', r)
     check('N5 화면 오류 없음', not errors, errors)
     browser.close()

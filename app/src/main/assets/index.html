@@ -2776,15 +2776,39 @@ const tileSpare=(layer,url)=>layer.on('tileerror',e=>{const t=e.tile; if(t.datas
   t.dataset.spare='2'; t.src=L.Util.template(url,{s:'a',...e.coords});
   const back=([w,...rest])=>setTimeout(()=>{if(!t.isConnected)return; const im=new Image(); im.onload=()=>{if(t.isConnected)t.src=t.dataset.own;}; im.onerror=()=>{if(rest.length)back(rest);}; im.src=t.dataset.own;},w);
   back([5000,20000,60000]);});
+// 브이월드는 항공사진이 없는 바다를 도엽 모양의 보라색 네모로 채워 준다(원본 사진이 그렇다). 그 색만 둘레 바다색으로 바꿔 그린다 (2026-12-28).
+// 육지의 파란 지붕을 건드리지 않게, 그 색이 한 덩어리로 모인 조각만 바꾼다
+const SEAFILL={cv:null};
+function seaFill(tile,z){
+  const w=tile.naturalWidth, h=tile.naturalHeight; if(!w||!h)return '';
+  const cv=SEAFILL.cv||(SEAFILL.cv=document.createElement('canvas')); cv.width=w; cv.height=h;
+  const x=cv.getContext('2d',{willReadFrequently:true}); x.drawImage(tile,0,0);
+  const img=x.getImageData(0,0,w,h), d=img.data, M=new Uint8Array(w*h); let n=0;
+  for(let i=0,k=0;k<M.length;i+=4,k++){const r=d[i],g=d[i+1],b=d[i+2]; if(b-g>18&&b-r>32&&b-r<80&&g-r<32&&r>28&&r<95&&b>65&&b<165){M[k]=1; n++;}}
+  if(!n||z>15&&n<M.length*.3)return '';
+  // 8칸짜리 네모가 통째로 그 색인 곳을 센다. 채운 바다는 한 덩어리라 많고, 지붕은 몇 개뿐이다
+  let solid=0; for(let cy=0;cy+8<=h;cy+=8)for(let cx=0;cx+8<=w;cx+=8){let full=true; for(let y=cy;full&&y<cy+8;y++)for(let q=cx;q<cx+8;q++)if(!M[y*w+q]){full=false; break;} if(full)solid++;}
+  if(solid<8)return '';
+  const near=k=>{const c=k%w; for(let o=1;o<4;o++)if(c>=o&&M[k-o]||c+o<w&&M[k+o]||M[k-o*w]||M[k+o*w])return true; return false;};
+  for(let i=0,k=0;k<M.length;i+=4,k++){
+    if(M[k]){d[i]*=.29; d[i+1]*=.8; d[i+2]*=.66;}
+    else if(d[i+2]-d[i+1]>2&&d[i+2]-d[i]>12&&near(k)){d[i]*=.5; d[i+1]*=.88; d[i+2]*=.8;}   // 테두리에 번진 색
+  }
+  x.putImageData(img,0,0); return cv.toDataURL('image/jpeg',.9);
+}
+const seaFillOn=layer=>{const done0=layer._tileOnLoad; if(!done0)return;
+  layer._tileOnLoad=function(done,tile){   // 바꾼 그림을 넣으면 load가 한 번 더 오고, 그때 화면에 올린다
+    if(!tile.src.startsWith('data:'))try{const u=seaFill(tile,this._tileZoom||0); if(u){tile.src=u; return;}}catch(e){}   // 못 읽는 그림이면 원본 그대로
+    done0.call(this,done,tile);};};
 function setupLayers(){
   const k=CONF.vworldKey;
   if(vwMap()){
     // 브이월드 (국토교통부 공간정보 오픈플랫폼) — 국내 고해상도 위성영상, 한글 지명
     const vw=(layer,ext)=>k?`https://api.vworld.kr/req/wmts/1.0.0/${k}/${layer}/{z}/{y}/{x}.${ext}`:`${serverUrl()}/tile/${layer}/{z}/{y}/{x}`;
-    sat=L.tileLayer(vw('Satellite','jpeg'),{maxZoom:19,minZoom:6,attribution:'지도 © 브이월드(국토교통부)'});
+    sat=L.tileLayer(vw('Satellite','jpeg'),{maxZoom:19,minZoom:6,...(k?{}:{crossOrigin:'anonymous'}),attribution:'지도 © 브이월드(국토교통부)'});
     satLabel=L.tileLayer(vw('Hybrid','png'),{maxZoom:19,minZoom:6});
     street=L.tileLayer(vw('Base','png'),{maxZoom:19,minZoom:6,attribution:'지도 © 브이월드(국토교통부)'});
-    if(!k){tileSpare(sat,ESRI_SAT); tileSpare(street,'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');}
+    if(!k){seaFillOn(sat); tileSpare(sat,ESRI_SAT); tileSpare(street,'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');}
   }else{
     sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'위성영상 © Esri, Maxar, Earthstar Geographics'});
     satLabel=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
