@@ -74,8 +74,8 @@ exec(src+'''
     d0=E("(()=>{const d=new Date(__QA.REC.res.day0);return (d.getMonth()+1)+'/'+d.getDate()})()")
     import re as _re
     sub=E("document.querySelector('#recSub').textContent")
-    check('R9 줄마다 승부 시간과 관측소 · 날짜는 머리에',
-          len(lines)>=5 and all(_re.search(r'\d\d:\d\d~\d\d:\d\d', l) and ' · ' in l for l in lines) and d0+'(' in sub,
+    check('R9 줄마다 승부 시간과 만조·간조 · 날짜는 머리에',
+          len(lines)>=5 and all(_re.search(r'\d\d:\d\d~\d\d:\d\d', l) and ('만조 ' in l or '간조 ' in l) for l in lines) and d0+'(' in sub,
           [lines[:2] or NOREC, sub[:40]])
     check('R10 위치는 읍·면·동 이름 (사천시 안의 동네)', all(n and n in ['향촌동','동서금동','동서동','남양동','서포면','곤양면','선구동','용현면','사남면','축동면'] for n in names) and all(any(n in t for t in items) for n in names), names)
     kinds=E("__QA.REC.res.pick.map(c=>c.kind)"); st=E("__QA.REC.res.str")
@@ -87,6 +87,11 @@ exec(src+'''
     for _ in range(200):
         pg.wait_for_timeout(300)
         if E("!__QA.REC.busy"): break
+    pg.wait_for_timeout(900)
+    see=E("(()=>{const t=document.querySelector('#planPanel .ptabs').getBoundingClientRect().bottom, s=document.querySelector('#recSub').getBoundingClientRect().top, c=document.querySelector('#recList>li').getBoundingClientRect().top; return [Math.round(s-t),c<innerHeight-60];})()")
+    check('R16 추천을 받으면 결과 머리와 첫 자리가 바로 보인다', -4<=see[0]<=40 and see[1], see)
+    E("document.querySelector('[data-reccond]').click()"); pg.wait_for_timeout(900)
+    check('R17 ‘조건 바꾸기’를 누르면 조건 칸으로 돌아간다', E("document.querySelector('#planPanel .pbox').scrollTop")<=2)
     d2=E("(()=>{const d=new Date(__QA.tideDay()+2*86400000);return (d.getMonth()+1)+'/'+d.getDate()})()")
     l2=E("[document.querySelector('#recSub').textContent]")
     check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부 시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
@@ -184,7 +189,7 @@ exec(src+'''
                 layout=(m['vertical'] and m['below'] if scale=='l'
                         else m['horizontal'] and m['inline'])
                 check(f'R15 {width}px {scale} {theme} 기준 단추와 관측소 줄 위치·크기·잘림',
-                      m['count']>=5 and '삼천포' in m['sample']
+                      m['count']>=5 and m['sample'][:2] in ('만조','간조')
                       and m['minimum']>=44 and m['contrast']>=4.5 and m['overflow']==m['basisClip']==0
                       # 보통 글씨는 관측소 줄을 한 줄 말줄임으로 둔다(지시서 8은 큰 글씨만 줄바꿈). 큰 글씨에서만 잘림 0.
                       and (scale!='l' or m['stationClip']==0)

@@ -57,7 +57,7 @@ exec(src+'''
     sub=E("document.querySelector('#recSub').textContent"); li=E("[...document.querySelectorAll('#recList li .l1 span:first-child')].map(x=>x.textContent)")
     # 2026-12-24: 이모지 대신 선 그림(차·다리·배). 그림이 실제 종류와 맞는지 하나씩 견준다.
     kindsvg=E("(()=>{const m={car:'l',bridge:'b',ferry:'f'};return [...document.querySelectorAll('#recList li:not(.fav) .rcn')].map(e=>m[e.querySelector('svg')?.dataset.symbol]||'?');})()")
-    check('I4 목록에 종류 아이콘·점수 높은 순 종합', kindsvg==[c['isl'] for c in R['pick'] if c.get('isl') and not c.get('fav')] and len(kindsvg)>=3 and '종합' in sub and [round(c['score'],6) for c in R['pick']]==sorted([round(c['score'],6) for c in R['pick']],reverse=True), [li[:5], sub[:80]])
+    check('I4 목록에 종류 아이콘·점수 높은 순 종합', kindsvg==[c['isl'] for c in R['pick'] if c.get('isl') and not c.get('fav')] and len(kindsvg)>=3 and '곳을 봤어요' in sub and [round(c['score'],6) for c in R['pick']]==sorted([round(c['score'],6) for c in R['pick']],reverse=True), [li[:5], sub[:80]])
     # 배 섬만
     E("const b=[...document.querySelectorAll('#tabRec .kindbox input')];b[2].checked=true;b[2].onchange();b[0].checked=false;b[0].onchange();b[1].checked=false;b[1].onchange();")
     pg.wait_for_timeout(500); R2=run(); k2=set(c.get('isl') for c in R2['pick'] if not c.get('fav'))

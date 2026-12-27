@@ -220,7 +220,7 @@ with sync_playwright() as playwright:
     words=[v for _,v in parts['rows']]
     check('A4c2 점수 딱지를 누르면 항목별 근거가 숫자 없이 5단계 말(나쁨~아주 좋음)로 보임, 합계는 점수 딱지에 그대로',
           names[:5]==['유속이 알맞음','주변 암초','오늘 물때와 맞음','물골','수온'] and '파도·바람·비 감점' in names
-          and all(w in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움') for w in words)
+          and all(w in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움','없음') for w in words)
           and parts['expanded']=='true' and '추천 점수 27점' in parts['text']
           and parts['overflow']==0 and parts['hit'], parts)
     score_badge.click()

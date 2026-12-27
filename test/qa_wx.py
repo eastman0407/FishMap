@@ -150,7 +150,7 @@ exec(src+'''
       const pt=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('.pt')].map(e=>e.textContent);
       return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮게 제한/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파고 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
     check('W9h 위험 날씨 상한 표시: wxCap 표시·약함, 점수 근거는 숫자 없이 5단계 말만, 제한 안내 문구', gw['capped'][0] is True and gw['capped'][1]=='약함' and gw['notcapped'][0] is False
-          and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움') for t in gw['pt']), gw)
+          and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움','없음') for t in gw['pt']), gw)
     lv = E("[1,0.8,0.79,0.6,0.59,0.4,0.39,0.2,0.19,0].map(r=>__QA.SCORE_LEVELS[__QA.scoreLevel(r)])")
     check('W9i 5단계 경계: 80/60/40/20% 이상이 아주 좋음/좋음/보통/아쉬움, 그 아래는 나쁨', lv==['아주 좋음','아주 좋음','좋음','좋음','보통','보통','아쉬움','아쉬움','나쁨','나쁨'], lv)
     # 2026-12-22 비교창(나): 같은 구역(5km 안)이면 추천 점수 + 항목별 5단계 말, 구역이 다르면 점수 없이 실제 값만
