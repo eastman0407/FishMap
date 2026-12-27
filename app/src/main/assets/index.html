@@ -868,6 +868,7 @@ html[data-theme=light] .tideCast input{color-scheme:light}
 .pinpop .nav-tmap{border-color:var(--brand-tmap)}.pinpop .nav-kakao{border-color:var(--brand-kakao)}.pinpop .nav-naver{border-color:var(--brand-naver)}.snap{transition:height .3s cubic-bezier(.34,1.35,.64,1)!important}
 .ihead{display:flex;align-items:center;gap:var(--space-2)}
 .ihead .nm{flex:1;min-width:0;font-size:calc(var(--fs-title)*var(--fs));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){html[data-fs=l] .ihead{flex-wrap:wrap;justify-content:flex-end}html[data-fs=l] .ihead .nm{flex:1 0 100%}}   /* 작은 폰의 큰 글씨: 이름·시각을 한 줄 다 쓰고 단추는 아래로 */
 /* 검토 15 (build-117): 손가락이 닿는 넓이를 44px로. 34px·30px이라 빗나가기 쉬웠다. */
 .star{background:none;border:1px solid var(--line);color:var(--text-muted);border-radius:var(--radius-md);min-height:var(--ctrl-h-md);padding:0 var(--space-2);font-size:calc(var(--fs-body)*var(--fs));cursor:pointer;white-space:nowrap}
 .star.on{color:var(--status-score);border-color:var(--line-score)}
@@ -1582,7 +1583,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #fCard button:active{opacity:.75}
 @media(prefers-reduced-motion:no-preference){#fCard.show{animation:pointCardUp .18s var(--ease)}@keyframes pointCardUp{from{transform:translateY(8px)}to{transform:none}}#fCard.expanded :is(#fcTide,.fc-a){animation:pointCardIn .18s var(--ease)}@keyframes pointCardIn{from{opacity:0}to{opacity:1}}}
 @media(prefers-reduced-motion:reduce){:is(#fCard,#pinPop).show{animation:none}}
-#detailBan ul{margin:var(--space-1) 0;padding-inline-start:var(--space-4)}
+#detailBan ul{margin:var(--space-1) 0;padding:0;list-style:none}#detailBan li+li{margin-top:var(--space-1)}
 
 #fCard #fcTide{margin-top:var(--space-1);color:var(--text-muted);word-break:keep-all}
 #fCard #fcTide:empty{display:none}
@@ -2005,7 +2006,7 @@ html[data-theme=night] #pointDlg{
 
 /* R-12 터치 영역 48 (2026-12-17, 1·2단계): 안드로이드 권장 48dp. 1단계 = 44 미만(토스트 안 단추·접는 제목), 2단계 = 자주 누르는 단추(지도 옆 줄·오늘 화면 아래 단추·자리 카드). 나머지(3단계)는 시안 승인 뒤. 표준: docs/앱개발표준.md */
 .toast .undo{min-height:48px;min-width:48px}
-.infoMore>summary{min-height:48px}
+.infoMore>summary{min-height:44px;margin-block:calc(-1*var(--space-1))}.infoMore .igrid{margin-top:0}
 .side .ibtn,.side.under .ibtn{min-width:48px;min-height:48px;width:48px;height:48px}   /* 지도 옆 단추 줄 */
 /* 폰을 가로로 돌리면 지도가 90px쯤만 남아 세로 단추 줄이 '히트' 뒤와 화면 아래로 숨는다 → 검색칸 오른쪽에 가로로 놓는다 */
 @media (orientation:landscape) and (max-height:480px){
@@ -9253,7 +9254,7 @@ function mapNowLine(){
   nx.innerHTML=ns!=null?` · 다음 정조 <b>${(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns)}</b>`:'';
   st.hidden=!!v?.pend;
   el.classList.toggle('pending',st.hidden);
-  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':RD.loading?'유속 받는 중':RD.failed?.length&&!flowNoneAt(at)?'유속을 못 받았어요':'유속 예보 없음';} return;}
+  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':flowNoneAt(at)?'유속 예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대하면 유속이 나와요':RD.loading?'유속 받는 중':RD.failed?.includes(ROMS.plan({s:at.lat,n:at.lat,w:at.lng,e:at.lng},null)[0]?.key)?'유속을 못 받았어요':'유속 예보 없음';} return;}
   if(v.pend){el.textContent='유속 계산 중…'; return;}
   if(v.stuck){el.textContent='—'; st.className='tag s'; st.textContent=STUCK_TEXT; nx.innerHTML=''; return;}
   const sp=Math.hypot(v.vE,v.vN);
@@ -9303,7 +9304,7 @@ function updateUI(){
     const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):'바람 정보 없음');
     $('#detailChips').innerHTML=`<div class="infoChip" id="chipTemp">${wtTxt}</div><div class="infoChip" id="chipWind">${wsTxt}</div>`;
     const cells=[...cf?[cell('가까운 유속 관측점',numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`,chartIcon('pin'))]:[],
-      cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 (.*?) — (.*)$/,'$2\n$1').replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x.replace(' · ','\n')).replace(/ — /,'\n')).replace(/\n/g,'<br>'),chartIcon('moon'))];
+      cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x).replace(/^([^\n]*)(\n[^—]*?)? — (.*)$/,'$1 · $3$2')).replace(/\n/g,'<br>'),chartIcon('moon'))];
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
   const v0=flowNow(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
@@ -9362,7 +9363,7 @@ function tideSummary(){
   const tm=x=>{const m=Math.floor((x.ms-t0.getTime())/60000);return (Math.floor(m/1440)!==Math.floor(tMin/1440)?dayTag(m)+' ':'')+fmt(m);};
   const parts=[];
   if(hi)parts.push(`만조 ${tm(hi)} (${hi.h.toFixed(1)}m)`); if(lo)parts.push(`간조 ${tm(lo)} (${lo.h.toFixed(1)}m)`);
-  return parts.join(' · ');
+  return parts.map(x=>`<span class="nwi">${x}</span>`).join(' · ');
 }
 
 // ================= 시간 컨트롤 =================
@@ -9474,7 +9475,7 @@ $('#locBtn').onclick=()=>{
     if(!KOREA.contains([la,lo]))toast('국내 범위 밖이에요\n조류는 국내 바다만 알려 줘요',3500);
   },err=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
     if(todayPoint&&todayPoint!==todayMapChoice)return;
-    if(todayPoint?.kind==='location'&&todayPoint.returnToToday&&document.body.dataset.main==='map'){todayMapChoice=null; showMain('today',true); $('#todayChoose').click();   // 지도에 혼자 남지 않게 장소 목록을 다시 연다
+    if(todayPoint?.kind==='location'&&todayPoint.returnToToday&&document.body.dataset.main==='map'&&document.activeElement!==$('#q')&&res.style.display!=='block'&&!document.querySelector('.panel.show')){todayMapChoice=null; showMain('today',true); $('#todayChoose').click();   // 지도에 혼자 남지 않게 장소 목록을 다시 연다
       toast(err.code===1?'위치 없이도 장소를 고를 수 있어요':'위치를 못 찾았어요\n장소를 직접 골라 주세요',4000); return;}
     if(todayPoint)todayMapChoice=null;   // 못 찾았으면 자리 고르기를 끝낸다. 뒤에 누르는 '내 위치'가 오늘 자리를 바꾸지 않게
     const msg={1:`위치 권한이 없어요\n${NATIVE?'폰 설정의 앱 권한':'브라우저 설정'}에서 위치를 허용해 주세요`,2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
@@ -12161,7 +12162,8 @@ function fishEndUndo(){
     const mine=alertHere(was.lat,was.lng)?.items||[];
     was.alarms=(was.alarms||[]).filter(x=>x.at>ended&&x.ms>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>{const y=scheduleSafetyAlarm(x,x.id,now,Math.max(x.at,now+1000)); return y&&x.from?{...y,from:x.from}:y;}).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
     startFish(was);});   // 잘못 눌러 안전 알림까지 꺼진 채로 두지 않게
-  const t=$('#toast'), undo=t.querySelector('.undo'); if(got&&undo){const b=document.createElement('button'); b.type='button'; b.className='undo'; b.dataset.endrec=''; b.textContent='기록 보기'; b.onclick=e=>{e.stopPropagation(); t.style.display='none'; showMain('record');}; const row=document.createElement('span'); row.className='endRow'; undo.before(row); row.append(b,undo);}
+  const t=$('#toast'), undo=t.querySelector('.undo'); if(got&&undo){const b=document.createElement('button'); b.type='button'; b.className='undo'; b.dataset.endrec=''; b.textContent='기록 보기'; b.onclick=e=>{e.stopPropagation(); const last=Math.max(...sesLog(was).map(r=>r.t)); b.remove(); showMain('record',true); logReveal(last);};   // 걸러 보기에 숨지 않게 그 기록을 펼치고, 되돌리기는 남은 시간 동안 그대로 둔다
+  const row=document.createElement('span'); row.className='endRow'; undo.before(row); row.append(b,undo);}
 }
 function fishFinish(){
   if($('#biteAsk').style.display==='flex')closeBiteAsk();   // 끝낸 낚시의 '어디에 기록할까요'가 남지 않게
@@ -12767,12 +12769,13 @@ function guidePlace(){const g=GUIDE_ST.list[GUIDE_ST.i], e=g&&guideEl(g), hole=$
   if(below>=bh+8)y=b+gap; else if(above>=bh+8)y=t-gap-bh; else y=below>=above?H-bh-10:10;   // 비춘 곳이 커서 옆에 놓을 데가 없으면 화면 끝에 겹쳐 둔다
   const key=[l,t,q,b,y].map(Math.round).join(); if(GUIDE_ST.key===key)return; GUIDE_ST.key=key;
   hole.style.cssText=`left:${l}px;top:${t}px;width:${q-l}px;height:${b-t}px`; box.style.top=Math.max(8,y)+'px';}
-function guideTick(){if(!$('#onb').classList.contains('show')){GUIDE_ST.raf=0; return;} guidePlace(); GUIDE_ST.raf=requestAnimationFrame(guideTick);}
+function guideText(){const g=GUIDE_ST.list[GUIDE_ST.i], alt=g&&(g[4]?.()||[g[2],g[3]]); if(!alt)return; for(const [q,v] of [['#onbTitle',alt[0]],['#onbText',alt[1]]])if($(q).textContent!==v)$(q).textContent=v;}
+function guideTick(){if(!$('#onb').classList.contains('show')){GUIDE_ST.raf=0; return;} if(!((GUIDE_ST.n=(GUIDE_ST.n||0)+1)%20))guideText();   /* 보는 사이 예보가 오면 글도 바꾼다 */ guidePlace(); GUIDE_ST.raf=requestAnimationFrame(guideTick);}
 function guideDraw(){const i=GUIDE_ST.i, n=GUIDE_ST.list.length, g=GUIDE_ST.list[i], end=i===n-1;
   if(document.body.dataset.main!==g[0])showMain(g[0]);
   if(g[0]==='map'&&sel)pointView('none');
   const e=guideEl(g); if(e&&g[0]!=='map')e.scrollIntoView({block:'center',behavior:'auto'});
-  $('#onbCount').textContent=`${i+1} / ${n}`; const alt=g[4]?.()||[g[2],g[3]]; $('#onbTitle').textContent=alt[0]; $('#onbText').textContent=alt[1];
+  $('#onbCount').textContent=`${i+1} / ${n}`; guideText();
   $('#onbPrev').style.visibility=i?'visible':'hidden'; $('#onbNext').textContent=end?'마치기':'다음'; $('#onbX').style.visibility=end?'hidden':'visible'; guidePlace();}
 function guideOpen(){
   if(fishSession){toast('낚시를 끝낸 뒤 볼 수 있어요'); return;}

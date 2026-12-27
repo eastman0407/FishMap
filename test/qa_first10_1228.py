@@ -26,7 +26,8 @@ with sync_playwright() as playwright:
     page.close()
 
     page = open_page(browser, [], errors)
-    page.evaluate("()=>localStorage.setItem('fishmap.log.v1','[]')")
+    page.evaluate("()=>{localStorage.setItem('fishmap.log.v1','[]'); AndroidBridge.setPref('fishWayFlt','b');}")
+    page.locator('#todayWay [data-way=w]').click()
     start_fishing(page); page.evaluate('([a,b])=>gps.move(a,b)', SPOT); page.wait_for_timeout(300)
     page.locator('#fishBite').click(); page.wait_for_timeout(500)
     page.locator('#fishEnd').click(); page.wait_for_timeout(400)
@@ -34,6 +35,16 @@ with sync_playwright() as playwright:
     has = page.locator('#toast .undo').count()
     if n: b.click(); page.wait_for_timeout(300)
     check('B1 히트를 남기고 끝내면 기록 보기와 되돌리기가 함께 뜨고, 누르면 기록 탭이다', n == 1 and has == 2 and w and page.evaluate("()=>document.body.dataset.main") == 'record', [n, has, w])
+    r = page.evaluate("()=>{const li=document.querySelector('#logList li.open'); return [!!li&&li.getClientRects().length>0, document.querySelectorAll('#toast .undo').length];}")
+    check('B2 걸러 보던 중이어도 방금 기록이 펼쳐져 보이고 되돌리기도 남는다', r == [True, 1], r)
+    page.close()
+
+    page = open_page(browser, [], errors)
+    page.evaluate("()=>{navigator.geolocation.getCurrentPosition=(ok,bad)=>{window.no=()=>bad({code:1});}; document.querySelector('#todayChoose').click();}"); page.wait_for_timeout(300)
+    page.get_by_role('button', name='내 위치로').first.click(); page.wait_for_timeout(300)
+    page.locator('#q').click(); page.locator('#q').fill('통영'); page.evaluate("()=>window.no()"); page.wait_for_timeout(300)
+    r = page.evaluate("()=>[document.body.dataset.main,document.querySelector('#q').value]")
+    check('A3 기다리다 검색을 시작했으면 늦게 온 거부가 화면을 바꾸지 않는다', r == ['map', '통영'], r)
     page.close()
 
     page = open_page(browser, [], errors)
@@ -44,8 +55,9 @@ with sync_playwright() as playwright:
     page.close()
 
     page = open_page(browser, [], errors)
-    r = page.evaluate("""()=>{document.querySelector('#onbAgain').click(); const T=()=>[document.querySelector('#onbTitle').textContent,document.querySelector('#onbText').textContent]; for(let i=0;i<3&&!/시각/.test(T()[0]);i++)document.querySelector('#onbNext').click(); const h=document.querySelector('#todayRockTitle'), was=h.textContent, a=T(); document.querySelector('#onbNext').click(); h.textContent='나올 시각 몰라요'; document.querySelector('#onbPrev').click(); const b=T(); h.textContent=was; document.querySelector('#onbX').click(); return [a,b];}""")
+    r = page.evaluate("""async()=>{document.querySelector('#onbAgain').click(); const T=()=>[document.querySelector('#onbTitle').textContent,document.querySelector('#onbText').textContent]; for(let i=0;i<3&&!/시각/.test(T()[0]);i++)document.querySelector('#onbNext').click(); const h=document.querySelector('#todayRockTitle'), was=h.textContent, a=T(); document.querySelector('#onbNext').click(); h.textContent='나올 시각 몰라요'; document.querySelector('#onbPrev').click(); const b=T(); h.textContent='11:25 만조'; await new Promise(f=>setTimeout(f,900)); const c=T(); h.textContent=was; document.querySelector('#onbX').click(); return [a,b,c];}""")
     check('D1 시각을 모를 때 안내가 이 시각 전에 나오라고 하지 않는다', '시각' in r[0][0] and r[1][0]=='나올 시각' and '받으면' in r[1][1] and '알림' not in r[1][1], r)
+    check('D2 안내를 보는 사이 시각이 나오면 글도 바뀐다', r[2][0] == '만조 시각' and '받으면' not in r[2][1], r[2])
     page.close()
 
     check('Z 화면 오류 없음', not errors, errors[:3])
