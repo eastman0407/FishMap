@@ -76,9 +76,17 @@ with sync_playwright() as playwright:
     check('D1 알람 허용이 필요하면 돌아온 뒤 이어서 예약한다고 말한다', '이어서 예약' in t and '다시 눌러' not in t, t)
     page.wait_for_function("()=>window.opened===1", timeout=6000)
     n0 = len(page.evaluate(ALARMS))
+    page.evaluate("()=>{const T=__QA.TIDE; if(T.cur)T.cur={...T.cur};}")   # 설정에 다녀온 사이 조석을 새로 받은 경우
     page.evaluate("()=>{window.exact='yes'; document.dispatchEvent(new Event('visibilitychange'));}"); page.wait_for_timeout(900)
     n1 = len(page.evaluate(ALARMS))
     check('D2 허용하고 돌아오면 다시 누르지 않아도 예약된다', n0 == 0 and n1 >= 1, [n0, n1, page.evaluate(TOAST)])
+    page.close()
+
+    page = open_page(browser, [[*SPOT, 1, -1.2]], errors)
+    start_fishing(page); page.evaluate('([a,b])=>gps.move(a,b)', [SPOT[0] + .0032, SPOT[1]]); page.wait_for_timeout(400)
+    near = visible(page, '#fishMove')
+    page.evaluate('([a,b])=>gps.move(a,b)', [SPOT[0] + .0056, SPOT[1]]); page.wait_for_timeout(400)
+    check('E1 바위 자리에서는 600m만 떨어져도 나올 시각의 기준이 다르다고 알린다(350m는 아니다)', not near and visible(page, '#fishMove') and '나올 시각은' in read(page, '#fishLocation'), [near, read(page, '#fishLocation')])
     check('Z 화면 오류 없음', not errors, errors)
     browser.close()
 print(f'결과: {sum(results)}/{len(results)}')

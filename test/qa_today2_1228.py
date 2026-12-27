@@ -64,6 +64,9 @@ with sync_playwright() as playwright:
     page.evaluate("t=>__QA.logImportText(t)", bak); page.wait_for_timeout(700)
     r = page.evaluate("()=>[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#bakPreview').textContent,!document.querySelector('#bakChoices').hidden,__QA.loadLog().length]")
     check('M1 모두 옮기기 파일을 파일 가져오기로 열면 합치기·교체를 고른다', bak.startswith('바다흐름지도-백업:') and r[0] and '잡은 기록 1건' in r[1] and r[2] and r[3] == 1, r)
+    r = page.evaluate("""()=>{document.querySelectorAll('.panel.show').forEach(e=>e.classList.remove('show')); __QA.saveLog([]);
+      __QA.logImportText('날짜,시각,위도,경도,이름,메모\\n2026-12-01,09:00,34.9,128,자리,바다흐름지도-백업2:메모'); return document.querySelector('#setPanel').classList.contains('show');}""")
+    check('M2 표의 메모에 백업 표시와 같은 글자가 있어도 표로 읽는다', r is False, r)
     page.evaluate("()=>{document.querySelectorAll('.panel.show').forEach(e=>e.classList.remove('show')); document.querySelector('[data-main-tab=map]').click();}")
     page.locator('#q').fill('군내리 방파제'); page.wait_for_timeout(900); page.evaluate("()=>[...document.querySelectorAll('#results [data-spot]')].find(e=>e.dataset.spot).click()"); page.wait_for_selector('#fishingPanel.show'); page.wait_for_timeout(400)
     r = page.evaluate("()=>{const q=s=>document.querySelector(s), a=q('#fishingFacts').textContent, e=q('#fishingEmpty').textContent, c=[...document.querySelectorAll('#fishingHave button')], m=c[0]?.textContent; c[0]?.click(); return [a,e,c.length,q('#fishingMonth').textContent===m,document.querySelectorAll('#fishingSpecies li').length];}")
