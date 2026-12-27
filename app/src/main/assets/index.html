@@ -903,6 +903,19 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #acctPrev{order:-1}
 #acctPrev[hidden]{display:none}
 #acctLater{display:block;width:100%;min-height:48px;margin-bottom:var(--space-2);background:none;border:0;color:var(--text-accent-soft);font:inherit;font-weight:700}
+#acctPanel .pbox{max-height:94vh}
+#acctClose[hidden]{display:none}
+#acctAgree label{display:flex;align-items:center;gap:var(--space-3);min-height:56px;flex:1;word-break:keep-all}
+#acctAgree input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--text-accent-soft)}
+#acctAgree .agAll{border:2px solid var(--text-accent-soft);border-radius:var(--radius-md);background:var(--panel2);padding:0 var(--space-3);font-weight:700;font-size:calc(var(--fs-title)*var(--fs))}
+#acctAgree .agRow{display:flex;align-items:center;padding:0 var(--space-4)}
+#acctAgree .agRow a{min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:flex-end;color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}
+#acctAgree table{width:100%;border-collapse:collapse;background:var(--panel2);border-radius:var(--radius-md);margin:var(--space-2) 0;font-size:calc(var(--fs-caption)*var(--fs));line-height:1.55;word-break:keep-all}
+#acctAgree th,#acctAgree td{text-align:start;vertical-align:top;padding:var(--space-2) var(--space-3)}
+#acctAgree th{width:88px;color:var(--text-muted);font-weight:400}
+#agGo{font-weight:700;background:var(--text-accent-soft);color:var(--panel);border:0}
+#agGo:disabled{background:var(--panel2);color:var(--text-muted);opacity:1}
+#agNo{display:block;width:100%;min-height:48px;background:none;border:0;color:var(--text-accent-soft);font:inherit;font-weight:700}
 #acctDelete{white-space:normal;height:auto;color:var(--danger-text);text-decoration:underline;background:none;border:0}
 /* C-06-6(build-119): 묻는 모달 둘(#xferAsk·#biteAsk)이 태그에 직접 style로 적혀 있었다.
    가림막 짙기가 모드별로 못 바뀌고, 글자·간격도 토큰을 못 썼다. 여기로 뺐다.
@@ -2231,6 +2244,17 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="btn oauth" data-p="google" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.5c0-1.6-.1-3.1-.4-4.500H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.3 38 47 31.8 47 24.5z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-7.9-6.2a24 24 0 0 0 0 21.6z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.9-5.8l-7.7-6c-2.2 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.9l-7.9 6.2C6.500 42.600 14.600 48 24 48z"/></svg>Google로 로그인</button>
       <button type="button" id="acctLater">나중에 하기</button>
       <div class="acctLinks" id="acctLinks"></div>
+    </div>
+    <div id="acctAgree" hidden>
+      <h4>마지막으로 확인해 주세요</h4>
+      <label class="agAll"><input type="checkbox" id="agAll">모두 동의합니다</label>
+      <div class="agRow"><label><input type="checkbox" class="ag" id="agAge">(필수) 만 14세 이상입니다</label></div>
+      <div class="agRow"><label><input type="checkbox" class="ag" id="agTerms">(필수) 이용약관</label><a id="agTermsLink" target="_blank" rel="noopener" aria-label="이용약관 보기">보기</a></div>
+      <div class="agRow"><label><input type="checkbox" class="ag" id="agPrivacy">(필수) 개인정보 수집·이용</label><a id="agPrivacyLink" target="_blank" rel="noopener" aria-label="개인정보처리방침 보기">보기</a></div>
+      <table><tr><th>쓰는 곳</th><td>로그인, 자료 저장과 옮기기</td></tr><tr><th>모으는 것</th><td>이름(별명), 로그인 식별값, <span style="white-space:nowrap">이메일(카카오·Google)</span><br>저장한 자리·낚시 기록(위치 좌표 포함)·설정</td></tr><tr><th>보관 기간</th><td>탈퇴할 때까지</td></tr></table>
+      <p><small>동의하지 않으면 계정 저장을 쓸 수 없어요.<br>지도와 유속은 그대로 볼 수 있어요.</small></p>
+      <button type="button" class="btn" id="agGo" disabled>필수 항목에 동의해 주세요</button>
+      <button type="button" id="agNo">동의하지 않고 나가기</button>
     </div>
     <div id="acctIn" hidden>
       <div class="acctCard"><b id="acctName"></b><small id="acctVia"></small></div>
@@ -9732,9 +9756,10 @@ for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id
   catch(e){toast('복원하지 못했어요 · '+bakErr(e),3500);}
 };
 // ── 회원 계정: 로그인(Supabase Auth, PKCE)과 서버 저장 ─────────────────────────
-// url·key가 비어 있으면 '내 계정' 입구가 안 보인다(서버를 만들기 전 빌드는 지금과 같다). key는 공개용 anon 키만.
+// url·key·약관 주소 중 하나라도 비어 있으면 '내 계정' 입구가 안 보인다(서버를 만들기 전 빌드는 지금과 같다). key는 공개용 anon 키만.
 // 서버에 올리는 것은 백업 묶음에서 사진을 뺀 것(자리·기록·설정). API 키는 BAK_PRIVATE라 들어가지 않는다. server/supabase/README.md
 const ACCT=window.__ACCT||{url:'',key:'',providers:['google','kakao','custom:naver'],terms:'',privacy:''};
+const ACCT_ON=!!(ACCT.url&&ACCT.key&&ACCT.terms&&ACCT.privacy), AGREE_VER=1;   // 읽을 약관이 없으면 동의를 받을 수 없다
 const ACCT_VIA={google:'Google',kakao:'카카오','custom:naver':'네이버'};
 const acctGet=()=>{try{const s=JSON.parse(pref('acct',''));return s&&s.rt?s:null;}catch(e){return null;}};
 const acctPut=s=>setPref('acct',s?JSON.stringify(s):' ');
@@ -9770,17 +9795,24 @@ async function acctReturn(link){
   try{
     const s=acctSession(await acctFetch('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:q.get('code'),code_verifier:p.v}}));
     s.via=p.provider; acctPut(s); acctShow(); toast('로그인했어요');
-    const owner=pref('acctOwner','').trim();
-    if(!owner||owner===s.uid)await acctSync('login');   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
-    else acctDraw();
+    await acctCheck();
   }catch(e){toast('로그인하지 못했어요\n잠시 뒤 다시 해 주세요','실패');}
+}
+// 동의 기록이 있어야 올린다(서버도 동의 없는 저장을 거부한다)
+async function acctCheck(){
+  let s=await acctToken();
+  if(!s.ok){const row=(await acctFetch('/rest/v1/consents?select=version',{token:s.at}))?.[0];
+    if(!row||row.version<AGREE_VER){acctDraw(); return;}
+    s={...acctGet(),ok:true}; acctPut(s); acctDraw();}
+  const owner=pref('acctOwner','').trim();
+  if(!owner||owner===s.uid)await acctSync('login');   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
 }
 const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; return o;};   // 사진은 이 폰에만
 const acctHash=o=>{const t=JSON.stringify([o.prefs,o.ls]); let h=5381; for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0; return t.length+':'+h;};
 let acctBusy=null;
 // how: 'auto'(뒤에서 올리기만) · 'open'(앱을 열 때) · 'login' · 'manual'
 function acctSync(how){
-  if(!ACCT.url||!acctGet())return Promise.resolve();
+  if(!ACCT_ON||!acctGet()?.ok)return Promise.resolve();
   if(acctBusy)return acctBusy;
   const owner=pref('acctOwner','').trim(), other=owner&&owner!==acctGet().uid;
   if(how==='auto'&&owner!==acctGet().uid||how==='open'&&other)return Promise.resolve();   // 다른 계정의 자료는 저장 단추를 눌러야 섞는다
@@ -9821,10 +9853,11 @@ function acctSync(how){
 }
 function acctDraw(note){
   const s=acctGet();
-  $('#acctEntry').hidden=!ACCT.url;
-  $('#acctEntrySub').textContent=s?s.name+' · '+(ACCT_VIA[s.via]||'')+' 로그인':'로그인하면 다른 폰에서도 봐요';
-  $('#acctHead').textContent=s?'내 계정':'로그인';
-  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctIn').hidden=!s; if(!s)return;
+  $('#acctEntry').hidden=!ACCT_ON;
+  const need=!!s&&!s.ok;
+  $('#acctEntrySub').textContent=need?'가입 동의가 남았어요':s?s.name+' · '+(ACCT_VIA[s.via]||'')+' 로그인':'로그인하면 다른 폰에서도 봐요';
+  $('#acctHead').textContent=need?'가입 동의':s?'내 계정':'로그인';
+  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctAgree').hidden=!need; $('#acctIn').hidden=!s||need; $('#acctClose').hidden=need; if(!s||need)return;
   $('#acctName').textContent=s.name; $('#acctVia').textContent=(ACCT_VIA[s.via]||'')+'로 로그인 중';
   const count=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]').length;}catch(e){return 0;}};
   $('#acctFavs').textContent=count('fishmap.favs.v1')+'곳'; $('#acctLogs').textContent=count(LOGK)+'건';
@@ -9834,7 +9867,26 @@ function acctDraw(note){
   $('#acctPrefs').textContent=d?'저장됨':'아직';
 }
 let acctSure=0;
-function acctShow(){acctSure=0; $('#acctDelete').textContent='회원 탈퇴'; acctDraw(); $('#acctPanel').classList.add('show');}
+function acctShow(){acctSure=0; $('#acctDelete').textContent='회원 탈퇴'; acctAgreeSet(false); acctDraw(); $('#acctPanel').classList.add('show');}
+function acctAgreeDraw(){const all=[...document.querySelectorAll('#acctAgree .ag')].every(x=>x.checked); $('#agAll').checked=all;
+  $('#agGo').disabled=!all; $('#agGo').textContent=all?'동의하고 시작하기':'필수 항목에 동의해 주세요';}
+function acctAgreeSet(on){document.querySelectorAll('#acctAgree .ag').forEach(x=>{x.checked=on;}); acctAgreeDraw();}
+$('#agAll').onchange=e=>acctAgreeSet(e.target.checked);
+document.querySelectorAll('#acctAgree .ag').forEach(x=>{x.onchange=acctAgreeDraw;});
+if(ACCT.terms)$('#agTermsLink').href=ACCT.terms;
+if(ACCT.privacy)$('#agPrivacyLink').href=ACCT.privacy;
+$('#agGo').onclick=async()=>{
+  $('#agGo').disabled=true;
+  try{const s=await acctToken();
+    await acctFetch('/rest/v1/consents',{method:'POST',token:s.at,prefer:'resolution=merge-duplicates',body:{user_id:s.uid,version:AGREE_VER}});
+    acctPut({...acctGet(),ok:true}); acctDraw(); haptic('done'); await acctCheck();}
+  catch(e){acctAgreeDraw(); if(!e.expired)toast('동의를 저장하지 못했어요\n연결을 확인해 주세요','실패');}
+};
+// 동의하지 않으면 방금 만든 계정을 지운다(동의 전에는 올린 자료가 없다)
+$('#agNo').onclick=async()=>{
+  try{const s=await acctToken(); await acctFetch('/rest/v1/rpc/delete_me',{method:'POST',token:s.at,body:{}}); acctPut(null); acctHide(); toast('가입하지 않았어요');}
+  catch(e){if(!e.expired)toast('계정을 지우지 못했어요\n연결을 확인해 주세요','실패');}
+};
 const acctHide=()=>$('#acctPanel').classList.remove('show');
 for(const b of document.querySelectorAll('#acctPanel .oauth')){b.hidden=!ACCT.providers.includes(b.dataset.p); b.onclick=()=>acctLogin(b.dataset.p).catch(()=>toast('로그인을 열지 못했어요','실패'));}
 for(const [u,t] of [[ACCT.terms,'이용약관'],[ACCT.privacy,'개인정보처리방침']])if(u){const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; a.textContent=t; $('#acctLinks').append(a);}
@@ -9852,11 +9904,11 @@ $('#acctDelete').onclick=async()=>{
     acctPut(null); setPref('acctOwner',' '); acctHide(); toast('탈퇴했어요\n폰의 자료는 그대로예요',3500);}
   catch(e){toast('탈퇴하지 못했어요\n연결을 확인해 주세요','실패');}
 };
-window.__authIn=()=>{const u=NATIVE?.takeAuth?.(); if(u&&ACCT.url)acctReturn(u);};
-if(ACCT.url){
+window.__authIn=()=>{const u=NATIVE?.takeAuth?.(); if(u&&ACCT_ON)acctReturn(u);};
+if(ACCT_ON){
   acctDraw();
   if(!NATIVE&&/[?&](code|error)=/.test(location.search)&&pref('acctPkce','').trim()){const u=location.href; history.replaceState(history.state,'',location.pathname); acctReturn(u);}
-  else{window.__authIn(); setTimeout(()=>acctSync('open'),3000);}
+  else{window.__authIn(); setTimeout(()=>{const s=acctGet(); if(s&&!s.ok)acctCheck().catch(()=>{}); else acctSync('open');},3000);}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')acctSync('auto');});
   window.addEventListener('online',()=>acctSync('auto'));
 }

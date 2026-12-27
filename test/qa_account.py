@@ -6,7 +6,7 @@ from qa_paths import QA_DIR, APP_URL
 
 PAGE = APP_URL
 SRV = 'https://acct.test'
-db = {'row': None, 'deleted': False, 'seen': []}
+db = {'row': None, 'consent': None, 'deleted': False, 'seen': []}
 res = []
 
 
@@ -26,11 +26,14 @@ def serve(route):
     if u.path == '/auth/v1/token':
         return reply({'access_token': 'a', 'refresh_token': 'r', 'expires_in': 3600,
                       'user': {'id': 'u1', 'user_metadata': {'name': '홍길동'}, 'app_metadata': {'provider': 'kakao'}}})
+    if u.path == '/rest/v1/consents':
+        if q.method == 'GET': return reply([db['consent']] if db['consent'] else [])
+        db['consent'] = body; return reply(None, 201)
     if u.path == '/rest/v1/backups':
         if q.method == 'GET': return reply([db['row']] if db['row'] else [])
         if q.method == 'PATCH' and dict(up.parse_qsl(u.query))['rev'] != f"eq.{db['row']['rev']}": return reply([])
         db['row'] = body; return reply([body], 201 if q.method == 'POST' else 200)
-    if u.path == '/rest/v1/rpc/delete_me': db['deleted'] = True; return reply(None, 204)
+    if u.path == '/rest/v1/rpc/delete_me': db['deleted'] = True; db['consent'] = None; return reply(None, 204)
     return reply(None, 204)
 
 
@@ -44,7 +47,7 @@ with sync_playwright() as p:
         pg.route(SRV + '/**', serve)
         pg.route('**/leaflet*.js', lambda r: r.fulfill(path=str(QA_DIR / 'stub.js')))
         init = "if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('onbSeen','1');localStorage.setItem('fishmap.favs.v1',JSON.stringify([{name:'갯바위',lat:34.9,lng:128.0,at:1}]));}"
-        if conf: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao','custom:naver'],terms:'',privacy:''}};"
+        if conf: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao','custom:naver'],terms:'https://acct.test/terms',privacy:'https://acct.test/privacy'}};"
         pg.add_init_script(init)
         pg.goto(PAGE); pg.wait_for_timeout(1500)
         return pg
@@ -64,6 +67,21 @@ with sync_playwright() as p:
     pg.click('[data-p=kakao]'); pg.wait_for_timeout(2500)
     ok('PKCE로 요청', db.get('auth', {}).get('code_challenge_method') == 's256' and db['auth']['provider'] == 'kakao')
     ok('돌아온 주소에서 code를 지운다', 'code=' not in pg.url)
+    ok('동의 전에는 아무것도 올리지 않는다', db['row'] is None and pg.is_visible('#acctAgree') and pg.is_disabled('#agGo'))
+    pg.check('#agAge'); pg.check('#agTerms')
+    ok('필수가 하나라도 빠지면 시작할 수 없다', pg.is_disabled('#agGo'))
+    pg.screenshot(path=str(QA_DIR / 'shots' / 'account_agree.png'))
+    ok('나가기 단추까지 첫 화면에 보인다', E("document.querySelector('#agNo').getBoundingClientRect().bottom<=innerHeight"))
+    pg.click('#agNo'); pg.wait_for_timeout(700)
+    ok('동의하지 않고 나가면 계정을 지우고 로그아웃', db['deleted'] and db['row'] is None and not (E("localStorage.getItem('acct')") or '').strip())
+    db['deleted'] = False
+    open_acct(); pg.click('[data-p=kakao]'); pg.wait_for_timeout(2500)
+    pg.check('#agAll')
+    ok('모두 동의를 누르면 셋 다 체크', all(pg.is_checked(x) for x in ('#agAge', '#agTerms', '#agPrivacy')))
+    h = E("[...document.querySelectorAll('#acctAgree label, #acctAgree a, #acctAgree button')].map(b=>b.getBoundingClientRect().height)")
+    ok('동의 화면 누르는 높이 48 이상', min(h) >= 48)
+    pg.click('#agGo'); pg.wait_for_timeout(1500)
+    ok('동의를 서버에 남긴다', db['consent'] == {'user_id': 'u1', 'version': 1})
     ok('첫 로그인에 자리를 올린다', db['row'] and '갯바위' in db['row']['data']['ls']['fishmap.favs.v1'])
     ok('사진과 API 키는 올리지 않는다', db['row']['data']['ph'] == {} and 'dataKey' not in db['row']['data']['prefs'])
 
