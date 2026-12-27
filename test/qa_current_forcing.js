@@ -34,7 +34,7 @@ console.log('통과: 물길 안 점진적 보정, 방파제 너머 차단, 주�
 
 // Run the production solver with and without a station on the same channel.
 const vm=require('node:vm');
-const worker=html.split('const WORKER_SRC=`')[1].split('`;')[0];
+const worker=html.split('const WORKER_SRC=SOLVER_SRC+`')[1].split('`;')[0];
 function solve(anchor) {
   const bcIdx=[],bcNb=[],bcIn=[],bcU=[],bcV=[];
   for(let y=0;y<gy;y++)for(const x of [0,gx-1]){

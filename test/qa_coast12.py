@@ -36,7 +36,7 @@ exec(src+'''
         return None
     E("document.querySelector('#flowBtn').getAttribute('aria-pressed')==='true'||document.querySelector('#flowBtn').click()")
     for n,(la,lo),(sa,so) in (('노량',(34.9437,127.8915),(34.9470,127.8840)),('비양도',(33.4095,126.2265),(33.4000,126.2300)),('거진 북쪽',(38.4600,128.4500),(38.4650,128.4560))):
-        go(14,la,lo,800); until("__QA.SIM.done",150); pg.wait_for_timeout(500)
+        go(14,la,lo,800); until("(()=>{const p=_map.project([%f,%f],15);return __QA.SIM.view.some(k=>{const T=__QA.SIM.tiles.get(k);return T&&T.solid&&p.x>=T.ox&&p.y>=T.oy&&p.x<T.ox+12*T.gx&&p.y<T.oy+12*T.gy;});})()"%(la,lo),30); until("__QA.SIM.done",150); pg.wait_for_timeout(500)
         w="(()=>{const p=_map.latLngToContainerPoint([%f,%f]); return __QA.isWater(p.x,p.y);})()"
         check('C5 '+n+': 흐름선 바다 판정 — 곶·섬은 뭍, 물목은 바다', E(w%(la,lo)) is False and E(w%(sa,so)) is True, [E(w%(la,lo)),E(w%(sa,so))])
         r=E("(()=>{const p=_map.project([%f,%f],15); for(const k of __QA.SIM.view){const T=__QA.SIM.tiles.get(k); if(!T||!T.solid)continue; const i=Math.floor((p.x-T.ox)/12),j=Math.floor((p.y-T.oy)/12); if(i>=0&&j>=0&&i<T.gx&&j<T.gy)return T.solid[j*T.gx+i];} return null;})()"%(la,lo))

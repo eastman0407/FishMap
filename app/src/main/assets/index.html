@@ -3849,7 +3849,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
   // 키가 달라져 저장이 있는데도 13.8초를 다시 계산했다. 키 앞부분(구역)으로 훑어
   // wantMs에 가장 가까운 것을 고른다. maxMs 밖이면 안 쓴다.
   async near(T,wantMs,maxMs){const db=await SIMDB.open();if(!db)return null;
-    const p=`v70${T.lv===FINE_LV?'f1':''}|${T.key}|`;
+    const p=`${SIMV}${T.lv===FINE_LV?'f1':''}|${T.key}|`;
     return new Promise(res=>{try{
       const c=db.transaction('res').objectStore('res').openCursor(IDBKeyRange.bound(p,p+'\uffff'));
       let best=null,bd=Infinity;
@@ -3863,7 +3863,8 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const simKey=(T,t,h)=>`v70${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
+const SIMV='v71';
+const simKey=(T,t,h)=>`${SIMV}${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.
 const PROV_MAX_MIN=10;
@@ -3871,9 +3872,539 @@ const q16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++)o[i]=M
 const f16=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]/1e5;return o;};
 const simCache=new Map(), simDomCache=new Map();
 const simDomPut=(k,v)=>{simDomCache.set(k,v);if(simDomCache.size>24)simDomCache.delete(simDomCache.keys().next().value);};
-const WORKER_SRC=`
-const EX=[0,1,0,-1,0,1,-1,-1,1],EY=[0,0,1,0,-1,1,1,-1,-1],WT=[4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36],OPP=[0,3,4,1,2,7,8,5,6];
-const WARM=1800, WARM_SEED=900, AVG=800, EDDY_TAU=0.505, EDDY_CS=0.16; let S=null, timer=null;
+// ── 물 수지 계산(2026-12-27) ──
+// 예보 흐름을 바탕으로, 실제 수심·물이 차고 빠지는 양·바닥 마찰에 맞게 고친다. 해안을 뚫지 않되 해안을 따라 흐른다.
+// 구역 둘레에 PROJ.H칸을 덧붙여 풀어 이웃 구역과 값이 이어진다. 12m 구역은 47m 결과를 바탕으로 같은 방법을 쓴다.
+const PROJ={on:true,H:85,FH:0,STEP:6,FSTEP:2,CD:0.0025,LR:450,SCR:1500};
+const SOLVER_SRC=`'use strict';
+
+function solveFlow(inp) {
+    const {nx, ny, cell, solid, depth, eta, rate, pts} = inp;
+    const {dry = 1, rate: rateFactor = 1, fric = 0.67, bgPow = 0, cd = 0,
+        Lk = cd > 0 ? 1500 : 2500, LR = cd > 0 ? 450 : 900, NIT = 4, scr = 0} = inp.opt || {};
+    const useDrag = cd > 0;
+    const size = nx * ny;
+    const u = new Float32Array(size), v = new Float32Array(size);
+    const wet = new Uint8Array(size);
+    const queue = new Int32Array(size);
+    let count = 0;
+    function visit(i) {
+        if (!solid[i] && !wet[i]) {
+            wet[i] = 1;
+            queue[count++] = i;
+        }
+    }
+    for (let x = 0; x < nx; x++) {
+        visit(x);
+        visit(size - nx + x);
+    }
+    for (let i = 0; i < size; i += nx) {
+        visit(i);
+        visit(i + nx - 1);
+    }
+    for (let q = 0; q < count; q++) {
+        const i = queue[q], x = i % nx;
+        if (x > 0) visit(i - 1);
+        if (x + 1 < nx) visit(i + 1);
+        if (i >= nx) visit(i - nx);
+        if (i + nx < size) visit(i + nx);
+    }
+    if (!count) return {u, v, iters: 0, resid: 0, divMax: 0};
+
+    function clamp(x, low, high) {
+        return Math.max(low, Math.min(high, x));
+    }
+
+    const known = new Float32Array(size);
+    let samples = 0;
+    for (let i = 0; i < size; i++) {
+        if (!solid[i] && Number.isFinite(depth[i])) known[samples++] = depth[i];
+    }
+    known.subarray(0, samples).sort();
+    const median = samples ? (known[(samples - 1) >> 1] + known[samples >> 1]) / 2 : 0.5;
+    const raw = new Float64Array(size), height = new Float64Array(size);
+    for (let i = 0; i < size; i++) {
+        if (wet[i]) {
+            raw[i] = (Number.isFinite(depth[i]) ? depth[i] : median) + eta;
+            height[i] = Math.max(raw[i], 0.5);
+        }
+    }
+
+    // Smooth log depth over connected-to-edge water, with a separable 2 km Gaussian.
+    function depthScale() {
+        const sigma = 2000 / cell, radius = Math.min(Math.max(nx, ny) - 1, Math.floor(3.5 * sigma));
+        const weights = new Float64Array(radius + 1);
+        for (let d = 0; d <= radius; d++) weights[d] = Math.exp(-0.5 * (d / sigma) ** 2);
+        const log = new Float64Array(size), sums = new Float64Array(size), norm = new Float64Array(size);
+        const scale = new Float64Array(size);
+        for (let i = 0; i < size; i++) if (wet[i]) log[i] = Math.log(height[i]);
+        for (let y = 0; y < ny; y++) {
+            for (let x = 0; x < nx; x++) {
+                const i = y * nx + x;
+                for (let a = Math.max(0, x - radius); a <= Math.min(nx - 1, x + radius); a++) {
+                    const j = y * nx + a;
+                    if (!wet[j]) continue;
+                    const w = weights[Math.abs(a - x)];
+                    sums[i] += w * log[j];
+                    norm[i] += w;
+                }
+            }
+        }
+        for (let y = 0; y < ny; y++) {
+            for (let x = 0; x < nx; x++) {
+                const i = y * nx + x;
+                if (!wet[i]) continue;
+                let s = 0, n = 0;
+                for (let a = Math.max(0, y - radius); a <= Math.min(ny - 1, y + radius); a++) {
+                    const j = a * nx + x, w = weights[Math.abs(a - y)];
+                    s += w * sums[j];
+                    n += w * norm[j];
+                }
+                scale[i] = factor(height[i], s / n);
+            }
+        }
+        function factor(h, logSmooth) {
+            return clamp(Math.exp(bgPow * (Math.log(h) - logSmooth)), 0.2, 2);
+        }
+        return scale;
+    }
+
+    // Cell centers are at (x+0.5,y+0.5), with y increasing southward.
+    const east = new Float64Array(size), north = new Float64Array(size);
+    const sum = new Float64Array(size), peak = new Float64Array(size);
+    const scale = bgPow ? depthScale() : null;
+    const pins = [];
+    function gaussian(point, sigma) {
+        const radius = 3.5 * sigma, radius2 = radius * radius, inv = -0.5 / (sigma * sigma);
+        const left = Math.max(0, Math.ceil(point.x - radius - 0.5));
+        const right = Math.min(nx - 1, Math.floor(point.x + radius - 0.5));
+        const top = Math.max(0, Math.ceil(point.y - radius - 0.5));
+        const bottom = Math.min(ny - 1, Math.floor(point.y + radius - 0.5));
+        const wx = new Float64Array(Math.max(0, right - left + 1));
+        const rows = [];
+        if (!wx.length) return {left, wx, rows};
+        for (let x = left; x <= right; x++) wx[x - left] = Math.exp(inv * (x + 0.5 - point.x) ** 2);
+        for (let y = top; y <= bottom; y++) {
+            const dy2 = (y + 0.5 - point.y) ** 2;
+            const span = Math.sqrt(Math.max(0, radius2 - dy2));
+            const start = Math.max(left, Math.ceil(point.x - span - 0.5));
+            const end = Math.min(right, Math.floor(point.x + span - 0.5));
+            if (start <= end) rows.push({base: y * nx, start, end, wy: Math.exp(inv * dy2)});
+        }
+        return {left, wx, rows};
+    }
+    for (const point of pts) {
+        const x = Math.floor(point.x), y = Math.floor(point.y);
+        const pin = x >= 0 && x < nx && y >= 0 && y < ny ? y * nx + x : -1;
+        const weight = scale && pin >= 0 && wet[pin] ? scale[pin] : 1;
+        const e = point.vE / weight, n = point.vN / weight;
+        const patch = gaussian(point, Lk / cell);
+        for (const row of patch.rows) {
+            for (let x = row.start; x <= row.end; x++) {
+                const i = row.base + x;
+                if (!wet[i]) continue;
+                const w = patch.wx[x - patch.left] * row.wy;
+                sum[i] += w;
+                peak[i] = Math.max(peak[i], w);
+                east[i] += w * e;
+                north[i] += w * n;
+            }
+        }
+        if (pin >= 0 && wet[pin]) pins.push({pin, point, patch: gaussian(point, LR / cell), e: 0, n: 0, last: -1, off: false});
+    }
+    for (let i = 0; i < size; i++) {
+        if (!sum[i]) continue;
+        const factor = Math.min(peak[i] * 10, 1) * (scale ? scale[i] : 1) / Math.max(sum[i], 1e-12);
+        east[i] *= factor;
+        north[i] *= factor;
+    }
+
+    if (inp.bgU) {   // 바탕 흐름을 밖에서 주면 퍼뜨린 값 대신 그대로 쓴다
+        for (let i = 0; i < size; i++) {
+            east[i] = wet[i] ? inp.bgU[i] : 0;
+            north[i] = wet[i] ? inp.bgV[i] : 0;
+        }
+    }
+
+    function grid(w, h) {
+        // Pad one row on both sides so stencil reads at an open edge are valid.
+        const length = w * (h + 2);
+        return {
+            w, h, length, end: length - w,
+            right: new Float64Array(length), down: new Float64Array(length),
+            edge: new Float64Array(length), inv: new Float64Array(length),
+            b: new Float64Array(length), x: new Float64Array(length)
+        };
+    }
+    const fine = grid(nx, ny);
+    const hx = new Float64Array(size), hy = new Float64Array(size);
+    const source = new Float64Array(size);
+    const frictionDepth = median > 0 ? median : 0.5;
+    function face(i, j) {
+        const opening = dry ? clamp(Math.min(raw[i], raw[j]) * 2, 0.02, 1) : 1;
+        return Math.min(height[i], height[j]) * opening;
+    }
+    for (let i = 0; i < size; i++) {
+        if (!wet[i]) continue;
+        const x = i % nx, a = i + nx;
+        source[i] = -rate * rateFactor * cell * clamp(raw[i] * 2, 0, 1);
+        const edges = (x === 0) + (x === nx - 1) + (i < nx) + (i >= size - nx);
+        fine.edge[a] = height[i] * edges;
+        if (x + 1 < nx && wet[i + 1]) {
+            hx[i] = face(i, i + 1);
+            fine.right[a] = useDrag ? hx[i] : hx[i] * clamp(hx[i] / frictionDepth, 0.01, 3) ** fric;
+        }
+        if (i + nx < size && wet[i + nx]) {
+            hy[i] = face(i, i + nx);
+            fine.down[a] = useDrag ? hy[i] : hy[i] * clamp(hy[i] / frictionDepth, 0.01, 3) ** fric;
+        }
+    }
+
+    // 육지에서 1km 안은 물 수지를 그대로 지키고, 3km 밖은 고친 양이 scr(m) 안에서 사그라져 예보를 따른다.
+    // 넓은 바다의 고침이 구역 가장자리 위치에 좌우되지 않게 한다.
+    if (scr > 0) {
+        const far = new Int32Array(size).fill(-1);
+        let n = 0;
+        for (let i = 0; i < size; i++) if (solid[i]) { far[i] = 0; queue[n++] = i; }
+        for (let q = 0; q < n; q++) {
+            const i = queue[q], x = i % nx, d = far[i] + 1;
+            if (x > 0 && far[i - 1] < 0) { far[i - 1] = d; queue[n++] = i - 1; }
+            if (x + 1 < nx && far[i + 1] < 0) { far[i + 1] = d; queue[n++] = i + 1; }
+            if (i >= nx && far[i - nx] < 0) { far[i - nx] = d; queue[n++] = i - nx; }
+            if (i + nx < size && far[i + nx] < 0) { far[i + nx] = d; queue[n++] = i + nx; }
+        }
+        for (let i = 0; i < size; i++) {
+            if (!wet[i]) continue;
+            const m = far[i] < 0 ? 1e9 : far[i] * cell;
+            fine.edge[i + nx] += height[i] * (cell / scr) ** 2 * clamp((m - 1000) / 2000, 0, 1);
+        }
+    }
+
+    // Sum conductances between 2x2 aggregates. Interpolate across open coarse faces.
+    function build(level, refresh = false) {
+        const {w, h, end, right, down, edge, inv} = level;
+        for (let i = w; i < end; i++) {
+            const diag = edge[i] + right[i] + right[i - 1] + down[i] + down[i - w];
+            if (diag) inv[i] = 1 / diag;
+        }
+        if (w <= 4 && h <= 4) return;
+        const coarse = level.coarse || grid(Math.ceil(w / 2), Math.ceil(h / 2));
+        level.coarse = coarse;
+        if (refresh) {
+            coarse.edge.fill(0);
+            coarse.right.fill(0);
+            coarse.down.fill(0);
+        } else {
+            level.transfer = new Int32Array(level.length);
+        }
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const i = (y + 1) * w + x;
+                const j = ((y >> 1) + 1) * coarse.w + (x >> 1);
+                if (!inv[i]) continue;
+                level.transfer[i] = j;
+                coarse.edge[j] += edge[i];
+                if (x & 1) coarse.right[j] += right[i];
+                if (y & 1) coarse.down[j] += down[i];
+            }
+        }
+        build(coarse, refresh);
+        if (refresh) return;
+        const nearX = level.nearX = new Int32Array(level.length);
+        const nearY = level.nearY = new Int32Array(level.length);
+        const nearXY = level.nearXY = new Int32Array(level.length);
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const i = (y + 1) * w + x;
+                const j = level.transfer[i];
+                if (!j) continue;
+                const dx = x & 1 ? 1 : -1, dy = y & 1 ? coarse.w : -coarse.w;
+                const openX = coarse.right[dx > 0 ? j : j + dx] > 0;
+                const openY = coarse.down[dy > 0 ? j : j + dy] > 0;
+                const a = nearX[i] = openX ? j + dx : j;
+                const b = nearY[i] = openY ? j + dy : j;
+                const diagonal = openX && openY &&
+                    coarse.down[dy > 0 ? a : a + dy] > 0 &&
+                    coarse.right[dx > 0 ? b : b + dx] > 0;
+                nearXY[i] = diagonal ? j + dx + dy : j;
+            }
+        }
+    }
+    build(fine);
+
+    function smooth(level, reverse) {
+        const {w, h, x, b, right, down, inv} = level;
+        for (let pass = 0; pass < 2; pass++) {
+            const color = reverse ? 1 - pass : pass;
+            for (let y = 0; y < h; y++) {
+                const end = (y + 2) * w;
+                for (let i = end - w + ((color + y) & 1); i < end; i += 2) {
+                    x[i] = (b[i] + right[i] * x[i + 1] + right[i - 1] * x[i - 1] +
+                        down[i] * x[i + w] + down[i - w] * x[i - w]) * inv[i];
+                }
+            }
+        }
+    }
+
+    function matrixRow(level, x, i) {
+        const {w, right, down, edge} = level;
+        const p = x[i];
+        return edge[i] * p + right[i] * (p - x[i + 1]) + right[i - 1] * (p - x[i - 1]) +
+            down[i] * (p - x[i + w]) + down[i - w] * (p - x[i - w]);
+    }
+
+    function cycle(level) {
+        level.x.fill(0);
+        smooth(level, false);
+        if (level.coarse) {
+            const {coarse, transfer, nearX, nearY, nearXY, w, end, x, b} = level;
+            coarse.b.fill(0);
+            for (let i = w; i < end; i++) {
+                const j = transfer[i];
+                if (!j) continue;
+                const r = (b[i] - matrixRow(level, x, i)) / 16;
+                coarse.b[j] += 9 * r;
+                coarse.b[nearX[i]] += 3 * r;
+                coarse.b[nearY[i]] += 3 * r;
+                coarse.b[nearXY[i]] += r;
+            }
+            cycle(coarse);
+            // The summed coarse conductances are twice the smooth-mode scale.
+            const c = coarse.x;
+            for (let i = w; i < end; i++) {
+                x[i] += (9 * c[transfer[i]] + 3 * (c[nearX[i]] + c[nearY[i]]) + c[nearXY[i]]) / 8;
+            }
+        } else {
+            for (let k = 0; k < 4; k++) smooth(level, false);
+            for (let k = 0; k < 4; k++) smooth(level, true);
+        }
+        smooth(level, true);
+    }
+
+    const pressure = new Float64Array(fine.length);
+    const delta = new Float64Array(fine.length), product = new Float64Array(fine.length);
+    const rhs = new Float64Array(fine.length);
+    const imbalance = new Float64Array(size), throughput = new Float64Array(size);
+    const cellEast = new Float64Array(size), cellNorth = new Float64Array(size);
+    const eastCount = new Uint8Array(size), northCount = new Uint8Array(size);
+    for (let i = 0; i < size; i++) {
+        if (hx[i]) { eastCount[i]++; eastCount[i + 1]++; }
+        if (hy[i]) { northCount[i]++; northCount[i + nx]++; }
+    }
+
+    function eastBoundary(i) {
+        const x = i % nx;
+        return (Number(x === nx - 1) - Number(x === 0)) * height[i] * east[i];
+    }
+    function northBoundary(i) {
+        return (Number(i < nx) - Number(i >= size - nx)) * height[i] * north[i];
+    }
+    function eastFlux(i) { return hx[i] * (east[i] + east[i + 1]) * 0.5; }
+    function southFlux(i) { return -hy[i] * (north[i] + north[i + nx]) * 0.5; }
+
+    function makeRhs() {
+        for (let i = 0; i < size; i++) rhs[i + nx] = source[i] - eastBoundary(i) - northBoundary(i);
+        for (let i = 0; i < size; i++) {
+            const a = i + nx;
+            if (hx[i]) {
+                const q = eastFlux(i);
+                rhs[a] -= q;
+                rhs[a + 1] += q;
+            }
+            if (hy[i]) {
+                const q = southFlux(i);
+                rhs[a] -= q;
+                rhs[a + nx] += q;
+            }
+        }
+    }
+
+    function measure() {
+        cellEast.fill(0);
+        cellNorth.fill(0);
+        for (let i = 0; i < size; i++) {
+            const p = pressure[i + nx], h = height[i];
+            const x = i % nx, ax = h * east[i], ay = h * north[i];
+            imbalance[i] = fine.edge[i + nx] * p + eastBoundary(i) + northBoundary(i) - source[i];
+            throughput[i] = Math.abs(source[i]);
+            if (x === 0) throughput[i] += Math.abs(h * p - ax);
+            if (x === nx - 1) throughput[i] += Math.abs(h * p + ax);
+            if (i < nx) throughput[i] += Math.abs(h * p + ay);
+            if (i >= size - nx) throughput[i] += Math.abs(h * p - ay);
+        }
+        for (let i = 0; i < size; i++) {
+            const a = i + nx, p = pressure[a];
+            if (hx[i]) {
+                const j = i + 1, q = eastFlux(i) + fine.right[a] * (p - pressure[a + 1]);
+                imbalance[i] += q;
+                imbalance[j] -= q;
+                throughput[i] += Math.abs(q);
+                throughput[j] += Math.abs(q);
+                const speed = q / Math.max(hx[i], 0.1);
+                cellEast[i] += speed;
+                cellEast[j] += speed;
+            }
+            if (hy[i]) {
+                const j = i + nx, q = southFlux(i) + fine.down[a] * (p - pressure[a + nx]);
+                imbalance[i] += q;
+                imbalance[j] -= q;
+                throughput[i] += Math.abs(q);
+                throughput[j] += Math.abs(q);
+                const speed = -q / Math.max(hy[i], 0.1);
+                cellNorth[i] += speed;
+                cellNorth[j] += speed;
+            }
+        }
+        let resid = 0, max = 0;
+        for (let i = 0; i < size; i++) {
+            const error = Math.abs(imbalance[i]);
+            max = Math.max(max, error);
+            resid = Math.max(resid, error / Math.max(throughput[i], 1e-6));
+            cellEast[i] /= eastCount[i] || 1;
+            cellNorth[i] /= northCount[i] || 1;
+        }
+        return {resid, divMax: max / cell};
+    }
+
+    let iters = 0;
+    function project(finalPass) {
+        makeRhs();
+        const {w, end, b, x} = fine;
+        let maxRhs = 0;
+        for (let i = w; i < end; i++) {
+            b[i] = rhs[i] - matrixRow(fine, pressure, i);
+            maxRhs = Math.max(maxRhs, Math.abs(b[i]));
+        }
+        const tolerance = Math.max(1e-10, maxRhs * (size < 1024 ? 1e-8 : 0.02));
+        const target = 0.008;
+        let previous = 0;
+        for (let step = 0; step <= 240; step++) {
+            let error = 0;
+            for (let i = w; i < end; i++) error = Math.max(error, Math.abs(b[i]));
+            if (error <= tolerance && (!finalPass || step % 4 === 0 || error < 3e-9)) {
+                const metrics = measure();
+                if (!finalPass || metrics.resid <= target) return metrics;
+            }
+            if (step === 240 || error === 0) break;
+            cycle(fine);
+            let dot = 0;
+            for (let i = w; i < end; i++) dot += b[i] * x[i];
+            const beta = step ? dot / previous : 0;
+            for (let i = w; i < end; i++) delta[i] = x[i] + beta * delta[i];
+            let denom = 0;
+            for (let i = w; i < end; i++) {
+                product[i] = matrixRow(fine, delta, i);
+                denom += delta[i] * product[i];
+            }
+            if (!(denom > 0) || !(dot > 0)) break;
+            const alpha = dot / denom;
+            for (let i = w; i < end; i++) {
+                pressure[i] += alpha * delta[i];
+                b[i] -= alpha * product[i];
+            }
+            previous = dot;
+            iters++;
+        }
+        return measure();
+    }
+
+    const de = new Float64Array(size), dn = new Float64Array(size);
+    // 밀어도 어긋남이 2할도 줄지 않는 점은 지형상 그 방향으로 흐를 수 없는 자리다.
+    // 계속 밀면 옆 물목만 끝없이 빨라지므로 그 점은 버리고 밀었던 만큼 되돌린다.
+    function judge(p) {
+        const miss = Math.sqrt((p.point.vE - cellEast[p.pin]) ** 2 + (p.point.vN - cellNorth[p.pin]) ** 2);
+        if (p.last >= 0 && miss > 0.1 && miss > 0.8 * p.last) p.off = true;
+        p.last = miss;
+    }
+    function feedback() {
+        de.fill(0);
+        dn.fill(0);
+        sum.fill(0);
+        for (const p of pins) {
+            const {pin, point, patch} = p;
+            judge(p);
+            const e = p.off ? -p.e : point.vE - cellEast[pin], n = p.off ? -p.n : point.vN - cellNorth[pin];
+            p.e += e;
+            p.n += n;
+            for (const row of patch.rows) {
+                for (let x = row.start; x <= row.end; x++) {
+                    const i = row.base + x;
+                    if (!wet[i]) continue;
+                    const w = patch.wx[x - patch.left] * row.wy;
+                    de[i] += e * w;
+                    dn[i] += n * w;
+                    sum[i] += w;
+                }
+            }
+        }
+        for (let i = 0; i < size; i++) {
+            const w = Math.max(1, sum[i]);
+            east[i] += de[i] / w;
+            north[i] += dn[i] / w;
+        }
+    }
+
+    if (useDrag) {
+        const baseEast = east.slice(), baseNorth = north.slice();
+        const drag = new Float64Array(size);
+        const omega = 1.405e-4;
+        for (let stage = 0; stage < 2; stage++) {
+            project(false);
+            if (pins.length) {
+                feedback();
+                project(false);
+                for (const p of pins) {
+                    judge(p);
+                    p.e = p.n = 0;
+                    p.last = -1;
+                }
+            }
+            for (let i = 0; i < size; i++) {
+                if (!wet[i]) continue;
+                const e = cellEast[i], n = cellNorth[i];
+                const factor = omega / (omega + cd * Math.sqrt(e * e + n * n) / height[i]);
+                drag[i] = stage ? Math.sqrt(drag[i] * factor) : factor;
+            }
+            for (let i = 0; i < size; i++) {
+                const a = i + nx;
+                if (hx[i]) fine.right[a] = hx[i] * (drag[i] + drag[i + 1]) * 0.5;
+                if (hy[i]) fine.down[a] = hy[i] * (drag[i] + drag[i + nx]) * 0.5;
+            }
+            // Only pressure is a warm start. Each reference stage resets the background.
+            east.set(baseEast);
+            north.set(baseNorth);
+            build(fine, true);
+        }
+    }
+
+    const rounds = pins.length ? NIT : 0;
+    let metrics;
+    for (let round = 0; round <= rounds; round++) {
+        metrics = project(round === rounds);
+        if (round === rounds) break;
+        feedback();
+    }
+    u.set(cellEast);
+    v.set(cellNorth);
+    return {u, v, iters, resid: metrics.resid, divMax: metrics.divMax};
+}
+// 성기게 뽑은 바탕 흐름을 칸마다 펴고, 예보가 없는 칸은 가까운 값으로 메운다
+function projBg(m,k){const N=m.nx*m.ny,o=new Float32Array(N),a=m[k],w=m.bw,h=m.bh,s=m.step;
+ for(let y=0;y<m.ny;y++)for(let x=0;x<m.nx;x++){const fx=x/s,fy=y/s,X=Math.min(w-2,Math.floor(fx)),Y=Math.min(h-2,Math.floor(fy)),tx=fx-X,ty=fy-Y;let p=0,q=0;
+  for(let j=0;j<2;j++)for(let i=0;i<2;i++){const v=a[(Y+j)*w+X+i],g=(i?tx:1-tx)*(j?ty:1-ty);if(v===v&&g>0){p+=v*g;q+=g;}} o[y*m.nx+x]=q>0?p/q:0;}
+ return o;}
+function projFill(a,w,h){const dx=[1,-1,0,0],dy=[0,0,1,-1];for(let n=0;n<w+h;n++){let left=0;const b=a.slice();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(a[i]===a[i])continue;let p=0,q=0;for(let d=0;d<4;d++){const X=x+dx[d],Y=y+dy[d];if(X<0||Y<0||X>=w||Y>=h)continue;const v=a[Y*w+X];if(v===v){p+=v;q++;}} if(q)b[i]=p/q;else left++;}
+  a.set(b);if(!left)break;}}
+function projRun(m){if(m.flat)m.depth=new Float32Array(m.nx*m.ny).fill(10);
+ projFill(m.bgE,m.bw,m.bh);projFill(m.bgN,m.bw,m.bh);
+ const r=solveFlow({nx:m.nx,ny:m.ny,cell:m.cell,solid:m.solid,depth:m.depth,eta:m.eta,rate:m.rate,pts:m.pts,bgU:projBg(m,'bgE'),bgV:projBg(m,'bgN'),opt:{Lk:1500,LR:m.LR,NIT:4,wmin:1,dry:1,rate:1,bgPow:0,cd:m.cd,scr:m.scr}});
+ const u=new Float32Array(m.gx*m.gy),v=new Float32Array(m.gx*m.gy);
+ for(let y=0;y<m.gy;y++)for(let x=0;x<m.gx;x++){const i=(y+m.H)*m.nx+x+m.H,j=y*m.gx+x;u[j]=r.u[i]*m.scale/0.5144;v[j]=-r.v[i]*m.scale/0.5144;if(!(Math.abs(u[j])+Math.abs(v[j])<9))throw Error('nan');}
+ postMessage({id:m.id,steps:1,done:true,u,v},[u.buffer,v.buffer]);}`;
+const WORKER_SRC=SOLVER_SRC+`
+const EX=[0,1,0,-1,0,1,-1,-1,1],EY=[0,0,1,0,-1,1,1,-1,-1],WT=[4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36],OPP=[0,3,4,1,2,7,8,5,6], SLX=[0,0,0,0,0,6,5,8,7], SLY=[0,0,0,0,0,8,7,6,5];
+const WARM=1800, WARM_SEED=900, AVG=800, EDDY_TAU=0.505, EDDY_CS=0.16, EDDY_WALL=0.05; let S=null, timer=null;
 function feq(f,i,r,u,v){const u2=1.5*(u*u+v*v),o=i*9;for(let q=0;q<9;q++){const e=3*(EX[q]*u+EY[q]*v);f[o+q]=WT[q]*r*(1+e+0.5*e*e-u2);}}
 function step(){const {gx,gy,N,solid,ux,uy}=S;let f=S.f,f2=S.f2;const inv=1/S.tau,tau=S.tau,K0=S.kfr,FX=S.fwx,FY=S.fwy,KZ=S.kz,a=S.anchor;
  for(let k=0;k<S.bcIdx.length;k++){const nb=S.bcNb[k];
@@ -3893,9 +4424,14 @@ function step(){const {gx,gy,N,solid,ux,uy}=S;let f=S.f,f2=S.f2;const inv=1/S.ta
    let pxx=0,pyy=0,pxy=0; for(let q=1;q<9;q++){const e=3*(EX[q]*ue+EY[q]*ve), d=f[o+q]-WT[q]*r*(1+e+0.5*e*e-u2); pxx+=d*EX[q]*EX[q]; pyy+=d*EY[q]*EY[q]; pxy+=d*EX[q]*EY[q];}
    om=1/(0.5*(tau+Math.sqrt(tau*tau+25.46*S.cs*S.cs*Math.sqrt(pxx*pxx+pyy*pyy+2*pxy*pxy)/r)));}
   for(let q=0;q<9;q++){const e=3*(EX[q]*ue+EY[q]*ve);f[o+q]+=(WT[q]*r*(1+e+0.5*e*e-u2)-f[o+q])*om;}}
+ if(S.cs)f2.fill(0);   // 벽에서 두 갈래가 한 칸에 모이므로 더해 담는다
  for(let y=0;y<gy;y++)for(let x=0;x<gx;x++){const i=y*gx+x;if(solid[i])continue;const o=i*9;
   for(let q=0;q<9;q++){const nx=x+EX[q],ny=y+EY[q];if(nx<0||ny<0||nx>=gx||ny>=gy)continue;const j=ny*gx+nx;
-   if(solid[j])f2[o+OPP[q]]=f[o+q];else f2[j*9+q]=f[o+q];}}
+   if(!solid[j]){f2[j*9+q]=f[o+q];continue;}
+   // 와류 모드: 비스듬히 부딪힌 물은 벽을 따라 미끄러지고 EDDY_WALL만큼만 붙잡힌다. 칸 가운데는 벽에서 6m라 벽 옆 얇은 층의 바깥이다
+   if(S.cs&&q>4){const a=y*gx+nx,b=ny*gx+x,sa=solid[a],sb=solid[b];
+    if(sa!==sb){const p=f[o+q],k=sa?b:a,d=sa?SLX[q]:SLY[q]; f2[k*9+d]+=p*(1-EDDY_WALL); f2[o+OPP[q]]+=p*EDDY_WALL; continue;}}
+   if(S.cs)f2[o+OPP[q]]+=f[o+q];else f2[o+OPP[q]]=f[o+q];}}
  S.f=f2;S.f2=f;S.steps++;
  if(S.steps>S.warm){for(let i=0;i<N;i++){S.au[i]+=ux[i];S.av[i]+=uy[i];}S.avgN++;}
 }
@@ -3921,11 +4457,15 @@ onmessage=e=>{const m=e.data;
    if(!timer)timer=setTimeout(run,0);}
  else if(m.type==='bc'&&S){S.id=m.id;S.bcIn=m.bcIn;S.bcU=m.bcU;S.bcV=m.bcV;S.fwx=m.fwx||0;S.fwy=m.fwy||0;S.kfr=m.kfr||0;S.steps=Math.min(S.steps,S.warm-900);if(S.steps<0)S.steps=0;S.avgN=0;S.au.fill(0);S.av.fill(0);
    if(!timer)timer=setTimeout(run,0);}
+ else if(m.type==='proj'){S=null;try{projRun(m);}catch(x){postMessage({id:m.id,bad:String(x&&x.message||x)});}}
  else if(m.type==='stop'){S=null;}
 };`;
 let simWorker=null, simJob=0;
-try{simWorker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})));}catch(e){simWorker=null;}
-if(simWorker)simWorker.onmessage=e=>{const m=e.data, J=SIM.job; if(!J||m.id!==J.id)return;
+function simWorkerNew(){try{const u=URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})), w=new Worker(u); w.onmessage=simGot; w.onerror=()=>{if(SIM.job&&simWorker===w)simGot({data:{id:SIM.job.id,bad:'worker'}});}; URL.revokeObjectURL(u); return w;}catch(e){return null;}}
+function simCancel(J){if(!J?.proj){simWorker?.postMessage({type:'stop'});return;} simWorker.terminate(); simWorker=simWorkerNew();}
+simWorker=simWorkerNew();
+function simGot(e){const m=e.data, J=SIM.job; if(!J||m.id!==J.id)return;
+  if(m.bad){SIM.projBad=m.bad; SIM.job=null; if(J.proj){J.tile.ext=null; SIM.pre=SIM.pre.filter(q=>q.tile!==J.tile);} if(J.pre||!J.proj)simPump(); else simTimeChanged(true); return;}   // 새 계산이 안 되는 구역은 옛 계산으로
   // (B) 미리 계산 잡: 화면(T.cur)·simCache 안 건드리고 저장만. 끝나면 다음 미리 계산으로
   if(J.pre){ if(m.done){ SIMDB.put(simKey(J.tile,J.t,J.h),{u:q16(m.u),v:q16(m.v),scale:J.scale,at:Date.now()}); SIM.job=null; simStatus(); simPump(); } return; }
   // H-11: 끝난 결과는 폰에 저장할 때와 똑같이 줄인 값(q16→f16)으로 화면에도 씀 → 다시 켜도 테두리 지문(h)이 같아 저장 결과를 찾음
@@ -3939,7 +4479,7 @@ if(simWorker)simWorker.onmessage=e=>{const m=e.data, J=SIM.job; if(!J||m.id!==J.
     SIMDB.put(simKey(T,J.t,J.h),{u:q16(m.u),v:q16(m.v),scale:J.scale,at:Date.now()});
     SIM.job=null;
     if(SIM.nestWait&&SIM.par.includes(T.key))simTimeChanged(true); else simPump();}
-  simStatus(); if(sel)updateUI(); updateBadge();};
+  simStatus(); if(sel)updateUI(); updateBadge();}
 const blockedRGB=(r,g,b)=>{ if(isWaterRGB(r,g,b))return false; const mx=Math.max(r,g,b),mn=Math.min(r,g,b),av=(r+g+b)/3;
   if(mn>=250)return false;                 // 흰 도로·다리 상판은 물을 막지 않음
   if(av<90)return false;                   // 검은 테두리·글자
@@ -3974,7 +4514,7 @@ function simExtent(){
   const {view,parents}=simRegions(lv);
   let s=90,n=-90,w=180,e=-180;
   for(const T of [...view.values(),...parents.values()]){
-    const a=map.unproject([T.ox,T.oy],T.lv), b=map.unproject([T.ox+DOM,T.oy+DOM],T.lv);
+    const m=PROJ.on&&T.lv===FIELD_LEVEL?PROJ.H*SC:0, a=map.unproject([T.ox-m,T.oy-m],T.lv), b=map.unproject([T.ox+DOM+m,T.oy+DOM+m],T.lv);
     s=Math.min(s,b.lat); n=Math.max(n,a.lat); w=Math.min(w,a.lng); e=Math.max(e,b.lng);
   }
   return view.size?{s,n,w,e}:null;
@@ -4006,7 +4546,7 @@ function eddyPump(){
   for(let i=0;i<N;i++){u0[i]=cur.u[i]*k; v0[i]=cur.v[i]*k;}
   EDDY.job={id:++EDDY.id,T,cur,scale:b.scale};
   cur.es=b.scale;
-  EDDY.w.postMessage({type:'init',id:EDDY.id,eddy:EDDY.steps,u0,v0,gx:T.gx,gy:T.gy,solid:T.solid,bcIdx:T.bcIdx,bcNb:T.bcNb,bcIn:b.bcIn,bcU:b.bcU,bcV:b.bcV,fwx:b.fwx,fwy:b.fwy,kfr:b.kfr,kz:T.kz||null,anchor:b.anchor});
+  EDDY.w.postMessage({type:'init',id:EDDY.id,eddy:EDDY.steps,u0,v0,gx:T.gx,gy:T.gy,solid:T.solid,bcIdx:T.bcIdx,bcNb:T.bcNb,bcIn:b.bcIn,bcU:b.bcU,bcV:b.bcV,fwx:b.proj?0:b.fwx,fwy:b.proj?0:b.fwy,kfr:b.proj?0:b.kfr,kz:b.proj?null:T.kz||null,anchor:b.proj?null:b.anchor});
 }
 function eddyStop(){if(EDDY.job){EDDY.job=null; EDDY.w?.postMessage({type:'stop'});}}
 function simStatus(){const V=SIM.view.map(k=>SIM.tiles.get(k)).filter(t=>t&&t.state!=='skip'&&t.state!=='failed'&&!t.nodata);
@@ -4031,7 +4571,7 @@ function simEnsureSoon(){clearTimeout(simEnsureTimer);simEnsureTimer=setTimeout(
 function simFocusChanged(){if(!moving&&simLevel()&&!SIM.view.length)simEnsure();}
 function simEnsure(){
   const lv=simLevel();
-  if(!simWorker||!lv){ SIM.par=[]; SIM.fb=[]; SIM.focus=[]; if(SIM.view.length){SIM.gen=(SIM.gen||0)+1;SIM.view=[];SIM.queue=[];SIM.pre=[];SIM.job=null;SIM.lastTile=null;simJob++;if(simWorker)simWorker.postMessage({type:'stop'});simStatus();updateBadge();} return; }
+  if(!simWorker||!lv){ SIM.par=[]; SIM.fb=[]; SIM.focus=[]; if(SIM.view.length){SIM.gen=(SIM.gen||0)+1;SIM.view=[];SIM.queue=[];SIM.pre=[];{const J=SIM.job;SIM.job=null;SIM.lastTile=null;simJob++;simCancel(J);}simStatus();updateBadge();} return; }
   const {view,focus,parents}=simRegions(lv);
   SIM.sz=lv; SIM.view=[...view.keys()]; SIM.par=[...parents.keys()]; SIM.focus=focus.map(t=>t.key);
   // 다른 단계에서 이미 계산해 둔, 화면에 걸치는 구역 → 계산 중 '대략 표시'
@@ -4084,6 +4624,70 @@ async function osmMask(T,soft){ // soft: 보충용 — 실패해도 구역 상�
     if(!edge&&comp.length<6)for(const c of comp)solid[c]=0;}
   return solid;
 }
+async function projDomain(T,solid){
+  if(!PROJ.on||T.lv===FIELD_LEVEL&&(!FINE.on||FINE.noCoast))return null;
+  const H=T.lv===FINE_LV?PROJ.FH:PROJ.H, e={lv:T.lv,H,ox:T.ox-H*SC,oy:T.oy-H*SC,gx:T.gx+2*H,gy:T.gy+2*H}, N=e.gx*e.gy;
+  const G=await depthGridReady(); if(G)await Promise.all(projBlocks(G,e).map(k=>blkEnsure(G,k)));
+  let S=solid;
+  if(H){ S=await coastMask(e); if(!S)return null; }
+  const depth=new Float32Array(N).fill(NaN);
+  for(let y=0;y<e.gy;y++){const la=map.unproject([e.ox,e.oy+(y+0.5)*SC],e.lv).lat; for(let x=0;x<e.gx;x++){const i=y*e.gx+x, X=x-H, Y=y-H;
+    if(X>=0&&Y>=0&&X<T.gx&&Y<T.gy)S[i]=solid[Y*T.gx+X];   // 이 구역 안은 화면 판별과 같은 칸
+    const lo=(e.ox+(x+0.5)*SC)/(256*2**e.lv)*360-180;
+    if(!S[i]&&G){ if(H&&e._miss?.[i]&&depthGridIsLand(G,la,lo)&&!(X>=0&&Y>=0&&X<T.gx&&Y<T.gy))S[i]=1; else{const d=depthGridDepth(G,la,lo); if(d!=null)depth[i]=d;} }}}
+  // 수심이 빈 물칸은 물길로 이어진 가장 가까운 칸의 수심을 쓴다(구역마다 다른 중앙값을 쓰면 경계가 어긋난다)
+  const q=[]; for(let i=0;i<N;i++)if(!S[i]&&depth[i]===depth[i])q.push(i);
+  for(let k=0;k<q.length;k++){const i=q[k],x=i%e.gx; for(const j of [x?i-1:-1,x<e.gx-1?i+1:-1,i-e.gx,i+e.gx])if(j>=0&&j<N&&!S[j]&&depth[j]!==depth[j]){depth[j]=depth[i];q.push(j);}}
+  delete e._miss; e.solid=S; e.depth=depth;
+  return e;
+}
+function projBlocks(G,e){const a=map.unproject([e.ox-SC,e.oy-SC],e.lv), b=map.unproject([e.ox+(e.gx+1)*SC,e.oy+(e.gy+1)*SC],e.lv), keys=new Set();
+  for(let J=Math.floor((a.lng-G.glon0)/G.dlon)-1;J<=(b.lng-G.glon0)/G.dlon+1;J++)for(let I=Math.floor((b.lat-G.glat0)/G.dlat)-1;I<=(a.lat-G.glat0)/G.dlat+1;I++)keys.add(blkKeyOf(G,I,J));
+  return [...keys].filter(k=>G.set.has(k));}
+// 이 구역(둘레 포함)에 걸친 예보 칸의 점만으로 만든 보간. 다른 곳을 먼저 열었어도 값이 같다
+function projField(T,a,b){
+  if(T.pf&&T.pfRun===ROMS.run&&T.pfRev===ROMS.memRev)return T.pf;
+  const P=[]; let times=null;
+  for(let X=Math.floor(a.lng/0.1);X<=Math.floor(b.lng/0.1);X++)for(let Y=Math.floor(b.lat/0.1);Y<=Math.floor(a.lat/0.1);Y++){
+    const f=ROMS.mem.get('p66_'+X+'_'+Y); if(!f||!f.items.length)continue; const j=raJs(f); if(!times)times=j.times; else if(!raSameTimes(j.times,times))continue;
+    for(const p of j.points)if(Math.floor(p.lon/0.1)===X&&Math.floor(p.lat/0.1)===Y)P.push(p);}
+  P.sort((p,q)=>p.lat-q.lat||p.lon-q.lon);
+  const F=buildInterp(P,0.05,0.03); F.times=times||[]; F.P=P; T.pf=F; T.pfRun=ROMS.run; T.pfRev=ROMS.memRev; return F;
+}
+// 새 계산에 넘길 것: 성긴 바탕 흐름 · 예보점 · 조위와 그 변화율. 단위 m/s
+function projInput(T,th,cellM,dr){
+  const e=T.ext, F=e.lv===FINE_LV, step=F?PROJ.FSTEP:PROJ.STEP, w=Math.ceil((e.gx-1)/step)+1, h=Math.ceil((e.gy-1)/step)+1, bgE=new Float32Array(w*h).fill(NaN), bgN=bgE.slice(), KN=0.5144, dE=dr?dr.vE:0, dN=dr?dr.vN:0;
+  const at=(x,y)=>map.unproject([e.ox+(x+0.5)*SC,e.oy+(y+0.5)*SC],e.lv);
+  const pts=[], a=at(0,0), b=at(e.gx,e.gy), cfL=!F&&CF.on&&CF.st?CF.st.filter(s=>s.la<=a.lat&&s.la>=b.lat&&s.lo>=a.lng&&s.lo<=b.lng):null;   // 이 구역이 받아 둔 지점만
+  // 6: 예보(ROMS)에는 바람이 이미 들어 있다. 조류 지점(조석만 계산한 값)에만 바람을 더한다
+  const pf=F?null:projField(T,a,b), wind=v=>v&&dr?{vE:v.vE+dE,vN:v.vN+dN}:v;
+  const cor=(la,lo)=>{const v=interpAt(pf,la,lo,th), c=cfL?.length?cfVecAt(la,lo,th,cfL):null; if(!c)return v; const w=wind(c); if(!v)return c.w>=0.25?w:null;
+    const K=CFB.cap*c.w; return {vE:v.vE+K*(w.vE-v.vE),vN:v.vN+K*(w.vN-v.vN)};};
+  // 12m 구역의 바탕(47m 결과)에는 바람이 이미 들어 있다
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ll=at(x*step,y*step), v=F?projParent(ll,th,T.parents):cor(ll.lat,ll.lng); if(v&&!v.pend){bgE[y*w+x]=v.vE*KN; bgN[y*w+x]=v.vN*KN;}}
+  const put=(la,lo,v)=>{if(!v||v.pend)return; const P=map.project([la,lo],e.lv), x=(P.x-e.ox)/SC, y=(P.y-e.oy)/SC;
+    if(x>1&&y>1&&x<e.gx-1&&y<e.gy-1&&!e.solid[(y|0)*e.gx+(x|0)])pts.push({x,y,vE:v.vE*KN,vN:v.vN*KN});};
+  if(!F)for(const p of pf.P)put(p.lat,p.lon,cor(p.lat,p.lon));
+  if(CF.on&&CF.st){const ms=t0.getTime()+th*3600e3; for(const s of CF.st){if(s.la>a.lat||s.la<b.lat||s.lo<a.lng||s.lo>b.lng)continue; const S=CF.ser.get(s.c); if(S&&S.t&&S.t.length)put(s.la,s.lo,wind(cfAt(S,ms)));}}
+  pts.sort((p,q)=>p.y-q.y||p.x-q.x);
+  let eta=0, rate=0; const ser=T.tide, ms=t0.getTime()+th*3600e3;
+  if(ser){const z=tideAtMs(ser,ms), z0=tideAtMs(ser,ms-6e5), z1=tideAtMs(ser,ms+6e5); if(z!=null){eta=z-T.msl; if(z0!=null&&z1!=null)rate=(z1-z0)/1200;}}
+  return {H:e.H,nx:e.gx,ny:e.gy,cell:cellM,step,bw:w,bh:h,bgE,bgN,pts,eta,rate,cd:PROJ.CD,LR:PROJ.LR,scr:e.lv===FINE_LV?0:PROJ.SCR,flat:!DEPTH.on};
+}
+const projParent=(ll,th,ps)=>{const P=map.project(ll,FIELD_LEVEL), v=withLv(FIELD_LEVEL,()=>currentAtWorld(P.x,P.y,ll.lat,ll.lng,th)); return v&&!v.pend?v:nestAt(ll.lat,ll.lng,ps)||simBaseAt(ll.lat,ll.lng,th);};
+const tideOk=T=>!!T.tide&&tideAtMs(T.tide,t0.getTime()+sT()*6e4)!=null;
+// 이 구역의 조위. 하루 평균을 평균해수면으로 본다(수심 자료의 기준)
+async function projTide(T){
+  const c=map.unproject([T.ox+DOM/2,T.oy+DOM/2],T.lv), off=[]; for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)off.push([i,j]);
+  off.sort((p,q)=>p[0]**2+p[1]**2-q[0]**2-q[1]**2||p[0]-q[0]||p[1]-q[1]);   // 조위가 없는 자리면 가까운 옆자리 것을 쓴다(늘 같은 차례)
+  let s=null; for(const [i,j] of off){const st=nearestStation(c.lat+i*0.1,c.lng+j*0.1,0.1); s=st&&await tideSeries(st.c); if(s&&s.t.length)break; s=null; if(!tbUse())break;}
+  T.tide=null; if(!s)return;
+  let sum=0,n=0; for(let i=0;i<s.t.length;i++){sum+=s.h[i];n++;} T.tide=s; T.msl=sum/n*s.unit;
+}
+function simPost(T,b,id){
+  if(b.proj){const e=T.ext; SIM.job.proj=true; simWorker.postMessage({type:'proj',id,gx:T.gx,gy:T.gy,solid:e.solid,depth:e.depth,scale:b.scale,...b.proj}); return;}
+  simWorker.postMessage({type:'init',id,gx:T.gx,gy:T.gy,solid:T.solid,bcIdx:T.bcIdx,bcNb:T.bcNb,bcIn:b.bcIn,bcU:b.bcU,bcV:b.bcV,fwx:b.fwx,fwy:b.fwy,kfr:b.kfr,kz:T.kz||null,anchor:b.anchor});
+}
 async function simBuildTile(T){
   const {key,lv,ox,oy,gx,gy}=T; T.state='mask';
   if(simDomCache.has(key)){
@@ -4126,7 +4730,7 @@ async function simBuildTile(T){
   const bcIdx=Int32Array.from(bc), bcN=new Int8Array(bc.length*2), bcNb=new Int32Array(bc.length);
   for(let q=0;q<bc.length;q++){const i=bc[q],X=i%gx,Y=(i/gx)|0,nx=(X===0)-(X===gx-1),ny=(Y===0)-(Y===gy-1);
     bcN[q*2]=nx;bcN[q*2+1]=ny; const j=(Y+ny)*gx+(X+nx); bcNb[q]=solid[j]?-1:j;}
-  const g={solid,trapped,trapN,bcIdx,bcN,bcNb}; simDomPut(key,g); Object.assign(T,g); await simDepthWait(T); T.state='ready';
+  const g={solid,trapped,trapN,bcIdx,bcN,bcNb,ext:await projDomain(T,solid)}; simDomPut(key,g); Object.assign(T,g); await simDepthWait(T); T.state='ready';
   simTimeChanged(true);
 }
 // ── 수심 반영 (11-19, REQ-54): 국립해양조사원 '자연과학용 수심정보'(150m 간격) → 칸마다 바닥 마찰 ──
@@ -4272,7 +4876,7 @@ function stationForcing(T,stations,cellM,scale){
 function simBC(T,th){
   // 모든 경계 입력 블록이 같은 회차로 준비된 이후에만 계산한다.
   if(CONF.realData){
-    const a=map.unproject([T.ox,T.oy],T.lv), b=map.unproject([T.ox+DOM,T.oy+DOM],T.lv);
+    const m=(T.ext?.H||0)*SC, a=map.unproject([T.ox-m,T.oy-m],T.lv), b=map.unproject([T.ox+DOM+m,T.oy+DOM+m],T.lv);
     for(let x=Math.floor(a.lng/0.1);x<=Math.floor(b.lng/0.1);x++){
       for(let y=Math.floor(b.lat/0.1);y<=Math.floor(a.lat/0.1);y++){
         const f=ROMS.mem.get('p66_'+x+'_'+y);
@@ -4303,7 +4907,7 @@ function simBC(T,th){
   const lat=map.unproject([T.ox,T.oy],T.lv).lat;
   const cellM=156543.03*Math.cos(lat*Math.PI/180)*SC/2**T.lv;
   const anchor=stationForcing(T,AN,cellM,scale);
-  return {bcU,bcV,bcIn,scale,fwx,fwy,kfr,anchor};
+  return {bcU,bcV,bcIn,scale,fwx,fwy,kfr,anchor,proj:T.ext&&CONF.realData?projInput(T,th,cellM,dr):null};
 }
 // '자료 부족' 칸: 예보 점에서 멀어(약 3km+) 예보만으로는 값을 알 수 없던 곳 → 계산은 하되 흐리게·카드에 표시
 const FS=3; // 3칸(단계16에서 약 70m)마다 판별
@@ -4316,10 +4920,11 @@ function bcHash(b,T){let h=2166136261;const add=v=>{h=Math.imul(h^(Math.round(v*
   if(b.anchor)for(let i=0;i<b.anchor.rate.length;i++){
     if(b.anchor.rate[i]){add(i);add(b.anchor.rate[i]);add(b.anchor.east[i]);add(b.anchor.south[i]);}
   }
+  if(b.proj){const p=b.proj; for(let i=0;i<p.bgE.length;i++){add(p.bgE[i]||0);add(p.bgN[i]||0);} for(const q of p.pts){add(q.x);add(q.y);add(q.vE);add(q.vN);} add(p.eta);add(p.rate*1e3);add(p.flat?1:0);}
   return h>>>0;}
 // 시간이 바뀌거나 자료가 바뀌면: 화면 구역마다 저장 결과 확인 → 없는 구역만 계산 줄에 세움
 async function loadTileForcing(T){
-  const a=map.unproject([T.ox,T.oy],T.lv), b=map.unproject([T.ox+DOM,T.oy+DOM],T.lv);
+  const m=(T.ext?.H||0)*SC, a=map.unproject([T.ox-m,T.oy-m],T.lv), b=map.unproject([T.ox+DOM+m,T.oy+DOM+m],T.lv);
   if(WIND.on)await windLoad((a.lat+b.lat)/2,(a.lng+b.lng)/2,T);
   if(CF.on){
     const stations=await cfStations();
@@ -4327,6 +4932,7 @@ async function loadTileForcing(T){
       if(s.la>=b.lat-0.06&&s.la<=a.lat+0.06&&s.lo>=a.lng-0.08&&s.lo<=b.lng+0.08)await cfSeries(s.c);
     }
   }
+  if(T.ext){await projTide(T).catch(()=>{}); clearTimeout(T.tideTimer); if(!tideOk(T))T.tideTimer=setTimeout(()=>{if(SIM.tiles.get(T.key)===T&&SIM.view.length)simTimeChanged(true);},605e3);}
   T.stationsReady=true;
 }
 function simTimeChanged(first){
@@ -4347,11 +4953,11 @@ function simTimeChanged(first){
   const keys=new Set(SIM.par.concat(SIM.view)); SIM.nestWait=false;
   const prov=[];  // D-05·D-06: 지금 그릴 것이 없는 구역 — 저장된 가까운 칸으로 먼저 메운다
   for(const k of keys){const T=SIM.tiles.get(k); if(!T||T.state!=='ready')continue;
-    const forcingKey=[ROMS.run,CF.on,WIND.on,WIND.on?kmaBase().date+kmaBase().time:''].join('|');
+    const forcingKey=[ROMS.run,CF.on,WIND.on,WIND.on?kmaBase().date+kmaBase().time:'',T.ext?t0.getTime()+'/'+VDAY.k+(tideOk(T)?'':'/'+Math.floor(Date.now()/6e5)):''].join('|');
     if(CONF.realData&&T.forcingKey!==forcingKey){
       if(!T.loadingForcing){
         T.loadingForcing=true;T.stationsReady=false;T.wind=null;
-        loadTileForcing(T).then(()=>{T.forcingKey=forcingKey;}).finally(()=>{
+        loadTileForcing(T).then(()=>{T.forcingKey=tideOk(T)?forcingKey.replace(/(\/\d+)\/\d+$/,'$1'):forcingKey;}).finally(()=>{
           T.loadingForcing=false;simTimeChanged(true);
         });
       }
@@ -4372,7 +4978,7 @@ function simTimeChanged(first){
     SIM.queue.push({tile:T,b,h,t:tS});}
   if(missing)SIM.pendingAt=performance.now();
   // 지금 계산 중인 일이 더 이상 필요 없으면 멈추고 다음으로
-  if(SIM.job&&!SIM.queue.some(q=>q.tile===SIM.job.tile&&q.h===SIM.job.h&&q.t===SIM.job.t)){SIM.job=null;if(!SIM.queue.length){simWorker.postMessage({type:'stop'});SIM.lastTile=null;}}
+  if(SIM.job&&!SIM.queue.some(q=>q.tile===SIM.job.tile&&q.h===SIM.job.h&&q.t===SIM.job.t)){const J=SIM.job;SIM.job=null;if(J.proj||!SIM.queue.length){simCancel(J);SIM.lastTile=null;}}
   else if(SIM.job)SIM.queue=SIM.queue.filter(q=>!(q.tile===SIM.job.tile&&q.t===SIM.job.t));
   // 선택 지점에 필요한 구역을 우선하고, 나머지는 화면 가운데부터 처리합니다.
   const priority=new Set(SIM.focus);
@@ -4421,12 +5027,12 @@ function provTiles(){return SIM.view.map(k=>SIM.tiles.get(k)).filter(T=>T&&T.cur
 // (시험 후 제외) 성긴 단계 결과에서 출발하는 '이어서 계산'은 32% 빨랐지만, 출발값에 따라 같은 곳 결과가 최대 40% 달라져서
 // '같은 곳은 언제나 같은 값' 원칙과 충돌 → 항상 같은 출발값(경계 평균의 절반)에서 계산. 대신 폰 저장으로 재계산 자체를 없앰
 function simPump(){
-  if(SIM.job)return;
+  if(SIM.job||!simWorker)return;
   if(!SIM.queue.length){simPrefetchPump();return;} // 볼 것 다 끝나면 다음 시각 미리 계산
   const q=SIM.queue.shift(), T=q.tile, id=++simJob, b=q.b; SIM.job={id,tile:T,h:q.h,t:q.t,scale:b.scale};
   SIM.jobsRun=(SIM.jobsRun||0)+1;
   // 늘 같은 출발점에서 계산 (같은 구역·같은 예보면 같은 결과)
-  simWorker.postMessage({type:'init',id,gx:T.gx,gy:T.gy,solid:T.solid,bcIdx:T.bcIdx,bcNb:T.bcNb,bcIn:b.bcIn,bcU:b.bcU,bcV:b.bcV,fwx:b.fwx,fwy:b.fwy,kfr:b.kfr,kz:T.kz||null,anchor:b.anchor});
+  simPost(T,b,id);
   SIM.lastTile=T.key;
 }
 // ── (B) 다음 시각 미리 계산 ──────────────────────────────────────────
@@ -4445,19 +5051,18 @@ function simPrefetchStart(){
   const q=SIM.pre.shift(), T=q.tile, id=++simJob, b=q.b;
   SIM.job={id,tile:T,h:q.h,t:q.t,scale:b.scale,pre:true};
   PRE.done++;
-  simWorker.postMessage({type:'init',id,gx:T.gx,gy:T.gy,solid:T.solid,bcIdx:T.bcIdx,bcNb:T.bcNb,bcIn:b.bcIn,bcU:b.bcU,bcV:b.bcV,fwx:b.fwx,fwy:b.fwy,kfr:b.kfr,kz:T.kz||null,anchor:b.anchor});
+  simPost(T,b,id);
 }
-function simPrefetchBuild(){
+async function simPrefetchBuild(){
   const gen=SIM.preGen=SIM.gen, tS=sT();
   const keys=[...new Set(SIM.focus.concat(SIM.view))];       // 지금 보는(초점) 구역 위주
-  const cands=[], anSave=new Map();                          // simBC가 T.anchors(진단용)를 바꾸므로 뒤에 원복
-  for(const k of keys){const T=SIM.tiles.get(k); if(T)anSave.set(T,T.anchors);}
+  const cands=[];
   for(let step=1;step<=PRE.hours;step++){const t=tS+step*60, th=t/60;  // 가까운 시각부터
-    for(const k of keys){const T=SIM.tiles.get(k); if(!T||T.state!=='ready')continue;
-      const b=simBC(T,th); if(!b)continue; const h=bcHash(b,T);
+    if(step>1){await new Promise(r=>setTimeout(r,30)); if(gen!==SIM.gen)return; if(moving||SIM.job||SIM.queue.length||SIM.wantT!==tS){SIM.preGen=-1;return;}}   // 한 시각씩 준비해 화면을 막지 않는다
+    for(const k of keys){const T=SIM.tiles.get(k); if(!T||T.state!=='ready'||T.parents)continue;   // 12m 구역은 그 시각의 47m 결과가 없다
+      const an=T.anchors, b=simBC(T,th); T.anchors=an; if(!b)continue; const h=bcHash(b,T);   // 화면용 진단값(anchors)은 그대로 둔다
       if(T.cur&&T.cur.t===t&&T.cur.h===h&&T.cur.done)continue;
       cands.push({tile:T,b,h,t,step});}}
-  for(const [T,a] of anSave)T.anchors=a;                     // 현재 시각 진단값 원복
   if(!cands.length)return;
   // 폰 저장소에 이미 있는 건 빼고(그 시각은 미리 돼 있음), 없는 것만 미리 계산
   Promise.all(cands.map(q=>SIMDB.get(simKey(q.tile,q.t,q.h)).then(r=>[q,r&&r.u]))).then(rs=>{

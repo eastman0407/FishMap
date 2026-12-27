@@ -52,7 +52,7 @@ def api(route):
         body=urllib.request.urlopen(u.replace('https://apis.data.go.kr/1192136/roms/GetRomsApiService',MOCK_URL+'/roms')).read()
         return route.fulfill(body=body,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
     if 'tideFcstHghLw' in u:
-        HITS['tide']+=1
+        HITS['tide']+=q.get('obsCode')=='DT_0061'  # 자료가 있는 관측소만 센다. '자료 없음'은 저장하지 않으므로 구역별 조위(2026-12-27)가 다시 묻는 것이 맞다
         return route.fulfill(body=json.dumps(tide(q),ensure_ascii=False),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
     return route.fulfill(body=json.dumps({'response':{'header':{'resultCode':'03'}}}),content_type='application/json',headers={'Access-Control-Allow-Origin':'*'})
 res=[]
