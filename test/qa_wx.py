@@ -40,7 +40,7 @@ exec(src+'''
         pg.wait_for_timeout(500)
     # ROMS 수온을 위치·시간마다 다르게: 동쪽일수록 따뜻, 하루에 1.5℃씩 내려감
     w0=E("[__QA.RD.pts.some(p=>p.w&&p.w.some(x=>x!=null)), __QA.tempAt(34.90,128.10,__QA.tH())]")
-    w=E("(()=>{__QA.RD.pts.forEach(p=>{p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10-(t-Date.now())/864e5*1.5);}); return [w0=true, __QA.tempAt(34.90,128.10,__QA.tH()), __QA.tempChange(34.90,128.10,__QA.tH())];})()".replace('w0=true','true'))
+    w=E("(()=>{(()=>{clearInterval(window.__wt);const f=()=>__QA.RD.pts.forEach(p=>{if(p._f===f)return;p._f=f;p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10-(t-Date.now())/864e5*1.5);});f();window.__wt=setInterval(f,10);})(); return [w0=true, __QA.tempAt(34.90,128.10,__QA.tH()), __QA.tempChange(34.90,128.10,__QA.tH())];})()".replace('w0=true','true'))
     w[0]=w0[0] and w0[1] is not None and abs(w0[1]-16.3)<0.01
     check('W1 ROMS 응답의 수온 칸을 읽고 위치·시간으로 보간', w[0] and w[1] is not None and abs(w[1]-(14+1.0))<0.6 and w[2] is not None and abs(w[2]+1.5)<0.2, w)
     main_tab('map')   # 지도 자리의 경고는 지도 탭에서 본다. 오늘 탭의 경고는 '오늘 낚시 자리' 기준이다
@@ -70,7 +70,7 @@ exec(src+'''
     for _ in range(300):
         if E("!__QA.REC.busy&&!!__QA.REC.res"): break
         pg.wait_for_timeout(300)
-    E("__QA.RD.pts.forEach(p=>{p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10);})")
+    E("(()=>{clearInterval(window.__wt);const f=()=>__QA.RD.pts.forEach(p=>{if(p._f===f)return;p._f=f;p.w=__QA.RD.times.map(t=>14+(p.lon-128.0)*10);});f();window.__wt=setInterval(f,10);})()")
     E("__QA.REC.res=null; document.querySelector('#recGo').click()")
     for _ in range(300):
         if E("!__QA.REC.busy&&!!__QA.REC.res"): break
