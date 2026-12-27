@@ -9,6 +9,7 @@
   - 북한 쪽은 해안선 자료가 없다. 타일이 닿는 곳은 한강 하구뿐이라 강 가운데 선(RIVER) 위만 막는다.
     (처음에는 북위 37.7° 위 전체에 옛 방식을 남겨, 고성 북쪽·백령·연평·석모수로 바다가 뭍이었다)
   - 선 굵기(한 칸) 때문에 바다와 끊긴 항 안쪽 물(BASIN)은 지도 그림으로 확인한 곳만 물로 둔다.
+얇은 구조물: 칸보다 좁은 둑·안벽·바위는 종류와 상관없이 벽(2)으로 남긴다(2026-12-27).
 사용: python tools/make_coast_tiles12.py --coast <해안선 geojson.gz> --bada DB/BADA2024_v1.1.txt.gz --out <dir> [--cache <dir>]"""
 import argparse, gzip, json, math, os, time, zlib
 import numpy as np
@@ -57,6 +58,8 @@ for i, e in enumerate(loose):
     lo, la = lonlat(*e); near = [f for j, f in enumerate(loose) if j != i and np.hypot(*(e - f)) < 30]
     if near: SEG.append(np.array([e, near[0]])); CAT.append(0)
     elif la > 37.7: SEG.append(np.array([e, [e[0], (TY0 - 1) * TILE]])); CAT.append(0)
+def length_m(v): return float(np.hypot(*np.diff(v, axis=0).T).sum()) * 11.7 * math.cos(math.radians(lonlat(*v[0])[1]))
+THIN = [CAT[i] != 0 and (CAT[i] not in (54, 99) or length_m(v) >= 60) for i, v in enumerate(SEG)]
 by_tile = {}
 for i, v in enumerate(SEG):
     for bx in range(int((v[:, 0].min() - G) // TILE), int((v[:, 0].max() + G) // TILE) + 1):
@@ -119,6 +122,15 @@ for (bx, by) in sorted(want):
     line = draw((bx, by), ids, MARGIN); wall = draw((bx, by), wi, MARGIN); body = draw((bx, by), wi, MARGIN, True)
     nb = ndimage.binary_dilation(water, structure=cross); st = np.ones((n, n), np.uint8); st[water] = 0
     st[line & nb & ~water] = 0; st[wall & nb] = 2; st[body] = 2
+    # 얇은 구조물(2026-12-27): 폭이 칸보다 좁으면 선이 구조물 전체를 덮어 위 줄에서 통째로 물이 됐다(삼천포구항 서쪽 둑, 종류 15 안벽).
+    # 선 둘레에 2×2칸 이상의 뭍이 없으면 종류와 상관없이 벽으로 남긴다. 자연 바위(54·99)는 둘레 60m 이상만
+    solid_land = ndimage.binary_opening(~region & ~line, structure=np.ones((2, 2), bool))
+    thin = draw((bx, by), [i for i in ids if THIN[i]], MARGIN) & ~ndimage.binary_dilation(solid_land, structure=np.ones((3, 3), bool)) & (st == 0) & ~nm
+    if thin.any():   # 벽 때문에 바다와 끊긴 포구가 생기면(비양도) 그 둘레의 벽만 도로 연다
+        l0, _ = ndimage.label(st == 0); c0 = np.bincount(l0.ravel()); c0[0] = 0; main = l0 == c0.argmax(); st[thin] = 2
+        l1, _ = ndimage.label(st == 0); c1 = np.bincount(l1[main], minlength=l1.max() + 1); c1[0] = 0; c1[c1.argmax()] = 0
+        rim = np.unique(np.concatenate([l1[0], l1[-1], l1[:, 0], l1[:, -1]])); c1[rim] = 0
+        lost = np.isin(l1, np.nonzero(c1 >= 4)[0]); st[thin & ndimage.binary_dilation(lost, structure=np.ones((3, 3), bool), iterations=2)] = 0
     # 모서리 열기: 벽 칸 둘이 대각선으로만 맞닿아 항 안팎 물을 갈라놓으면 한 칸을 연다(칸이 실제 방파제 폭보다 굵다, 석병항 2026-12-18)
     for _ in range(4):
         chg = 0

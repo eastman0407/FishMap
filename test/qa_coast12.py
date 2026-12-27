@@ -18,6 +18,9 @@ P=json.load(open('test/tools/coast12_points.json',encoding='utf-8'))['점']; got
 good=sum((c>0)==(w>0) for w,c,_,_ in use); wet=[g[2:] for g in use if g[0]==1 and g[1]==0]
 ck('C3 전국 무작위 점이 지도와 98% 넘게 맞음',len(use)>1850 and good>=len(use)*.98,[good,len(use)])
 ck('C4 뭍을 바다로 본 곳이 0.6% 아래',len(wet)<=len(use)*.006,[len(wet),wet[:8]])
+def wall(pts): return [max(cell(a+i*5e-5,b+j*5e-5) for i in (-1,0,1) for j in (-1,0,1)) for a,b in pts]
+v=wall([(34.9260,128.0640),(34.9255,128.0640),(34.9250,128.0640)]); g=[cell(34.92640,128.0640),cell(34.9255,128.0650),cell(34.9255,128.0625)]
+ck('C10 삼천포구항 서쪽 둑(한 칸보다 얇고 종류가 방파제가 아님)이 벽이고, 다리 밑 틈과 양쪽은 물',all(x==2 for x in v) and g==[0,0,0],[v,g])
 LOW=zlib.decompress(open('app/src/main/assets/coast-low.bin','rb').read())
 def low(la,lo):
     n=2**25/192; X=int((lo+180)/360*n)-147840; s=math.sin(math.radians(la)); Y=int((0.5-math.log((1+s)/(1-s))/(4*math.pi))*n)-67008
@@ -47,6 +50,11 @@ exec(src+'''
         w="(()=>{const p=_map.latLngToContainerPoint([%f,%f]); return __QA.isWater(p.x,p.y);})()"
         got=[E(w%(la,lo)),E(w%sea) if sea else None]
         check(f'C9 지도 그림 없이 확대 {z}: 뭍에는 흐름선 없음, 바다에는 있음', got[0] is False and got[1] in (True,None), got)
+    go(16,34.9255,128.0650,800); until('__QA.SIM.view.length>0',20)
+    W="""(()=>{const f=(la,lo)=>{const p=_map.project([la,lo],15);for(const T of __QA.SIM.tiles.values()){if(T.lv!==15||!T.solid)continue;const i=Math.floor((p.x-T.ox)/12),j=Math.floor((p.y-T.oy)/12);if(i>=0&&j>=0&&i<T.gx&&j<T.gy)return T.solid[j*T.gx+i];}return null;};
+      return [f(34.9260,128.0640),f(34.9255,128.0640),f(34.9250,128.0640),f(34.9255,128.0650)];})()"""
+    until("("+W+")[3]!==null",40); r=E(W)
+    check('C11 유속 계산 지도에서도 둑은 벽이고 항 안은 물', r==[1,1,1,0], r)
     check('C7 스크립트 오류 없음', not errs, errs[:3])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

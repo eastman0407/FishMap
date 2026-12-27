@@ -3906,7 +3906,7 @@ const SIMDB={db:null,ok:true,open(){if(SIMDB.db||!SIMDB.ok||!window.indexedDB)re
     c.onsuccess=()=>{const cur=c.result;if(cur){all.push([cur.key,cur.value.at]);if(Date.now()-cur.value.at>maxDays*86400000){cur.delete();n++;}cur.continue();}
       else{const live=all.filter(a=>Date.now()-a[1]<=maxDays*86400000).sort((a,b)=>a[1]-b[1]);for(let i=0;i<live.length-maxN;i++){st.delete(live[i][0]);n++;}res(n);}};
     c.onerror=()=>res(n);}catch(e){res(n);}});}};
-const SIMV='v71';
+const SIMV='v72';
 const simKey=(T,t,h)=>`${SIMV}${T.lv===FINE_LV?'f1':''}|${T.key}|${t0.getTime()+t*60000}|${h}`;
 // D-05: 저장된 결과를 '가까운 칸'으로 받아들이는 한계. 예보 칸이 10분이므로 한 칸까지만 받는다.
 // 넓히면 "묵었다"가 조용히 커진다 — 경계 문제는 한 칸이면 다 덮인다.
@@ -4637,12 +4637,30 @@ async function coastMask(T){
   const k=SC/3, c0=Math.round(ox/3), r0=Math.round(oy/3), tl=new Map();
   for(let bx=Math.floor(c0/512);bx<=Math.floor((c0+gx*k-1)/512);bx++)for(let by=Math.floor(r0/512);by<=Math.floor((r0+gy*k-1)/512);by++){
     const t=await fineTile(bx,by); if(t===false)return null; tl.set(bx+'_'+by,t);}
-  const N=gx*gy, solid=new Uint8Array(N), miss=new Uint8Array(N);
+  const N=gx*gy, solid=new Uint8Array(N), miss=new Uint8Array(N), mix=[];
   for(let y=0;y<gy;y++)for(let x=0;x<gx;x++){let land=0,wall=0,none=0;
     for(let dy=0;dy<k;dy++)for(let dx=0;dx<k;dx++){const cx=c0+x*k+dx, cy=r0+y*k+dy, t=tl.get(Math.floor(cx/512)+'_'+Math.floor(cy/512));
       if(!t){none++;continue;} const v=t[(cy&511)*512+(cx&511)]; if(v===1)land++; else if(v===2)wall++;}
-    const i=y*gx+x; solid[i]=wall>=2||land+wall>=4?1:0; if(none===k*k)miss[i]=1;}
+    const i=y*gx+x; solid[i]=wall>=2||land+wall>=4?1:0; if(none===k*k)miss[i]=1; else if(solid[i]&&land+wall<k*k)mix.push(i);}
+  openMouths(solid,gx,gy,k,mix,(cx,cy)=>{cx+=c0;cy+=r0;const t=tl.get(Math.floor(cx/512)+'_'+Math.floor(cy/512));return !t||!t[(cy&511)*512+(cx&511)];});
   T._miss=miss; return solid;
+}
+// 포구 입구: 벽이 된 47m 칸이라도 그 안의 12m 물길이 양쪽 물을 실제로 이으면 연다(2026-12-27). 둘레 8칸으로 이미 이어진 자리는 두고,
+// 처음 판정만 보고 정하므로 순서·구역에 따라 달라지지 않는다. 둑을 가로지르는 물길은 12m에서도 끊겨 있어 열리지 않는다
+const RING8=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+function openMouths(solid,gx,gy,k,mix,wet){
+  const open=[];
+  for(const i of mix){const x=i%gx,y=(i/gx)|0; if(!x||!y||x===gx-1||y===gy-1)continue;
+    const w=RING8.map(([a,b])=>!solid[i+b*gx+a]); if(w[0]+w[2]+w[4]+w[6]<2)continue;
+    const s=w.indexOf(false); if(s<0)continue; const run=new Int8Array(8).fill(-1); let n=0; for(let q=1;q<=8;q++){const j=(s+q)%8; if(w[j])run[j]=n; else n++;}
+    if(new Set([0,2,4,6].filter(j=>w[j]).map(j=>run[j])).size<2)continue;
+    const X=x*k,Y=y*k,seen=new Uint8Array(k*k); let ok=false;
+    for(let p=0;p<k*k&&!ok;p++){if(seen[p]||!wet(X+p%k,Y+((p/k)|0)))continue; const st=[p],hit=new Set(); seen[p]=1;
+      while(st.length){const c=st.pop(),a=c%k,b=(c/k)|0; for(const j of [0,2,4,6]){const [da,db]=RING8[j],u=a+da,v=b+db; if(!wet(X+u,Y+v))continue;
+        if(u<0||v<0||u>=k||v>=k){if(w[j])hit.add(run[j]);} else if(!seen[v*k+u]){seen[v*k+u]=1;st.push(v*k+u);}}}
+      ok=hit.size>1;}
+    if(ok)open.push(i);}
+  for(const i of open)solid[i]=0; return open.length;
 }
 async function osmMask(T,soft){ // soft: 보충용 — 실패해도 구역 상태를 바꾸지 않는다
   const {key,lv,ox,oy,gx,gy}=T;
