@@ -43,3 +43,11 @@ language sql security definer set search_path = ''
 as $$ delete from auth.users where id = auth.uid(); $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
+
+-- 동의하지 않고 창만 닫은 계정은 7일 뒤 지운다(개인정보처리방침 2번). 날마다 한 번.
+-- 실패하면 Dashboard → Integrations → Cron에서 pg_cron을 먼저 켠다
+create extension if not exists pg_cron;
+select cron.schedule('drop-unconsented', '17 3 * * *', $$
+  delete from auth.users u where u.created_at < now() - interval '7 days'
+    and not exists (select 1 from public.consents c where c.user_id = u.id)
+$$);

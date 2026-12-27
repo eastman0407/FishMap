@@ -2251,7 +2251,7 @@ html[data-theme=night] #pointDlg{
       <div class="agRow"><label><input type="checkbox" class="ag" id="agAge">(필수) 만 14세 이상입니다</label></div>
       <div class="agRow"><label><input type="checkbox" class="ag" id="agTerms">(필수) 이용약관</label><a id="agTermsLink" target="_blank" rel="noopener" aria-label="이용약관 보기">보기</a></div>
       <div class="agRow"><label><input type="checkbox" class="ag" id="agPrivacy">(필수) 개인정보 수집·이용</label><a id="agPrivacyLink" target="_blank" rel="noopener" aria-label="개인정보처리방침 보기">보기</a></div>
-      <table><tr><th>쓰는 곳</th><td>로그인, 자료 저장과 옮기기</td></tr><tr><th>모으는 것</th><td>이름(별명), 로그인 식별값, <span style="white-space:nowrap">이메일(카카오·Google)</span><br>저장한 자리·낚시 기록(위치 좌표 포함)·설정</td></tr><tr><th>보관 기간</th><td>탈퇴할 때까지</td></tr></table>
+      <table><tr><th>쓰는 곳</th><td>로그인, 자료 저장과 옮기기</td></tr><tr><th>모으는 것</th><td>이름(별명), 로그인 식별값, <span style="white-space:nowrap">이메일·프로필 사진 주소(카카오·Google)</span><br>저장한 자리·낚시 기록(위치 좌표 포함)·설정</td></tr><tr><th>보관 기간</th><td>탈퇴할 때까지</td></tr></table>
       <p><small>동의하지 않으면 계정 저장을 쓸 수 없어요.<br>지도와 유속은 그대로 볼 수 있어요.</small></p>
       <button type="button" class="btn" id="agGo" disabled>필수 항목에 동의해 주세요</button>
       <button type="button" id="agNo">동의하지 않고 나가기</button>
@@ -7781,7 +7781,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
 // 다리로 이어졌는지: OpenStreetMap 다리·터널 길(Overpass)을 받아 육지에서 다리로 닿는 섬을 찾음(30일 저장).
 // 못 받으면 '넓이 5㎢ 이상 + 육지에서 1.5km 안' 섬만 다리로 추정. 목록에서 섬을 길게 누르면 직접 바꿈(islOv)
 const KIND_ICON={l:'🚗',b:'🌉',f:'⛴️'}, KIND_NAME={l:'육지',b:'다리로 가는 섬',f:'배 타는 섬'};
-const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 // 미리 만든 섬 다리 자료 (REQ-60, GitHub에서 빌드할 때 만듦). 없으면 null
 async function preBridges(){if(REC.pre!==undefined)return REC.pre;if(window.__EMBED&&!window.__EMBED['bridges.json']){REC.pre=null;return null;}try{REC.pre=await loadAsset('bridges.json');}catch(e){REC.pre=null;}if(!REC.pre||!REC.pre.sgg)REC.pre=null;return REC.pre;}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

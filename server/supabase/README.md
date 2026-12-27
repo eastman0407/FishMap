@@ -7,8 +7,8 @@
 
 ## 켜기 전에 끝낼 것
 - 가입 동의 화면은 만들었다. 문구는 초안이니 법률 검토를 받고, 약관을 바꾸면 `AGREE_VER`와 `schema.sql`의 `c.version >= 1`을 함께 올린다.
-- 동의하지 않고 창만 닫으면 이름·이메일이 든 계정이 남는다. 주기적으로 지우거나 방침에 적는다:
-  `delete from auth.users u where not exists (select 1 from public.consents c where c.user_id = u.id) and u.created_at < now() - interval '1 day';`
+- 동의하지 않고 창만 닫은 계정은 `schema.sql` 끝의 예약 작업이 7일 뒤 지운다. 켠 뒤 `select * from cron.job;`으로 등록됐는지 확인한다.
+- Authentication → Audit Logs에서 'Write audit logs to the database'를 **끈다**(방침의 접속 기록 1일과 맞추려고).
 - 이용약관·개인정보처리방침 공개 주소 → `ACCT.terms`·`ACCT.privacy`. `store/스토어_등록_자료.md`의 "서버를 운영하지 않으며 수집하지 않는다"를 고친다.
 - 스토어 데이터 보안 답변, 웹에서 계정 삭제를 요청하는 길.
 - 위치정보법 신고 대상인지 확인(좌표가 든 기록을 서버에 저장한다).
