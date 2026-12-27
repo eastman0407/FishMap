@@ -273,8 +273,8 @@ with sync_playwright() as playwright:
     page = open_page(browser, [], errors)
     start_fishing(page)
     page.evaluate('gps.deny()')
-    check('C22 바위 자료가 없으면 물돌이까지 4:30만, 없다는 글은 띄우지 않음(r42 결정)',
-          read(page, '#fishTimingTitle') == '다음 물돌이까지' and read(page, '#fishTime') == '4:30'
+    check('C22 바위 자료가 없으면 만조까지 4시간 30분만, 없다는 글은 띄우지 않음(r42 결정)',
+          read(page, '#fishTimingTitle') == '만조까지' and read(page, '#fishTime') == '4시간 30분'
           and not visible(page, '#fishSafety'))
     check('C23 위치 거부 이유와 경고가 안 뜨는 사실을 글로 표시',
           '위치 권한이 거부' in read(page, '#fishLocation') and '경고가 안 떠요' in read(page, '#fishLocation')
@@ -358,7 +358,7 @@ with sync_playwright() as playwright:
           read(page, '#fishTime') == '—' and '조석 예보를 받지 못했어요' in read(page, '#fishTimeInfo')
           and '잠김 알림이 없어요' in read(page, '#fishSafety'))
     check('A1 조석이 없으면 휴대폰 알림 실패와 이유를 표시',
-          '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
+          '폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
           and '조석 예보를 받지 못했어요' in read(page, '#fishAlertStatus'))
     page.locator('#fishEnd').click()
     tab(page, 'map')
@@ -387,7 +387,7 @@ with sync_playwright() as playwright:
     start_fishing(page)
     check('A2 시작 시 한 번 권한을 묻고 거부하면 이유와 알림 없음 표시',
           page.evaluate('permissionRequests') == 1
-          and '휴대폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
+          and '폰 알림이 안 울려요' in read(page, '#fishAlertStatus')
           and '알림을 허용' in read(page, '#fishAlertStatus')
           and all(int(key) >= 0 for key in page.evaluate(alarms)))
     page.evaluate("notificationPermission='ok'; window.__safetyNotificationsChanged()")

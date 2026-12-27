@@ -84,7 +84,7 @@ with sync_playwright() as playwright:
     page.locator('#todayAlert').click()
     page.wait_for_timeout(300)
     kept = page.evaluate("JSON.parse(localStorage.getItem('qa:alertSet')).items.length")
-    check("R8 알림이 막히면 '알림 막힘'이고, 눌러도 예약은 지워지지 않는다", on == '알림 끄기' and off == '알림 막힘' and kept > 0 and '휴대폰 설정' in read(page, '#toast'), [on, off, kept])
+    check("R8 알림이 막히면 '알림 막힘'이고, 눌러도 예약은 지워지지 않는다", on == '알림 끄기' and off == '알림 막힘' and kept > 0 and '폰 설정' in read(page, '#toast'), [on, off, kept])
     page.evaluate("()=>{window.notificationPermission='ok';__safetyNotificationsChanged()}")
     page.wait_for_timeout(500)
     check("R9 다시 허용하면 '알림 끄기'로 돌아온다", read(page, '#todayAlert') == '알림 끄기', read(page, '#todayAlert'))

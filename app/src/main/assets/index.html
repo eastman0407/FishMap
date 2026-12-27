@@ -1764,9 +1764,9 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
 #fishMiniFlow{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-map-overlay)}
-#fishTime{font-weight:800;white-space:nowrap;font-size:min(calc(56px * var(--fs)),17vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
+#fishTime{font-weight:800;white-space:nowrap;font-size:min(calc(56px * var(--fs)),15vw,92px);line-height:1.04;color:var(--status-score);font-variant-numeric:tabular-nums}
 #fishTime[data-message]{white-space:normal;font-size:calc(24px * var(--fs));line-height:1.2}
-#fishTime small{font-size:.45em;margin-inline-start:.12em}
+#fishTime small{font-size:min(.45em,7vw);margin-inline-start:.12em}
 #fishTime small:empty{display:none}
 #fishWaterGauge{display:block;width:100%;height:14px;margin-top:8px}
 #fishWaterGauge::-webkit-meter-bar{background:var(--panel-highlight);border:0}
@@ -2461,7 +2461,7 @@ html[data-theme=night] #pointDlg{
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 미리 알릴 시간<small class="setSub">바위 잠김·만조 전에 알려요</small></span><select id="alertLead" aria-label="안전 알림 미리 알릴 시간" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
     <h4 class="setT">화면과 조작</h4>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기</span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
-    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system" aria-label="자동 · 휴대폰 설정대로"><span data-chart-icon="system"></span> 자동</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
+    <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system" aria-label="자동 · 폰 설정대로"><span data-chart-icon="system"></span> 자동</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
     <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="zoomButtonsChk"> 지도에 확대·축소 단추 표시</label></div>
     <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label><input type="checkbox" id="hapChk" aria-label="누를 때 진동" aria-describedby="hapNote" style="width:auto;height:auto"> <span data-chart-icon="vibrate" aria-hidden="true"></span><span>누를 때 진동</span><small id="hapNote">물 차오름 경고는 꺼도 울려요</small></label></div>
     <h4 class="setT">물때와 유속</h4>
@@ -2571,7 +2571,7 @@ html[data-theme=night] #pointDlg{
       <ol id="tideCastRows" hidden></ol>
       <p id="tideCastFish" hidden></p>
     </section>
-    <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 이 자리에서 가장 가까운 조위 관측소(지도에 <span data-chart-icon="gauge"></span> 표시)</div>
+    <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">국립해양조사원 조석예보(고,저조) · 이 자리에서 가장 가까운 조석 관측소(지도에 <span data-chart-icon="gauge"></span> 표시)</div>
   </div>
 </div>
 <div class="panel" id="weekPanel" role="dialog" aria-modal="true" aria-labelledby="weekTitle">
@@ -2639,7 +2639,7 @@ html[data-theme=night] #pointDlg{
       <!-- build-137: 켬/끔은 네모(67×20px)만 눌리던 것을 줄 전체(44px)로 넓혔다 -->
       <section id="restBox" hidden aria-labelledby="restHead"><h2 id="restHead">쉬어간 날</h2><ul class="plan" id="restList"></ul></section>
       <label id="logPinRow"><input type="checkbox" id="logPins"> 지도에 기록 위치 표시</label>
-      <div class="empty" id="logSaveNote" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 휴대폰에 저장돼요.</div>
+      <div class="empty" id="logSaveNote" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">기록은 이 폰에 저장돼요.</div>
     </div>
   </div>
 </div>
@@ -2664,7 +2664,7 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="movePanel" role="dialog" aria-modal="true" aria-label="이동">
   <div class="pbox">
     <h3>데이터 옮기기 <button class="x" id="moveClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요.<br>기록은 이 휴대폰에 저장돼요.</p>
+    <p class="moveLead">폰을 바꾸거나 기록을 따로 보관할 때 써요.<br>기록은 이 폰에 저장돼요.</p>
     <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
         <button class="btn btn--primary" id="moveAll"><span data-chart-icon="backup"></span> 모두 옮기기</button>
@@ -7865,7 +7865,7 @@ function alertAgain(w){if(w.isCurrent())return toggleAlert(w.target,w.tide,w.isC
   toast('예보가 바뀌었어요\n알림 켜기를 다시 눌러 주세요',4000);}
 let alertWaiting=null; // 권한 창에 답하고 돌아오면 이어서 예약할 자리
 // 알림이 막혀 있을 때: 두 번 거절하면 안드로이드가 권한 창을 더 띄우지 않으므로 설정으로 바로 보낸다
-const alertBlocked=w=>{const msg='알림이 꺼져 있어요\n휴대폰 설정에서 켜 주세요'; NATIVE?.openNotifySettings?toastAct(msg,'설정 열기',()=>{setWait=w||null; NATIVE.openNotifySettings();}):toast(msg,4000);};
+const alertBlocked=w=>{const msg='알림이 꺼져 있어요\n폰 설정에서 켜 주세요'; NATIVE?.openNotifySettings?toastAct(msg,'설정 열기',()=>{setWait=w||null; NATIVE.openNotifySettings();}):toast(msg,4000);};
 let alertBusy=false;
 // 예약은 있는데 휴대폰이 알림을 막은 상태(설정에서 껐거나 권한을 거둔 때)
 const alertMuted=()=>{try{return !!NATIVE?.notifyStatus&&NATIVE.notifyStatus()!=='ok';}catch(e){return false;}};
@@ -7913,7 +7913,7 @@ async function toggleAlert(target,tide,isCurrent){
       'TRIGGER:-PT'+Math.max(0,Math.round((it.ms-it.at)/60000))+'M','END:VALARM','END:VEVENT');}
     L.push('END:VCALENDAR'); webShare(L.join('\r\n'),'바다흐름지도_알림_'+hhmm(items[0].ms).replace(':','')+'.ics','text/calendar');
   }
-  updateUI(); todayQueue(); toast(`🔔 ${msg.join(' · ')}`+(missed.length?`\n${missed.join(' · ')} 알림은 예약하지 못했어요\n휴대폰 알림 설정을 보고 껐다 다시 켜 주세요`:'')+(perm==='asked'?' · 알림 허용을 눌러 주세요':'')+(inexact?' · (몇 분 늦을 수 있어요)':'')+(!NATIVE?' · 받은 일정 파일을 달력으로 열어 저장하세요':''),6000);
+  updateUI(); todayQueue(); toast(`🔔 ${msg.join(' · ')}`+(missed.length?`\n${missed.join(' · ')} 알림은 예약하지 못했어요\n폰 알림 설정을 보고 껐다 다시 켜 주세요`:'')+(perm==='asked'?' · 알림 허용을 눌러 주세요':'')+(inexact?' · (몇 분 늦을 수 있어요)':'')+(!NATIVE?' · 받은 일정 파일을 달력으로 열어 저장하세요':''),6000);
 }
 $('#alertLead').value=pref('alertLead','60');
 $('#alertLead').onchange=()=>{
@@ -9459,7 +9459,7 @@ $('#locBtn').onclick=()=>{
   },err=>{ LOCQ.busy=false; $('#locBtn').classList.remove('locating');
     if(todayPoint&&todayPoint!==todayMapChoice)return;
     if(todayPoint)todayMapChoice=null;   // 못 찾았으면 자리 고르기를 끝낸다. 뒤에 누르는 '내 위치'가 오늘 자리를 바꾸지 않게
-    const msg={1:`위치 권한이 없어요\n${NATIVE?'휴대폰 설정의 앱 권한':'브라우저 설정'}에서 위치를 허용해 주세요`,2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
+    const msg={1:`위치 권한이 없어요\n${NATIVE?'폰 설정의 앱 권한':'브라우저 설정'}에서 위치를 허용해 주세요`,2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
     toast(msg+(location.protocol==='http:'&&location.hostname!=='localhost'?' (https 주소에서만 동작)':''),4000);
   },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 };
@@ -11535,7 +11535,7 @@ function fishAlertPlace(place,now=Date.now()){
   return fishSession?.rock?.ms>now&&distM(place.lat,place.lng,fishSession.lat,fishSession.lng)<1?fishSession:null;
 }
 function fishAlertStatus(reason='',warning=true){
-  const text=reason&&warning?'휴대폰 알림이 안 울려요. '+reason:reason;
+  const text=reason&&warning?'폰 알림이 안 울려요. '+reason:reason;
   fishText('fishAlertStatus',text);
   $('#fishAlertStatus').hidden=!text;
 }
@@ -11546,14 +11546,14 @@ function fishNextRock(place,tide,now){
   const rock=alertRock(alertRocks(place.lat,place.lng),place.lat,place.lng,now,tide); fishData.nextRock={ser:tide.ser,place,rock}; return rock;
 }
 async function syncFishAlerts(place,tide,tideReason){
-  if(!NATIVE){fishAlertStatus('웹에서는 휴대폰 안전 알림을 예약할 수 없어요.',false);return;}
+  if(!NATIVE){fishAlertStatus('웹에서는 폰 안전 알림을 예약할 수 없어요.',false);return;}
   if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
-    fishAlertStatus('휴대폰 알림이 안 울려요.',false);return;
+    fishAlertStatus('폰 알림이 안 울려요.',false);return;
   }
   const perm=NATIVE.notifyStatus();
   if(perm!=='ok'){
     fishAlertRequest=null;
-    fishAlertStatus('휴대폰 설정에서 알림을 허용하세요.');return;
+    fishAlertStatus('폰 설정에서 알림을 허용하세요.');return;
   }
   if(!tide){
     fishAlertRequest=null;
@@ -11588,7 +11588,7 @@ async function syncFishAlerts(place,tide,tideReason){
     if(!all.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
     else if(request.failed)fishAlertStatus(items.length
       ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
-    else fishAlertStatus(items.some(x=>x.mode==='inexact')?'휴대폰 알림이 몇 분 늦을 수 있어요.':'',false);
+    else fishAlertStatus(items.some(x=>x.mode==='inexact')?'폰 알림이 몇 분 늦을 수 있어요.':'',false);
   }catch(e){
     if(fishSession!==place||fishAlertRequest!==request)return;
     request.failed=true; request.until=Date.now()+60000;
@@ -11869,7 +11869,7 @@ function renderFish(){
   const rock=rocks.length?place.rock:null, passed=rock&&rock.ms<=now;
   const submerged=water!=null&&(rock?rockExposed(rock.d,water)===false:rocks.some(r=>rockExposed(r[3],water)===false));
   const next=fresh?tideNext(tide.ser,now):null;
-  let title='다음 물돌이까지', time='—', unit='', info='', safety='';
+  let title='다음 만조·간조까지', time='—', unit='', info='', safety='';
   if(passed||submerged){
     title='바위 잠김';
     time=passed?'예상 시각 지남':'잠긴 바위가 있어요';
@@ -11884,8 +11884,9 @@ function renderFish(){
   }else{
     if(next){
       const min=Math.ceil((next.ms-now)/60000);
-      time=`${Math.floor(min/60)}:${pad2(min%60)}`;
-      info=`${fishWhen(next.ms)} ${next.hi?'만조':'간조'} · ${tide.st.n} 기준`;
+      title=`${next.hi?'만조':'간조'}까지`;   // '4:30'은 시각으로 읽혀 시간과 분으로 적는다 (2026-12-28)
+      if(min<60){time=String(min); unit='분';} else{time=String(Math.floor(min/60)); unit=min%60?`시간 ${min%60}분`:'시간';}
+      info=`${fishWhen(next.ms)} · ${tide.st.n} 기준`;
     }else info=fresh?'다음 조석 시각을 확인할 수 없어요.':tideReason;
     safety=!fresh?(NATIVE?.notifyStatus?.()==='ok'&&(place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now)?((place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now&&!x.from)?'먼저 예약한 잠김 알림만 울려요.':'앞 자리의 잠김 알림만 울려요.'):'잠김 알림이 없어요.'):ROCK.loading?'바위 자료를 확인 중이에요.':
       !rocks.length?'':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';   // r42: 바위 자료가 없으면 없다는 문구를 띄우지 않는다

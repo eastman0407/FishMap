@@ -170,7 +170,7 @@ with sync_playwright() as pw:
     page.evaluate("()=>{navigator.geolocation.getCurrentPosition=(ok,bad)=>bad({code:1}); document.querySelector('#locBtn').click();}")
     page.wait_for_timeout(150)
     t = page.locator('#toast').inner_text()
-    check('15-1 앱에서는 브라우저가 아니라 휴대폰 설정의 앱 권한을 안내한다', '휴대폰 설정' in t and '브라우저' not in t, t)
+    check('15-1 앱에서는 브라우저가 아니라 휴대폰 설정의 앱 권한을 안내한다', '폰 설정' in t and '브라우저' not in t, t)
     page.close()
     # ── codex 4차 검토 ──
     page = opened()
