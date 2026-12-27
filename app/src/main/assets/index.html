@@ -8948,17 +8948,22 @@ async function bakPack(json){   // 글로 보낼 때: 눌러 담아 짧게, 메�
   const z=new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   let s=''; for(let i=0;i<z.length;i+=8192)s+=String.fromCharCode(...z.subarray(i,i+8192));
   return BAK2+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+BAK2_END;}
-async function bakUnpack(txt){const s=bakBare(txt), i=s.indexOf(BAK2); if(i<0)return txt;
+const BAK_OPEN_MAX=4e6;   // 글로 보내는 백업은 3000자까지라 풀어도 이보다 클 수 없다. 넘으면 일부러 부풀린 글이다
+async function bakUnpack(txt){const s=bakBare(txt), i=s.indexOf(BAK2), j=s.indexOf('{'); if(i<0||j>=0&&j<i)return txt;   // 백업 속 메모에 적힌 표시는 표시로 보지 않는다
   const e=s.indexOf(BAK2_END,i); if(e<0)throw new Error(BAK_CUT);
+  if(typeof DecompressionStream!=='function')throw new Error('이 폰에서는 줄인 백업 글을 풀 수 없어요\n백업을 파일로 보내 주세요');
   try{const b=atob(s.slice(i+BAK2.length,e).replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/')), z=Uint8Array.from(b,c=>c.charCodeAt(0));
-    return await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}catch(err){throw new Error(BAK_BROKEN);}}
+    const rd=new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), out=[]; let n=0;
+    for(let r;!(r=await rd.read()).done;){n+=r.value.length; if(n>BAK_OPEN_MAX){rd.cancel().catch(()=>{}); throw 0;} out.push(r.value);}
+    return await new Blob(out).text();}catch(err){throw new Error(BAK_BROKEN);}}
+function bakOne(s){let deep=0, str=false; for(let k=0;k<s.length;k++){const c=s[k]; if(str){if(c==='\\')k++; else if(c==='"')str=false;} else if(c==='"')str=true; else if(c==='{'||c==='[')deep++; else if((c==='}'||c===']')&&!--deep)return s.slice(0,k+1);} return '';}   // 괄호가 맞는 첫 덩어리
 function bakJson(txt){   // 예전 앱이 보낸 글: 그대로 안 읽히면 메신저가 바꾼 것만 되돌려 다시 읽는다
   const i=txt.indexOf('{'); if(i<0)throw new Error('백업 내용이 아니에요');
   try{return JSON.parse(txt.slice(i));}catch(e){}
+  const one=bakOne(txt.slice(i)); if(one)try{return JSON.parse(one);}catch(e){}   // 뒤에 다른 글만 붙었으면 내용은 한 글자도 바꾸지 않는다
   let s=bakBare(txt.slice(i)).replace(/[\r\n\t\u2028\u2029]/g,'').replace(/\u00a0/g,' '); if(!/^\{\s*"/.test(s))s=s.replace(/[“”]/g,'"');
-  let deep=0, str=false, end=-1; for(let k=0;k<s.length;k++){const c=s[k]; if(str){if(c==='\\')k++; else if(c==='"')str=false;} else if(c==='"')str=true; else if(c==='{'||c==='[')deep++; else if((c==='}'||c===']')&&!--deep){end=k+1;break;}}
-  if(end<0)throw new Error(BAK_CUT);
-  try{return JSON.parse(s.slice(0,end));}catch(e){throw new Error(BAK_BROKEN);}
+  s=bakOne(s); if(!s)throw new Error(BAK_CUT);
+  try{return JSON.parse(s);}catch(e){throw new Error(BAK_BROKEN);}
 }
 function bakRead(txt){
   const o=bakJson(String(txt||'').trim());
@@ -9042,7 +9047,7 @@ $('#bakApply').onclick=async()=>{
 };
 for(const [id,mode] of [['#bakMerge','합치기'],['#bakReplace','교체']])$(id).onclick=()=>{
   if(!pendingBackup)return;
-  try{const miss=bakApply(pendingBackup,mode,$('#bakRestoreKeys').checked); resetBakPreview();toast('복원했어요 · 다시 불러와요'+(miss?`\n사진 ${miss}장은 자리가 모자라 못 옮겼어요`:''),miss?'긴안내':2500);setTimeout(()=>location.reload(),miss?4000:1200);}
+  try{const miss=bakApply(pendingBackup,mode,$('#bakRestoreKeys').checked); autoPlaceOff=true; resetBakPreview();toast('복원했어요 · 다시 불러와요'+(miss?`\n사진 ${miss}장은 자리가 모자라 못 옮겼어요`:''),miss?'긴안내':2500);setTimeout(()=>location.reload(),miss?4000:1200);}
   catch(e){toast('복원하지 못했어요 · '+bakErr(e),3500);}
 };
 // REQ-77 F26 설정 옮기기 링크: 웹판 주소 + #cfg-(키·즐겨찾기를 섞은 글자). '#' 뒤는 서버로 안 감. 7일 지나면 못 씀
@@ -11159,19 +11164,19 @@ function startTodayLocation(returnToToday){
   $('#locBtn').click();
 }
 // 처음 켰을 때(2026-12-27 사용자 결정): 묻는 화면 대신 위치로 가까운 바다를 잡는다. 못 잡으면 장소 목록을 바로 연다
-const AUTO_PLACE='autoPlaceAsked';
+const AUTO_PLACE='autoPlaceAsked'; let autoPlaceOff=false;   // 백업을 가져왔으면 그 안의 자리를 덮지 않는다
 async function autoTodayPlace(){
   if(savedTodayPlace)return;
   const again=pref(AUTO_PLACE,'')==='1';   // 한 번 거절한 사람에게 켤 때마다 다시 묻지 않는다
   try{if(again&&!(NATIVE?NATIVE.locationGranted?.()==='yes':(await navigator.permissions?.query({name:'geolocation'}))?.state==='granted'))return;}catch(e){return;}
-  const idle=()=>!savedTodayPlace&&!todayMapChoice&&!pendingTodayPlace, title=$('#todayFindTitle'), was=title.textContent;
+  const idle=()=>!autoPlaceOff&&!savedTodayPlace&&!todayMapChoice&&!pendingTodayPlace, title=$('#todayFindTitle'), was=title.textContent;
   const give=()=>{title.textContent=was; if(!again)setPref(AUTO_PLACE,'1'); if(!again&&idle()&&document.body.dataset.main==='today'&&!document.querySelector('.panel.show'))$('#todayChoose').click();};
   if(!navigator.geolocation){give();return;}
   title.textContent='가까운 바다를 찾고 있어요';
   navigator.geolocation.getCurrentPosition(async pos=>{
     try{const {latitude:la,longitude:lo}=pos.coords; await recLoad(); const p=KOREA.contains([la,lo])?await nearSea(la,lo):null; if(!idle()){title.textContent=was; return;}
       if(!p){give();return;}
-      title.textContent=was; saveTodayPlace(p); if(savedTodayPlace){setPref(AUTO_PLACE,'1'); map.setView([p.lat,p.lng],Math.max(12,map.getZoom()),{animate:false}); toast(`가까운 ${p.name}${josaRo(p.name)} 잡았어요\n위쪽 장소 이름을 누르면 바꿀 수 있어요`,5000);}
+      title.textContent=was; saveTodayPlace(p); if(savedTodayPlace){setPref(AUTO_PLACE,'1'); if(document.body.dataset.main!=='map')map.setView([p.lat,p.lng],Math.max(12,map.getZoom()),{animate:false}); toast(`가까운 ${p.name}${josaRo(p.name)} 잡았어요\n위쪽 장소 이름을 누르면 바꿀 수 있어요`,5000);}
     }catch(e){give();}
   },()=>give(),{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
 }

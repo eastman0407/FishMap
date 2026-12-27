@@ -65,8 +65,13 @@ public class MainActivity extends Activity {
         if (it == null) return;
         boolean send = Intent.ACTION_SEND.equals(it.getAction());
         if (!send && !Intent.ACTION_VIEW.equals(it.getAction())) return;
-        Uri file = send ? (Uri) it.getParcelableExtra(Intent.EXTRA_STREAM) : it.getData();
-        if (file != null) { readShareFile(file); return; }
+        final int no = ++shareNo;
+        Uri file = null;
+        try {
+            Object o = send ? (Object) it.<android.os.Parcelable>getParcelableExtra(Intent.EXTRA_STREAM) : it.getData();
+            if (o instanceof Uri) file = (Uri) o;
+        } catch (RuntimeException e) { return; }   // 다른 앱이 이상한 값을 넣어 보낸 경우
+        if (file != null) { readShareFile(file, no); return; }
         if (!send) return;
         CharSequence sub = it.getCharSequenceExtra(Intent.EXTRA_SUBJECT), txt = it.getCharSequenceExtra(Intent.EXTRA_TEXT);   // 서식 있는 글(SpannableString)도 받는다
         String all = ((sub != null ? sub + "\n" : "") + (txt != null ? txt : "")).trim();
@@ -74,7 +79,8 @@ public class MainActivity extends Activity {
     }
 
     /** 백업 파일을 공유나 '열기'로 받음. 다른 앱이 넘긴 content 주소만 읽는다. 내용이 백업인지는 화면이 본다 */
-    private void readShareFile(final Uri u) {
+    private static volatile int shareNo = 0;   // 늦게 읽힌 앞 파일이 뒤에 받은 것을 덮지 않게
+    private void readShareFile(final Uri u, final int no) {
         if (!"content".equals(u.getScheme()) || (getPackageName() + ".cam").equals(u.getAuthority())) return;
         pool.execute(() -> {
             String t = "";
@@ -83,10 +89,10 @@ public class MainActivity extends Activity {
                 byte[] b = new byte[65536];
                 int n;
                 while (in != null && (n = in.read(b)) > 0 && o.size() < 30000000) o.write(b, 0, n);
-                t = new String(o.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                if (o.size() < 30000000) t = new String(o.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
             } catch (Exception | OutOfMemoryError e) { t = ""; }
-            pendingShare = "\u0001file\n" + t;
-            runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.__shareIn && window.__shareIn()", null); });
+            final String all = "\u0001file\n" + t;
+            runOnUiThread(() -> { if (no != shareNo) return; pendingShare = all; if (web != null) web.evaluateJavascript("window.__shareIn && window.__shareIn()", null); });
         });
     }
 

@@ -59,10 +59,13 @@ with sync_playwright() as playwright:
       out.around=[await rd('[나] [오전 8:40] '+z+'\n[나] [오전 8:41] ㅇㅇ')===want,await rd('[나] [오전 8:40] '+raw+'\n[나] [오전 8:41] ㅇㅇ {확인}')===want];
       out.hidden=[await rd([...z].join('\u200b'))===want,await rd('\ufeff'+raw.replaceAll('":','":\u200b'))===want];
       out.cut=[await rd(z.slice(0,-40)),await rd(raw.slice(0,-40))]; out.link=__QA.xferParse(wrap(__QA.xferMake({fav:true}),70))?.f?.length;
+      const zw=V(34.9,'가'); zw.memo='바다흐름지도-백업2: 넓\u200b은\u00a0곳'; localStorage.setItem('fishmap.favs.v1',JSON.stringify([zw])); const r2=__QA.bakMake(), one=async t=>{try{return __QA.bakRead(await __QA.bakUnpack(t)).records.get('fishmap.favs.v1')[0].memo===zw.memo;}catch(e){return e.message;}}; out.exact=[await one(r2),await one(r2+'\n[나] ㅇㅇ')]; localStorage.setItem('fishmap.favs.v1',JSON.stringify([V(34.9,'가'),V(34.8,'나')]));
+      out.bomb=await rd(await __QA.bakPack('{"v":1,"a":"'+'a'.repeat(9e6)+'"}'));
       out.isBak=[__QA.isBak(z),__QA.isBak('[나] '+raw),__QA.isBak('삼천포항 {메모} 34.9,128.0'),__QA.isBak('[네이버지도] 삼천포항')]; return out;}""")
     check('B1 백업 글을 눌러 담아 짧게 보내고 그대로 되살린다', r['same'] and r['short'][0] < r['short'][1] and r['short'][2], r)
     check('B2 메신저가 줄을 바꾸거나 앞뒤에 다른 글이 붙거나 안 보이는 글자가 끼어도 읽는다', r['wrapped'] == r['around'] == r['hidden'] == [True, True] and r['link'] == 2, r)
     check('B3 뒤가 잘린 글은 잘렸다고 말한다', all('뒤쪽이 잘렸어요' in x for x in r['cut']), r['cut'])
+    check('B6 메모 속 표시·특수 공백을 바꾸지 않고, 부풀린 글은 풀지 않는다', r['exact'] == [True, True] and '깨졌어요' in r['bomb'], [r['exact'], r['bomb']])
     check('B4 지도 앱의 공유 글을 백업으로 보지 않는다', r['isBak'] == [True, True, False, False], r['isBak'])
     r = page.evaluate(r"""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)), raw=__QA.bakMake(); localStorage.setItem('fishmap.favs.v1','[]'); await __QA.shareIn('\u0001file\n'+raw); await w(400);
       const a=[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#bakPreview').textContent.slice(0,10),document.querySelector('#bakChoices').hidden,localStorage.getItem('fishmap.favs.v1')]; window.__onBack(); await __QA.shareIn('\u0001file\n그냥 글'); a.push(document.querySelector('#toast').textContent); return a;}""")
