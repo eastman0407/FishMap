@@ -1284,7 +1284,9 @@ html[data-theme=light] .cfst.strong{color:var(--text-danger-soft)}
 html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line-control-contrast)}
 
 .fishingPin{background:transparent;border:none}
-.fishingPin.multi span{background:var(--pin-multi)}
+.fishingPin.multi{display:grid;place-items:center}
+.fishingPin.multi span{background:var(--pin-multi);width:auto;min-width:32px;height:24px;margin:0;padding:0 6px;border-radius:var(--radius-sm);white-space:nowrap;font-size:calc(var(--fs-caption)*var(--fs))}   /* 추천 순위(동그라미 숫자)와 헷갈리지 않게 '2곳' 네모로 */
+.fishingPin.m-safe span{background:var(--pin-safe)}
 .fishingPin.k-rock span,.fishingPin.k-bw span,.fishingPin.k-port span,.fishingPin.k-safe span{display:block;background:none;border:0;box-shadow:none;width:34px;height:44px;margin:0 5px}
 /* r35: 물방울 핀 — 끝(아래 뾰족한 곳)이 실제 위치. 그림은 24칸 선 그림을 줄여 넣고 굵기를 맞춘다. */
 .fishingPin svg.kp{display:block;width:34px;height:44px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
@@ -10677,16 +10679,24 @@ function fishingDraw(){
   for(const point of FISHING.all){
     if(!(show[point.k]||on&&point===FISHING.keep)||!inB(bounds,point.lat,point.lng))continue;
     const xy=map.project([point.lat,point.lng]);
-    const key=Math.floor(xy.x/52)+','+Math.floor(xy.y/52);
+    const key=(point.k==='safe'?'s':'')+Math.floor(xy.x/52)+','+Math.floor(xy.y/52);   // 사고 구역은 낚시 자리 묶음 속에 숨지 않게 따로 묶는다 (2026-12-28)
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(point);
   }
+  // 칸 경계에 걸려 포개지는 같은 종류의 이웃 묶음은 합친다. 사고 구역 묶음은 낚시 자리 표식과 겹치면 그 위로 비켜 그린다 (2026-12-28)
+  const marks=[];
   for(const points of groups.values()){
-    const point=points[0], count=points.length;
+    const xy=map.project([points[0].lat,points[0].lng]), safe=points[0].k==='safe';
+    const near=marks.find(m=>m.safe===safe&&Math.abs(m.x-xy.x)<40&&Math.abs(m.y-xy.y)<30);
+    if(near)near.points.push(...points); else marks.push({x:xy.x,y:xy.y,safe,points});
+  }
+  for(const mark of marks){
+    const points=mark.points, point=points[0], count=points.length;
+    const up=mark.safe&&count>1&&marks.some(m=>!m.safe&&Math.abs(m.x-mark.x)<48&&mark.y-m.y<26&&m.y-mark.y<(m.points.length>1?26:50));
     const kind=SPOT_KIND(point), glyph=kind!=='etc'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[kind]}</g></svg>`:chartIcon('flag');
     const pre=kind==='rock'?'갯바위':kind==='bw'?'방파제':kind==='port'?'어항':kind==='safe'?'연안사고 구역':'';
     const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:points.every(p=>p.k==='safe')?'연안사고 구역 '+count+'곳':count+'개 낚시 자리',
-      icon:L.divIcon({className:'fishingPin '+(count===1?'k-'+kind:'multi'),html:'<span aria-hidden="true">'+(count===1?glyph:count)+'</span>',iconSize:[44,44],iconAnchor:[22,count===1&&kind!=='etc'?42:22]})});
+      icon:L.divIcon({className:'fishingPin '+(count===1?'k-'+kind:'multi'+(kind==='safe'?' m-safe':'')),html:'<span aria-hidden="true">'+(count===1?glyph:(kind==='safe'?'! ':'')+count+'곳')+'</span>',iconSize:[44,44],iconAnchor:[22,count===1&&kind!=='etc'?42:up?48:22]})});
     pin.on('click',e=>{
       L.DomEvent.stopPropagation(e);
       if(count===1||map.getZoom()>=(map.getMaxZoom?.()||19)){
@@ -12690,7 +12700,7 @@ const HELP={
   week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜨거나 질 때 만조·간조가 겹치는 날']]],
   slack:['다음 정조',['고른 시각 뒤에 물살이 약해지는 때예요.','완전히 멈추지 않을 수도 있어요.']],
   sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽 흐름 계산에 바람을 더해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
-  spots:['낚시 자리',['켜면 갯바위·방파제·어항을 핀으로 보여 줘요.','핀을 누르면 자세히 볼 수 있어요.']],
+  spots:['낚시 자리',['켜면 갯바위·방파제·어항을 핀으로 보여 줘요.','핀을 누르면 자세히 볼 수 있어요.','‘2곳’ 네모는 여러 자리를 모은 것이에요. 누르면 확대해요.','붉은 !는 연안사고 구역이에요.']],
   safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'표시가 없어도 안전하다는 뜻은 아니에요.']],
   shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
   pat:['잘 잡힌 때',['내 기록에서 자주 잡은 조건이에요.','앞으로도 잡힌다는 뜻은 아니에요.']],

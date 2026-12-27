@@ -1,4 +1,6 @@
 """r34 갯바위(보라 ▲)·방파제(노랑 ■) 표시를 실제 Leaflet에서 확인한다."""
+import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -68,8 +70,10 @@ body = r'''
     check('S8 갯바위 끄면 ▲ 사라짐(방파제는 그대로)', E("document.querySelectorAll('.fishingPin.k-rock').length") == 0 and E("document.querySelectorAll('.fishingPin.k-bw').length") >= 1)
     E("document.querySelector('#rockSpotChk').click()")
     E("__QA.map.setView([34.9,127.9],9,{animate:false})"); pg.wait_for_timeout(700)
-    multi = E("[...document.querySelectorAll('.fishingPin.multi span')].map(s=>[s.textContent.trim(), getComputedStyle(s).backgroundColor])")
-    check('S9 멀리서는 회색 숫자로 묶임', len(multi) >= 1 and all(m[0].isdigit() and m[1].replace(' ', '') == 'rgb(91,103,112)' for m in multi), multi[:3])
+    multi = E("[...document.querySelectorAll('.fishingPin.multi:not(.m-safe) span')].map(s=>[s.textContent.trim(), getComputedStyle(s).backgroundColor])")
+    check('S9 멀리서는 회색 네모 N곳으로 묶임(추천 순위 숫자와 다르게)', len(multi) >= 1 and all(re.fullmatch(r'\d+곳', m[0]) and m[1].replace(' ', '') == 'rgb(91,103,112)' for m in multi), multi[:3])
+    red = E("[...document.querySelectorAll('.fishingPin.m-safe span')].map(s=>[s.textContent.trim(), getComputedStyle(s).backgroundColor])")
+    check('S9b 사고 구역 묶음은 붉은 ! N곳', len(red) >= 1 and all(re.fullmatch(r'! \d+곳', m[0]) and m[1].replace(' ', '') == 'rgb(196,54,31)' for m in red), red[:3])
     E("document.querySelector('#fishingLayerBtn').click()"); pg.wait_for_timeout(300)
     check('S10 낚시 자리를 끄면 모두 사라짐', E("document.querySelectorAll('.fishingPin').length") == 0)
     E("document.querySelector('#fishingLayerBtn').click()")   # 2026-12-28: 자리 종류는 낚시 자리를 켰을 때만 보인다
@@ -126,6 +130,14 @@ body = r'''
     E(f"__QA.map.setView([{pt[0]},{pt[1]}],19,{{animate:false}})"); pg.wait_for_timeout(800)
     col = E("(()=>{const e=document.querySelector('.fishingPin.k-safe'); return e?getComputedStyle(e.querySelector('.pinBody')).fill:null})()")
     check('U2 연안사고 구역은 붉은 물방울 핀', col is not None and col.replace(' ', '') == 'rgb(196,54,31)', col)
+    keep = E("[__QA.map.getCenter().lat,__QA.map.getCenter().lng,__QA.map.getZoom()]")
+    seen = []
+    for z in (17, 15, 13):
+        E(f"__QA.map.setView([{keep[0]},{keep[1]}],{z},{{animate:false}})"); pg.wait_for_timeout(500)
+        seen.append(E("[...document.querySelectorAll('.fishingPin.k-safe,.fishingPin.m-safe')].map(e=>e.textContent.trim())"))
+        if os.environ.get('SPOT_SHOT'): pg.screenshot(path=os.environ['SPOT_SHOT'] + f'_{z}.png')
+    check('U2b 넓게 봐도 사고 구역이 낚시 자리 묶음에 숨지 않음', all(seen), seen)
+    E(f"__QA.map.setView([{keep[0]},{keep[1]}],{keep[2]},{{animate:false}})"); pg.wait_for_timeout(500)
     E("document.querySelector('.fishingPin.k-safe').click()"); pg.wait_for_timeout(300)
     sh = E("({kind:document.querySelector('#fishingKind').textContent, facts:document.querySelector('#fishingFacts').textContent, warn:!!document.querySelector('#fishingFacts .warn'), note:document.querySelector('#fishingNote2').textContent})")
     check('U3 시트: 장소·구역 구분(붉은 줄) · 표시 없다고 안전한 건 아니라는 안내', '선착장' in sh['facts'] and '구역 구분' in sh['facts'] and sh['warn'] and '안전하다는 뜻은 아니에요' in sh['note'], sh)
