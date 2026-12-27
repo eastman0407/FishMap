@@ -6,7 +6,7 @@ from qa_paths import QA_DIR, APP_URL
 
 PAGE = APP_URL
 SRV = 'https://acct.test'
-db = {'row': None, 'consent': None, 'deleted': False, 'seen': []}
+db = {'row': None, 'consent': None, 'deleted': False, 'seen': [], 'down': False}
 res = []
 
 
@@ -27,6 +27,7 @@ def serve(route):
         return reply({'access_token': 'a', 'refresh_token': 'r', 'expires_in': 3600,
                       'user': {'id': 'u1', 'user_metadata': {'name': '홍길동'}, 'app_metadata': {'provider': 'kakao'}}})
     if u.path == '/rest/v1/consents':
+        if db['down']: return reply(None, 500)
         if q.method == 'GET': return reply([db['consent']] if db['consent'] else [])
         db['consent'] = body; return reply(None, 201)
     if u.path == '/rest/v1/backups':
@@ -121,6 +122,16 @@ with sync_playwright() as p:
     ok('탈퇴는 한 번 눌러서는 안 지운다', not db['deleted'])
     pg.click('#acctDelete'); pg.wait_for_timeout(600)
     ok('두 번 누르면 계정을 지운다', db['deleted'])
+    db['consent'] = {'user_id': 'u1', 'version': 1}; db['deleted'] = False; db['down'] = True
+    open_acct(); pg.click('[data-p=kakao]'); pg.wait_for_timeout(2500)
+    ok('동의 확인이 안 되면 나가기(삭제)를 보이지 않는다', pg.is_visible('#acctWait') and not pg.is_visible('#agNo') and not db['deleted'])
+    db['down'] = False; pg.click('#acctRetry'); pg.wait_for_timeout(1500)
+    ok('다시 확인하면 가입한 회원은 바로 내 계정', pg.is_visible('#acctIn') and not pg.is_visible('#agNo'))
+    E("(()=>{const s=JSON.parse(localStorage.getItem('acct'));s.ok=0;s.ask=true;localStorage.setItem('acct',JSON.stringify(s))})()")
+    db['consent'] = {'user_id': 'u1', 'version': 0}
+    pg.click('#acctClose'); pg.wait_for_timeout(500); open_acct()
+    pg.click('#agNo'); pg.wait_for_timeout(900)
+    ok('전에 동의한 회원이 거절하면 지우지 않고 로그아웃만', not db['deleted'] and not (E("localStorage.getItem('acct')") or '').strip())
     ok('화면 오류 없음', not errs); errs and print(errs[:3])
     br.close()
 

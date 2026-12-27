@@ -906,7 +906,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #acctPanel .pbox{max-height:94vh}
 #acctClose[hidden]{display:none}
 #acctAgree label{display:flex;align-items:center;gap:var(--space-3);min-height:56px;flex:1;word-break:keep-all}
-#acctAgree input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--text-accent-soft)}
+#acctPanel #acctAgree input{width:24px!important;height:24px!important;flex:none;margin:0;accent-color:var(--text-accent-soft)}
 #acctAgree .agAll{border:2px solid var(--text-accent-soft);border-radius:var(--radius-md);background:var(--panel2);padding:0 var(--space-3);font-weight:700;font-size:calc(var(--fs-title)*var(--fs))}
 #acctAgree .agRow{display:flex;align-items:center;padding:0 var(--space-4)}
 #acctAgree .agRow a{min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:flex-end;color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}
@@ -2255,6 +2255,11 @@ html[data-theme=night] #pointDlg{
       <p><small>동의하지 않으면 계정 저장을 쓸 수 없어요.<br>지도와 유속은 그대로 볼 수 있어요.</small></p>
       <button type="button" class="btn" id="agGo" disabled>필수 항목에 동의해 주세요</button>
       <button type="button" id="agNo">동의하지 않고 나가기</button>
+    </div>
+    <div id="acctWait" hidden>
+      <p>가입 상태를 확인하고 있어요</p>
+      <button type="button" class="btn btn--secondary" id="acctRetry">다시 확인하기</button>
+      <button type="button" class="btn btn--secondary" id="acctWaitOut">로그아웃</button>
     </div>
     <div id="acctIn" hidden>
       <div class="acctCard"><b id="acctName"></b><small id="acctVia"></small></div>
@@ -9795,24 +9800,26 @@ async function acctReturn(link){
   try{
     const s=acctSession(await acctFetch('/auth/v1/token?grant_type=pkce',{method:'POST',body:{auth_code:q.get('code'),code_verifier:p.v}}));
     s.via=p.provider; acctPut(s); acctShow(); toast('로그인했어요');
-    await acctCheck();
+    await acctRecheck();
   }catch(e){toast('로그인하지 못했어요\n잠시 뒤 다시 해 주세요','실패');}
 }
 // 동의 기록이 있어야 올린다(서버도 동의 없는 저장을 거부한다)
-async function acctCheck(){
+async function acctCheck(how='login'){
   let s=await acctToken();
-  if(!s.ok){const row=(await acctFetch('/rest/v1/consents?select=version',{token:s.at}))?.[0];
-    if(!row||row.version<AGREE_VER){acctDraw(); return;}
-    s={...acctGet(),ok:true}; acctPut(s); acctDraw();}
+  if(s.ok!==AGREE_VER){const row=(await acctFetch('/rest/v1/consents?select=version',{token:s.at}))?.[0];
+    if(!acctGet())return;
+    if(!row||row.version<AGREE_VER){acctPut({...acctGet(),ask:true,again:!!row}); acctDraw(); return;}
+    s={...acctGet(),ok:AGREE_VER,ask:false}; acctPut(s); acctDraw();}
   const owner=pref('acctOwner','').trim();
-  if(!owner||owner===s.uid)await acctSync('login');   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
+  if(!owner||owner===s.uid)await acctSync(how);   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
 }
+const acctRecheck=how=>acctCheck(how).catch(()=>{});
 const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; return o;};   // 사진은 이 폰에만
 const acctHash=o=>{const t=JSON.stringify([o.prefs,o.ls]); let h=5381; for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0; return t.length+':'+h;};
 let acctBusy=null;
 // how: 'auto'(뒤에서 올리기만) · 'open'(앱을 열 때) · 'login' · 'manual'
 function acctSync(how){
-  if(!ACCT_ON||!acctGet()?.ok)return Promise.resolve();
+  if(!ACCT_ON||acctGet()?.ok!==AGREE_VER)return Promise.resolve();
   if(acctBusy)return acctBusy;
   const owner=pref('acctOwner','').trim(), other=owner&&owner!==acctGet().uid;
   if(how==='auto'&&owner!==acctGet().uid||how==='open'&&other)return Promise.resolve();   // 다른 계정의 자료는 저장 단추를 눌러야 섞는다
@@ -9854,10 +9861,10 @@ function acctSync(how){
 function acctDraw(note){
   const s=acctGet();
   $('#acctEntry').hidden=!ACCT_ON;
-  const need=!!s&&!s.ok;
-  $('#acctEntrySub').textContent=need?'가입 동의가 남았어요':s?s.name+' · '+(ACCT_VIA[s.via]||'')+' 로그인':'로그인하면 다른 폰에서도 봐요';
+  const ok=!!s&&s.ok===AGREE_VER, need=!!s&&!ok&&s.ask===true, wait=!!s&&!ok&&!need;
+  $('#acctEntrySub').textContent=need?'가입 동의가 남았어요':wait?'가입 확인이 필요해요':s?s.name+' · '+(ACCT_VIA[s.via]||'')+' 로그인':'로그인하면 다른 폰에서도 봐요';
   $('#acctHead').textContent=need?'가입 동의':s?'내 계정':'로그인';
-  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctAgree').hidden=!need; $('#acctIn').hidden=!s||need; $('#acctClose').hidden=need; if(!s||need)return;
+  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctAgree').hidden=!need; $('#acctIn').hidden=!ok; $('#acctWait').hidden=!wait; $('#acctClose').hidden=need; if(!ok)return;
   $('#acctName').textContent=s.name; $('#acctVia').textContent=(ACCT_VIA[s.via]||'')+'로 로그인 중';
   const count=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]').length;}catch(e){return 0;}};
   $('#acctFavs').textContent=count('fishmap.favs.v1')+'곳'; $('#acctLogs').textContent=count(LOGK)+'건';
@@ -9867,24 +9874,26 @@ function acctDraw(note){
   $('#acctPrefs').textContent=d?'저장됨':'아직';
 }
 let acctSure=0;
-function acctShow(){acctSure=0; $('#acctDelete').textContent='회원 탈퇴'; acctAgreeSet(false); acctDraw(); $('#acctPanel').classList.add('show');}
+function acctShow(){acctSure=0; $('#acctDelete').textContent='회원 탈퇴'; acctAgreeSet(false); acctDraw(); $('#acctPanel').classList.add('show'); const s=acctGet(); if(s&&s.ok!==AGREE_VER)acctRecheck();}
 function acctAgreeDraw(){const all=[...document.querySelectorAll('#acctAgree .ag')].every(x=>x.checked); $('#agAll').checked=all;
   $('#agGo').disabled=!all; $('#agGo').textContent=all?'동의하고 시작하기':'필수 항목에 동의해 주세요';}
 function acctAgreeSet(on){document.querySelectorAll('#acctAgree .ag').forEach(x=>{x.checked=on;}); acctAgreeDraw();}
-$('#agAll').onchange=e=>acctAgreeSet(e.target.checked);
-document.querySelectorAll('#acctAgree .ag').forEach(x=>{x.onchange=acctAgreeDraw;});
+$('#agAll').onchange=e=>{haptic('tick'); acctAgreeSet(e.target.checked);};
+document.querySelectorAll('#acctAgree .ag').forEach(x=>{x.onchange=()=>{haptic('tick'); acctAgreeDraw();};});
 if(ACCT.terms)$('#agTermsLink').href=ACCT.terms;
 if(ACCT.privacy)$('#agPrivacyLink').href=ACCT.privacy;
 $('#agGo').onclick=async()=>{
   $('#agGo').disabled=true;
   try{const s=await acctToken();
     await acctFetch('/rest/v1/consents',{method:'POST',token:s.at,prefer:'resolution=merge-duplicates',body:{user_id:s.uid,version:AGREE_VER}});
-    acctPut({...acctGet(),ok:true}); acctDraw(); haptic('done'); await acctCheck();}
+    acctPut({...acctGet(),ok:AGREE_VER,ask:false}); acctDraw(); haptic('done'); await acctRecheck();}
   catch(e){acctAgreeDraw(); if(!e.expired)toast('동의를 저장하지 못했어요\n연결을 확인해 주세요','실패');}
 };
-// 동의하지 않으면 방금 만든 계정을 지운다(동의 전에는 올린 자료가 없다)
+// 동의하지 않으면 방금 만든 계정만 지운다. 전에 동의한 회원(약관이 바뀌어 다시 묻는 경우)은 로그아웃만 한다
 $('#agNo').onclick=async()=>{
-  try{const s=await acctToken(); await acctFetch('/rest/v1/rpc/delete_me',{method:'POST',token:s.at,body:{}}); acctPut(null); acctHide(); toast('가입하지 않았어요');}
+  try{const s=await acctToken(), had=(await acctFetch('/rest/v1/consents?select=version',{token:s.at}))?.length;
+    if(!had)await acctFetch('/rest/v1/rpc/delete_me',{method:'POST',token:s.at,body:{}});
+    acctPut(null); acctHide(); toast(had?'로그아웃했어요\n폰의 자료는 그대로예요':'가입하지 않았어요');}
   catch(e){if(!e.expired)toast('계정을 지우지 못했어요\n연결을 확인해 주세요','실패');}
 };
 const acctHide=()=>$('#acctPanel').classList.remove('show');
@@ -9894,6 +9903,8 @@ $('#acctEntry').onclick=()=>{$('#setPanel').classList.remove('show'); acctShow()
 $('#acctClose').onclick=$('#acctLater').onclick=acctHide;
 $('#acctPrev').onclick=()=>{acctHide(); $('#setBtn').click();};
 $('#acctPanel').addEventListener('click',e=>{if(e.target.id==='acctPanel')acctHide();});
+$('#acctRetry').onclick=()=>acctCheck().catch(e=>{if(!e.expired)toast('확인하지 못했어요\n연결을 확인해 주세요','실패');});
+$('#acctWaitOut').onclick=()=>$('#acctLogout').click();
 $('#acctSync').onclick=async()=>{const b=$('#acctSync'); b.disabled=true; b.textContent='저장하고 있어요';
   try{await acctBusy; await acctSync('manual');}finally{b.disabled=false; b.textContent='지금 저장하기';}};
 $('#acctLogout').onclick=async()=>{const s=acctGet(); acctPut(null); acctHide(); toast('로그아웃했어요\n폰의 자료는 그대로예요');
@@ -9908,9 +9919,9 @@ window.__authIn=()=>{const u=NATIVE?.takeAuth?.(); if(u&&ACCT_ON)acctReturn(u);}
 if(ACCT_ON){
   acctDraw();
   if(!NATIVE&&/[?&](code|error)=/.test(location.search)&&pref('acctPkce','').trim()){const u=location.href; history.replaceState(history.state,'',location.pathname); acctReturn(u);}
-  else{window.__authIn(); setTimeout(()=>{const s=acctGet(); if(s&&!s.ok)acctCheck().catch(()=>{}); else acctSync('open');},3000);}
+  else{window.__authIn(); setTimeout(()=>{const s=acctGet(); if(s&&s.ok!==AGREE_VER)acctRecheck('open'); else acctSync('open');},3000);}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')acctSync('auto');});
-  window.addEventListener('online',()=>acctSync('auto'));
+  window.addEventListener('online',()=>{const s=acctGet(); if(s&&s.ok!==AGREE_VER)acctRecheck('open'); else acctSync('auto');});
 }
 
 // REQ-77 F26 설정 옮기기 링크: 웹판 주소 + #cfg-(키·즐겨찾기를 섞은 글자). '#' 뒤는 서버로 안 감. 7일 지나면 못 씀
