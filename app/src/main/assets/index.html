@@ -1749,6 +1749,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .todayStart>#todayWay .btn.on{background:var(--panel-highlight);color:var(--text);font-weight:800;box-shadow:inset 0 -3px 0 var(--accent)}
 .todayStart>#fishStart{flex:1 1 9.5em;width:auto;margin:0;min-height:48px}
 #todayRockLeave:empty,#todayWinLeave:empty{display:none}
+#todayWinWx{margin:var(--space-1) 0 0;color:var(--status-weather);font-weight:800;font-size:calc(var(--fs-title)*var(--fs));white-space:pre-line}#todayWinWx[hidden]{display:none}#todayTomorrow{margin-top:var(--space-2);min-height:48px;width:100%}#todayTomorrow[hidden]{display:none}
 #todayRockLeave,#todayWinLeave{margin:0;margin-top:var(--space-1);color:var(--text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs))}
 .plotKey{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);margin:var(--space-2) 0 0}
 .plotKey span{display:inline-flex;align-items:center;gap:6px}
@@ -2232,7 +2233,9 @@ html[data-theme=night] #pointDlg{
       </div>
       <div class="scoreBox" id="todayScoreBox" role="region" aria-label="추천 점수 근거" hidden></div>
       <p class="todayNote" id="todayWhy" role="status"></p>
+      <button type="button" class="todayButton" id="todayTomorrow" aria-haspopup="dialog" hidden>내일 시간 보기</button>
       <p id="todayWinLeave"></p>
+      <p id="todayWinWx" hidden></p>
       <div id="todayCurve"></div>
       <dl class="todayWeather" aria-label="지금 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd id="todayWind">확인 중</dd></div>
@@ -12368,6 +12371,12 @@ function todayWinTime(win,d0){
   return `${stamp(win.s)}–${stamp(win.t)}`;
 }
 
+// 지금은 잔잔해도 승부시간에 바람·파도가 세지면 미리 알린다. 기준은 지금 날씨 경고(wxWarn)와 같다. 지금 이미 센 것은 위쪽 경고가 말한다 (2026-12-28)
+function winWx(win,wx,now){if(!win||!wx)return ''; const from=Math.max(now,win.s), cur=wxAt((now-t0.getTime())/3600e3,wx), out=[];
+  for(const [k,lim,say] of [['wsp',10,v=>`바람 ${Math.round(v)}m/s`],['wav',1.5,v=>`파도 ${v.toFixed(1)}m`]]){ if(cur?.[k]>=lim)continue; let at=null, top=0;
+    for(let ms=from;;ms=Math.min(win.t,(Math.floor(ms/3600e3)+1)*3600e3)){const v=wxAt((ms-t0.getTime())/3600e3,wx)?.[k]; if(v>=lim){at??=ms; top=Math.max(top,v);} if(ms>=win.t)break;}
+    if(at!=null)out.push(`${at<=from?'이 시간':hhmm(at)+'부터'} ${say(top)} 주의`);}
+  return out.join('\n');}
 function renderToday(){
   const place=todayLocation(), area=place&&sggOf(place.lat,place.lng);
   const coastal=!!place;
@@ -12437,6 +12446,7 @@ function renderToday(){
     todayTemp:temp!=null?`${temp.toFixed(1)} ℃`:wxShort(forecastMissing('수온 예보',RD.loading,flowNoneAt(place)))
   };
   for(const [id,value] of Object.entries(text)){const el=$('#'+id); el.style.whiteSpace=String(value).includes('\n')?'pre-line':''; if(String(value).includes('<svg class="ui')){if(el._h!==value){el.innerHTML=value;el._h=value;}} else if(el.textContent!==value||el._h){el.textContent=value;el._h=null;}}
+  {const w=CONF.realData?winWx(win,wx,now):''; fishText('todayWinWx',w); $('#todayWinWx').hidden=!w; $('#todayTomorrow').hidden=!!win||!day?.wins.length;}
   $('#todayHours').hidden=!win;
   $('#todayBestLabel').hidden=!win;
   $('#todayWinScore').hidden=!win;
@@ -12721,7 +12731,7 @@ async function weekShow(){
   WEEK.err=res&&!weekGap(res)?0:(WEEK.err||0)+1; WEEK.errAt=Date.now();
   if(!res&&kept)return;
   if(!res)return msg(navigator.onLine?'이 장소의 조석 예보를 받지 못했어요.\n잠시 뒤 다시 열어 주세요.':'인터넷이 끊겨 조석 예보를 받지 못했어요.');
-  WEEK.cur=res; if(WEEK.sel<0)WEEK.sel=WEEK.off===0?Math.round((tideDay()-res.d0)/DAY):WEEK.off*7;
+  WEEK.cur=res; if(WEEK.sel<0)WEEK.sel=WEEK.off===0?Math.round((tideDay()-res.d0)/DAY)+(WEEK.sel===-2?1:0):WEEK.off*7;   // -2 = 내일
   weekDraw(place,res);
 }
 // 못 받은 채 열려 있으면 연결될 때, 그리고 1·2·4…분(30분까지) 뒤에 다시 받는다
@@ -12736,6 +12746,7 @@ function weekRetry(now){
 $('#todayWeek').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
 $('#weekClose').onclick=()=>$('#weekPanel').classList.remove('show');
 $('#weekPanel').addEventListener('click',e=>{if(e.target.id==='weekPanel')$('#weekPanel').classList.remove('show');});
+$('#todayTomorrow').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-2;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
 $('#weekPrev').onclick=()=>{if(WEEK.off>0){WEEK.off--;WEEK.err=0;WEEK.sel=-1;WEEK.open=false;weekShow();}};
 $('#weekNext').onclick=()=>{if(WEEK.off<2){WEEK.off++;WEEK.err=0;WEEK.sel=-1;WEEK.open=false;weekShow();}};
 $('#weekBody').addEventListener('click',e=>{
