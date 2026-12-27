@@ -7,6 +7,8 @@ import sys, json, os, functools, threading, subprocess, datetime, pathlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 import make_spec as ms
+sys.path.insert(0, str(ms.ROOT / "test"))
+from qa_paths import no_server
 
 OUT = ms.OUT
 KEEP = """([root,vw])=>{const R=document.querySelector(root); if(!R) return [];
@@ -34,6 +36,9 @@ def open_page(b, sc):
     if sc.get("fc"):
         pg.clock.set_fixed_time(datetime.datetime.now().replace(hour=10, minute=0, second=0, microsecond=0))
         pg.add_init_script(ms.BRIDGE.replace("__MOCK__", ms.MOCK))
+    # 다른 시험과 같은 페이지로 잰다: 실제 서버를 부르지 않고, 처음 켤 때의 위치 물음이 화면을 덮지 않게
+    html = no_server((ms.ASSETS / "index.html").read_text(encoding="utf-8"))
+    pg.route(ms.SRC, lambda r: r.fulfill(body=html, content_type="text/html; charset=utf-8"))
     pg.goto(ms.SRC); pg.wait_for_timeout(2200)
     ms.run_pre(pg, sc["pre"]); pg.wait_for_timeout(300)
     return ctx, pg
