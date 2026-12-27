@@ -8220,7 +8220,7 @@ function recNameMarkup(c,sg){
 // 기준 자리에서 본 방향과 거리: 이름이 같은 해안이 여럿이어도 어느 쪽인지 안다 (2026-12-28)
 const recSide=(Q,c)=>{if(Q?.type!=='radius')return ''; const m=distM(Q.la,Q.lo,c.la,c.lo); if(m<300)return '';
   const d=DIR8[Math.round(Math.atan2((c.lo-Q.lo)*Math.cos(c.la*Math.PI/180),c.la-Q.la)*4/Math.PI+8)%8]; return `${d}쪽 ${m<9950?(m/1000).toFixed(1):Math.round(m/1000)}km`;};
-const recKindText=k=>({'센 곳':'물살 셈','잔잔한 곳':'물살 잔잔','보통':''}[k]??k);
+const recKindText=k=>({'센 곳':'주변보다 셈','잔잔한 곳':'주변보다 잔잔','보통':''}[k]??k);   // 둘레와 견준 값이라 '0.14 m/s 약함'과 나란히 있어도 어긋나지 않게 적는다
 // U-45 ⑤(11-22 사용자 결정 1-A): 이름이 같은 자리가 둘 이상이면 브이월드 지번 주소의 '리' 이름을 작게 붙여 구분. 못 가져오면 안 붙임
 const riOf=a=>{const m=a&&a.parcel&&a.parcel.match(/(\S+리)\s+(산\s*)?\d/); return m?m[1]:'';};
 function recVillage(ul,P,sg){const nm=P.map(c=>c.fav?'':recName(Object.assign({},c,{ri:''}),sg)), cnt={}; nm.forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1;});
@@ -8231,13 +8231,16 @@ function recMe(){try{return meMarker?meMarker.getLatLng():null;}catch(e){return 
 function recCircle(Q){try{L.circle([Q.la,Q.lo],{radius:Q.km*1000,color:tokenColor('--map-limit'),weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(REC.layer);}catch(e){}}
 function renderRecCards(ul,R,P){
   const sg=R.sg;
+  // 지역으로 받은 추천에 같은 이름이 여럿이면 오늘 낚시 자리에서의 방향·거리로 가른다
+  const names=P.map(c=>c.fav?'':recName(Object.assign({},c,{ri:''}),sg,false)), home=R.Q?.type==='radius'?null:todayLocation();
+  const homeSide=(c,i)=>{const x=home&&names[i]&&names.filter(n=>n===names[i]).length>1&&c.km==null?recSide({type:'radius',la:home.lat,lo:home.lng},c):''; return x?[`오늘 자리에서 ${x}`,'',chartIcon('compass')]:null;};
   ul.innerHTML=P.map((c,i)=>{const w=tideWin(c), sc=shownScore(c.score), g=scoreGrade(sc), mix=R.kinds&&R.kinds.size>1;
     // U-45: 자리마다 카드 — 순위 동그라미·이름·점수 크게·등급 / ⏰ 승부 시간 크게 + 조석 지점 + 딱지 / 이유 칩
-    const ch=[c.best?[`예보 ${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'',CURRENT_ICON+'<span class="srOnly">유속</span>']:null,
+    const ch=[c.best?[`예보 ${spdText(c.best.sp)} ${spTag(c.best.sp,c.best.f)}`,c.best.f>=1&&!isSlack(c.best.sp)?'ok':'',CURRENT_ICON+'<span class="srOnly">유속</span>']:null, recKindText(c.kind)?[recKindText(c.kind),'']:null,
       c.rocks?[`바위 ${c.rocks}${c.gan?` · 잠기는 바위 ${c.gan}`:''}`,'',chartIcon('rock')]:null, c.ch>=0.4?['물골','',chartIcon('waves')]:null,
       c.T!=null?[`${c.T.toFixed(1)}℃${c.tnote?' '+c.tnote:''}`,'',TEMP_VALUE_ICON]:null, c.wav!=null&&c.wav>=1.5?[`파고 ${c.wav.toFixed(1)}m`,'',chartIcon('warning')]:null,
-      c.km!=null?[`내 위치에서 ${c.km<10?c.km.toFixed(1):Math.round(c.km)}km`,'',chartIcon('compass')]:null, recSide(R.Q,c)&&R.Q.b!=='me'?[recSide(R.Q,c),'',c.km!=null?'':chartIcon('compass')]:null, c.isl&&!c.fav&&mix?[`${KIND_NAME[c.isl]}${c.isl!=='l'&&!/^(osm|pre)$/.test(R.kindSrc)?'(추정)':''}`,'']:null,
-      recKindText(c.kind)?[recKindText(c.kind),'']:null, c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
+      c.km!=null?[`내 위치에서 ${c.km<10?c.km.toFixed(1):Math.round(c.km)}km`,'',chartIcon('compass')]:null, recSide(R.Q,c)&&R.Q.b!=='me'?[recSide(R.Q,c),'',c.km!=null?'':chartIcon('compass')]:null, homeSide(c,i), c.isl&&!c.fav&&mix?[`${KIND_NAME[c.isl]}${c.isl!=='l'&&!/^(osm|pre)$/.test(R.kindSrc)?'(추정)':''}`,'']:null,
+      c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small>점</small><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
       +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
       +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${hhmm(w.s)}~${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
