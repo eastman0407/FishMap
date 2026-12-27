@@ -41,7 +41,7 @@ exec(src+r'''
     one=E("(()=>{const t=new Set([...document.querySelectorAll('#themeSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)));return t.size})()")
     pg.set_viewport_size({'width':411,'height':700})
     check('T4 화면 모드 4칸 한 줄(폭 360에서도), 기호·높이 44·선택 표시',
-          [x[0] for x in seg]==['시스템','밝게','어둡게','밤낚시']
+          [x[0] for x in seg]==['자동','밝게','어둡게','밤낚시']
           and [x[4] for x in seg]==['system','sun','moon','night']
           and all(x[2]>=44 for x in seg) and one==1 and seg[1][3], seg)
     E("document.querySelector('#themeSeg [data-t=system]').click()")

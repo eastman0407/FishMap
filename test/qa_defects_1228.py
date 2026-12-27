@@ -127,6 +127,29 @@ with sync_playwright() as playwright:
     check('C2 설정 위 도움말을 닫으면 열었던 ⓘ로 돌아온다', opened == 2 and page.evaluate('document.activeElement.dataset.help') is not None, [opened, page.evaluate('document.activeElement.outerHTML.slice(0,80)')])
     page.close()
 
+    page = open_page(browser, [], errors)
+    page.evaluate("()=>{__QA.saveFavs([{lat:34.9,lng:128.05,name:'가',memo:''},{lat:34.8,lng:128.4,name:'나',memo:'옛 메모'}]); document.querySelector('#favBtn').click();}")
+    page.wait_for_timeout(300); row = page.locator('#favList .fav').nth(1)
+    row.locator('.favMore').click(); row.get_by_role('button', name='이름·메모 고치기').click()
+    was = [page.locator('#favName').input_value(), page.locator('#favMemo').input_value()]
+    page.locator('#favName').fill('나 방파제'); page.locator('#favMemo').fill('새 메모'); page.locator('#favSave').click(); page.wait_for_timeout(200)
+    r = page.evaluate("()=>[__QA.loadFavs().map(f=>[f.name,f.memo||'',f.lat]),document.querySelector('#favPanel').classList.contains('show'),document.activeElement.className]")
+    check('D1 저장한 자리 목록에서 이름과 메모를 고치면 그 자리만 바뀌고 목록에 남는다', was == ['나', '옛 메모'] and r[0] == [['가', '', 34.9], ['나 방파제', '새 메모', 34.8]] and r[1] and 'favMore' in r[2], [was, r])
+    lines = row.locator('.fn small').evaluate_all('a=>a.map(e=>e.getBoundingClientRect().top)')
+    check('D2 유속·물때·메모가 줄마다 나뉜다', len(lines) >= 2 and len(set(lines)) == len(lines), lines)
+    page.close()
+
+    page = open_page(browser, ROCK, errors)
+    page.set_viewport_size({'width': 360, 'height': 740}); page.evaluate("document.querySelector('#fontSeg [data-fs=l]').click()")
+    page.evaluate("document.querySelector('#onbAgain').click()"); page.wait_for_timeout(300); broken = []; seen = 0
+    while page.evaluate("document.querySelector('#onb').classList.contains('show')") and seen < 15:
+        r = page.evaluate("()=>{const e=document.querySelector('#onbText'); return [e.textContent,Math.round(e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).lineHeight))];}"); seen += 1
+        if r[1] != r[0].count('\n') + 1:
+            broken.append(r)
+        page.locator('#onbNext').click(); page.wait_for_timeout(120)
+    check('E1 처음 안내 문장은 360폭 큰 글씨에서도 중간에 꺾이지 않는다', seen >= 8 and not broken, [seen, broken])
+    page.close()
+
     check('Z 화면 오류 없음', not errors, errors)
     browser.close()
 print(f'결과: {sum(results)}/{len(results)}')

@@ -103,7 +103,7 @@ exec(src+'''
     }""")
     pg.wait_for_timeout(350)
     fd=hit('#favList .favMore')
-    lines=pg.locator('#favList small').all_text_contents()
+    lines=pg.locator('#favList .fn').evaluate_all("a=>a.map(e=>[...e.querySelectorAll('small')].map(x=>x.textContent).join(' / '))")
     colors=E("""()=>[...document.querySelectorAll('#favList .favDot')].map(e=>{
         const v=__QA.baseAt(34.92,128.07,__QA.nowMin()/60);
         return [getComputedStyle(e).backgroundColor,v?__QA.COLORSNOW()[__QA.bucket(Math.hypot(v.vE,v.vN))]:''];
@@ -112,9 +112,9 @@ exec(src+'''
         const e=document.createElement('span');e.style.color=color;document.body.append(e);
         const value=getComputedStyle(e).color;e.remove();return value;
     }""", colors[1][1])
-    check('H10a 저장한 자리 예보·다음 정조·거리, 예보 없는 줄은 회색 점과 글자',
-          lines[0].startswith('예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
-          and ('들물' in lines[1] or '정조' in lines[1]) and '다음 정조' in lines[1]
+    check('H10a 저장한 자리 예보·다음 만조나 간조·거리, 예보 없는 줄은 회색 점과 글자',
+          lines[0].startswith('유속 예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
+          and ('들물' in lines[1] or '정조' in lines[1]) and '다음 만조' in lines[1]
           and 'km' in lines[1] and colors[0][0]==colors[2][0]!=colors[1][0]==expected, [lines,colors])
     more=pg.locator('#favList .favMore').nth(1)
     remove=pg.locator('#favList [data-del="1"]')

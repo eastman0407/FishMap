@@ -154,9 +154,9 @@ with sync_playwright() as playwright:
     row = page.locator('#favList .fav')
     one_line = row.locator('.favMemo').evaluate("""e=>({value:e.textContent,
       white:getComputedStyle(e).whiteSpace, ellipsis:getComputedStyle(e).textOverflow,
-      clipped:e.scrollWidth>e.clientWidth, tagged:e.childElementCount})""")
-    check('P13 목록 이름 바로 아래 메모 한 줄 말줄임', one_line == {
-        'value': MEMO, 'white': 'nowrap', 'ellipsis': 'ellipsis', 'clipped': True, 'tagged': 0}
+      lines:e.clientHeight<=parseFloat(getComputedStyle(e).fontSize)*1.7*2, tagged:e.childElementCount})""")
+    check('P13 목록 이름 바로 아래 메모 두 줄까지', one_line == {
+        'value': MEMO, 'white': 'normal', 'ellipsis': 'clip', 'lines': True, 'tagged': 0}
         and row.locator('b + .favMemo').count() == 1)
 
     page.locator('#favExport').click()
