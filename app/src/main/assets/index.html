@@ -7914,7 +7914,15 @@ function setPointCardExpanded(expanded){
 }
 // 아래 시간 줄이 나타나는 등 창 크기는 그대로인데 지도 상자만 바뀌면 지도가 옛 크기로 남아 흐름선이 어긋났다
 function mapFit(){const e=map.getContainer?.(), s=map.getSize(); if(!e||moving||!e.clientWidth||!e.clientHeight||s.x===e.clientWidth&&s.y===e.clientHeight)return; map.invalidateSize({pan:false,animate:false});}
-try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); mapFit(); fcPlace(true);});
+// 아래 칸이 커지면 지도가 짧아져 화면 가운데가 옮겨지고, 그 자리 글이 짧으면 칸이 다시 줄어 끝없이 흔들렸다(1.97, 2026-12-27).
+// 한 번 커진 칸은 사람이 지도를 옮기거나 창·글자 크기가 바뀔 때까지 그 높이를 지킨다.
+const HEAD_HOLD={h:0,key:'',free:true};
+function headHold(){const e=$('.mapTimeHead'); if(!e)return; const key=innerWidth+'/'+rootStyle().getPropertyValue('--fs');
+  if(HEAD_HOLD.free||HEAD_HOLD.key!==key){HEAD_HOLD.free=false; HEAD_HOLD.key=key; HEAD_HOLD.h=0; e.style.minHeight='';}
+  const h=e.getBoundingClientRect().height; if(h>HEAD_HOLD.h+.01){HEAD_HOLD.h=h; e.style.minHeight=h+'px';}}
+map.on('movestart',()=>{HEAD_HOLD.free=true;});
+map.on('moveend',()=>{if(HEAD_HOLD.free)requestAnimationFrame(()=>{headHold(); mapFit();});});
+try{const bottomObserver=new ResizeObserver(()=>{headHold(); placeBottom(); mapFit(); fcPlace(true);});
   for(const id of ['#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
