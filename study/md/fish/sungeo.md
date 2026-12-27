@@ -1,6 +1,6 @@
 # 숭어·가숭어
 
-다른 이름: 숭어, 가숭어, 참숭어, 보리숭어, 밀치, 모치, Mugil cephalus, Chelon haematocheilus, ボラ, メナダ
+다른 이름: 숭어, 가숭어, 참숭어, 보리숭어, 밀치, 모치, Mugil cephalus, Chelon haematocheilus, ボラ, メナダ, 등줄숭어
 
 [← 어종 목록](README.md)
 
@@ -55,6 +55,7 @@
 - 강 하구 기수역·내만·방파제가 주 무대이고, 산란기는 가을\~겨울이다. (근거 [62](#자료-62), [63](#자료-63))
 - 찌낚시는 곤쟁이 밑밥으로 모은 뒤 크릴·청갯지렁이 미끼, 막대찌로 수심을 얕게 맞춘다. (근거 [63](#자료-63))
 - 갯지렁이 산란(바치누케) 시기에는 싱킹펜슬을 표층에서 그냥 감기만 해도 루어에 반응이 좋다. (근거 [63](#자료-63))
+- 숭어와 가숭어는 우리나라 전 연안에 함께 나오고, 등줄숭어는 남해에서만 보인다 (근거 [64](#자료-64))
 
 > 금어기·포획 금지 크기는 조사할 때 법령 원문(수산자원관리법 시행령 별표, 2024.6.4 개정본)에서 확인한 것만 적었어요. 법은 바뀔 수 있으니 출조 전에 해양수산부 최신 공지를 한 번 더 보세요.
 
@@ -193,6 +194,11 @@ Bae 외, Journal of Ecology and Environment(2020) · 추가 2026-12-20 6회차
 **58. [Age and growth of the flathead grey mullet (Mugil cephalus) in the coastal water of Yeosu](https://www.researchgate.net/publication/291225030_Age_and_growth_of_the_flathead_grey_mullet_Mugil_cephalus_in_the_coastal_water_of_Yeosu)**  
 한국수산해양기술학회지(ResearchGate 등록본) · 추가 2026-12-20 6회차 · 검색 결과 제목만 보고 적음  
 여수 연안 숭어의 나이와 성장을 다룬 논문이다.
+
+<a id="자료-64"></a>
+**64. [한국산 숭어과 어류의 분류](https://koreascience.kr/article/JAKO199423607599449.page)**  
+한국수산과학회지 27(6), 1994 · 추가 2026-12-27  
+한국 숭어과를 숭어·가숭어·등줄숭어 3종으로 정리한 논문. 숭어와 가숭어는 전 연안에 함께 살고 등줄숭어는 남해에서만 나온다.
 
 ### 잡지·신문 기사
 
