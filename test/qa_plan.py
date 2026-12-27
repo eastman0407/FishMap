@@ -52,7 +52,7 @@ exec(src+'''
     check('P7 고른 날 카드: 예보 있는 날은 유속 최대, 열흘 뒤는 "유속 예보 전"·추천 버튼 막힘(7일 안만)', '유속 최대' in F1 and '유속 예보 전' in F2[0] and F2[1] is True, [F1[:80],F2])
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200)
     dt=E("[document.querySelector('#planCal .pc.on').dataset.pi, document.querySelector('#planDay').textContent, document.querySelector('#pdMap').textContent, document.querySelector('#pdRec').textContent]")
-    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='이 날 지도 보기' and dt[3].strip()=='이 날 자리 추천', dt[1][:160])
+    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='지도 보기' and dt[3].strip()=='자리 추천', dt[1][:160])
     eq=E("""(()=>{const R=__QA.PLAN.res,b=R.base,place={lat:b.la,lng:b.lo},o=[],h=m=>{const d=new Date(m);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
       for(const i of [%d,%d,%d]){document.querySelectorAll('#planCal .pc')[i].click(); const d=R.days[i], t=__QA.weekBest({days:R.days,prev:R.prev,area:__QA.sggOf(b.la,b.lo),place,c:__QA.weekCtx(place)},d,Date.now());
         o.push([t?h(t.win.s):null,(document.querySelector('#planDay .win b')?.textContent.match(/\\d\\d:\\d\\d/)||[''])[0],t&&t.score]);} return o;})()""" % (i0+1,i0+2,i0+3))

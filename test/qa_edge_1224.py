@@ -118,7 +118,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.set_input_files('#photoFile', a)
     page.wait_for_selector('#photoBody:not([hidden])')
     page.locator('#photoFish').fill('갑오징어')
-    page.locator('#photoMemo').fill('새 메모')
+    page.evaluate("document.querySelector('#photoExtra').open=true"); page.locator('#photoMemo').fill('새 메모')
     page.locator('#photoSave').click()
     page.locator('#photoAttach').click()
     page.wait_for_timeout(300)

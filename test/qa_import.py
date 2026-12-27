@@ -36,7 +36,8 @@ exec(src+r'''
         pg.wait_for_timeout(400)
     def paste(txt):
         E("(t=>{document.getElementById('logPasteBox').value=t;})(%s)"%json.dumps(txt))
-        E("document.getElementById('logPaste').click()"); pg.wait_for_timeout(450)
+        E("document.getElementById('logPaste').click()"); pg.wait_for_timeout(250)
+        E("(()=>{const t=document.querySelector('#toast'), b=t.querySelector('button'); if(t.style.display!=='none'&&b&&b.textContent.trim()==='바꾸기')b.click();})()"); pg.wait_for_timeout(300)
     def stored(): return E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]')")
     def same(a,b,k):
         if isinstance(a,(int,float)) and isinstance(b,(int,float)):

@@ -55,7 +55,7 @@ exec(src+r'''
     E("document.querySelector('#nowBtn').click()")
     # ── T3 저장한 자리 저장 → 목록에서 다시 열기 ──
     TAPS[0]=0
-    dialog=pg.get_by_role('dialog', name='저장한 자리')
+    dialog=pg.get_by_role('dialog', name='자리 저장')
     opened_point=tap(pg.locator('#fcStar')) and dialog.is_visible() and E("__QA.PV.mode==='card'")
     if opened_point:
         dialog.get_by_label('자리 이름').fill('흐름 시험 자리')

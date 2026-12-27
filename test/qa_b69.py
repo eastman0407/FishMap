@@ -76,7 +76,7 @@ exec(source + r'''
     pg.wait_for_function("document.querySelectorAll('#results [data-spot^=sacheon-]').length===4")
     check('삼천포 검색에 사천 포인트 네 곳',pg.locator('#results [data-spot^=sacheon-]').count()==4)
     pg.locator('#results [data-spot=sacheon-siran]').click()
-    check('실안방파제는 주변 위치를 넓게 표시(종류 딱지 + 위치 칸)','방파제 주변' in pg.locator('#fishingKind').inner_text() and '방파제 주변이에요' in pg.locator('#fishingFacts').inner_text() and E('_map.getZoom()===14'))
+    check('실안방파제는 주변 위치를 넓게 표시(종류 딱지에 한 번만)','방파제 주변' in pg.locator('#fishingKind').inner_text() and '주변이에요' not in pg.locator('#fishingFacts').inner_text() and E('_map.getZoom()===14'))
     pg.locator('#fishingClose').click()
     pg.locator('#q').fill('갑오징어')
     pg.locator('#q').press('Enter')

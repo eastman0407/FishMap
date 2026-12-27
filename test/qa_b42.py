@@ -47,7 +47,7 @@ exec(src+'''
     rows=lambda: E("[...document.querySelectorAll('#nowRec .rr')].map(r=>[r.querySelector('.rrRank').textContent,r.querySelector('strong').textContent.trim(),r.querySelector('small')?.textContent||'',r.querySelector('.sc').textContent])")
     rr=rows(); sc=[int(re.sub('[^0-9]','',x[3]) or -1) for x in rr]
     check('K1 오늘 추천 3곳: 순위·이름·점수(높은 순)·거리', len(rr)==3 and [x[0] for x in rr]==['1','2','3'] and all(x[1] for x in rr) and sc==sorted(sc,reverse=True) and min(sc)>=0 and all(' km' in x[2] for x in rr), rr)
-    check('K2 승부시간은 지금!·남은 시간·끝남·날짜 중 하나로 적는다', all(re.search('지금!|승부시간까지|오늘은 끝남|내일 |[0-9]+:[0-9]+',x[2]) for x in rr), [x[2] for x in rr])
+    check('K2 승부는 지금·시각·끝남·날짜 중 하나로 적는다', all(re.search('지금 승부 · |승부 [0-9]+:[0-9]+–|승부는 끝났어요|승부 내일 |승부 .*[0-9]+:[0-9]+',x[2]) for x in rr), [x[2] for x in rr])
     bad=[]
     for w in (320,360,411):
         for fs in (1,1.3,1.7):
@@ -91,7 +91,7 @@ exec(src+'''
     E("__QA.REC.today.at=Date.now()-11*60000; __QA.nowRecRender(true)"); busy=E("__QA.REC.busy"); keep=len(rows()); wait_rec("true"); fail=[E("!!__QA.REC.today&&!!__QA.REC.today.pick.length"),len(rows())]
     check('K10 10분 안에는 다시 만들지 않고, 10분 뒤 다시 만드는 동안과 또 실패했을 때 보이던 추천을 지우지 않는다', same and busy and keep==3 and fail==[True,3], [same,busy,keep,fail])
     E("window.__tideDown=false; window.dispatchEvent(new Event('online'))"); ok=wait_rec("__QA.REC.today&&!__QA.REC.today.noTide"); b=rows()
-    check('K11 인터넷이 돌아오면 승부시간이 들어온다', ok and len(b)==3 and all(re.search('지금!|승부시간까지|오늘은 끝남|내일 |[0-9]+:[0-9]+',x[2]) for x in b), b)
+    check('K11 인터넷이 돌아오면 승부시간이 들어온다', ok and len(b)==3 and all(re.search('지금 승부 · |승부 [0-9]+:[0-9]+–|승부는 끝났어요|승부 내일 |승부 .*[0-9]+:[0-9]+',x[2]) for x in b), b)
     check('K12 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

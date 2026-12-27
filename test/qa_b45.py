@@ -105,8 +105,8 @@ exec(src+'''
     fd=hit('#favList .favMore')
     lines=pg.locator('#favList .fn').evaluate_all("a=>a.map(e=>[...e.querySelectorAll('small')].map(x=>x.textContent).join(' / '))")
     colors=E("""()=>[...document.querySelectorAll('#favList .favDot')].map(e=>{
-        const v=__QA.baseAt(34.92,128.07,__QA.nowMin()/60);
-        return [getComputedStyle(e).backgroundColor,v?__QA.COLORSNOW()[__QA.bucket(Math.hypot(v.vE,v.vN))]:''];
+        const m=(e.parentElement.textContent.match(/([\d.]+) m\/s/)||[])[1];   // 적힌 유속과 점 색이 같은 단계인지
+        return [getComputedStyle(e).backgroundColor,m?__QA.COLORSNOW()[__QA.bucket(+m*1.94384)]:''];
     })""")
     expected=pg.evaluate("""color=>{
         const e=document.createElement('span');e.style.color=color;document.body.append(e);

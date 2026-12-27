@@ -116,7 +116,7 @@ with sync_playwright() as p:
     check('B9 재생 버튼', t1>600, f"600→{t1:.0f}")
     pg.locator('#timeBack').click()
     # 저장한 자리
-    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
+    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='자리 저장')
     dlg.get_by_label('자리 이름').fill('테스트포인트')
     dlg.get_by_label('메모 (선택)',exact=True).fill('썰물 때 문어')
     dlg.get_by_role('button',name='저장',exact=True).click()
@@ -264,7 +264,7 @@ with sync_playwright() as p:
     E(pg,"_map.fire('dragstart')"); pg.wait_for_timeout(300)
     check('H7 지도 손으로 움직이면 따라가기 꺼짐', not E(pg,"__QA.FOLLOW.on"))
     # 저장한 자리 백업
-    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='저장한 자리')
+    pg.click('#fcStar'); dlg=pg.get_by_role('dialog',name='자리 저장')
     dlg.get_by_label('자리 이름').fill('백업시험A')
     dlg.get_by_label('메모 (선택)',exact=True).fill('선착장 앞')
     dlg.get_by_role('button',name='저장',exact=True).click()

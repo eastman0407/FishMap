@@ -1,4 +1,5 @@
 """T-W46 — 저장한 자리 모달의 저장·닫기·백업과 화면 조건을 확인한다."""
+import re
 import json
 from urllib.parse import urlsplit
 
@@ -72,7 +73,7 @@ with sync_playwright() as playwright:
     evaluate = page.evaluate
     evaluate('args=>__QA.select(...args)', [LAT, LNG, NAME])
     star = page.locator('#fcStar')
-    dialog = page.get_by_role('dialog', name='저장한 자리', exact=True)
+    dialog = page.get_by_role('dialog', name=re.compile(r'^(자리 저장|이름·메모 고치기)$'))
     name = dialog.get_by_label('자리 이름', exact=True)
     memo = dialog.get_by_label('메모 (선택)', exact=True)
     save = dialog.get_by_role('button', name='저장', exact=True)
@@ -98,6 +99,7 @@ with sync_playwright() as playwright:
 
     star.tap()
     check('P3 메모 없는 기존 항목도 수정 모드', name.input_value() == NAME and memo.input_value() == ''
+          and dialog.locator('#pointDlgTitle').inner_text().strip() == '이름·메모 고치기'
           and remove.is_visible())
     memo.focus()
     page.keyboard.insert_text('가' * 110)

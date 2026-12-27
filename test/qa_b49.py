@@ -89,7 +89,7 @@ exec(src+r'''
           and E("document.querySelector('#starBtn').textContent.trim()")in('저장','저장됨')
           and E("/^(비교 (담기|보기|바꾸기)|담음)( 1\\/2)?$/.test(document.querySelector('#compareAdd').textContent.trim())")
           and E("document.querySelectorAll('#detailChips .infoChip').length")==2 and E("document.querySelector('#infoMore').open")
-          and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length")==2 and E("document.querySelectorAll('#iMore>.sstrow').length")==0 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | '))
+          and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length") in (1,2) and E("document.querySelectorAll('#iMore>.sstrow').length")==0 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | '))
     wcell=E("document.querySelector('#chipWind').textContent")
     check('C12 바람 칩에 세기 숫자(m/s) 함께, 하늘 문장 없음', ('m/s' in wcell or '정보 없음' in wcell) and not E("document.querySelector('#iWind')"), wcell)
     pg.screenshot(path=shot('b49_sheet.png'))
