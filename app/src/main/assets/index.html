@@ -3648,15 +3648,19 @@ function lowFill(m,cw,ch,size){
       m[j*cw+i]=(LOWC.d[(Y*LOWC.w+X)>>3]>>(7-(X&7)))&1; n++;}}
   return n;}
 let maskPartial=false;   // 지도 그림을 (일부라도) 못 받아 바다인지 뭍인지 모르는 칸이 있었다
+// 카드가 열리고 닫히면 지도는 그대로고 아래쪽 높이만 바뀐다. 그때는 새 바다 판별이 나올 때까지 지금 것을 써서 흐름선이 멈추지 않게 한다(2026-12-27)
+let maskAt=null;
+function onlyTaller(){if(maskState!=='ready'||!mask||!maskAt)return false; const v=flowCamera(), a=maskAt;
+  return v.z===a.z&&v.w===a.w&&v.h!==a.h&&Math.abs(v.x-a.x)<0.5&&Math.abs(v.y-a.y)<0.5;}
 function buildMask(){
   clearTimeout(maskTimer);
-  const id=++maskId;
-  maskState='loading';
-  maskTimer=setTimeout(()=>buildMaskNow(id),150);
+  const id=++maskId, keep=onlyTaller();
+  if(!keep)maskState='loading';
+  maskTimer=setTimeout(()=>buildMaskNow(id,keep),150);
 }
-function buildMaskNow(id){
-  mask=null;
-  const size=map.getSize(), zf=map.getZoom(), z=Math.max(5,Math.min(17,Math.round(zf)));
+function buildMaskNow(id,keep){
+  if(!keep)mask=null;
+  const at=flowCamera(), size=map.getSize(), zf=map.getZoom(), z=Math.max(5,Math.min(17,Math.round(zf)));
   const f=map.getZoomScale(zf,z);
   const nw=map.project(map.containerPointToLatLng([0,0]),z), se=map.project(map.containerPointToLatLng([size.x,size.y]),z);
   const cw=Math.ceil(size.x/MS), ch=Math.ceil(size.y/MS);
@@ -3693,7 +3697,7 @@ function buildMaskNow(id){
     if(!d&&!(MASKSTAT.c12>0)&&!(MASKSTAT.low>0)){maskState='fail';return;}
     if(maskPartial)for(let i=0;i<m.length;i++)if(m[i]===2)m[i]=0; // 모르는 칸은 비운다
     rockCarve(m,cw,ch,view);
-    mask=m; mW=cw; mH=ch; window.__bridgeView=view; bridgeLoad();
+    mask=m; maskAt=at; mW=cw; mH=ch; window.__bridgeView=view; bridgeLoad();
     maskState='ready'; flowCount(); updateCenterName(); simEnsureSoon(); updateBadge();
   });
 }
@@ -4686,6 +4690,7 @@ function resizeFlow(view=flowCamera()){
     if(copy){flowCopy.width=cF.width; flowCopy.height=cF.height; flowCopy.getContext('2d').drawImage(cF,0,0);}
     W=view.w; H=view.h; DPR=dpr;
     cF.width=W*DPR; cF.height=H*DPR;
+    cF.style.width=W+'px'; cF.style.height=H+'px';   // 상자 높이가 먼저 바뀌어도 그림이 늘어나거나 눌리지 않게
     xF.setTransform(DPR,0,0,DPR,0,0);
     if(copy){xF.drawImage(flowCopy,x,y,flowView.w*k,flowView.h*k); flowCopy.width=0;}
     for(const p of parts){
@@ -7907,7 +7912,9 @@ function setPointCardExpanded(expanded){
     pointView('sheet');
   });
 }
-try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); fcPlace(true);});
+// 아래 시간 줄이 나타나는 등 창 크기는 그대로인데 지도 상자만 바뀌면 지도가 옛 크기로 남아 흐름선이 어긋났다
+function mapFit(){const e=map.getContainer?.(), s=map.getSize(); if(!e||moving||!e.clientWidth||!e.clientHeight||s.x===e.clientWidth&&s.y===e.clientHeight)return; map.invalidateSize({pan:false,animate:false});}
+try{const bottomObserver=new ResizeObserver(()=>{placeBottom(); mapFit(); fcPlace(true);});
   for(const id of ['#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
