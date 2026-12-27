@@ -14,7 +14,7 @@ exec(src+'''
     check('F1 12m 타일 목록을 읽음', n is not None and size>500, size)
     go(17,34.9465,128.0395,500)
     check('F2 줌 17·타일 있는 곳이면 단계 17', E("__QA.simLevel()")==17, E("__QA.simLevel()"))
-    t1=until("__QA.SIM.done",240)
+    until("__QA.SIM.view.some(k=>k.startsWith('17:'))",20); t1=until("__QA.SIM.done",240)
     lv=E("__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).map(T=>[T.lv,T.state,!!(T.cur&&T.cur.done)])")
     check('F3 12m 구역 계산이 끝남', t1 is not None and lv and all(x[0]==17 for x in lv), [lv,t1])
     pd=E("__QA.SIM.par.map(k=>{const T=__QA.SIM.tiles.get(k);return T&&[T.lv,T.state,!!(T.cur&&T.cur.done)]})")

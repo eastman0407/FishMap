@@ -2,7 +2,7 @@
 // + 내부 forcing 반경·세기 상향. 바깥 ROMS는 동쪽(반대), cf는 수로서 서쪽 1.04.
 const fs=require('fs'), vm=require('vm');
 const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
-const worker=html.split('const WORKER_SRC=`')[1].split('`;')[0];
+const worker=html.split('const WORKER_SRC=SOLVER_SRC+`')[1].split('`;')[0];
 const s0=html.indexOf('function anchorCells('), e0=html.indexOf('function simBC(',s0);
 const baseForcing=html.slice(s0,e0);
 const gx=140,gy=80, idx=(x,y)=>y*gx+x, CELL=47;

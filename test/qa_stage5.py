@@ -51,6 +51,8 @@ exec(src+'''
     # 13단계의 출발값부터 두 Z3 표본까지 예보 시각의 자동 갱신을 끈다.
     follow, minute=E("(() => {const follow=__QA.NOWF.on; __QA.NOWF.on=false; return [follow,__QA.tMin()];})()")
     E("document.querySelector('#flowBtn').click()")  # 2026-12-26: 흐름선+항내 추정은 기본 켜짐 → 끈 상태에서 시작
+    # 새 계산은 앞 단계에서 이미 끝나 있거나 0.2초 간격으로 보기 전에 끝난다. 결과를 비우고 일꾼에게 일을 1.5초 늦게 건네 계산 중 화면을 본다
+    E("var __w=0;window.__pm=Worker.prototype.postMessage;Worker.prototype.postMessage=function(m){m&&m.type==='proj'?setTimeout(()=>window.__pm.call(this,m),1500):window.__pm.call(this,m);};window.__sg=__QA.SIMDB.get;window.__sn=__QA.SIMDB.near;__QA.SIMDB.get=__QA.SIMDB.near=async()=>null;__QA.SIM.tiles.clear();__QA.simCache.clear();0")
     E("document.querySelector('#flowBtn').click()"); go(10,34.882,128.096,300)
     for z in (11,12,13,14):
         E(f"_map._z={z};_map.fire('movestart');_map.fire('moveend')"); pg.wait_for_timeout(250)
@@ -75,6 +77,7 @@ exec(src+'''
         if white is None and E(white_frame):
             white=round(time.monotonic()-start,1)
         pg.wait_for_timeout(200)
+    E("Worker.prototype.postMessage=window.__pm;__QA.SIMDB.get=window.__sg;__QA.SIMDB.near=window.__sn;0")
     lv=E("[...new Set([...__QA.SIM.tiles.values()].map(t=>t.lv))]")
     check('Z1 두 손가락 확대처럼 빠르게 지나간 단계(11·12)는 계산하지 않음', 11 not in lv and 12 not in lv, f'계산한 단계 {lv}')
     v=E("__QA.flowAt(34.875,128.10,__QA.tH())"); bd=E("document.querySelector('.samplebadge').textContent")
@@ -172,7 +175,8 @@ exec(src+'''
         try:
             pg.wait_for_function("""() => {
                 const {RD,SIM}=__QA;
-                return window.z5Timing.forecastEnd!==null && !RD.loading
+                // 둘레까지 미리 받아 두어 옮긴 뒤 새로 받을 예보가 없을 수 있다(forecastStart가 비어 있음)
+                return (window.z5Timing.forecastEnd!==null || window.z5Timing.forecastStart===null) && !RD.loading
                     && RD.have?.size && SIM.on && SIM.done && !SIM.rough;
             }""", timeout=limit*1000)
             ready=time.monotonic()-started
@@ -183,7 +187,7 @@ exec(src+'''
             const visible=SIM.view.map(key=>SIM.tiles.get(key)).filter(tile=>tile?.cur?.done);
             const current=reads.filter(r=>visible.some(({key,cur})=>
                 r.key.split('|')[1]===key && r.key.endsWith('|'+cur.h)));
-            return {forecast:forecastEnd===null?null:forecastEnd-forecastStart,
+            return {forecast:forecastStart===null?0:forecastEnd===null?null:forecastEnd-forecastStart,
                     current, tiles:visible.length, steps:SIM.jobsRun||0};
         })()""")
 

@@ -33,7 +33,7 @@
 
 ## 유속 계산(방정식) — 함부로 바꾸지 말 것
 - **예보**: 국립해양조사원 ROMS. `realAt`→`forecastPatch`(고정 0.1° 블록·예보 회차 확인)→`interpAt`(삼각형 선형보간 + 가장자리 Wendland 가중치).
-- **항내 추정**: D2Q9 격자 볼츠만(LBM) Web Worker(`WORKER_SRC`). 고정 지리 격자 `FIELD_LEVEL=15`. `currentAtWorld`가 셀 이중선형 + smoothstep 이음매 보간. 조류예보 지점은 `anchorCells`/`stationForcing`으로 넛징.
+- **항내 추정**: 물 수지 계산(`SOLVER_SRC`의 `solveFlow`, 구역 둘레 `PROJ.H`칸을 덧붙여 풂) Web Worker(`WORKER_SRC`). 해안선 자료가 없거나 실패한 구역과 확대 17 이상의 와류 흐름선은 D2Q9 격자 볼츠만(LBM). 고정 지리 격자 `FIELD_LEVEL=15`. `currentAtWorld`가 셀 이중선형 + smoothstep 이음매 보간. 조류예보 지점은 `anchorCells`/`stationForcing`으로 넛징.
 - 이 계산은 검증된 상태다. **시현(그리는 법)과 계산(방정식)을 구분**하고, 계산은 사용자가 명시적으로 지시할 때만 손댄다.
 
 ## 유속 시현(그리는 법) — build-65 방식
