@@ -23,7 +23,7 @@ GROUPS = {
     '추천(P4·P6)': ['qa_rec', 'qa_island', 'qa_b43', 'qa_b44', 'qa_ui', 'qa_card', 'qa_pinplace', 'qa_card_r31', 'qa_official_spot', 'qa_spots_r34'],
     '기록·계획·알림·안전': ['qa_log', 'qa_import', 'qa_plan', 'qa_alert', 'qa_b63', 'qa_cal', 'qa_edge_1224', 'qa_edge2_1224', 'qa_edge3_1224', 'qa_selected', 'qa_landscape', 'qa_night_red', 'qa_startup_pref', 'qa_keep_place', 'qa_badge_fail', 'qa_resume', 'qa_yearend', 'qa_way', 'qa_stuck', 'qa_servermode', 'qa_move', 'qa_fishing_1227', 'qa_place_1227', 'qa_extras_1227', 'qa_longuse_1227', 'qa_firstuse_1227', 'qa_yearend_1227', 'qa_layers_1227', 'qa_values_1227', 'qa_small_1227', 'qa_same_1227', 'qa_night_1227', 'qa_start_1227', 'qa_shake_1227', 'qa_rockheight_1227', 'qa_sway_1227', 'qa_flow_page_1227', 'qa_flow_solver_1227', 'qa_shore_1224', 'qa_rest', 'qa_full_1224'],
     '날씨·수온': ['qa_wx', 'qa_b48', 'qa_wt'],
-    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30', 'qa_boot', 'qa_boot_r33'],
+    '설정·백업·웹판·화면 모드': ['qa_web', 'qa_b47', 'qa_b62', 'qa_icons', 'qa_c06', 'qa_font_w30', 'qa_boot', 'qa_boot_r33', 'qa_account'],
     '이름·공유 받기': ['qa_b53', 'qa_b69'],
     '오늘·낚시·기록 탭(개편)': ['qa_redesign_today', 'qa_redesign_week', 'qa_redesign_back', 'qa_redesign_fishing', 'qa_redesign_map',
                        'qa_redesign_record', 'qa_redesign_record2', 'qa_today_point', 'qa_fix_1223', 'qa_areas_1224'],

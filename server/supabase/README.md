@@ -2,7 +2,8 @@
 
 앱의 `index.html`에 있는 `ACCT`의 `url`·`key`가 비어 있으면 '내 계정'은 보이지 않는다.
 
-**아직 실제 서버로 확인한 적이 없다.** 앱 쪽은 흉내 낸 서버로만 시험했다(`test/qa_account.py`).
+**아직 실제 서버로 확인한 적이 없다.** 앱 쪽은 흉내 낸 서버로(`test/qa_account.py`), 네이버 함수는 흉내 낸 네이버로(`test/qa_naver_userinfo.js`) 시험했다.
+네이버 버튼만 켜지 않으려면 `ACCT.providers`에서 `'custom:naver'`를 뺀다.
 
 ## 켜기 전에 끝낼 것
 - 처음 가입할 때의 약관·개인정보 동의 화면(만 14세 확인) — 아직 안 만들었다.
@@ -16,9 +17,20 @@
 3. Authentication → URL Configuration → Redirect URLs에 `fishmap://auth`와 `https://eastman0407.github.io/fishmap-web/` 추가.
 4. Google·카카오: Authentication → Providers에서 켜고, 각 개발자 사이트의 콜백 주소에 화면에 나온 Supabase 콜백을 넣는다.
    카카오는 이메일 동의 항목이 필요할 수 있다(비즈 앱).
-5. 네이버: `supabase functions deploy naver-userinfo --no-verify-jwt` 뒤 사용자 지정 OAuth 제공자를 추가한다.
-   식별자 `custom:naver`, 인증 `https://nid.naver.com/oauth2.0/authorize`, 토큰 `https://nid.naver.com/oauth2.0/token`,
-   회원 정보는 위 함수 주소, 이메일 없이 허용. 그 뒤 `ACCT.providers`에 `'custom:naver'`를 넣는다.
+5. 네이버 (네이버는 Supabase에 기본으로 없어 '사용자 지정 제공자'로 붙인다. 무료 요금제는 3개까지)
+   1. 함수 올리기: `supabase functions deploy naver-userinfo --no-verify-jwt`
+      (대시보드의 Edge Functions에서 `functions/naver-userinfo/index.ts`를 붙여넣고 JWT 확인을 꺼도 된다).
+   2. Authentication → Providers → New Provider → Manual configuration (OAuth2)
+      - 식별자 `custom:naver`, 이름 `네이버`
+      - Authorization URL `https://nid.naver.com/oauth2.0/authorize`
+      - Token URL `https://nid.naver.com/oauth2.0/token`
+      - Userinfo URL `https://<프로젝트>.supabase.co/functions/v1/naver-userinfo`
+      - Client ID·Secret: 네이버 개발자센터에서 받은 것
+      - **Email optional 켜기**(`email_optional`). 함수가 이메일을 넘기지 않는다.
+   3. 만들기 화면의 Callback URL을 네이버 개발자센터의 Callback URL에 넣는다.
+   4. 로그인 뒤 토큰 단계에서 실패하면 이 제공자의 PKCE(`pkce_enabled`)를 끄고 다시 해 본다(네이버의 지원 여부를 확인하지 못했다).
+   5. 네이버는 검수를 받아야 일반 회원이 로그인할 수 있다. 그전에는 개발자센터에 등록한 아이디만 된다.
+      버튼 모양(색·로고)은 개발자센터의 디자인 가이드를 따른다.
    참고: https://supabase.com/docs/guides/auth/custom-oauth-providers
 6. Project Settings → API의 주소와 **anon(publishable) 키**를 `ACCT`에 넣는다.
    `service_role`(secret) 키와 각 사의 Client Secret은 앱·저장소·채팅에 넣지 않는다.

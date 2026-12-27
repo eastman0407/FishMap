@@ -44,7 +44,7 @@ with sync_playwright() as p:
         pg.route(SRV + '/**', serve)
         pg.route('**/leaflet*.js', lambda r: r.fulfill(path=str(QA_DIR / 'stub.js')))
         init = "if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('onbSeen','1');localStorage.setItem('fishmap.favs.v1',JSON.stringify([{name:'갯바위',lat:34.9,lng:128.0,at:1}]));}"
-        if conf: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao'],terms:'',privacy:''}};"
+        if conf: init += f"window.__ACCT={{url:'{SRV}',key:'anon',providers:['google','kakao','custom:naver'],terms:'',privacy:''}};"
         pg.add_init_script(init)
         pg.goto(PAGE); pg.wait_for_timeout(1500)
         return pg
@@ -58,8 +58,8 @@ with sync_playwright() as p:
     open_acct = lambda: (E("document.querySelector('#setBtn').click()"), pg.wait_for_timeout(500), pg.click('#acctEntry'), pg.wait_for_timeout(600))
     E("document.querySelector('#setBtn').click()"); pg.wait_for_timeout(700); pg.screenshot(path=str(QA_DIR / 'shots' / 'account_entry.png')); pg.click('#setClose'); pg.wait_for_timeout(500)
     open_acct()
-    ok('로그인 창: 카카오·구글은 보이고 네이버는 켜기 전이라 숨김',
-       pg.is_visible('[data-p=kakao]') and pg.is_visible('[data-p=google]') and not pg.is_visible('[data-p="custom:naver"]'))
+    ok('로그인 창: 카카오·네이버·구글이 모두 보인다',
+       all(pg.is_visible(f'[data-p="{v}"]') for v in ('kakao', 'custom:naver', 'google')))
     pg.screenshot(path=str(QA_DIR / 'shots' / 'account_out.png'))
     pg.click('[data-p=kakao]'); pg.wait_for_timeout(2500)
     ok('PKCE로 요청', db.get('auth', {}).get('code_challenge_method') == 's256' and db['auth']['provider'] == 'kakao')
@@ -85,6 +85,10 @@ with sync_playwright() as p:
 
     pg.click('#acctLogout'); pg.wait_for_timeout(600)
     ok('로그아웃해도 폰 자료는 그대로', not (E("localStorage.getItem('acct')") or '').strip() and len(json.loads(E("localStorage.getItem('fishmap.favs.v1')"))) == 2)
+    open_acct(); pg.click('[data-p="custom:naver"]'); pg.wait_for_timeout(2500)
+    open_acct()
+    ok('네이버로 로그인: custom:naver로 요청하고 화면에 네이버로 적힌다', db['auth']['provider'] == 'custom:naver' and pg.inner_text('#acctVia') == '네이버로 로그인 중')
+    pg.click('#acctLogout'); pg.wait_for_timeout(600)
 
     shown = lambda: E("document.querySelector('#acctPanel').classList.contains('show')")
     E("localStorage.setItem('acctOwner','other')"); db['row']['rev'] += 5; n = db['row']['rev']
