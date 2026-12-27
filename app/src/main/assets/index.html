@@ -1550,6 +1550,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #infoRows .irow span{color:var(--text-muted)}#infoRows .irow b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
 #compareAdd{min-height:44px;padding:0 var(--space-2);white-space:nowrap;border-radius:var(--radius-md);font-weight:700;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);color:var(--text)} /* r42: 옆 ☆와 같은 흰 둥근 네모, 담긴 게 있으면 색 */
 #fcNearRec.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.alertRow{margin-top:var(--space-3);align-items:center}.alertRow[hidden]{display:none}.alertRow>span{flex:1;min-width:0;word-break:keep-all;font-size:calc(var(--fs-title)*var(--fs))}.alertRow .btn{min-height:44px;flex:none;padding:0 var(--space-4);font-weight:700;white-space:nowrap}
 #compareAdd.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 #starBtn{min-width:44px;display:inline-grid;place-items:center;padding:0}#starBtn .ui{margin:0;width:1.35em;height:1.35em}
 #pointTime{margin-top:var(--space-2)}
@@ -2478,7 +2479,9 @@ html[data-theme=night] #pointDlg{
     <h3>설정 <button class="x" id="setClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <button type="button" id="acctEntry" data-hap="tick" hidden><span><b>내 계정</b><small id="acctEntrySub">로그인하면 다른 폰에서도 봐요</small></span><span aria-hidden="true">›</span></button>
     <h4 class="setT">안전 알림</h4>
-    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 미리 알릴 시간<small class="setSub">바위 잠김·만조 전에 알려요</small></span><select id="alertLead" aria-label="안전 알림 미리 알릴 시간" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
+    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 미리 알릴 시간<small class="setSub">바위 잠김·만조 전</small></span><select id="alertLead" aria-label="안전 알림 미리 알릴 시간" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
+    <div class="namebox alertRow" id="alertLateRow" hidden><span>정확한 알림<small class="setSub">늦을 수 있어요</small></span><button type="button" class="btn" id="alertExact">허용하기</button></div>
+    <div class="namebox alertRow" id="alertTestRow" hidden><span>알림 시험<small class="setSub">소리·진동 확인</small></span><button type="button" class="btn" id="alertTest">시험하기</button></div>
     <h4 class="setT">화면과 조작</h4>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기</span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system" aria-label="자동 · 폰 설정대로"><span data-chart-icon="system"></span> 자동</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
@@ -7884,6 +7887,16 @@ function scheduleSafetyAlarm(e,id,now,keep){   // keep: 앞서 걸어 둔 시각
   }else (window.__alarms=window.__alarms||{})[id]={at,title:e.title,text};
   return {id,at,deadline,ms:e.ms,kind:e.kind,title:e.title,text:e.text,mode};
 }
+// 설정의 안전 알림: 출조 전에 소리·진동을 직접 확인한다. 늦을 수 있는 상태는 풀릴 때까지 보여 준다 (2026-12-28)
+const ALERT_TEST_ID=-9;
+function alertRows(){$('#alertTestRow').hidden=!(NATIVE?.scheduleAlarm&&NATIVE.notifyPrep); let late=false; try{late=NATIVE?.exactAlarmOk?.()==='no';}catch(e){} $('#alertLateRow').hidden=!late;}
+$('#alertExact').onclick=()=>{haptic('tick'); try{NATIVE.openExactAlarmSettings();}catch(e){toast('폰 설정을 열지 못했어요');}};
+$('#alertTest').onclick=()=>{haptic('tick'); const p=NATIVE.notifyPrep();
+  if(p==='asked'){toast('알림을 허용한 뒤\n시험하기를 다시 눌러 주세요',4000);return;}
+  if(p==='off'){alertBlocked(null);return;}
+  const at=Date.now()+10000; let m=''; try{m=NATIVE.scheduleAlarm(ALERT_TEST_ID,String(at),'🔔 시험 알림이에요','소리나 진동이 없었다면 폰의 소리와 방해금지를 확인해 주세요.',String(at+600000));}catch(e){}
+  toast(m==='exact'||m==='inexact'?`${m==='exact'?'10초 뒤에':'잠시 뒤에'} 울려요\n폰을 잠그고 기다려 보세요`:'알림을 예약하지 못했어요',5000);};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#setPanel').classList.contains('show'))alertRows();});
 function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items)cancelSafetyAlarm(x.id);
   setPref('alertSet','null'); fishAlertRequest=null;}
 // '몇 시간 전'을 바꾸면 이미 켠 알림도 새 시각으로 다시 잡는다(같은 번호라 덮어쓴다).
@@ -11234,7 +11247,7 @@ function setSums(){const k=!!ROMS.key(); const e=$('#sumKey'); e.textContent=pre
   // 검토 12: 조류예보 지점·갯벌 범위는 '지도 보기'로 옮겼으니 이 묶음에서 뺀다
   const ids=['tbChk','depthChk','preChk','divfChk']; $('#sumMap').textContent=`${ids.length}개 중 ${ids.filter(i=>$('#'+i).checked).length}개 켜짐`;}
 ['tbChk','cfChk','depthChk','preChk','tidalChk','divfChk'].forEach(i=>$('#'+i).addEventListener('change',setSums));
-{const _so=$('#setBtn').onclick; $('#setBtn').onclick=function(){const r=_so.apply(this,arguments); setSums(); $('#grpKey').open=!ROMS.key(); return r;};}
+{const _so=$('#setBtn').onclick; $('#setBtn').onclick=function(){const r=_so.apply(this,arguments); setSums(); alertRows(); $('#grpKey').open=!ROMS.key(); return r;};}
 
 // ================= 오늘 · 지도 · 기록 · 낚시 중 =================
 const mainMap=document.querySelector('.app'), mainMapBox=mainMap.querySelector('.mapbox');
