@@ -254,10 +254,14 @@ def main():
                             and [b['label'] for b in pin['actions']] == ACTIONS
                             and page.locator('#fCard #fcSetToday').inner_text().strip() == '오늘 자리로 정하기'
                             and pill is not None and pill['height'] >= 44 and pill['y'] + pill['height'] <= heading_top + 1
-                            and all(all(abs(b['y'])<1 and b['h']>=44 for b in card['actions'][:3])
-                                for card in (summary,pin))
-                            and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
-                                    for a,b in zip(summary['actions'],pin['actions'])))
+                            and all(b['h']>=44 for card in (summary,pin) for b in card['actions'][:3])
+                            and all(abs(b['y'])<1 for b in pin['actions'][:3])
+                            # 좁은 폰 + 큰 글씨의 자리 카드만 두 줄: 위에 상세 보기, 아래에 나머지 둘 (2026-12-28)
+                            and ((abs(summary['actions'][0]['w']-1)<.01 and abs(summary['actions'][1]['y']-summary['actions'][2]['y'])<1)
+                                 if width<=380 and percent==130 else
+                                 (all(abs(b['y'])<1 for b in summary['actions'][:3])
+                                  and all(abs(a['x']-b['x'])<.01 and abs(a['w']-b['w'])<.01
+                                          for a,b in zip(summary['actions'],pin['actions'])))))
                 safety_gap = (round(abs(summary['safety']-pin['safety']),1)
                               if summary['safety'] is not None and pin['safety'] is not None else None)
                 clipped = sorted(set(summary['clipped']+pin['clipped']))

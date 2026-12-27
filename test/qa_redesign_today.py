@@ -413,7 +413,7 @@ with sync_playwright() as playwright:
     check('E8 조석·바람 요청을 기다리는 동안 받는 중으로 표시',
           '받는 중' in page.locator('#todayNext').inner_text())
     page.wait_for_function("""document.querySelector('#todayNext').textContent.includes('받지 못함')
-        && document.querySelector('#todayWind').textContent==='없음'""")
+        && document.querySelector('#todayWind').textContent==='못 받음'""")
     check('E9 조석·바람 요청이 끝나면 받지 못한 이유 표시',
           '받지 못했어요' in page.locator('#todayWhy').inner_text())
     rec_visible = page.locator('#nowRec').is_visible()

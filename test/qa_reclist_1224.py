@@ -34,6 +34,7 @@ with sync_playwright() as p:
     top = page.evaluate("document.querySelector('#logListRow').getBoundingClientRect().top")
     check('R2 요약이 아니라 기록 목록부터 보임', -2 <= top < 120, top)
     edit(page.locator('#logList>li').first)
+    page.locator('#logList [data-extra]>summary').first.click()
     btn = page.locator('#logList .cbBtn').first
     off = btn.evaluate('e=>getComputedStyle(e).backgroundColor')
     btn.click()

@@ -42,7 +42,7 @@ with sync_playwright() as playwright:
 
     r = page.evaluate("""()=>{const n=Date.now()-864e5, rec=(k,o)=>({t:n-k*36e5,ms:n-k*36e5,fish:'감성돔',lat:34.92,lng:128.07,name:'가',...o}); __QA.saveLog([rec(1,{mul:'한물'}),rec(2,{}),rec(3,{ph0:1,mul:'한물'})]); __QA.renderLog();
       const sum=document.querySelector('#logSum').textContent, before=__QA.loadLog().length; __QA.logImportText('날짜,시각,위도,경도,메모\\n2026-12-01,10:00,34.9,128.0,"첫째\\n2026-12-02,10:00,34.9,128.0,둘째'); return [sum,before,__QA.loadLog().length,document.querySelector('#toast').textContent];}""")
-    check('E10 물때를 안 적은 기록은 물때 순위에서 뺀다', '한물(2)' in r[0] and 'undefined' not in r[0], r[0])
+    check('E10 물때를 안 적은 기록은 물때 순위에서 뺀다', '한물 2건' in r[0] and 'undefined' not in r[0], r[0])
     check('E11 따옴표가 덜 닫힌 표는 읽지 않고 기록을 그대로 둔다', r[1] == r[2] == 3 and '읽지 못했어요' in r[3], r[1:])
     r = page.evaluate("""()=>{const t=__QA.loadLog().at(-1).t, li=()=>document.querySelector(`#logList li[data-t="${t}"]`); let L=li(); L.querySelector('[data-edit]').click(); L=li(); const hint=!!L.querySelector('.phHint'); L._ph=null; L.querySelector('[data-esave]').click(); return [hint,__QA.loadLog().find(x=>x.t===t).ph0??null];}""")
     check('E12 사진을 지우고 저장하면 사진이 있었다는 표시도 사라진다', r == [True, None], r)

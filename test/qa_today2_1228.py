@@ -51,8 +51,14 @@ with sync_playwright() as playwright:
     page.locator('.mainNav [data-main-tab=map]').click(); page.locator('#q').click(); page.locator('[data-fishdex]').first.click(); page.wait_for_selector('#fpGrid .fpCard')
     r = page.evaluate("()=>{const out=[]; for(const w of ['w','b'])for(let i=1;i<document.querySelectorAll('[data-fptab]').length;i++){document.querySelector(`[data-fpwb=${w}]`).click(); document.querySelector(`[data-fptab=\"${i}\"]`).click(); const g=document.querySelector('#fpGrid'); out.push(g.children.length>0); const b=g.querySelector('[data-fpall]'); if(b){b.click(); out.push(document.querySelectorAll('#fpGrid .fpCard').length>10);}} return out;}")
     check('D2 도감에서 두 조건을 겹쳐 골라도 빈 화면이 되지 않는다', r and all(r), r)
-    r = page.evaluate("[...document.scripts].map(x=>x.textContent).join('').match(/function renderFavList\\(\\)\\{[\\s\\S]*?\\n\\}/)?.[0]||''")
+    r = page.evaluate("[...document.scripts].map(x=>x.textContent).join('').match(/function favRow\\(f,cx\\)\\{[\\s\\S]*?\\n\\}/)?.[0]||''")
     check('F1 저장한 자리 목록은 지도 카드와 같은 유속(flowNow)을 쓴다', 'flowNow(f.lat' in r and 'baseAt(' not in r, r[:200])
+    r = page.evaluate("""async()=>{const w=t=>new Promise(r=>setTimeout(r,t)), txt=()=>document.querySelector('#favList .fn')?.innerText||'';
+      while(window.__onBack&&window.__onBack()){}
+      __QA.saveFavs([{name:'물때 자리',lat:34.92,lng:128.07}]); __QA.TIDE.series.clear(); document.querySelector('#favBtn').click(); const first=txt();
+      document.querySelector('#favList .favMore').click(); for(let i=0;i<60&&/불러오는/.test(txt());i++)await w(200);
+      const o={first,last:txt(),open:!document.querySelector('#favList .favActions').hidden}; window.__onBack(); __QA.saveFavs([]); return o;}""")
+    check('F2 저장한 자리 물때는 받는 중·받은 값·실패를 구분하고, 받은 뒤에도 펼친 단추를 접지 않는다', '없음' not in r['first'].split('유속 예보 없음')[-1] and '불러오는 중' not in r['last'] and ('다음 ' in r['last'] or '받지 못했어요' in r['last']) and r['open'], r)
     page.evaluate("()=>{__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}]); document.querySelector('#moveAll').click();}"); page.wait_for_timeout(500)
     bak = page.evaluate("window.__backup||''")
     page.evaluate("t=>__QA.logImportText(t)", bak); page.wait_for_timeout(700)

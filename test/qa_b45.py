@@ -113,7 +113,7 @@ exec(src+'''
         const value=getComputedStyle(e).color;e.remove();return value;
     }""", colors[1][1])
     check('H10a 저장한 자리 예보·다음 만조나 간조·거리, 예보 없는 줄은 회색 점과 글자',
-          lines[0].startswith('유속 예보 없음') and '유속 ' in lines[1] and ' m/s' in lines[1]
+          lines[0].startswith(('유속 예보 없음','누르면 유속이 나와요')) and '유속 ' in lines[1] and ' m/s' in lines[1]
           and ('들물' in lines[1] or '정조' in lines[1]) and '다음 만조' in lines[1]
           and 'km' in lines[1] and colors[0][0]==colors[2][0]!=colors[1][0]==expected, [lines,colors])
     more=pg.locator('#favList .favMore').nth(1)

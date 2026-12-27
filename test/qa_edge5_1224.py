@@ -76,7 +76,7 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     check('14-1 방금 실패해 쉬는 중이라도 장소를 직접 고르면 조석을 바로 다시 받는다', r == [0, True], r)
 
     # 10. 뒤로 가기와 펼친 채비 목록
-    r = page.evaluate("""async()=>{__QA.saveLog([{t:Date.now()-6e5,lat:34.9,lng:128,name:'자리',fish:'문어',memo:''}]); __QA.renderLog(); document.querySelector('[data-main-tab=record]').click(); await __w(300); const li=document.querySelector('#logList>li'); li.querySelector('[data-edit]').click(); await __w(50); li.querySelector('.cbBtn').click(); const list=li.querySelector('.cbList'), open=!list.hidden;
+    r = page.evaluate("""async()=>{__QA.saveLog([{t:Date.now()-6e5,lat:34.9,lng:128,name:'자리',fish:'문어',memo:''}]); __QA.renderLog(); document.querySelector('[data-main-tab=record]').click(); await __w(300); const li=document.querySelector('#logList>li'); li.querySelector('[data-edit]').click(); await __w(50); li.querySelector('[data-extra]>summary').click(); await __w(50); li.querySelector('.cbBtn').click(); const list=li.querySelector('.cbList'), open=!list.hidden;
       const a=[__onBack(),list.hidden,li.classList.contains('editing'),document.body.dataset.main,document.activeElement===li.querySelector('.cbBtn')]; __onBack(); a.push(document.body.dataset.main); __QA.saveLog([]); __QA.renderLog(); return [open,...a];}""")
     check('10-1 뒤로 가기는 펼친 채비 목록만 먼저 닫고 고치던 기록은 그대로 둔다', r == [True, True, True, True, 'record', True, 'record'], r)   # 2026-12-28: 다음 뒤로 가기는 고치던 기록을 닫고, 그다음에 탭을 나간다
 

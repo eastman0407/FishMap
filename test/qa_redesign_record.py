@@ -59,7 +59,7 @@ with sync_playwright() as playwright:
     for w, big in ((390, False), (360, True)):
         page = open_record(browser, w, big, LOG)
         vis = lambda sel: page.locator(sel).is_visible()
-        check(f'R9[{w}] 머리말 입질 3번 + 안내 카드는 숨음', page.locator('#logCount').inner_text() == '잡은 기록 3건' and not vis('#logGuide') and '많이 온 물때' in page.locator('#logSum').inner_text())
+        check(f'R9[{w}] 머리말 입질 3번 + 안내 카드는 숨음', page.locator('#logCount').inner_text() == '잡은 기록 3건' and not vis('#logGuide') and '많이 잡은 물때' in page.locator('#logSum').inner_text())
         g = page.evaluate("""()=>{const l=document.querySelector('#logList li'),m=l.querySelector('.l2.main'),k=[...m.children].map(e=>e.getBoundingClientRect()),more=l.querySelector('.l2.more');
           return [k.length,Math.max(...k.map(r=>r.top))-Math.min(...k.map(r=>r.top)),getComputedStyle(more).display,l.querySelector('[data-more]').getAttribute('aria-expanded'),document.documentElement.scrollWidth-innerWidth,
                   l.querySelector('[data-more]').getBoundingClientRect().height]}""")
