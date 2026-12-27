@@ -100,7 +100,7 @@ exec(src+'''
     check('M15 미리 넣은 다리 자료가 있으면 지도 서버에 묻지 않고 그 자료로 판별', k[0]=='pre' and k[1]=='b' and k[2]=='f' and k[3]==0, k)
     k2=E("""(async()=>{const all=await __QA.recLoad(), sg=all.find(r=>r.n==='사천시'); __QA.REC.pre={made:'x',sgg:{}}; window.__ovpCalls=0; window.__ovpFail=1;
       const f=await __QA.REC_kind(sg); window.__ovpFail=0; return [__QA.REC.kindSrc, window.__ovpCalls, __QA.REC.ovpErr, !!__QA.REC.ovpRaw];})()""")
-    check('M16 자료에 없는 곳은 지도 서버 4곳 × 2바퀴까지 다시 묻고, 못 받으면 추정', k2[0]=='guess' and k2[1]==8 and k2[3], k2)
+    check('M16 자료에 없는 곳은 지도 서버 3곳 × 2바퀴까지 다시 묻고, 못 받으면 추정', k2[0]=='guess' and k2[1]==6 and k2[3], k2)
     E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
     E("document.querySelector('.ptabs [data-tab=plan]')&&document.querySelector('.ptabs [data-tab=plan]').click()")
     for _ in range(100):
