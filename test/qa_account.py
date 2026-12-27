@@ -22,7 +22,7 @@ def serve(route):
     if q.method == 'OPTIONS': return reply(None, 204)
     if u.path == '/auth/v1/authorize':
         a = dict(up.parse_qsl(u.query)); db['auth'] = a
-        return route.fulfill(status=302, headers={'location': a['redirect_to'] + '?code=c1'})
+        return route.fulfill(status=302, headers={'location': a['redirect_to'] + db.get('back', '?code=c1')})
     if u.path == '/auth/v1/token':
         return reply({'access_token': 'a', 'refresh_token': 'r', 'expires_in': 3600,
                       'user': {'id': 'u1', 'user_metadata': {'name': '홍길동'}, 'app_metadata': {'provider': 'kakao'}}})
@@ -64,7 +64,7 @@ with sync_playwright() as p:
        [pg.is_visible(f'[data-p="{v}"]') for v in ('google', 'kakao', 'custom:naver')] == [True, True, False])
     ok('실제 설정: 약관·방침은 공개 사이트의 두 쪽',
        [pg.get_attribute(q, 'href') for q in ('#agTermsLink', '#agPrivacyLink')] == ['https://sites.google.com/view/badaflow-privacy/' + v for v in ('terms', 'privacy')])
-    ok('동의 표의 이메일은 방침과 같이 Google만', '이메일(Google)' in pg.text_content('#acctAgree') and '이메일·프로필' not in pg.text_content('#acctAgree'))
+    ok('동의 표의 이메일은 Google·카카오', '이메일(Google·카카오)' in pg.text_content('#acctAgree') and '이메일·프로필' not in pg.text_content('#acctAgree'))
     pg.close()
 
     pg = page(True)
@@ -75,6 +75,12 @@ with sync_playwright() as p:
     ok('로그인 창: 카카오·네이버·구글이 모두 보인다',
        all(pg.is_visible(f'[data-p="{v}"]') for v in ('kakao', 'custom:naver', 'google')))
     pg.screenshot(path=str(QA_DIR / 'shots' / 'account_out.png'))
+    for name, back, want, no in (('취소', '?error=access_denied&error_description=x', '로그인을 취소했어요', '오류 이름'),
+                                 ('서버 오류', '?error=server_error&error_code=unexpected_failure&error_description=Unable', '오류 이름 unexpected_failure', '취소'),
+                                 ('가입 막힘', '?error=access_denied&error_code=signup_disabled', '오류 이름 signup_disabled', '취소')):
+        db['back'] = back; pg.click('[data-p=kakao]'); pg.wait_for_timeout(2000); t = pg.inner_text('#toast')
+        ok(f'로그인 실패 알림이 까닭을 가른다: {name}', want in t and no not in t and not (E("localStorage.getItem('acct')") or '').strip()); open_acct()
+    db['back'] = '?code=c1'
     pg.click('[data-p=kakao]'); pg.wait_for_timeout(2500)
     ok('PKCE로 요청', db.get('auth', {}).get('code_challenge_method') == 's256' and db['auth']['provider'] == 'kakao')
     ok('돌아온 주소에서 code를 지운다', 'code=' not in pg.url)

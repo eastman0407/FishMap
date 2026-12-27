@@ -52,11 +52,20 @@ with sync_playwright() as playwright:
       L.Util={...U,template:(s,o)=>s.replace(/\\{(\\w+)\\}/g,(_,k)=>o[k])};
       L.tileLayer=(u,o)=>{const l={u,h:{},on(n,f){l.h[n]=f;return l;},addTo(){l.shown=true;return l;}}; made.push(l); return l;};
       const go=(k,s)=>{made.length=0; B.setPref('vworldKey',k); B.setPref('serverUrl',s); __QA.rebuildLayers(); const names=[]; for(let i=0;i<3;i++){document.querySelector('#layerBtn').click(); names.push(__QA.mode());} return names;};
-      try{const names=go('','https://srv.test'), urls=made.map(l=>l.u), t={dataset:{},src:'a'}; made[0].h.tileerror({tile:t,coords:{z:14,x:3,y:7}}); const one=t.src; t.src='b'; made[0].h.tileerror({tile:t,coords:{z:14,x:3,y:7}});
-        const own=go('MYKEY','https://srv.test'), mine=made.map(l=>l.u); return {names,urls,one,again:t.src,own,mine,spare:!!made[0].h.tileerror};}
+      try{const names=go('','https://srv.test'), urls=made.map(l=>l.u); window.__spareFn=made[0].h.tileerror;
+        const own=go('MYKEY','https://srv.test'), mine=made.map(l=>l.u); return {names,urls,own,mine,spare:!!made[0].h.tileerror};}
       finally{L.tileLayer=T; L.Util=U; B.setPref('vworldKey',key); B.setPref('serverUrl',old); __QA.rebuildLayers();}}""")
     check('N9 키가 없어도 서버로 브이월드 위성·지명·일반지도를 받는다', r['urls'][:3] == ['https://srv.test/tile/%s/{z}/{y}/{x}' % k for k in ('Satellite', 'Hybrid', 'Base')] and r['names'] == ['esri', 'street', 'sat'], [r['urls'][:3], r['names']])
-    check('N10 못 받은 조각은 Esri로 한 번만 채운다', r['one'].endswith('/World_Imagery/MapServer/tile/14/7/3') and r['again'] == 'b', [r['one'], r['again']])
+    # 못 받은 조각: 한 번 더 받고, 또 안 되면 Esri로 메웠다가 원래 사진으로 되돌린다
+    PNG = __import__('base64').b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+    asked = {}
+    def tile(route):
+        u = route.request.url; asked[u] = asked.get(u, 0) + 1; fails = int(u.split('fail=')[1])
+        route.fulfill(status=502, body='') if asked[u] <= fails else route.fulfill(body=PNG, content_type='image/png')
+    page.route('https://srv.test/t/**', tile); page.route('**/World_Imagery/MapServer/tile/14/7/3', lambda route: route.fulfill(body=PNG, content_type='image/png'))
+    seen = page.evaluate("""async()=>{const U=L.Util; L.Util={...U,template:(s,o)=>s.replace(/\\{(\\w+)\\}/g,(_,k)=>o[k])}; const go=n=>{const t=document.createElement('img'), log=[]; t.onerror=()=>window.__spareFn({tile:t,coords:{z:14,x:3,y:7}}); t.onload=()=>log.push(t.src.includes('World_Imagery')?'esri':'own'); document.body.append(t); t.src='https://srv.test/t/'+n+'?fail='+n; return [t,log];};
+      const a=[go(0),go(1),go(2)]; await new Promise(r=>setTimeout(r,8000)); L.Util=U; a.forEach(([t])=>t.remove()); return a.map(([t,l])=>l);}""")
+    check('N10 못 받은 조각은 한 번 더 받고, 또 안 되면 Esri로 메웠다가 원래 사진으로 되돌린다', seen == [['own'], ['own'], ['esri', 'own']], seen)
     check('N11 자기 키가 있으면 브이월드에 직접 묻는다', all(u.startswith('https://api.vworld.kr/req/wmts/1.0.0/MYKEY/') for u in r['mine'][:3]) and r['own'] == ['esri', 'street', 'sat'] and not r['spare'], r['mine'][:3])
     check('N5 화면 오류 없음', not errors, errors)
     browser.close()
