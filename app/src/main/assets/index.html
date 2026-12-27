@@ -1549,6 +1549,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #infoRows .irow{display:flex;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-bottom:1px solid var(--line);font-size:calc(var(--fs-body)*var(--fs))}
 #infoRows .irow span{color:var(--text-muted)}#infoRows .irow b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
 #compareAdd{min-height:44px;padding:0 var(--space-2);white-space:nowrap;border-radius:var(--radius-md);font-weight:700;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--line);color:var(--text)} /* r42: 옆 ☆와 같은 흰 둥근 네모, 담긴 게 있으면 색 */
+#fcNearRec.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 #compareAdd.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 #starBtn{min-width:44px;display:inline-grid;place-items:center;padding:0}#starBtn .ui{margin:0;width:1.35em;height:1.35em}
 #pointTime{margin-top:var(--space-2)}
@@ -9081,7 +9082,7 @@ async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천을 받으려
     map.fitBounds(bounds,{paddingTopLeft:[24, $('.top').offsetTop+$('.top').offsetHeight+16],paddingBottomRight:[72,105],maxZoom:map.getZoom(),animate:RM()?false:undefined});
   }
   toastAct(`추천 낚시 자리 ${R.pick.length}곳`,'목록 ›',()=>{openPlan();});}   // r31: 한 줄(글자 130%에서도). 지도의 번호를 누르면 상세가 뜨는 건 핀 모양으로 알 수 있다
-$('#fcNearRec').onclick=e=>{e.stopPropagation(); if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
+$('#fcNearRec').onclick=e=>{e.stopPropagation(); if(compareNext()){$('#compareAdd').click();return;} if(sel){haptic('tick');nearRecFrom(sel.lat,sel.lng);}};
 $('#fcStar').onclick=e=>{e.stopPropagation(); openPointDialog(e.currentTarget);};
 ['fCard','pinPop'].forEach(id=>{const b=$('#'+id); ['click','pointerdown','dblclick','wheel'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));});
 // U-27 (build-52): 떠 있는 창(P6 추천 상태창·F28 자리 카드·M8 시트)이 있으면 지도 누르기 = 창만 닫기(선택 핀도 지움). 창이 없을 때만 그 자리 상태창
@@ -9090,7 +9091,7 @@ map.on('click',e=>{
   if(map._animatingZoom)return;   // 확대되는 동안에는 화면과 좌표가 어긋나 누른 곳이 아닌 자리가 잡힌다
   if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('여기로 옮겼어요'); return;}
   const choice=todayChoice('map');
-  if(closeFloats()&&!choice)return;
+  if(closeFloats()&&!choice&&comparePoints.length!==1)return;   // 비교할 둘째 자리를 고르는 동안에는 한 번에 그 자리로 간다
   locDim();
   select(e.latlng.lat,e.latlng.lng,null,{todayPoint:choice});
   haptic('selection');
@@ -9424,7 +9425,7 @@ function dayRoll(back){
 }
 setInterval(()=>dayRoll(false),15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dayRoll(true))weekRetry();});
-function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on));}
+function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on)); btn.setAttribute('aria-label',on?'재생 멈추기':'예보 시간 재생');}
 $('#play').onclick=()=>{NOWF.on=false;setPlaying(!playing);if(playing&&tMin>=TR()[1])setT(TR()[0]);};
 
 // ================= 현위치 =================
@@ -10003,7 +10004,9 @@ function compareView(rows,at){
 }
 // 비교: 담기와 열기를 나눴다. 단추 글자가 지금 누르면 무슨 일이 일어나는지 말한다.
 const cmpSame=(a,b)=>pointId(a)===pointId(b)||(Math.abs(a.lat-b.lat)<1e-4&&Math.abs(a.lng-b.lng)<1e-4);   // 저장한 자리와 같은 잣대(약 10m)
+const compareNext=()=>!!sel&&comparePoints.length===1&&!cmpSame(comparePoints[0],sel);   // 한 자리를 담고 다른 자리를 보는 중
 function compareLabel(){
+  const c=$('#fcNearRec'), t=compareNext()?'이 자리와 비교':'주변 추천'; if(c&&c.textContent!==t){c.textContent=t; c.classList.toggle('on',t!=='주변 추천'); fcFit();}
   const b=$('#compareAdd'); if(!b)return;
   const n=comparePoints.length, here=!!sel&&comparePoints.some(p=>cmpSame(p,sel));
   b.textContent=n===2?(here?'비교 보기':'비교 바꾸기'):here?'담음 1/2':n?'비교 담기 1/2':'비교 담기'; b.classList.toggle('on',n>0); b.setAttribute('aria-label',n===2?(here?'두 자리 비교 보기':'먼저 담은 자리와 바꿔 비교하기'):here?'비교에 담은 자리 1/2':`비교에 담기 ${n}/2`);
@@ -10017,7 +10020,7 @@ $('#compareAdd').onclick=()=>{
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
   haptic('tick'); compareLabel();
-  if(comparePoints.length===2)openComparison(); else toast('한 곳을 담았어요\n지도에서 두 번째 자리를 골라 주세요');
+  if(comparePoints.length===2)openComparison(); else toast('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요');
 };
 async function openComparison(){
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
