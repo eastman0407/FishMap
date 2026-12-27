@@ -192,7 +192,7 @@ exec(src+r'''
     E("__QA.pointView('none')")
     cdp=pg.context.new_cdp_session(pg)
     names=[]
-    for id_,name in (('locBtn','내 위치'),('layersBtn','지도 보기'),('mapFavBtn','저장한 자리'),('planBtn','자리 추천')):
+    for id_,name in (('locBtn','내 위치'),('layersBtn','지도 표시'),('mapFavBtn','저장한 자리'),('planBtn','자리 추천')):
         locator=pg.locator('#'+id_)
         bounds=locator.bounding_box()
         point={'x':bounds['x']+bounds['width']/2,'y':bounds['y']+bounds['height']/2}

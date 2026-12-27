@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
 
     page.locator('[data-main-tab=map]').click(); page.wait_for_timeout(500)
     rail = page.evaluate("[...document.querySelectorAll('.side.under .ibtn')].map(b=>{const n=b.querySelector('.railN'),r=n.getBoundingClientRect(),q=b.getBoundingClientRect();return [n.textContent,r.left>=q.left&&r.right<=q.right&&r.bottom<=q.bottom]})")
-    check('M1 지도 오른쪽 단추에 이름이 보이고 넘치지 않는다', [x[0] for x in rail] == ['내 위치', '지도 보기', '저장', '추천'] and all(x[1] for x in rail), rail)
+    check('M1 지도 오른쪽 단추에 이름이 보이고 넘치지 않는다', [x[0] for x in rail] == ['내 위치', '지도 표시', '저장', '추천'] and all(x[1] for x in rail), rail)
     page.locator('#layersBtn').click(); page.wait_for_timeout(400)
     r = page.evaluate("""()=>{const l=[...document.querySelectorAll('#layerPanel .lsw')], b=document.querySelector('#fishingLayerBtn'), sub=()=>document.querySelector('#layerPanel .spotSub').getClientRects().length>0; const a=[b.classList.contains('on'),sub()]; b.click(); const c=[b.classList.contains('on'),sub()]; b.click();
       return [l.length,Math.min(...l.map(x=>x.getBoundingClientRect().height)),l.every(x=>x.querySelector('.sw')),a,c]}""")

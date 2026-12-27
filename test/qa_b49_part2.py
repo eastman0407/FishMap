@@ -84,7 +84,7 @@
     m2=E("[...document.querySelectorAll('.side .ibtn')].map(b=>[b.id,b.textContent.trim(),!!b.querySelector('svg[aria-hidden=true] path'),b.getAttribute('aria-label'),Math.round(b.getBoundingClientRect().width),Math.round(b.getBoundingClientRect().height)])")
     check('U4a M2의 내 위치·지도 보기·저장한 자리·자리 추천 네 버튼은 그림과 짧은 이름·접근성 이름·44px 이상', [x[0] for x in m2]==['locBtn','layersBtn','mapFavBtn','planBtn'] and all(x[1] and x[2] and x[3] and x[4]>=44 and x[5]>=44 for x in m2) and E("!!document.querySelector('#layerPanel #nightBtn')&&!document.querySelector('#layerPanel #planBtn')"), m2)
     # U4b는 보기 시트 제목으로 지도 도구의 목적지를 확인한다. 현행 이름은 ‘지도 보기’다.
-    check('U4b 보기 시트 제목 "지도 보기"', E("document.querySelector('#layerPanel h3').firstChild.textContent.trim()")=='지도 보기')
+    check('U4b 보기 시트 제목 "지도 표시"', E("document.querySelector('#layerPanel h3').firstChild.textContent.trim()")=='지도 표시')
     b=E("(()=>{const r=document.querySelector('#planBtn').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
     pg.mouse.move(b[0],b[1]); pg.mouse.down(); pg.wait_for_timeout(700); tip=E("[document.querySelector('#toast').textContent,getComputedStyle(document.querySelector('#toast')).display]"); pg.mouse.up(); pg.wait_for_timeout(200)
     check('U4c 길게 누르면 토스트에 이름 + 출조 도우미는 안 열림', tip==['자리 추천','block'] and not E("document.querySelector('#planPanel').classList.contains('show')"), tip)

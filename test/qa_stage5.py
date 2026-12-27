@@ -40,8 +40,8 @@ exec(src+'''
     check('K2 노트 제목·네 눈금·모드별 색 설명·마지막 띠가 함께 보임',
           all(v['title']=='유속 노트' and v['ticks']==['0','0.6','1','2+'] and v['visible']
               and v['bands']==7 and v['match'] and v['hint']==hint
-              for v,hint in [(legends['dark'],'진빨강=낚시 어려움'),
-                             (legends['night'],'가장 밝은 칸=낚시 어려움')]), legends)
+              for v,hint in [(legends['dark'],'오른쪽일수록 빨라요. 맨 끝은 낚시하기 어려운 유속이에요.'),
+                             (legends['night'],'오른쪽일수록 빨라요. 맨 끝은 낚시하기 어려운 유속이에요.')]), legends)
     go(12,34.80,128.30,6000); t1=E("document.querySelector('#legendTicks').textContent"); go(15,34.86,128.2,5000)
     check('K3 화면을 옮기거나 확대해도 색 범위 그대로', t1==E("document.querySelector('#legendTicks').textContent"), t1)
     E("document.querySelector('#redKn').value='1.5';document.querySelector('#redKn').onchange()")
