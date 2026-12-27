@@ -7895,7 +7895,7 @@ function scheduleSafetyAlarm(e,id,now,keep){   // keep: 앞서 걸어 둔 시각
   return {id,at,deadline,ms:e.ms,kind:e.kind,title:e.title,text:e.text,mode};
 }
 // 설정의 안전 알림: 출조 전에 소리·진동을 직접 확인한다. 늦을 수 있는 상태는 풀릴 때까지 보여 준다 (2026-12-28)
-const ALERT_TEST_ID=-9;
+const ALERT_TEST_ID=-5;   // 예비 번호(+1000000)가 999995 — 실제 예약 번호는 끝자리가 0·1, 낚시 쪽 예비는 999998·999999라 겹치지 않는다
 function alertRows(){$('#alertTestRow').hidden=!(NATIVE?.scheduleAlarm&&NATIVE.notifyPrep); let late=false; try{late=NATIVE?.exactAlarmOk?.()==='no';}catch(e){} $('#alertLateRow').hidden=!late;}
 $('#alertExact').onclick=()=>{haptic('tick'); try{NATIVE.openExactAlarmSettings();}catch(e){toast('폰 설정을 열지 못했어요');}};
 $('#alertTest').onclick=()=>{haptic('tick'); const p=NATIVE.notifyPrep();
@@ -7966,7 +7966,7 @@ async function toggleAlert(target,tide,isCurrent){
     const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), esc=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
     const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//fishmap//safety//KO','CALSCALE:GREGORIAN'];
     for(const it of items){const e=ev.find(x=>x.ms===it.ms&&x.kind===it.kind)||{};L.push('BEGIN:VEVENT','UID:fishmap-'+it.id+'@fishmap','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(it.ms),'DTEND:'+f(it.ms+30*60000),
-      'SUMMARY:'+esc(it.title),'DESCRIPTION:'+esc((e.text||'')+' (바다흐름지도 · '+(target.name||'')+')'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(it.title),
+      'SUMMARY:'+esc(it.title),'DESCRIPTION:'+esc((e.kind==='rock'?rockLeaveText(e,now,hhmm)+' ':'')+(e.text||'')+' (바다흐름지도 · '+(target.name||'')+')'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(it.title),
       'TRIGGER:-PT'+Math.max(0,Math.round((it.ms-it.at)/60000))+'M','END:VALARM','END:VEVENT');}
     L.push('END:VCALENDAR'); webShare(L.join('\r\n'),'바다흐름지도_알림_'+hhmm(items[0].ms).replace(':','')+'.ics','text/calendar');
   }
@@ -9265,13 +9265,13 @@ function updatePointDataStatus(v){
 // 상세 그래프를 누르거나 옆으로 밀면 그 시각으로 간다. 하루가 화면 폭이라 이틀짜리 막대보다 세밀하다 (2026-12-28)
 const nextSlackAt=()=>/\d/.test($('#iSlack').textContent)?EV.slack.find(x=>x>tMin):null;
 {let g=null, raf=0;
-  const go=x=>{const G=cT._g; if(!G)return; const r=cT.getBoundingClientRect(), k=Math.max(0,Math.min(144,Math.round((x-r.left-30)/(r.width-38)*144))), m=G.m0+Math.min(k*10,1430); if(m===tMin)return;
-    NOWF.on=false; if(playing)setPlaying(false); cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>setT(m)); if(pref('tideDragSeen','')!=='1')setPref('tideDragSeen','1');};
+  const go=x=>{const G=cT._g; if(!G)return; const r=cT.getBoundingClientRect(), k=Math.max(0,Math.min(144,Math.round((x-r.left-30)/(r.width-38)*144))), m=G.m0+Math.min(k*10,1430); cancelAnimationFrame(raf); if(m===tMin)return;
+    NOWF.on=false; if(playing)setPlaying(false); raf=requestAnimationFrame(()=>setT(m)); if(pref('tideDragSeen','')!=='1')setPref('tideDragSeen','1');};
   cT.addEventListener('pointerdown',e=>{if(e.button)return; g={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};});
   cT.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return; const dx=Math.abs(e.clientX-g.x), dy=Math.abs(e.clientY-g.y);
     if(!g.on){if(dx<8&&dy<8)return; if(dx<=dy){g=null;return;} g.on=true; try{cT.setPointerCapture(e.pointerId);}catch(err){} haptic('tick');} go(e.clientX);});
   cT.addEventListener('pointerup',e=>{if(g&&e.pointerId===g.id){if(!g.on)haptic('selection'); go(e.clientX);} g=null;});
-  cT.addEventListener('pointercancel',()=>{g=null;});}
+  cT.addEventListener('pointercancel',()=>{g=null; cancelAnimationFrame(raf);});}
 $('#tideNow').onclick=()=>{haptic('tick'); $('#nowBtn').click();};
 $('#slackGo').onclick=()=>{const m=nextSlackAt(); if(m==null)return; NOWF.on=false; if(playing)setPlaying(false); haptic('selection'); setT(m);};
 function renderDetailValues(){
@@ -10058,12 +10058,12 @@ async function openComparison(){
 }
 // 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
 $('#timeGo').onclick=()=>{haptic('tick'); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), half=Math.round((tMin-day*1440)/30)*30;
-  $('#timeDay').innerHTML=Array.from({length:8},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${k0+i}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
+  $('#timeDay').innerHTML=Array.from({length:8},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
   $('#timeHour').innerHTML=Array.from({length:48},(_,i)=>`<option value="${i*30}">${fmt(i*30)}</option>`).join('');
-  $('#timeDay').value=String(Math.max(k0,Math.min(k0+7,day))); $('#timeHour').value=String(Math.min(1410,half)); $('#timePanel').classList.add('show');};
+  $('#timeDay').selectedIndex=Math.max(0,Math.min(7,day-k0)); $('#timeHour').value=String(Math.min(1410,half)); $('#timePanel').classList.add('show');};
 $('#timeClose').onclick=()=>$('#timePanel').classList.remove('show');
 $('#timePanel').onclick=e=>{if(e.target.id==='timePanel')$('#timeClose').click();};
-$('#timeShow').onclick=()=>{const k=+$('#timeDay').value, m=k*1440+(+$('#timeHour').value); $('#timeClose').click(); haptic('selection'); vdaySet(k<2?0:k,m);};
+$('#timeShow').onclick=()=>{const k=mapDayOf(+$('#timeDay').value), m=k*1440+(+$('#timeHour').value); $('#timeClose').click(); haptic('selection'); vdaySet(k<2?0:k,m);};
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#compareClear').onclick=()=>{const was=comparePoints.splice(0); compareRun++; $('#compareClose').click(); compareLabel(); haptic('tick');
   toastUndo('비교를 비웠어요',()=>{const now=comparePoints.splice(0); comparePoints.push(...[...was,...now.filter(p=>!was.some(w=>cmpSame(w,p)))].slice(-2)); compareLabel();});};

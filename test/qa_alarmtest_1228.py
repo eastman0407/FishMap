@@ -13,7 +13,7 @@ with sync_playwright() as playwright:
     page.evaluate("()=>{window.exact='no'; window.opened=0; AndroidBridge.exactAlarmOk=()=>window.exact; AndroidBridge.openExactAlarmSettings=()=>{window.opened++;}; document.querySelector('#fontSeg [data-fs=l]').click(); document.querySelector('#setBtn').click();}")
     page.wait_for_timeout(400)
     TOAST = "()=>document.querySelector('#toast').innerText"
-    ID = "()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}')['-9']||null"
+    ID = "()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}')['-5']||null"
     check('A1 정확한 알림이 꺼져 있으면 늦을 수 있다고 계속 보인다', visible(page, '#alertLateRow'))
     over = page.evaluate("()=>[...document.querySelectorAll('.alertRow,.alertRow *')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth).map(e=>e.innerText)")
     small = page.evaluate("()=>[...document.querySelectorAll('.alertRow .btn')].map(b=>b.getBoundingClientRect().height).filter(h=>h<44)")

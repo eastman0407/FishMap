@@ -29,6 +29,8 @@ with sync_playwright() as playwright:
     b = page.locator('#tide').bounding_box()
     page.mouse.click(X(6), b['y'] + 60); page.wait_for_timeout(300)
     check('A5 한 번 누르면 그 시각으로 간다', abs(page.evaluate(T) - 360) <= 10, page.evaluate(T))
+    r = page.evaluate("()=>new Promise(ok=>{const c=document.querySelector('#tide'), b=c.getBoundingClientRect(), x=h=>b.left+30+h/24*(b.width-38), y=b.top+60, f=(t,h)=>c.dispatchEvent(new PointerEvent(t,{pointerId:9,clientX:x(h),clientY:y,button:0,bubbles:true})); f('pointerdown',6); f('pointermove',14); f('pointermove',6); f('pointerup',6); requestAnimationFrame(()=>requestAnimationFrame(()=>ok(__QA.tMin())));})")
+    check('A5b 한 순간에 갔다가 돌아와 놓으면 손을 뗀 시각이다', abs(r - 360) <= 10, r)
     page.locator('#tideNow').click(); page.wait_for_timeout(300)
     check('A6 지금으로를 누르면 돌아온다', abs(page.evaluate(T) - start) <= 10 and not visible(page, '#tideNow'), [start, page.evaluate(T)])
     check('B0 정조 시각을 모르면 누를 수 없다', page.evaluate("()=>/\\d/.test(document.querySelector('#iSlack').textContent)!==document.querySelector('#slackGo').disabled"))

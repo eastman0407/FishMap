@@ -13,7 +13,7 @@ subprocess.run([sys.executable,'tools/build_web.py','--leaflet-js','test/leaflet
 from qa_paths import no_server
 L=no_server(open(OUT,encoding='utf-8').read()).split('\n')
 i=max(k for k,l in enumerate(L) if l=='})();' and L[k+1]=='</script>')
-L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake,toggleAlert,alertHere};")
+L.insert(i,"window.__QA={SIM,RD,ROCK,TIDE,TIDAL,REC,CONF,sel:()=>sel,select,loadFavs,updateUI,WEBCACHE,tideDay,openPlan,bakMake,toggleAlert,alertHere,rockEnsure};")
 open(OUT,'w',encoding='utf-8').write('\n'.join(L))
 APP=OUT.as_uri()
 
@@ -162,6 +162,13 @@ with sync_playwright() as p:
     ics=open(dl.value.path(),encoding='utf-8').read(); nm=dl.value.suggested_filename
     trig=re.findall(r'TRIGGER:-PT(\d+)M',ics)
     check('W8 🔔 안전 알림 → 달력 일정 파일(.ics, 알림 1시간 전)', nm.endswith('.ics') and 'BEGIN:VALARM' in ics and '만조' in ics and trig and all(t in ('60','0') or int(t)<60 for t in trig), [nm, trig, ics.count('BEGIN:VEVENT')])
+    if E("(async()=>{await __QA.rockEnsure();const r=__QA.ROCK.data.filter(r=>r[2]===1&&r[3]!=null&&r[3]<-0.6&&r[3]>-2.2&&Math.abs(r[0]-34.9)<0.15&&Math.abs(r[1]-128.05)<0.25)[0]; if(!r)return false; __QA.select(r[0]+0.0007,r[1],'바위 옆'); return true;})()"):
+        pg.wait_for_timeout(500)
+        with pg.expect_download() as dl: E("__QA.toggleAlert(__QA.sel(),__QA.TIDE.cur,()=>true)")
+        ic2=open(dl.value.path(),encoding='utf-8').read()
+        check('W8b 바위 일정에는 언제까지 나올지와 자리 이름이 있다', '지금 나오세요' in ic2 and re.search(r'(까지|지금) 나오세요\. 바위 옆 · ',ic2) is not None, ic2[-500:])
+        E("__QA.toggleAlert(__QA.sel(),__QA.TIDE.cur,()=>true)"); E("__QA.select(34.92,128.07,'실안 바위')"); pg.wait_for_timeout(300)
+        with pg.expect_download() as dl: E("__QA.toggleAlert(__QA.sel(),__QA.TIDE.cur,()=>true)")
     check('W9 알림이 켜진 자리로 기록됨', E("!!__QA.alertHere(__QA.sel().lat,__QA.sel().lng)"))
     # CSV
     E("document.querySelector('#biteFab').click()"); pg.wait_for_timeout(200)

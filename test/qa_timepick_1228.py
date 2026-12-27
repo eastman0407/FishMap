@@ -21,16 +21,16 @@ with sync_playwright() as playwright:
     shot('bar')
     start = page.evaluate(T)
     page.locator('#timeGo').click(); page.wait_for_timeout(300)
-    n = [page.locator('#timeDay option').count(), page.locator('#timeHour option').count(), page.locator('#timeDay').input_value()]
+    n = [page.locator('#timeDay option').count(), page.locator('#timeHour option').count(), str(page.evaluate("document.querySelector('#timeDay').selectedIndex"))]
     check('A3 오늘부터 8일과 30분 단위가 나오고 지금 보는 날이 골라져 있다', n == [8, 48, '0'], n); shot('panel')
-    page.locator('#timeDay').select_option('1'); page.locator('#timeHour').select_option('330'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
+    page.locator('#timeDay').select_option(index=1); page.locator('#timeHour').select_option('330'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
     check('B1 내일 05:30으로 간다', page.evaluate(T) == [0, 1770] and '05:30' in page.locator('#timeLabel').inner_text(), page.evaluate(T))
     page.locator('#timeGo').click(); page.wait_for_timeout(200)
-    v = [page.locator('#timeDay').input_value(), page.locator('#timeHour').input_value()]
+    v = [str(page.evaluate("document.querySelector('#timeDay').selectedIndex")), page.locator('#timeHour').input_value()]
     check('B2 다시 열면 보던 날짜와 시각이 골라져 있다', v == ['1', '330'], v)
-    page.locator('#timeDay').select_option('3'); page.locator('#timeHour').select_option('1410'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
+    page.locator('#timeDay').select_option(index=3); page.locator('#timeHour').select_option('1410'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
     check('B3 사흘 뒤 23:30도 간다', page.evaluate(T) == [3, 3 * 1440 + 1410], page.evaluate(T))
-    page.locator('#timeGo').click(); page.locator('#timeDay').select_option('0'); page.locator('#timeHour').select_option('0'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
+    page.locator('#timeGo').click(); page.locator('#timeDay').select_option(index=0); page.locator('#timeHour').select_option('0'); page.locator('#timeShow').click(); page.wait_for_timeout(300)
     check('B4 앞날을 보다가 오늘 0시로 돌아온다', page.evaluate(T) == [0, 0], page.evaluate(T))
     page.locator('#nowBtn').click(); page.wait_for_timeout(300)
     check('B5 지금으로 돌아온다', abs(page.evaluate(T)[1] - start[1]) <= 10, [start, page.evaluate(T)])
