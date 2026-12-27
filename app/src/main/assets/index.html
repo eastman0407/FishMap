@@ -6899,7 +6899,7 @@ function openPlan(tab='rec', basis, recommendation){
   const result=recommendation||(REC.res?.pick?.length?REC.res:REC.today);
   if(result?.pick?.length&&$('#recList')._R!==result){recSubText(result); recRender($('#recList'),result);}
 }
-$('#planBtn').onclick=()=>{haptic('tick'); openPlan('rec');};
+$('#planBtn').onclick=()=>{haptic('tick'); REC.from=null; openPlan('rec');};
 // ================= 조과 기록장 (REQ-44, 강의자료 2부 7장 '나만의 물때표') =================
 const LOGK='fishmap.log.v1';
 // build-137: 이 열쇠는 '배열 그대로' 둔다.
@@ -7277,7 +7277,7 @@ let noteBack=0;
 function logNote(t){logReveal(t); const li=$('#logList li.open'); if(!li||+li.dataset.t!==t)return;
   { const m=$('#toast'); if(m&&m.dataset.record){clearTimeout(m._h); m.style.display='none';} }   // 남은 알림이 저장 단추를 가리지 않게
   noteBack=fishSession?t:0; if(!li.classList.contains('editing'))li.querySelector('[data-edit]').click(); li.querySelector('[data-e=fish]')?.focus({preventScroll:true}); li.scrollIntoView({block:'start'});}
-const noteDone=li=>{const go=noteBack&&+li.dataset.t===noteBack; noteBack=0; if(go&&fishSession)showMain('fish',true);};
+const noteDone=li=>{if(!noteBack||+li.dataset.t!==noteBack)return; noteBack=0; if(fishSession)showMain('fish',true);};
 function logReveal(t){
   { const r=loadLog().find(x=>x.t===t); if(r&&!wayIn(r)){setPref('fishWayFlt',''); renderLog(); drawLogPins();} }
   for(const p of document.querySelectorAll('.panel.show'))p.classList.remove('show');
@@ -7766,12 +7766,13 @@ function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
   const waiting=x=>NATIVE?.alarmPending?NATIVE.alarmPending(x.id):x.at>now; // 이미 울린 알림은 다시 잡지 않는다
   a.items=a.items.map(x=>x.ms>now+60000&&x.text&&waiting(x)?scheduleSafetyAlarm(x,x.id,now)||x:x);
   setPref('alertSet',JSON.stringify(a));}
-let exactWait=null;   // '알람 및 리마인더' 설정에 다녀오면 이어서 예약할 자리
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!exactWait)return; const w=exactWait; exactWait=null;
-  if(!alertHere(w.target.lat,w.target.lng)){if(w.isCurrent())toggleAlert(w.target,w.tide,w.isCurrent); else toast('예보가 바뀌었어요\n알림 켜기를 다시 눌러 주세요',4000);}});
+let setWait=null;   // 휴대폰 설정(알림 허용, 알람 및 리마인더)을 실제로 연 뒤, 돌아오면 이어서 예약할 자리
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!setWait)return; const w=setWait; setWait=null;
+  if(alertMuted()||alertHere(w.target.lat,w.target.lng))return;   // 허용하지 않고 돌아왔으면 조용히 둔다
+  if(w.isCurrent())toggleAlert(w.target,w.tide,w.isCurrent); else toast('예보가 바뀌었어요\n알림 켜기를 다시 눌러 주세요',4000);});
 let alertWaiting=null; // 권한 창에 답하고 돌아오면 이어서 예약할 자리
 // 알림이 막혀 있을 때: 두 번 거절하면 안드로이드가 권한 창을 더 띄우지 않으므로 설정으로 바로 보낸다
-const alertBlocked=()=>{const msg='알림이 꺼져 있어요\n휴대폰 설정에서 켜 주세요'; NATIVE?.openNotifySettings?toastAct(msg,'설정 열기',()=>NATIVE.openNotifySettings()):toast(msg,4000);};
+const alertBlocked=w=>{const msg='알림이 꺼져 있어요\n휴대폰 설정에서 켜 주세요'; NATIVE?.openNotifySettings?toastAct(msg,'설정 열기',()=>{setWait=w||null; NATIVE.openNotifySettings();}):toast(msg,4000);};
 let alertBusy=false;
 // 예약은 있는데 휴대폰이 알림을 막은 상태(설정에서 껐거나 권한을 거둔 때)
 const alertMuted=()=>{try{return !!NATIVE?.notifyStatus&&NATIVE.notifyStatus()!=='ok';}catch(e){return false;}};
@@ -7781,11 +7782,12 @@ async function toggleAlert(target,tide,isCurrent){
   if(!CONF.realData||!tide){toast(TIDE.err||'조석 예보를 받은 뒤에 알림을 켤 수 있어요',3000);return;}
   const perm=NATIVE&&NATIVE.notifyPrep?NATIVE.notifyPrep():'ok';
   if(perm==='asked'){alertWaiting={target,tide,isCurrent}; toast('알림을 허용하면 이어서 켜 드려요',4000);return;}
-  if(perm==='off'){alertBlocked();return;}
+  if(perm==='off'){alertBlocked({target,tide,isCurrent});return;}
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()!=='no'&&pref('exactAsked','')==='1')setPref('exactAsked','');   // 나중에 허용을 끄면 다시 안내한다
   if(NATIVE&&NATIVE.exactAlarmOk&&NATIVE.exactAlarmOk()==='no'&&pref('exactAsked','')!=='1'){ // 안드 12+: '알람 및 리마인더' 허용해야 정확한 시각
-    setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n돌아오면 이어서 예약해요',5000); exactWait={target,tide,isCurrent};
-    setTimeout(()=>{try{NATIVE.openExactAlarmSettings();}catch(e){}},1800); return;}
+    setPref('exactAsked','1'); toast('정확한 시각에 알리려면 허용이 필요해요\n다음 화면에서 허용해 주세요\n돌아오면 이어서 예약해요',5000);
+    setTimeout(()=>{if(document.hidden){setPref('exactAsked','');return;}   // 그새 앱을 나갔으면 설정을 띄우지 않고 다음에 다시 안내한다
+      setWait={target,tide,isCurrent}; try{NATIVE.openExactAlarmSettings();}catch(e){setWait=null;}},1800); return;}
   alertBusy=true; let ev; try{ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000);}finally{alertBusy=false;}
   if(!isCurrent())return;
   if(!ev.length){toast('24시간 안에 알릴 게 없어요',3000);return;}
@@ -7804,6 +7806,11 @@ async function toggleAlert(target,tide,isCurrent){
     for(const x of items)if(!olds.some(o=>o.id===x.id))cancelSafetyAlarm(x.id);
     toast('알림을 켜지 못했어요\n폰 저장 공간을 확인해 주세요','실패'); return;}
   for(const old of olds)if(!items.some(x=>x.id===old.id))cancelSafetyAlarm(old.id);
+  if(fishSession?.alarms&&alertHere(fishSession.lat,fishSession.lng)){   // 같은 자리에서 낚시 중이면 같은 일을 두 번 알리지 않게 낚시 쪽 예약을 바로 걷는다
+    const same=x=>!x.from&&items.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline);
+    for(const x of fishSession.alarms)if(same(x))cancelSafetyAlarm(x.id);
+    fishSession.alarms=fishSession.alarms.filter(x=>!same(x)); setPref(FISH_SESSION_KEY,JSON.stringify(fishSession));
+  }
   fishAlertRequest=null;
   if(!NATIVE){ // 웹: 브라우저가 꺼져도 울리도록 폰 달력 일정(.ics, 알림 포함)으로 (11-16 시험에서 삼성 캘린더 알림 확인)
     const f=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), esc=t=>String(t).replace(/[,;\\]/g,m=>'\\'+m).replace(/\n/g,'\\n');
@@ -8279,7 +8286,8 @@ function nowRecQ(){
   const place=todayLocation();
   return place?{type:'radius',la:place.lat,lo:place.lng,km:5,b:'today',label:'오늘 낚시 자리 주변 5km'}:null;
 }
-const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,patOn()?'p'+wayOk(pref('fishWay','')):''].join('|');
+const patKey=()=>{const P=scorePattern(); return P?.ready?[P.spR?.map(v=>v.toFixed(2)),P.hR?.slice(0,2)].join('_'):'';};   // 점수에 들어가는 값만: 기록을 고쳐 이 값이 달라졌을 때만 다시 계산한다
+const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,patOn()?'p'+wayOk(pref('fishWay',''))+patKey():''].join('|');
 // 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
 const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.ms<R.day0&&c.best.w.t<=Date.now());   // 어젯밤부터 이어진 구간이 끝나면 오늘 것으로 다시 고른다
 async function todayRun(request=NOWREC.request){
@@ -9359,7 +9367,9 @@ const SPOTS=[
 ];
 const res=$('#results');
 let searchSeq=0;
-function showResults(html){res.innerHTML=html;res.style.display=html?'block':'none';srchSync();}
+function showResults(html){const a=res.contains(document.activeElement)&&document.activeElement.dataset, was=a&&a.name!=null?[a.name,a.lat,a.lng].join('|'):null;
+  res.innerHTML=html; if(was)[...res.querySelectorAll('[data-name]')].find(x=>[x.dataset.name,x.dataset.lat,x.dataset.lng].join('|')===was)?.focus({preventScroll:true});
+  res.style.display=html?'block':'none';srchSync();}
 function srchSync(){document.body.classList.toggle('srchOpen',res.style.display==='block'||document.activeElement===$('#q'));}
 $('#q').addEventListener('focus',srchSync);$('#q').addEventListener('blur',()=>setTimeout(srchSync,0));
 function item(name,sub,lat,lng,spot=''){
@@ -10656,7 +10666,7 @@ window.__onBack=()=>{
   if($('#pinPop').classList.contains('show')){pinPopClose();return true;}
   if(SHARE.move||todayMapChoice?.move){SHARE.move=null; if(todayMapChoice?.move)todayMapChoice=null; toast('옮기기를 그만뒀어요');return true;}
   if(document.body.dataset.main==='record'){if($('#logList>li.open')||[...document.querySelectorAll('#logList>li.editing')].some(l=>!logEditDirty(l))){logCloseOthers(null);return true;}   // 펼친 기록부터 접는다
-    showMain(recFromFish&&fishSession?'fish':'today',true);return true;}
+    showMain((recFromFish||noteBack)&&fishSession?'fish':'today',true);return true;}
   if(document.body.dataset.main==='fish'){showMain('today');$('#fishResume').focus();return true;}
   if(document.body.dataset.main==='today')return false;
   if(res.style.display==='block'){++searchSeq; showResults(''); if(todayChoice('search'))todayMapChoice=null; return true;}
@@ -11087,7 +11097,7 @@ function showMain(tab,focus=false,swiping=false){
   const previous=document.body.dataset.main, fromMap=previous==='map';
   if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
-  document.body.dataset.main=tab;
+  document.body.dataset.main=tab; if(tab!=='record'&&!swiping)noteBack=0;
   if(tab==='map'&&!fromMap){setTimeout(simPrefetchPump,1000); setTimeout(eddyPump,1000);}
   mainMap.inert=tab!=='map';
   for(const id of ['today','record']){
@@ -11396,7 +11406,7 @@ async function syncFishAlerts(place,tide,tideReason){
   if(!tide){
     fishAlertRequest=null;
     const kept=(place.alarms||[]).filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at)[0];
-    if(kept)fishAlertStatus(`${tideReason} 먼저 예약한 ${hhmm(kept.at)} 알림은 그대로 울려요.`,false);
+    if(kept)fishAlertStatus(`${tideReason} ${kept.from?`앞 자리(${kept.from})의`:'먼저 예약한'} ${hhmm(kept.at)} 알림은 그대로 울려요.`,false);
     else fishAlertStatus(tideReason);
     return;
   }
@@ -11412,7 +11422,7 @@ async function syncFishAlerts(place,tide,tideReason){
     const events=all.filter(e=>!manual?.items.some(m=>m.kind===e.kind&&m.ms===e.ms&&m.deadline===safetyTime(e.ms)));
     const previous=place.alarms||[], items=[]; let failed=false;
     for(const event of events){
-      const item=previous.find(x=>x.kind===event.kind&&x.ms===event.ms&&x.deadline===safetyTime(event.ms))
+      const item=previous.find(x=>!x.from&&x.kind===event.kind&&x.ms===event.ms&&x.deadline===safetyTime(event.ms))
         ||scheduleSafetyAlarm(event,FISH_ALARM_IDS[event.kind],Date.now());   // 같은 번호라 성공하면 앞 예약을 갈아 끼운다
       if(item)items.push(item);
       else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
@@ -11439,7 +11449,7 @@ function refreshFishAlerts(){
   renderFish();
 }
 window.__safetyNotificationsChanged=()=>{refreshFishAlerts(); todayQueue();};   // 오늘 화면의 알림 단추도 바로 맞춘다
-window.__safetyPermissionResult=ok=>{const w=alertWaiting; alertWaiting=null; if(!ok&&w){alertBlocked();return;}
+window.__safetyPermissionResult=ok=>{const w=alertWaiting; alertWaiting=null; if(!ok&&w){alertBlocked(w);return;}
   if(ok&&w&&!alertHere(w.target.lat,w.target.lng)){
     if(w.isCurrent())toggleAlert(w.target,w.tide,w.isCurrent); else toast('예보가 바뀌었어요\n알림 켜기를 다시 눌러 주세요',4000);}};
 function fishSameGrid(data,place){
@@ -11720,7 +11730,7 @@ function renderFish(){
       time=`${Math.floor(min/60)}:${pad2(min%60)}`;
       info=`${fishWhen(next.ms)} ${next.hi?'만조':'간조'} · ${tide.st.n} 기준`;
     }else info=fresh?'다음 조석 시각을 확인할 수 없어요.':tideReason;
-    safety=!fresh?(NATIVE?.notifyStatus?.()==='ok'&&(place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now)?'먼저 예약한 잠김 알림만 울려요.':'잠김 알림이 없어요.'):ROCK.loading?'바위 자료를 확인 중이에요.':
+    safety=!fresh?(NATIVE?.notifyStatus?.()==='ok'&&(place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now)?((place.alarms||[]).some(x=>x.kind==='rock'&&x.at>now&&!x.from)?'먼저 예약한 잠김 알림만 울려요.':'앞 자리의 잠김 알림만 울려요.'):'잠김 알림이 없어요.'):ROCK.loading?'바위 자료를 확인 중이에요.':
       !rocks.length?'':'확인된 잠김 시각이 없어 잠김 알림이 없어요.';   // r42: 바위 자료가 없으면 없다는 문구를 띄우지 않는다
   }
   $('#fishTime').toggleAttribute('data-message',!!(passed||submerged));
@@ -11868,7 +11878,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||!LOCSET.wa
 $('#fishMove').onclick=()=>{const me=FOLLOW.fix; if(!fishSession||!me||me.ac>RISE.ACC||!coastPlace(me))return;
   // 앞 자리 알림은 여기서 지우지 않는다. 새 자리 조석을 받으면 같은 번호로 갈아 끼우고, 통신이 안 되면 앞 알림이라도 남는다
   fishData.tide=fishData.wind=fishData.pending=null;
-  startFish({...fishSession,lat:me.lat,lng:me.lng,name:'내 위치',rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
+  const was=fishSession.name||'시작한 자리';
+  startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:'내 위치',rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
   toast('지금 위치 기준으로 바꿨어요',2500); haptic('done');};
 $('#fishRed').onclick=()=>setNight(!THEME.night);
 $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
@@ -11964,10 +11975,10 @@ $('#fishEnd').onclick=()=>{
   fishEndUndo();
 };
 function fishEndUndo(){
-  const was={...fishSession}, off=(was.alarms||[]).some(x=>x.kind!=='hi'&&x.at>Date.now()); fishFinish();
+  const was={...fishSession}, ended=Date.now(), off=(was.alarms||[]).some(x=>x.kind!=='hi'&&x.at>Date.now()); fishFinish();
   toastUndo(off?'낚시를 끝냈어요\n바위 잠김 알림도 꺼졌어요':'낚시를 끝냈어요',()=>{if(fishSession)return false; const now=Date.now();
     const mine=alertHere(was.lat,was.lng)?.items||[];
-    was.alarms=(was.alarms||[]).filter(x=>x.at>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>scheduleSafetyAlarm(x,x.id,now,x.at)).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
+    was.alarms=(was.alarms||[]).filter(x=>x.at>ended&&x.ms>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>{const y=scheduleSafetyAlarm(x,x.id,now,Math.max(x.at,now+1000)); return y&&x.from?{...y,from:x.from}:y;}).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
     startFish(was);});   // 잘못 눌러 안전 알림까지 꺼진 채로 두지 않게
 }
 function fishFinish(){
@@ -12257,7 +12268,7 @@ for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPane
     if(shown){
       const active=document.activeElement;
       if(!box.contains(active)){opener=active; close.focus({preventScroll:true});}
-    }else if(!document.querySelector('.panel.show')&&(box.contains(document.activeElement)||document.activeElement===document.body)){
+    }else if((!document.querySelector('.panel.show')||opener?.closest('.panel.show'))&&(box.contains(document.activeElement)||document.activeElement===document.body)){
       (opener?.getClientRects().length?opener:document.querySelector('.mainNav [aria-current]'))?.focus({preventScroll:true});
       opener=null;
     }
@@ -12266,7 +12277,7 @@ for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPane
     if(e.key==='Escape'){e.preventDefault(); e.stopPropagation(); close.click(); return;}
     if(e.key!=='Tab')return;
     const focusable=[...box.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]')]
-      .filter(node=>node.tabIndex>=0&&!node.disabled&&node.getClientRects().length);
+      .filter(node=>node.tabIndex>=0&&!node.disabled&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
     const first=focusable[0], last=focusable.at(-1);
     if(e.shiftKey&&document.activeElement===first){e.preventDefault(); last?.focus();}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault(); first?.focus();}
@@ -12345,7 +12356,7 @@ $('#todayAlert').onclick=()=>{
     return place===current&&tide===todayTideAt(current);
   });
 };
-$('#todayPlan').onclick=()=>{haptic('tick'); openPlan('plan','today');};
+$('#todayPlan').onclick=()=>{haptic('tick'); REC.from=null; openPlan('plan','today');};
 // ── 이번 주 보기 (2026-12-13): 오늘 탭의 승부시간·물높이 곡선·날씨를 다른 날에도 똑같이 보여 준다 ──
 const WEEK={off:0,sel:0,open:false,req:0,cur:null,cache:new Map()};
 // 간조·만조 사이를 코사인으로 이어 10분 간격 곡선을 만든다 (tideSeries와 같은 방식)
@@ -12383,9 +12394,10 @@ function weekBest(res,day,now){
 }
 // 이번 주 추천: 유속 예보가 있어 점수가 나온 날끼리만 견줘 가장 높은 두 날. 견줄 날이 둘보다 적으면 내지 않는다
 function weekTopHTML(res,days,today,now){
+  WEEK.topEnd=Infinity;
   const rows=days.filter(d=>d.d>=today).map(d=>({d,b:weekBest(res,d,now)})).filter(r=>r.b?.score!=null&&r.b.win.t>=now);
   if(rows.length<2)return '';
-  const top=rows.sort((a,b)=>b.b.score-a.b.score||a.d.d-b.d.d).slice(0,2);
+  const top=rows.sort((a,b)=>b.b.score-a.b.score||a.d.d-b.d.d).slice(0,2); WEEK.topEnd=Math.min(...top.map(r=>r.b.win.t));
   return `<section class="weekTop" aria-label="점수 높은 날"><h4>점수 높은 날</h4>${top.map(r=>`<button type="button" data-wi="${res.days.indexOf(r.d)}"><b>${r.d.d===today?'오늘':dstr(r.d.d)}</b><span>${todayWinTime(r.b.win,r.d.d)}</span><span class="sc">${r.b.score}점</span></button>`).join('')}</section>`;
 }
 const weekInRange=(D,ms)=>!!(D&&D.times&&D.times.length&&ms>=D.times[0]-3*3600e3&&ms<=D.times.at(-1)+3*3600e3);
@@ -12446,7 +12458,7 @@ function weekWeather(res,place){const c=weekCtx(place), o=res.c, n={wx:c.wx||o.w
 function weekRetry(now){
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.day!==tideDay()){WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;weekShow();return;}   // 열어 둔 채 날이 바뀌면 오늘부터 다시
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났거나 새 날씨를 받았으면 다시 그린다
-    if(d&&p&&(weekWeather(WEEK.cur,p)|(WEEK.shown!=null&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)))){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
+    if(d&&p&&(weekWeather(WEEK.cur,p)|(t>WEEK.topEnd)|(WEEK.shown!=null&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)))){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
       if(k)((k!=='wi'&&$('#weekBody').querySelector(`[data-${k}]:not(:disabled)`))||$('#weekBody').querySelector(`[data-wi="${at}"]`))?.focus({preventScroll:true});}}
   if(WEEK.err&&!WEEK.busy&&!document.hidden&&$('#weekPanel').classList.contains('show')&&(now||navigator.onLine!==false&&Date.now()-WEEK.errAt>=Math.min(30,2**(WEEK.err-1))*60000-1000))weekShow();}
 $('#todayWeek').onclick=()=>{haptic('tick');WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
