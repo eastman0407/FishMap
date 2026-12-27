@@ -1926,6 +1926,7 @@ html[data-theme=night] #dataModeBadge{
   --status-sample-bg:#40150e;--status-warn-bg:#54211a;--status-good-bg:#32100d;
   --status-sample:#ffd9cf;--status-good:#ffb7a4;
 }
+body[data-main=fish] #toast{bottom:calc(var(--main-nav-h) + 104px)}@media(max-height:480px){body[data-main=fish] #toast{bottom:calc(var(--main-nav-h) + 72px)}}   /* 이어서 잡을 때 '히트!'를 가리지 않게 (2026-12-28) */
 html[data-theme=night] body:not([data-main=map]) #toast{filter:var(--nightP)}
 
 /* 시작 화면(r23): 앱을 켜면 로고·'현재/전체' 진행을 보여 주고, 첫 추천 계산이 끝나면 걷는다. 테마와 상관없이 항상 남색. */
@@ -1990,11 +1991,15 @@ html[data-theme=night] #pointDlg{
 .side .ibtn,.side.under .ibtn{min-width:48px;min-height:48px;width:48px;height:48px}   /* 지도 옆 단추 줄 */
 /* 폰을 가로로 돌리면 지도가 90px쯤만 남아 세로 단추 줄이 '히트' 뒤와 화면 아래로 숨는다 → 검색칸 오른쪽에 가로로 놓는다 */
 @media (orientation:landscape) and (max-height:480px){
-  .top{right:214px}
+  .top{right:254px}   /* 이름이 붙은 단추 네 개(58px씩)의 왼쪽까지 */
   .side.under{top:8px!important;flex-direction:row}
   .mapbox.flatCard :is(.legend,.zoomb){visibility:hidden}
   .mapbox.flatCard #torchBtn{right:12px!important;bottom:84px}   /* 카드 뒤로 숨지 않게 '히트' 위에 */
   .mapbox.sheeton :is(.side,.top){visibility:hidden}   /* 상세 보기 손잡이를 덮고 반쯤 잘려 보이던 것 */
+  /* 처음 안내: 낮은 화면에서는 옆으로 펼쳐 비춘 곳을 가리지 않는다 */
+  #onb .pbox{max-width:680px;display:grid;grid-template-columns:minmax(0,1fr) 250px;column-gap:var(--space-4);padding:var(--space-2) var(--space-3) var(--space-3)}
+  #onb .pbox>div[aria-live]{grid-area:1/1/3/2;align-self:center}#onb .onbTop{grid-area:1/2}#onb .onbNav{grid-area:2/2;padding-top:var(--space-1)}
+  #fishBite{min-height:56px;font-size:calc(var(--fs-lg)*var(--fs))}
   #speciesPhoto{aspect-ratio:auto;height:38vh}   /* 이름과 닫기가 첫 화면에 보이게 */
   /* 카드: 왼쪽에 자리 이름, 오른쪽에 유속·정조. 안전 안내는 늘 그 위에 한 줄로 */
   .mapbox.flatCard #fCard .cardBody{display:grid;grid-template:"set set" "ban ban" "name metric" "more more" / minmax(0,1fr) minmax(0,1.3fr);column-gap:var(--space-4);align-content:start}
@@ -2673,9 +2678,9 @@ html[data-theme=night] #pointDlg{
   <div class="pbox">
     <h3>기록 남기기 <button class="x" id="photoClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <div id="photoChoose">
-      <button type="button" class="btn btn--primary phOpt" id="photoShoot" data-hap="selection"><span data-chart-icon="camera" aria-hidden="true"></span><span><b>카메라로 찍기</b><small id="photoShootSub">찍은 시각·위치로 기록을 만들어요</small></span></button>
-      <button type="button" class="btn phOpt" id="photoPick" data-hap="selection"><span data-chart-icon="album" aria-hidden="true"></span><span><b>앨범에서 고르기</b><small>사진의 찍은 시각·위치로 기록을 만들어요</small></span></button>
-      <button type="button" class="btn phOpt" id="photoManual" data-hap="selection"><span data-chart-icon="pen" aria-hidden="true"></span><span><b>직접 입력</b><small>시각·자리·어종만 적어서 기록해요</small></span></button>
+      <button type="button" class="btn btn--primary phOpt" id="photoShoot" data-hap="selection"><span data-chart-icon="camera" aria-hidden="true"></span><span><b>카메라로 찍기</b><small id="photoShootSub">찍은 시각·위치가 남아요</small></span></button>
+      <button type="button" class="btn phOpt" id="photoPick" data-hap="selection"><span data-chart-icon="album" aria-hidden="true"></span><span><b>앨범에서 고르기</b><small>사진 속 시각·위치를 읽어요</small></span></button>
+      <button type="button" class="btn phOpt" id="photoManual" data-hap="selection"><span data-chart-icon="pen" aria-hidden="true"></span><span><b>직접 입력</b><small>시각·자리·어종만 적어요</small></span></button>
       <p class="phNote" id="photoStoreNote">앱에는 작게 줄인 사진만 저장해요.</p>
     </div>
     <input type="file" id="photoFile" accept="image/*" multiple style="display:none" aria-hidden="true" tabindex="-1">
@@ -8351,7 +8356,7 @@ function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·�
   const his=R.pick.map(c=>c.best&&c.best.w&&c.best.w.hi).filter(x=>x!=null), hs=his.length&&his.every(x=>x===his[0])?(his[0]?'만조':'간조'):null;
   const el=$('#recSub'), hd=`${dstr(R.day0)} ${R.Q.label}${R.parts&&R.parts.length>1?' ('+R.parts.join('·')+')':''} · 추천 ${R.pick.length}곳`;
   const l2=[R.cov===R.n?`해안 ${R.n}곳을 봤어요.`:`해안 ${R.n}곳 중 예보 있는 ${R.cov}곳을 봤어요.`,R.nfav?`저장한 자리 ${R.nfav}곳도 함께 봤어요.`:'',hs?`승부시간은 모두 ${hs} 앞뒤예요.`:'',/^(osm|pre)$/.test(R.kindSrc)?'':'섬에 다리가 있는지는 추정이에요.'].filter(Boolean);
-  el.innerHTML=`<div class="rs-h"><span>${hd.split(' · ').map(x=>`<span class="nwi">${numHtml(x)}</span>`).join(' · ')}</span><button type="button" class="btn" data-reccond>조건 바꾸기</button></div><div class="rs-l">${l2.map(x=>`<span class="nw">${numHtml(x)}</span>`).join(' ')}</div><div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘은 ':'그날은 ')+strText[R.str])}</div>`;}
+  el.innerHTML=`<div class="rs-h"><span>${hd.split(' · ').map(x=>x.length>14?numHtml(x):`<span class="nwi">${numHtml(x)}</span>`).join(' · ')}</span><button type="button" class="btn" data-reccond>조건 바꾸기</button></div><div class="rs-l">${l2.map(x=>`<span class="nw">${numHtml(x)}</span>`).join(' ')}</div><div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘은 ':'그날은 ')+strText[R.str])}</div>`;}
 // REQ-75: 계산 중에는 '추천 받기'를 흐리게 + '계산 중…'
 function recBtn(){const b=$('#recGo'); if(!b)return; b.disabled=!!REC.busy; b.textContent=REC.busy?'계산 중…':'추천 받기';}
 // 오늘 추천은 저장한 자리 반경 5km의 상위 3곳이다.
@@ -11839,7 +11844,7 @@ function renderFish(){
     title='바위가 잠길 때까지';
     time=String(Math.ceil((rock.ms-now)/60000));
     unit='분';
-    info=`${fishWhen(rock.ms)} 잠김 예상 ·\u200b ${tide.st.n} 기준`;
+    info=`${fishWhen(rock.ms)} 잠김 예상\u00a0· ${tide.st.n} 기준`;
     safety=rockLeaveText(rock,now);
   }else{
     if(next){
@@ -11862,7 +11867,7 @@ function renderFish(){
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
    { const r=bites.length?loadLog().filter(x=>x.ses===fishSession?.started).sort((a,b)=>b.t-a.t)[0]:null, nb=$('#fishNote');   // 고기를 처리한 뒤에도 이어서 적을 수 있게 남긴다
      nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} }
-   const sum=$('#fishSummary'); const html=`<b>${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건</span> · <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
+   const sum=$('#fishSummary'); const html=`<b>${dur}</b> · `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건 ·</span> <span class="nwi">마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'잡은 기록은 아직 없어요');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
