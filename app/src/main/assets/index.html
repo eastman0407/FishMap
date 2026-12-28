@@ -6073,7 +6073,7 @@ function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)re
     +'<span class="bl">추정 범위 · 현장 확인</span>'; }
 function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
   const msg=`${z.n||'(이름 없음)'}\n${banShort(z)}${eff}\n현장 안내판을 확인해 주세요`; const hit=$('#toast').dataset.record&&$('#toast').style.display!=='none'; if(!hit&&toast(msg,5000))return;   // 히트 알림의 '되돌리기'는 덮지 않는다
-  const t=$('#toast'), d=document.createElement('div'); d.className='banLine'; d.style.whiteSpace='pre-line'; d.textContent=msg; t.querySelector('.banLine')?.remove(); t.prepend(d); }
+  const t=$('#toast'), d=document.createElement('div'); d.className='banLine'; d.style.whiteSpace='pre-line'; d.textContent=msg; t.querySelector('.banLine')?.remove(); t.prepend(d); clearTimeout(t._h); t._h=setTimeout(()=>{t.style.display='none'; ['data-fav-undo','data-over-panel'].forEach(a=>t.removeAttribute(a)); const home=document.body.dataset.main==='map'?toastHome:document.body; if(t.parentElement!==home)home.appendChild(t);},5000); }
 async function drawBan(){
   banLayer.clearLayers();
   if(!BAN.on&&!BAN.risk)return;
@@ -6507,7 +6507,7 @@ placeSide();
 function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
   if(!tide){toast(TIDE.err||'조석 예보를 아직 못 받았어요',3000);return;}
   const {ser,st}=tide, d0=tideDay(), now=Date.now(), ex=tideExtremes(ser,d0,d0+86400e3);
-  $('#tidePanel').dataset.day=d0;
+  $('#tidePanel').dataset.day=d0; $('#tidePanel')._at=[tide,c];
   const nx=tideExtremes(ser,now,now+30*3600e3)[0], dd=new Date(d0), md=mulddae(now,isWestSea(c.lat,c.lng));
   $('#tideTitle').firstChild.nodeValue=`${dd.getMonth()+1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${st.n} 조석 `;
   const ph=tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now);
@@ -9568,7 +9568,7 @@ function dayRoll(back){
   location.reload(); return true;
 }
 setInterval(()=>dayRoll(false),15000);
-setInterval(()=>{const p=$('#tidePanel'); if(p.classList.contains('show')&&!document.hidden&&+p.dataset.day!==tideDay())openTidePanel();},15000);
+setInterval(()=>{const p=$('#tidePanel'); if(p.classList.contains('show')&&!document.hidden&&+p.dataset.day!==tideDay())openTidePanel(...(p._at||[]));},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dayRoll(true))weekRetry();});
 function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on)); btn.setAttribute('aria-label',on?'재생 멈추기':'예보 시간 재생');}
 $('#play').onclick=()=>{NOWF.on=false;setPlaying(!playing);if(playing&&tMin>=TR()[1])setT(TR()[0]);};
@@ -9644,7 +9644,7 @@ function revealAfterJump(){ const seq=++revealSeq; map.once?.('moveend',()=>setT
   if(x<r.left||x>r.right||y<r.top-8||y>r.bottom||r.top-top<24)return;
   map.panBy?.([0,y-(top+r.top)/2],{animate:!RM()});
 },120)); }
-function followAway(la,lo){ revealAfterJump(); if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300)){FOLLOW.panning=false; mapDragFeedback();} }
+function followAway(la,lo){ if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300)){FOLLOW.panning=false; mapDragFeedback();} revealAfterJump(); }   // 순서: 따라가기를 푼 뒤에 예약해야 취소되지 않는다
 $('#locBtn').onclick=()=>{
   const todayPoint=todayChoice('location');
   if(!navigator.geolocation){toast('이 브라우저는 위치를 못 써요');return;}
@@ -10139,7 +10139,7 @@ function compareView(rows,at){
   const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':x.source?.endsWith('앞바다')?'\n앞바다 값':''); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
   line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':'자료 없음'));
