@@ -10898,7 +10898,7 @@ function fishingDraw(){
     const kind=SPOT_KIND(point), glyph=kind!=='etc'?`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[kind]}</g></svg>`:chartIcon('flag');
     const pre=kind==='rock'?'갯바위':kind==='bw'?'방파제':kind==='port'?'어항':kind==='safe'?'연안사고 구역':'';
     const pin=L.marker([point.lat,point.lng],{title:count===1?(pre&&!point.name.includes(pre)?pre+' ':'')+point.name:points.every(p=>p.k==='safe')?'연안사고 구역 '+count+'곳':count+'개 낚시 자리',
-      icon:L.divIcon({className:'fishingPin '+(solo?'k-'+kind:'multi'+(kind==='safe'?' m-safe':'')),html:'<span aria-hidden="true">'+(solo?glyph:(kind==='safe'?'! ':'')+count+'곳')+'</span>',iconSize:[44,44],iconAnchor:[22,solo&&kind!=='etc'?42:lift||22]})});
+      icon:L.divIcon({className:'fishingPin '+(solo?'k-'+kind:'multi'+(kind==='safe'?' m-safe':'')),html:'<span aria-hidden="true">'+(solo?glyph:(kind==='safe'?count>1?'! '+count+'곳':'!':count+'곳'))+'</span>',iconSize:[44,44],iconAnchor:[22,solo&&kind!=='etc'?42:lift||22]})});
     pin.on('click',e=>{
       L.DomEvent.stopPropagation(e);
       if(count===1||map.getZoom()>=(map.getMaxZoom?.()||19)){
