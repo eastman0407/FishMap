@@ -73,7 +73,7 @@ body = r'''
     multi = E("[...document.querySelectorAll('.fishingPin.multi:not(.m-safe) span')].map(s=>[s.textContent.trim(), getComputedStyle(s).backgroundColor])")
     check('S9 멀리서는 회색 네모 N곳으로 묶임(추천 순위 숫자와 다르게)', len(multi) >= 1 and all(re.fullmatch(r'\d+곳', m[0]) and m[1].replace(' ', '') == 'rgb(91,103,112)' for m in multi), multi[:3])
     red = E("[...document.querySelectorAll('.fishingPin.m-safe span')].map(s=>[s.textContent.trim(), getComputedStyle(s).backgroundColor])")
-    check('S9b 사고 구역 묶음은 붉은 ! N곳', len(red) >= 1 and all(re.fullmatch(r'! \d+곳', m[0]) and m[1].replace(' ', '') == 'rgb(196,54,31)' for m in red), red[:3])
+    check('S9b 사고 구역 표시는 붉은 ! N곳(하나뿐이면 !)', len(red) >= 1 and all(re.fullmatch(r'!( \d+곳)?', m[0]) and m[1].replace(' ', '') == 'rgb(196,54,31)' for m in red), red[:3])
     E("document.querySelector('#fishingLayerBtn').click()"); pg.wait_for_timeout(300)
     check('S10 낚시 자리를 끄면 모두 사라짐', E("document.querySelectorAll('.fishingPin').length") == 0)
     E("document.querySelector('#fishingLayerBtn').click()")   # 2026-12-28: 자리 종류는 낚시 자리를 켰을 때만 보인다
