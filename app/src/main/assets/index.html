@@ -9989,9 +9989,9 @@ async function favTideLoad(){
 }
 function favRow(f,cx){
   const {th,now,me}=cx;
-  const v=CONF.realData?flowNow(f.lat,f.lng,Math.abs(th-tH())<.2?tH():th):null;   // 지도 카드와 같은 값 (2026-12-28: 목록 0.63·카드 1.61로 달랐다)
+  const at=Math.abs(th-tH())<.2?tH():th, v0=CONF.realData?flowNow(f.lat,f.lng,at):null, nf=CONF.realData&&!v0?nearFlow(f.lat,f.lng,at):null, v=v0||nf?.v||null;   // 지도 카드와 같은 값 (2026-12-28: 목록 0.63·카드 1.61로 달랐다)
   const sp=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
-  const info=[sp==null?v?.stuck?'유속 계산 어려움':flowNoneAt(f)?'유속 예보 없음':RD.loading?'유속 예보 받는 중':'누르면 유속이 나와요':`${v.wait?'유속 예보 ':v.est?'유속 약 ':'유속 '}${spdText(sp)}`];
+  const info=[sp==null?v?.stuck?'유속 계산 어려움':v?.pend?'유속 계산 중':flowNoneAt(f)?'유속 예보 없음':RD.loading?'유속 예보 받는 중':'누르면 유속이 나와요':`${nf?'앞바다 유속 ':v.wait?'유속 예보 ':v.est?'유속 약 ':'유속 '}${spdText(sp)}`];
   const kept=FAVT.get(favTideKey(f)), got=kept?.gen===TIDE.gen?kept:null, near=TIDE.series.get(nearestStation(f.lat,f.lng)?.c);
   const ser=got?.t?.ser||(near&&Date.now()-near.at<6*3600e3?near:null);
   const phase=ser?tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now):null, tide=[];   // 유속은 그 자리 예보, 만조·간조는 가까운 관측소 기준이라 줄을 나눈다
