@@ -8250,7 +8250,7 @@ function recKinds(){return pref('recKinds','lb');}
 function kindBoxes(){document.querySelectorAll('.kindbox input').forEach(cb=>{cb.checked=recKinds().includes(cb.dataset.k);
   cb.onchange=()=>{const box=cb.closest('.kindbox'),k=[...box.querySelectorAll('input')].filter(x=>x.checked).map(x=>x.dataset.k).join('');
     if(!k){cb.checked=true;toast('하나는 골라야 해요',2000);return;} setPref('recKinds',k); kindBoxes();
-    const Q=$('#recList')._R?.Q; if(Q&&!REC.busy)recRun(Q);};});}
+    const Q=$('#recList')._R?.Q; if(Q&&!REC.busy)recRun(Q,tideDay()+(+$('#recDay').value||0)*DAY);};});}
 function islOv(){try{return JSON.parse(pref('islOv','{}'))||{};}catch(e){return {};}}
 // 육지에서 다리(터널 포함)로 닿는 섬 고리 번호 → Set. 실패하면 null
 async function islandBridges(sg,all){
@@ -8504,17 +8504,18 @@ $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c
     return;
   }
   if(a==='fav'){togglePinFav(P); return;}
-  if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,source:P.source,one:REC.onePin}; haptic('tick'); REC.onePin=null; pinPopClose(); select(P.c.la,P.c.lo,P.c.fav||`추천 ${P.i+1} ${P.c.dong||P.sg.n}`,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
+  if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,source:P.source,one:REC.onePin}; haptic('tick'); REC.onePin=null; pinPopClose(); recTimeSet(P.c); select(P.c.la,P.c.lo,P.c.fav||`추천 ${P.i+1} ${P.c.dong||P.sg.n}`,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
 function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.remove('pinFocus');return;}
   mc.classList.add('pinFocus');
   mc.querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));
   for(const e of mc.querySelectorAll('.recpin'))if(e.textContent.trim()===String(P.i+1)){e.classList.add('sel');}}
 function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
+function recTimeSet(c){const at=c.best&&c.best.w&&c.best.w.ms, day=ms=>new Date(ms).setHours(0,0,0,0);
+  if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
+  else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);}   // 오늘 것을 열면 앞날에 남지 않게
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
-  const at=c.best&&c.best.w&&c.best.w.ms, day=ms=>new Date(ms).setHours(0,0,0,0);
-  if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
-  else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);   // 오늘 것을 열면 앞날에 남지 않게
+  recTimeSet(c);
   followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'음력으로 사리 무렵이라 잔잔한 곳이 유리해요.',weak:'음력으로 조금 무렵이라 물살 센 곳이 유리해요.',mid:''};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
