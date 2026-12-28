@@ -67,7 +67,7 @@ with sync_playwright() as pw:
         check(T + 'F5 범위 밖 어군탐지기 값은 안 받음', not page.locator('#depthSrc').is_visible() and page.locator('#depthSonar').input_value() == '')
         page.locator('#depthSonar').fill('70')
         page.locator('#depthSonar').press('Enter')
-        check(T + 'F6 어군탐지기 바닥', page.locator('#depthSrc').inner_text() == '바닥 70 m · 어군탐지기 값', page.locator('#depthSrc').inner_text())
+        check(T + 'F6 어군탐지기 수심', page.locator('#depthSrc').inner_text() == '바닥 70 m · 어군탐지기 값', page.locator('#depthSrc').inner_text())
         for _ in range(4):
             page.locator('[data-step="5"]').click()
         page.locator('#depthBite').click()

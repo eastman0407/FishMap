@@ -44,10 +44,10 @@ exec(src+'''
     import math
     def dm(a,b): return math.hypot(a['la']-b['la'],(a['lo']-b['lo'])*math.cos(math.radians(a['la'])))*111320
     P=R['pick']
-    # 🔴 2026-12-06 (E-AE): 마지막 승부 시간이 지난 저녁에 돌리면 추천이 비어(R2 실패) P가 한 칸뿐이고,
+    # 🔴 2026-12-06 (E-AE): 마지막 승부시간이 지난 저녁에 돌리면 추천이 비어(R2 실패) P가 한 칸뿐이고,
     #   P[i]·min()이 **예외로 묶음을 멈췄다.** 없는 것을 읽지 않고 실패만 남긴다.
     NP=[q for q in P if not q.get('fav')]
-    NOREC='추천이 비었다 — R2와 같은 까닭(저녁엔 오늘 승부 시간이 없다)'
+    NOREC='추천이 비었다 — R2와 같은 까닭(저녁엔 오늘 승부시간이 없다)'
     if len(NP)>=5:
         gap=min(dm(a,b) for i,a in enumerate(NP) for b in NP[i+1:])
         check('R3 점수 높은 순 + 서로 떨어짐 + 유속 있음', all(P[i]['s']>=P[i+1]['s'] for i in range(4)) and gap>=1200 and all(q['sp'] is not None for q in P), [(round(q['s'],2),q['sp'] and round(q['sp'],2),q['rocks'],q['kind']) for q in P])
@@ -67,14 +67,14 @@ exec(src+'''
     # 11-16 수정 확인
     # 🔴 2026-12-06: `#recList .l2`는 **아무것도 안 집는다** — `.l2`는 기록(로그) 줄의 이름이고
     #   (index.html:4002) 추천 줄의 둘째 칸은 `.rc-w`다(4333줄). 빈 목록에 `all()`을 걸어
-    #   이 판정은 **늘 참이었다.** 재려던 것(줄마다 승부 시간과 관측소)을 실제로 재고,
+    #   이 판정은 **늘 참이었다.** 재려던 것(줄마다 승부시간과 관측소)을 실제로 재고,
     #   날짜는 줄이 아니라 머리(`#recSub`)에 있으므로 거기서 본다.
     lines=E("[...document.querySelectorAll('#recList .rc-w')].map(x=>x.textContent)")
     names=E("__QA.REC.res.pick.filter(c=>!c.fav).map(c=>c.dong)")
     d0=E("(()=>{const d=new Date(__QA.REC.res.day0);return (d.getMonth()+1)+'/'+d.getDate()})()")
     import re as _re
     sub=E("document.querySelector('#recSub').textContent")
-    check('R9 줄마다 승부 시간과 만조·간조 · 날짜는 머리에',
+    check('R9 줄마다 승부시간과 만조·간조 · 날짜는 머리에',
           len(lines)>=5 and all(_re.search(r'\d\d:\d\d~\d\d:\d\d', l) and ('만조 ' in l or '간조 ' in l) for l in lines) and d0+'(' in sub,
           [lines[:2] or NOREC, sub[:40]])
     check('R10 위치는 읍·면·동 이름 (사천시 안의 동네)', all(n and n in ['향촌동','동서금동','동서동','남양동','서포면','곤양면','선구동','용현면','사남면','축동면'] for n in names) and all(any(n in t for t in items) for n in names), names)
@@ -94,7 +94,7 @@ exec(src+'''
     check('R17 ‘조건 바꾸기’를 누르면 조건 칸으로 돌아간다', E("document.querySelector('#planPanel .pbox').scrollTop")<=2)
     d2=E("(()=>{const d=new Date(__QA.tideDay()+2*86400000);return (d.getMonth()+1)+'/'+d.getDate()})()")
     l2=E("[document.querySelector('#recSub').textContent]")
-    check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부 시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
+    check('R12 날짜 고르기 (오늘부터 7일) → 고른 날 승부시간으로 추천', len(opts)==7 and '오늘' in opts[0] and l2 and all(d2+'(' in x for x in l2), [opts[:2], l2[:1]])
     fv=E("__QA.REC.res.pick.filter(c=>c.fav).map(c=>c.fav)"); sc=E("__QA.REC.res.pick.map(c=>c.score)")
     # build-112: 추천 목록의 저장한 자리 이름 앞에 단색 별을 붙인다.
     li=E("[...document.querySelectorAll('#recList>li.fav .rcn')].map(e=>e.innerText)")

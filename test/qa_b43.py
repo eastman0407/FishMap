@@ -70,7 +70,7 @@ exec(src+'''
     E("__QA.REC.layer._items[0].fire('click')"); pg.wait_for_timeout(500)
     pp=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#pinPop').textContent, document.querySelector('#info').classList.contains('show')]")
     first=E("document.querySelector('#recList li .rcn').textContent")
-    check('P4 지도 핀(L6)을 누르면 팝업(P6): 이름·점수·승부 시간·이유, 지점 시트는 안 열림', pp[0] and not pp[2] and first[1:5] in pp[1] and '점' in pp[1] and '승부' in pp[1] and n>=3, [n,pp[1][:160],first])
+    check('P4 지도 핀(L6)을 누르면 팝업(P6): 이름·점수·승부시간·이유, 지점 시트는 안 열림', pp[0] and not pp[2] and first[1:5] in pp[1] and '점' in pp[1] and '승부' in pp[1] and n>=3, [n,pp[1][:160],first])
     pg.wait_for_timeout(400); ad=E("document.querySelector('#ppAddr').textContent")
     check('P5 주소(브이월드): 도로명 + 지번', '비토길 45' in ad and '비토리 123' in ad and E("__QA.ADDR.last")=='OK', ad)
     E("document.querySelector('#pinPop [data-a=copy]').click()")

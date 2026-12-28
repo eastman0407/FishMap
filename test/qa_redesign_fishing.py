@@ -275,7 +275,7 @@ with sync_playwright() as playwright:
     page.wait_for_selector('#todayRock')
     start_fishing(page)
     check('C21a 이미 잠긴 바위에서 시작하면 다음 주기의 숫자보다 현재 잠김을 표시',
-          read(page, '#fishTime') == '잠긴 바위가 있어요' and '나오세요' in read(page, '#fishSafety'))
+          read(page, '#fishTime') == '바위가 잠겼을 수 있어요' and '나오세요' in read(page, '#fishSafety'))
     page.close()
 
     page = open_page(browser, [], errors)

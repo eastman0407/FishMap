@@ -71,7 +71,7 @@ exec(src+r'''
     #   (칩 기본값이 `display:none`이라 인라인을 **비우면** 다시 숨는다. 명시해서 켠다.)
     FILL="""(()=>{const put=(id,t)=>{const e=document.querySelector(id); if(!e)return;
         e.textContent=t; e.style.display='inline-flex';};
-      put('#wtChip','수온 16.3℃'); put('#wvChip','파고 2.0m'); put('#skyChip','흐리고 비');
+      put('#wtChip','수온 16.3℃'); put('#wvChip','파도 2.0m'); put('#skyChip','흐리고 비');
       put('#wtDd','내일 +0.0'); put('#windChip','서북서풍 2.2m/s'); put('#driftChip','밀림 0.07m/s');
       if(window.__QA&&__QA.ncRepage)__QA.ncRepage();})()"""
 

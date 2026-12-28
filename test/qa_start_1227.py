@@ -43,7 +43,7 @@ with sync_playwright() as playwright:
     check('A4 위치를 거절하면 장소 목록이 바로 열린다', r == [True, None, 1], r)
     page.evaluate("window.__onBack()")
     r = [page.get_by_role('heading', name='낚시할 곳을 골라 주세요').is_visible(), page.locator('#todayChoose').is_visible(), page.locator('#todayFind button').count()]
-    check('A5 목록을 닫아도 장소 고르기로 다시 들어갈 수 있다', r == [True, True, 1], r)
+    check('A5 목록을 닫아도 자리 고르기로 다시 들어갈 수 있다', r == [True, True, 1], r)
     page.reload()
     page.wait_for_timeout(1500)
     r = [page.evaluate("window.asks"), page.locator('#todayPlacePanel').is_visible()]

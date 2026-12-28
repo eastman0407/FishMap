@@ -118,7 +118,7 @@ with sync_playwright() as playwright:
           and page.locator('#grpKey').get_attribute('open') is not None
           and page.locator('#keyIn').evaluate('(el)=>el===document.activeElement') and back(page))
     page.locator('#todayChoose').click()
-    check('E4 첫 화면의 장소 고르기와 뒤로가기 초점 복귀', page.locator('#todayPlacePanel').is_visible()
+    check('E4 첫 화면의 자리 고르기와 뒤로가기 초점 복귀', page.locator('#todayPlacePanel').is_visible()
           and back(page) and page.locator('#todayChoose').evaluate('(el)=>el===document.activeElement'))
     page.locator('#todayChoose').click()
     page.locator('#todayPlaceSearch').click()
@@ -248,7 +248,7 @@ with sync_playwright() as playwright:
       setT(600);
     }""")
     expect(page.locator('#todayHours')).to_have_text('13:30–16:30')
-    expect(page.locator('#todayBestLabel')).to_have_text('오늘 남은 시간 중 최고 점수')
+    expect(page.locator('#todayBestLabel')).to_have_text('남은 시간 중 최고 점수')
     check('A4d 지난 고득점은 제외하고 남은 최고점을 강조, 지난 구간은 맨 아래',
           page.locator('#todayOptions li strong').all_inner_texts() == [
               '07:30–10:30', '19:30–22:30', '01:30–04:30']

@@ -84,7 +84,7 @@ body=r'''
       best:{sp:0.8,f:1,w:{s:n+3600e3,t:n+7200e3,ms:n+5400e3,hi:true}}},0,{n:'시험군'});})()"""); pg.wait_for_timeout(500)
     p6=E("""(()=>{const f=document.querySelector('#pinPop'); return {h:f.offsetHeight, lbl:[...f.querySelectorAll('.fc-a button')].map(b=>b.textContent), hasStar:!!f.querySelector('.pp-h .star'), win:!!f.querySelector('.pointMetrics .pointMetric'), v:f.querySelector('.pointMetrics').textContent,
       btn:[...f.querySelectorAll('.fc-a button')].map(b=>Math.round(b.getBoundingClientRect().height)), ov:[...f.querySelectorAll('.fc-a button')].some(b=>b.scrollWidth>b.clientWidth+1)};})()""")
-    check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부 시간 큰 칸', p6['lbl']==['상세 보기','길 안내','주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
+    check('P1 P6: 같은 버튼 3개 + 헤더 ☆ + 승부시간 큰 칸', p6['lbl']==['상세 보기','길 안내','주변 추천'] and p6['hasStar'] and p6['win'] and all(b>=44 for b in p6['btn']) and not p6['ov'], p6)
     pf=E("""(()=>{const f=document.querySelector('#pinPop'), body=f.querySelector('.cardBody');
       const r=f.getBoundingClientRect(), m=document.querySelector('#map').getBoundingClientRect();   // r31: 가운데는 '지도 영역' 기준
       return {centered:Math.abs(r.left-m.left-(m.right-r.right))<=1

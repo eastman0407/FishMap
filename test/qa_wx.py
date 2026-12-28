@@ -51,7 +51,7 @@ exec(src+'''
     main_tab('today'); pg.wait_for_timeout(600)
     now=E("[...document.querySelectorAll('#todayWave,#todayTemp')].map(e=>[e.textContent,e.getClientRects().length>0])"); main_tab('map')
     check('W2 오늘 탭의 파도·수온 값 + 지도 탭의 파도 경고(1.5m 이상)',
-          '파고 2.0m' in chip[0] and chip[1]!='none' and now[0]==['2.0 m',True] and now[1][1] and re.fullmatch(r'-?\d+\.\d ℃',now[1][0]), [chip,now])
+          '파도 2.0m' in chip[0] and chip[1]!='none' and now[0]==['2.0 m',True] and now[1][1] and re.fullmatch(r'-?\d+\.\d ℃',now[1][0]), [chip,now])
     check('W3 바람을 꺼 둬도 단기예보(파고·강수)는 받음', E("!!__QA.WX.data&&!__QA.WIND.on"), E("[!!__QA.WX.data,__QA.WIND.on,window.__kmaCalls]"))
     ru=E("window.__asosUrl||''")
     import re as _re
@@ -110,10 +110,10 @@ exec(src+'''
         if E("!__QA.REC.busy&&!!__QA.REC.res"): break
         pg.wait_for_timeout(300)
     R2=E("__QA.REC.res"); pens=[c['pen'] for c in R2['pick'] if not c.get('fav')]
-    check('W9 파고 2.5m 넘으면 감점 + 이유에 파고 경고 표식',
+    check('W9 파도 2.5m 넘으면 감점 + 이유에 파고 경고 표식',
           pens and all(abs(p-0.15)<1e-6 for p in pens) and E("""() =>
               [...document.querySelectorAll('#recList li:first-child .rc-c .chip')].some(chip =>
-                chip.textContent.includes('파고 3.0m') && chip.querySelector('svg[data-symbol="warning"]'))"""), pens)
+                chip.textContent.includes('파도 3.0m') && chip.querySelector('svg[data-symbol="warning"]'))"""), pens)
     # 2단계(r27): 풍속 감점 — 7m/s 이상 -0.03, 10m/s 이상 -0.08, 파고·바람·비 합쳐도 0.25 상한. 바람 자료가 없으면 0.
     def rec_pens(extra):
         E(extra+"; __QA.REC.res=null; __QA.WIND.key=''; document.querySelector('#recGo').click()")
@@ -124,31 +124,31 @@ exec(src+'''
     _, p8 = rec_pens("window.__wav=0.5; window.__uuu='8'; window.__vvv='0'")
     _, p11 = rec_pens("window.__wav=0.5; window.__uuu='11'; window.__vvv='0'")
     R3, p3w = rec_pens("window.__wav=3.0; window.__uuu='11'; window.__vvv='0'")
-    check('W9b 풍속 8m/s는 -0.03, 11m/s는 -0.08, 파고 3m+11m/s는 0.23 (기상 감점 상한 0.25 아래)',
+    check('W9b 풍속 8m/s는 -0.03, 11m/s는 -0.08, 파도 3m+11m/s는 0.23 (기상 감점 상한 0.25 아래)',
           p8 and p11 and p3w and all(abs(x-0.03)<1e-6 for x in p8) and all(abs(x-0.08)<1e-6 for x in p11) and all(abs(x-0.23)<1e-6 for x in p3w), [p8[:2], p11[:2], p3w[:2]])
     check('W9c 파고·바람·비가 모두 커도 감점은 0.25에서 멈춤, 바람 자료 없으면 바람 감점 0',
           E("[__QA.wxPen(3,11,50),__QA.wxPen(3,null,50),__QA.wxPen(0.5,8,0),__QA.wxPen(null,null,null),__QA.windPen(7),__QA.windPen(6.9)].map(x=>Math.round(x*1000)/1000)")==[0.25,0.23,0.03,0,0.03,0],
           E("[__QA.wxPen(3,11,50),__QA.wxPen(3,null,50),__QA.wxPen(0.5,8,0)].map(x=>Math.round(x*1000)/1000)"))
     sp = E("(c=>{const p=__QA.scoreParts(c); return [p.pen&&p.pen.name, p.pen&&p.pen.why, p.pen&&Math.round(p.pen.v*100)/100, Math.round(c.pen*__QA.SCORE_SCALE*100)/100]})(__QA.REC.res.pick.find(c=>!c.fav))")
-    check('W9d 점수 근거에 파고·바람이 함께 표시되고, 감점 점수가 계산 점수와 같음', sp[0]=='파도·바람·비 감점' and '파고 3.0m' in sp[1] and '바람 11.0m/s' in sp[1] and abs(-sp[3]-sp[2])<0.02, sp)
+    check('W9d 점수 근거에 파고·바람이 함께 표시되고, 감점 점수가 계산 점수와 같음', sp[0]=='파도·바람·비 감점' and '파도 3.0m' in sp[1] and '바람 11.0m/s' in sp[1] and abs(-sp[3]-sp[2])<0.02, sp)
     wxs = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.5,pb:0,pen:0};
       const st=o=>__QA.scoreParts({...base,...o}).wxState;
       return [st({wav:0.5,wsp:3}), st({wav:null,wsp:null}), st({pen:0.15,wav:3}), st({wav:null,wsp:4})];})()""")
     check('W9f 날씨 줄: 자료 있고 감점 없으면 ok(양호), 자료 없으면 none(자료 없음), 감점 있으면 pen', wxs == ['ok','none','pen','ok'], wxs)
-    # 2026-12-22 위험 날씨 상한(가): 파고 2.5m+/풍속 10m/s+ 이면 점수를 44(약함) 이하로 제한. 자료 없으면 제한 안 함. 점수 근거는 숫자 없이 5단계 말.
+    # 2026-12-22 위험 날씨 상한(가): 파도 2.5m+/풍속 10m/s+ 이면 점수를 44(약함) 이하로 제한. 자료 없으면 제한 안 함. 점수 근거는 숫자 없이 5단계 말.
     R25, _ = rec_pens("window.__wav=2.5; window.__uuu='5'; window.__vvv='0'")
     R24, _ = rec_pens("window.__wav=2.4; window.__uuu='9.9'; window.__vvv='0'")
     sh=lambda c: __import__('math').floor(c['score']*110+0.5)
     cap = [(bool(c.get('wxCap')), sh(c), c['rawScore']) for c in R25['pick'] if not c.get('fav')]
     cap24 = [(bool(c.get('wxCap')), sh(c), c['rawScore']) for c in R24['pick'] if not c.get('fav')]
-    check('W9g 파고 2.5m(바람 5m/s): 원점수가 44를 넘는 자리는 44로 제한(최소 1곳 실제로 걸림), 44 이하는 그대로. 파고 2.4m·바람 9.9m/s는 제한 없음',
+    check('W9g 파도 2.5m(바람 5m/s): 원점수가 44를 넘는 자리는 44로 제한(최소 1곳 실제로 걸림), 44 이하는 그대로. 파도 2.4m·바람 9.9m/s는 제한 없음',
           cap and any(w for w,_,_ in cap) and all((w and sc<=44 and raw*110>44) or ((not w) and raw*110<=44.5) for w,sc,raw in cap)
           and cap24 and not any(w for w,_,_ in cap24), [cap[:3], cap24[:3]])
     gw = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.4,pb:0,pen:0.15,wav:3,wsp:11};
       const lim=o=>{const c={...base,...o}; return [__QA.scoreParts(c).wxCap, __QA.scoreGrade(__QA.shownScore(c.score)).t];};
       const html=__QA.scoreBoxHTML(__QA.scoreParts({...base,wxCap:true}));
       const pt=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('.pt')].map(e=>e.textContent);
-      return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮게 제한/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파고 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
+      return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮게 제한/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파도 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
     check('W9h 위험 날씨 상한 표시: wxCap 표시·약함, 점수 근거는 숫자 없이 5단계 말만, 제한 안내 문구', gw['capped'][0] is True and gw['capped'][1]=='약함' and gw['notcapped'][0] is False
           and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움','없음') for t in gw['pt']), gw)
     lv = E("[1,0.8,0.79,0.6,0.59,0.4,0.39,0.2,0.19,0].map(r=>__QA.SCORE_LEVELS[__QA.scoreLevel(r)])")

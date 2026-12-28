@@ -40,7 +40,7 @@ exec(src+'''
     s_=set(R['str']) if R else set()
     check('P3 조차를 날마다 계산하고 사리 쪽/조금 쪽 세기 표시', R and all(r and r>0.5 for r in R['rg']) and any('사리' in x for x in s_) and any('조금' in x for x in s_), [R and [round(r,2) for r in R['rg'][:8]], sorted(s_)])
     W=E("__QA.PLAN.res.days[1].wins.map(w=>[(w.x.ms-w.s)/60000,(w.t-w.x.ms)/60000])")
-    check('P4 승부 시간 = 만조·간조 앞뒤 1시간 30분', W and all(a==90 and b==90 for a,b in W), W)
+    check('P4 승부시간 = 만조·간조 앞뒤 1시간 30분', W and all(a==90 and b==90 for a,b in W), W)
     G=E("""(()=>{let n=0,bad=0;for(const d of __QA.PLAN.res.days)for(const w of d.wins){if(!w.gold)continue;n++;const r=d.sun.rise,s=d.sun.set;
       const ok=(w.s<r+60*60000&&w.t>r-30*60000)||(w.s<s+30*60000&&w.t>s-60*60000);if(!ok)bad++;}return [n,bad,document.querySelectorAll('#planCal em').length,__QA.PLAN.res.days.filter(d=>d.d>=__QA.tideDay()).length]})()""")
     check('P5 ⭐ 해뜰녘·해질녘 겹침 계산 확인 + 달력 ⭐는 물 도는 때가 해뜰·해질 ±30분인 날만(전부는 아님)', G[0]>0 and G[1]==0 and 0<G[2]<G[3], G)
@@ -49,17 +49,17 @@ exec(src+'''
     i0=cal[2]
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200); F1=E("document.querySelector('#planDay').textContent")
     E(f"document.querySelectorAll('#planCal .pc')[{i0+10}].click()"); pg.wait_for_timeout(200); F2=E("[document.querySelector('#planDay').textContent, document.querySelector('#pdRec').disabled]")
-    check('P7 고른 날 카드: 예보 있는 날은 유속 최대, 열흘 뒤는 "유속 예보 전"·추천 버튼 막힘(7일 안만)', '유속 예보 최대' in F1 and '유속 예보 전' in F2[0] and F2[1] is True, [F1[:80],F2])
+    check('P7 고른 날 카드: 예보 있는 날은 유속 최대, 열흘 뒤는 "유속 예보 기간 밖"·추천 버튼 막힘(7일 안만)', '유속 예보 최대' in F1 and '유속 예보 기간 밖' in F2[0] and F2[1] is True, [F1[:80],F2])
     E(f"document.querySelectorAll('#planCal .pc')[{i0+1}].click()"); pg.wait_for_timeout(200)
     dt=E("[document.querySelector('#planCal .pc.on').dataset.pi, document.querySelector('#planDay').textContent, document.querySelector('#pdMap').textContent, document.querySelector('#pdRec').textContent]")
-    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부 시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='지도 보기' and dt[3].strip()=='자리 추천', dt[1][:160])
+    check('P8 날짜를 누르면 그 날 카드(물때·조차·승부시간·도착 권장·해) + [🗺️ 이 날 지도로][⭐ 이 날 추천]', dt[0]==str(i0+1) and all(k in dt[1] for k in ['승부','도착 권장','조차','음력']) and __import__('re').search(r'\d\d:\d\d\D{1,6}\d\d:\d\d',dt[1]) and E("!!document.querySelector('#planDay svg[data-symbol^=sun]')") and dt[2].strip()=='지도 보기' and dt[3].strip()=='자리 추천', dt[1][:160])
     eq=E("""(()=>{const R=__QA.PLAN.res,b=R.base,place={lat:b.la,lng:b.lo},o=[],h=m=>{const d=new Date(m);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
       for(const i of [%d,%d,%d]){document.querySelectorAll('#planCal .pc')[i].click(); const d=R.days[i], t=__QA.weekBest({days:R.days,prev:R.prev,area:__QA.sggOf(b.la,b.lo),place,c:__QA.weekCtx(place)},d,Date.now());
         o.push([t?h(t.win.s):null,(document.querySelector('#planDay .win b')?.textContent.match(/\\d\\d:\\d\\d/)||[''])[0],t&&t.score]);} return o;})()""" % (i0+1,i0+2,i0+3))
-    check('P8b 날짜별의 첫 승부 시간은 이번 주 보기의 대표 시간과 같다', all(x[0] and x[0]==x[1] for x in eq), eq)
+    check('P8b 날짜별의 첫 승부시간은 이번 주 보기의 대표 시간과 같다', all(x[0] and x[0]==x[1] for x in eq), eq)
     pg.wait_for_timeout(700)
     vis=E("(()=>{const b=document.querySelector('#planPanel .pbox').getBoundingClientRect(),w=document.querySelector('#planDay .win').getBoundingClientRect();return [Math.round(w.top),Math.round(w.bottom),Math.round(b.top),Math.round(b.bottom)]})()")
-    check('P8c 날짜를 누르면 그날 승부 시간이 창 안에 보인다', vis[0]>=vis[2] and vis[1]<=vis[3]+1, vis)
+    check('P8c 날짜를 누르면 그날 승부시간이 창 안에 보인다', vis[0]>=vis[2] and vis[1]<=vis[3]+1, vis)
     pg.screenshot(path=shot('shot_cal.png'))
     # U-50 이 날 지도로 / 오늘로 / 이 날 추천
     E(f"document.querySelectorAll('#planCal .pc')[{i0+10}].click()"); pg.wait_for_timeout(150); E("document.querySelector('#pdMap').click()"); pg.wait_for_timeout(400)

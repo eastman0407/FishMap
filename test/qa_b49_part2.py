@@ -36,7 +36,7 @@
     ar=E("[getComputedStyle(document.querySelector('#recAreaBox')).display,getComputedStyle(document.querySelector('#recRad')).display,document.querySelector('#recSgg').selectedOptions[0]?.textContent||'',document.querySelector('#recDong').value,[...document.querySelectorAll('#recDong option')].map(o=>o.textContent)]")
     check('R3 지역: 시·도 → 시·군·구 → 읍·면·동(해안 있는 곳만, 기본 전체)', ar[0]!='none' and ar[1]=='none' and '사천시' in ar[2] and ar[3]=='-1' and len(ar[4])>=5 and ar[4][0]=='읍·면·동 전체', [ar[2],ar[4][:6]])
     dn=E("(()=>{const s=document.querySelector('#recDong'), o=[...s.options].find(o=>o.textContent==='서포면'); if(!o)return null; s.value=o.value; s.dispatchEvent(new Event('change')); return o.textContent})()")
-    # 2026-12-06: 저녁에 돌리면 '오늘 남은 승부 시간이 없어요'가 와서 추천이 비고, 그 빈 값을
+    # 2026-12-06: 저녁에 돌리면 '오늘 남은 승부시간이 없어요'가 와서 추천이 비고, 그 빈 값을
     #   읽다 R6이 예외로 묶음을 멈췄다(같은 커밋이 몇 시간 전엔 57/57). **시각에 딸린 시험**이었다.
     #   재는 뜻(고른 동네 · 반경)은 날짜와 무관하므로 **날짜를 내일로 고정**해 시각에서 떼어 놓는다.
     E("(()=>{const s=document.querySelector('#recDay'); if(s){s.value='1'; s.dispatchEvent(new Event('change'));}})()")

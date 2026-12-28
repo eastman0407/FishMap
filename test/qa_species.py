@@ -462,7 +462,7 @@ def main():
         requests = []
         page.on('request', lambda request: requests.append(request.url) if request.url.endswith('/species.json') else None)
         page.goto(web.as_uri())
-        # 위치를 못 잡으면 '장소 고르기' 창이 저절로 뜨고 아래 탭이 잠긴다(의도). 사용자처럼 닫고 간다.
+        # 위치를 못 잡으면 '자리 고르기' 창이 저절로 뜨고 아래 탭이 잠긴다(의도). 사용자처럼 닫고 간다.
         page.locator('#todayPlaceClose').first.click()
         page.locator('[data-main-tab=map]').click()
         if page.locator('#onbX').is_visible():

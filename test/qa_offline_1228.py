@@ -1,4 +1,4 @@
-"""통신이 없는 곳 (2026-12-28): 앞서 받은 바람·파고를 발표 시각과 함께 보이기, 출조 전 미리 받기, 앱을 다시 켜도 그대로."""
+"""통신이 없는 곳 (2026-12-28): 앞서 받은 바람·파고를 발표 시각과 함께 보이기, 출조 전 예보 받아 두기, 앱을 다시 켜도 그대로."""
 from pathlib import Path
 
 src = (Path(__file__).parent / 'qa_away_1228.py').read_text(encoding='utf-8').split('\nwith sync_playwright() as playwright:')[0]

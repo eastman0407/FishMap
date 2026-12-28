@@ -141,7 +141,7 @@ with sync_playwright() as pw:
     check('3-1 인터넷이 끊겨 못 받은 조석은 기억하지 않고 다시 받는다', r == [0, True, 0, True], r)
     r = page.evaluate("""async()=>{const day=__QA.tideDay(), now=Date.now(); __QA.REC.ex=new Map([['T|'+day,[{ms:now-3*36e5,s:now-4.5*36e5,t:now-1.5*36e5},{ms:now+36e5,s:now-.5*36e5,t:now+2.5*36e5}]]]);
       return (await __QA.recStationWins('T',day)).length;}""")
-    check('3-2 기억해 둔 오늘 승부 시간도 지난 것은 뺀다', r == 1, r)
+    check('3-2 기억해 둔 오늘 승부시간도 지난 것은 뺀다', r == 1, r)
     a = page.evaluate("__QA.recCond()")
     page.evaluate("__QA.setPref('recKm','10')")
     check('3-3 계산 중 조건이 바뀐 것을 알아챈다', a != page.evaluate("__QA.recCond()"))
@@ -155,7 +155,7 @@ with sync_playwright() as pw:
       const s=await __QA.tideSeries('DT_0061',d0,0), noon=D/2; const a=[!!s.part,__QA.tideAtMs(s,d0+noon)!=null,__QA.tideAtMs(s,d0+D+noon)===null];
       __QA.REC.ex=new Map(); await __QA.recStationWins('DT_0061',d0+D); a.push(__QA.REC.ex.size===0);
       AndroidBridge.httpGet=get; await __QA.recStationWins('DT_0061',d0+D); a.push(__QA.REC.ex.size===1); return a;}""")
-    check('3-4 못 받은 날의 물높이는 비우고, 일부만 받은 승부 시간은 기억하지 않는다', r == [True] * 5, r)
+    check('3-4 못 받은 날의 물높이는 비우고, 일부만 받은 승부시간은 기억하지 않는다', r == [True] * 5, r)
     # 금지 구역 경계와 시행일
     r = page.evaluate("""()=>{const keep=__QA.BAN.data, z={k:'해상',n:'시험',p:[[35,129],[35.01,129],[35.01,129.01],[35,129.01]]}; __QA.BAN.data={zones:[z]};
       const n=(a,b)=>__QA.banMatches(a,b).length, out=[n(35,129),n(35.01,129.01),n(35.005,129),n(35.005,129.005),n(35.005,128.9998),n(35.0102,129.005)]; __QA.BAN.data=keep; return out;}""")

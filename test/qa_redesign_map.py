@@ -234,14 +234,14 @@ with sync_playwright() as playwright:
           __QA.WX.data={grid,times:[Date.now()],wav:[2.8],sky:[4],pty:[1],pcp:[70]};
           __QA.updateWxChip();
         }""")
-        check('B9 지도에서 파고·비 경고 진입', page.locator('#mapWxWarning').is_visible())
+        check('B9 지도에서 파도·비 경고 진입', page.locator('#mapWxWarning').is_visible())
         if page.locator('#mapWxWarning').is_visible():
             page.locator('#mapWxWarning').click()
         else:
             click_tab(page,'today')
         check('B10 경고 제목에는 위치·시각을 붙이지 않고 경고 원문을 표시', page.locator('#todayWxWarning').is_visible()
-              and page.locator('#todayWxContext').inner_text()=='파고·비 경고'
-              and '파고 2.8m' in page.locator('#warnChip').inner_text())
+              and page.locator('#todayWxContext').inner_text()=='파도·비 경고'
+              and '파도 2.8m' in page.locator('#warnChip').inner_text())
         check('B11 오늘 추천만 기본으로 펼침', page.locator('#todayRecTitle').is_visible()
               and page.locator('#nowSeg,#forecastContext').count()==0)
         check('B12 오늘 추천의 자료 없음 안내', page.locator('#nowRec').is_visible()
