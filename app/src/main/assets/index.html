@@ -1101,7 +1101,7 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .rchips button,.ptabs button,.seg button,.btn{white-space:nowrap;overflow:hidden;text-overflow:clip}
 .legend,#legendTitle,#legendHint,#legendTicks span{font-size:max(12px,calc(12px * var(--fs)))}
 #legendTitle,#legendHint{display:block}
-#legendHint{color:var(--text);word-break:keep-all}
+#legendHint{color:var(--text);word-break:keep-all;white-space:pre-line}
 .samplebadge,.nowcard .samplebadge{font-size:calc(var(--fs-body)*var(--fs))}
 .stats div{font-size:calc(var(--fs-body)*var(--fs))}
 .fc-near{font-size:calc(var(--fs-body)*var(--fs))}
@@ -2364,10 +2364,19 @@ html[data-theme=night] #pointDlg{
     <h3>지도 표시 <button class="x" id="layerClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <button class="btn lrow" id="layerBtn" title="지도 종류">지도 종류 <b id="layerName">위성 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></b></button>
     <div class="lrows"><button type="button" class="btn lsw" id="nightBtn" aria-pressed="false" title="밤낚시 화면"><span class="lswN"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3C10 4 8 7 9 10C10 14 15 15 19 11C15 12 12 8 14 3Z M3 17H21"/><path class="hair" d="M8 21H16"/></svg> 밤낚시 화면</span><small>붉은색</small><i class="sw" aria-hidden="true"></i></button></div>
+    <div class="layHead"><h4 class="fishmapLayerTitle">낚시 자리</h4><button type="button" class="helpI" data-help="spots" aria-haspopup="dialog" aria-label="낚시 자리 도움말"></button></div>
+    <div class="lrows">
+      <button type="button" class="btn lsw" id="fishingLayerBtn" aria-pressed="false"><span class="lswN">낚시 자리 표시</span><i class="sw" aria-hidden="true"></i></button>
+    </div>
+    <div class="lchecks spotSub">
+      <label><input type="checkbox" role="switch" id="rockSpotChk" aria-labelledby="rockSpotName" aria-describedby="rockSpotHint" checked><span id="rockSpotName"><span class="spotKey spotPin k-rock" data-k="rock" aria-hidden="true"></span>갯바위</span><small id="rockSpotHint">공식 1,076곳</small></label>
+      <label><input type="checkbox" role="switch" id="bwSpotChk" aria-labelledby="bwSpotName" aria-describedby="bwSpotHint" checked><span id="bwSpotName"><span class="spotKey spotPin k-bw" data-k="bw" aria-hidden="true"></span>방파제</span><small id="bwSpotHint">3,819곳</small></label>
+      <label><input type="checkbox" role="switch" id="portSpotChk" aria-labelledby="portSpotName" aria-describedby="portSpotHint" checked><span id="portSpotName"><span class="spotKey spotPin k-port" data-k="port" aria-hidden="true"></span>어항</span><small id="portSpotHint">486곳</small></label>
+    </div>
     <div class="layHead"><h4 class="fishmapLayerTitle">금지·위험</h4><button type="button" class="helpI" data-help="safe" aria-haspopup="dialog" aria-label="금지·위험 도움말"></button></div>
     <div class="lrows">
       <button type="button" class="btn lsw" id="banBtn" aria-pressed="false" title="낚시 금지구역 (참고용·현장 확인 필수)"><span class="lswN">낚시 금지·제한 구역</span><i class="sw" aria-hidden="true"></i></button>
-      <button type="button" class="btn lsw" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의)"><span class="lswN">사고 위험 구역</span><small>확대하면</small><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="banRiskBtn" aria-pressed="false" title="사고 위험구역 (금지 아님·안전 주의)"><span class="lswN">사고 위험 구역</span><small>범위 · 확대하면</small><i class="sw" aria-hidden="true"></i></button>
     </div>
     <div id="banLeg" class="banLegBox">
       <span class="bl"><span data-banico="해상"></span><b style="color:var(--danger-text)">금지</b><span data-banrule="해상"></span></span>
@@ -2376,7 +2385,7 @@ html[data-theme=night] #pointDlg{
       <span id="banLegSoon"></span>
     </div>
     <div class="lchecks">
-      <label><input type="checkbox" role="switch" id="safeSpotChk" aria-labelledby="safeSpotName" aria-describedby="safeSpotHint" checked><span id="safeSpotName"><span class="spotKey spotPin k-safe" data-k="safe" aria-hidden="true"></span>연안사고 구역</span><small id="safeSpotHint">확대하면</small></label>
+      <label><input type="checkbox" role="switch" id="safeSpotChk" aria-labelledby="safeSpotName" aria-describedby="safeSpotHint" checked><span id="safeSpotName"><span class="spotKey spotPin k-safe" data-k="safe" aria-hidden="true"></span>연안사고 구역</span><small id="safeSpotHint">핀 · 확대하면</small></label>
     </div>
     <div class="layHead"><h4 class="fishmapLayerTitle">바다 상태</h4><button type="button" class="helpI" data-help="sea" aria-haspopup="dialog" aria-label="바다 상태 도움말"></button></div>
     <div class="lrows">
@@ -2386,15 +2395,6 @@ html[data-theme=night] #pointDlg{
     </div>
     <div class="lchecks">
       <label title="보라색 화살표로 조류예보 지점을 보여줘요"><input type="checkbox" role="switch" id="cfChk" aria-labelledby="cfSwitchName" aria-describedby="cfSwitchHint"><span id="cfSwitchName"><span class="spotKey spotMisc" aria-hidden="true"><svg class="ui cfArrow" viewBox="0 0 24 24"><path d="M5 17 19 7m0 0h-7m7 0v7"/></svg></span>조류예보 지점</span><small id="cfSwitchHint">확대하면</small></label>
-    </div>
-    <div class="layHead"><h4 class="fishmapLayerTitle">낚시 자리</h4><button type="button" class="helpI" data-help="spots" aria-haspopup="dialog" aria-label="낚시 자리 도움말"></button></div>
-    <div class="lrows">
-      <button type="button" class="btn lsw" id="fishingLayerBtn" aria-pressed="false"><span class="lswN">낚시 자리 표시</span><i class="sw" aria-hidden="true"></i></button>
-    </div>
-    <div class="lchecks spotSub">
-      <label><input type="checkbox" role="switch" id="rockSpotChk" aria-labelledby="rockSpotName" aria-describedby="rockSpotHint" checked><span id="rockSpotName"><span class="spotKey spotPin k-rock" data-k="rock" aria-hidden="true"></span>갯바위</span><small id="rockSpotHint">공식 1,076곳</small></label>
-      <label><input type="checkbox" role="switch" id="bwSpotChk" aria-labelledby="bwSpotName" aria-describedby="bwSpotHint" checked><span id="bwSpotName"><span class="spotKey spotPin k-bw" data-k="bw" aria-hidden="true"></span>방파제</span><small id="bwSpotHint">3,819곳</small></label>
-      <label><input type="checkbox" role="switch" id="portSpotChk" aria-labelledby="portSpotName" aria-describedby="portSpotHint" checked><span id="portSpotName"><span class="spotKey spotPin k-port" data-k="port" aria-hidden="true"></span>어항</span><small id="portSpotHint">486곳</small></label>
     </div>
     <div class="layHead"><h4 class="fishmapLayerTitle">바위·갯벌</h4><button type="button" class="helpI" data-help="shore" aria-haspopup="dialog" aria-label="바위·갯벌 도움말"></button></div>
     <div class="lrows">
@@ -2421,6 +2421,7 @@ html[data-theme=night] #pointDlg{
       </div>
       <p class="fishingDescription" id="fishingDescription" hidden></p>
       <button type="button" class="btn btn--primary" id="fishingFlow">유속·물때 보기</button>
+      <button type="button" class="btn" id="fishingSave" style="width:100%;min-height:44px;margin-top:var(--space-2)" aria-haspopup="dialog">이 자리 저장</button>
       <div class="fishingHistory">
         <strong>과거 월별 조과</strong>
         <div class="fishingMonths">
@@ -3592,7 +3593,7 @@ const staleText=m=>m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${
 function simProg(){const t=sT(), V=SIM.view.map(k=>SIM.tiles.get(k)).filter(T=>T&&T.state!=='skip'&&T.state!=='failed'&&!T.nodata); const n=V.filter(T=>T.cur&&T.cur.t===t&&T.cur.done).length; return `⚓ 정밀 계산 중 ${n}/${V.length}`;}
 $('#dataModeBadge').onclick=()=>{if(!CONF.realData)$('#setBtn').click();else if(map.getZoom()<REAL_MIN_ZOOM)toast('지도를 확대하면 유속이 나와요');
   else if(!RD.loading&&RD.failed?.length)toastAct('유속 예보를 못 받았어요','다시 받기',()=>{RD.retryN=0; requestReal();},5000);
-  else toast(sel?'유속과 예보 시각은 상세 보기에서 봐요':'유속과 예보 시각은 상세 보기에서 봐요\n먼저 자리를 골라 주세요');};
+  else helpOpen('badge');};
 // 크게 확대하면 화면 안에 예보 점이 하나도 없어도 둘레 점으로 이어 흐름선이 나온다. 그때 '예보 없음'이라고 하지 않게 화면 25곳에 값이 있는지 본다
 function viewFlow(){try{const z=map.getSize(), th=tH(); for(let i=1;i<10;i+=2)for(let j=1;j<10;j+=2){const p=map.containerPointToLatLng([z.x*i/10,z.y*j/10]); const v=flowAt(p.lat,p.lng,th); if(v&&!v.pend||baseAt(p.lat,p.lng,th))return true;}}catch(e){} return false;}
 function updateBadge(){
@@ -3964,7 +3965,7 @@ function drawLegend(){
   $('#legendTicks').innerHTML=`<span>0</span><span>${legendSpeed(B[1])}</span><span>${legendSpeed(B[2])}</span><span>${legendSpeed(B[5])}+</span>`;
   // C-05-2: 밤낚시는 띠가 밝기 순서라 '진빨강'이 아니다. 글이 띠를 따라가지 않으면 거짓말이 된다.
   $('#legendTitle').textContent=`유속 ${currentUnitLabel()}`;
-  $('#legendHint').textContent='오른쪽일수록 빨라요. 맨 끝은 낚시하기 어려운 유속이에요.';
+  $('#legendHint').textContent='오른쪽일수록 빨라요.\n맨 끝은 낚시하기 어려워요.';
 }
 // ================= 시간 =================
 const t0=new Date(); t0.setHours(0,0,0,0);
@@ -8970,7 +8971,7 @@ function placeBottom(){
   if(strip)strip.classList.toggle('slideOut',stripMode);
   if((stripMode||(strip&&strip.classList.contains('sheetHide')))&&typeof playing!=='undefined'&&playing)setPlaying(false);   // 안 보이는 재생바 뒤로 시간이 계속 가지 않게
   // 늘릴 때는 현재 높이를 먼저 재서 '높이+줄 높이'로 못박는다(flex 계산에 맡기면 부족하게 늘었다). 창 크기가 바뀌면 다시 잰다.
-  const mbKey=stripMode?innerWidth+'x'+innerHeight+'/'+stripH:'';
+  const mbKey=stripMode?innerWidth+'x'+innerHeight+'/'+stripH+'/'+mbEl.parentElement.clientHeight:'';   // 낚시 중 '돌아가기' 줄이 생기면 화면 칸이 낮아진다
   if((mbEl._stripKey||'')!==mbKey){
     mbEl.style.flex=''; mbEl.style.height=''; if(strip)strip.style.marginTop='';   // 재기 전에 되돌려야 원래 높이가 나온다
     if(stripMode){const h0=mbEl.offsetHeight; mbEl.style.flex='none'; mbEl.style.height=(h0+stripH)+'px';}
@@ -9058,7 +9059,7 @@ function headHold(){const e=$('.mapTimeHead'); if(!e)return; const key=innerWidt
 map.on('movestart',()=>{HEAD_HOLD.free=true;});
 map.on('moveend',()=>{if(HEAD_HOLD.free)requestAnimationFrame(()=>{headHold(); mapFit();});});
 try{const bottomObserver=new ResizeObserver(()=>{headHold(); placeBottom(); mapFit(); fcPlace(true);});
-  for(const id of ['#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
+  for(const id of ['.app','#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -9444,7 +9445,7 @@ function updateUI(){
     $('#iTide').innerHTML=tideSummary(); renderDetailValues();
     $('#fcTide').innerHTML=tideShort(); updateUI._pend=sk; drawTide(); fcPlace(); return;}
   const justDone=updateUI._pend===sk&&!v.wait; updateUI._pend=v.wait?sk:null;
-  if(v.stuck){rollText($('#iSpeed'),'—'); $('#iDir').textContent='—'; $('#iState').innerHTML=`<span class="tag s">${STUCK_TEXT}</span>`;
+  if(v.stuck){rollText($('#iSpeed'),'—'); $('#iDir').textContent=''; $('#iState').innerHTML=`<span class="tag s">${STUCK_TEXT}</span>`;
     $('#iNear').textContent=`안쪽 물이라 계산이 어려워요.\n큰 바다 예보는 ${spdText(v.ref)}예요.`; $('#iNear').style.display='';
     $('#iSlack').textContent='-'; setSlackIn(null);
     $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcFit(); fcPlace(); return;}
@@ -9693,7 +9694,8 @@ async function searchLocal(q,seq,typing){
     }).join('');
     if(!matches.length&&!local.length)return {html,done:true};
   }
-  if(local.length)html+='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],'',s[1],s[2])).join('');
+  if(local.length){const ports='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],'',s[1],s[2])).join('');
+    html=term.length>1&&local.some(s=>norm(s[0]).startsWith(term))?ports+html:html+ports;}
   return {html,done:false};
 }
 let typeT=0;
@@ -10743,6 +10745,7 @@ function fishingOpen(point,trigger){
   FISHING.month=new Date(t0.getTime()+tMin*60000).getMonth()+1;
   FISHING.returnFocus=trigger?.getElement?.()||$('#q');
   $('#fishingName').textContent=point.name;
+  $('#fishingSave').textContent=findFav(point.lat,point.lng)?'저장한 자리 고치기':'이 자리 저장';
   const plain=!!point.plain, info=plainInfo(point);
   $('#fishingPanel').classList.toggle('plainSpot',plain);
   $('#fishingKind').textContent=info.kind;
@@ -10900,6 +10903,7 @@ $('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);};   // 2026-12-17: �
 $('#fishingClose').onclick=fishingClose;
 $('#fishingHave').onclick=e=>{const b=e.target.closest('[data-month]'); if(!b)return; FISHING.month=+b.dataset.month; haptic('selection'); fishingRenderMonth(); $(`#fishingHave [data-month="${FISHING.month}"]`)?.focus({preventScroll:true});};
 $('#fishingFlow').onclick=()=>{const p=FISHING.point; if(!p)return; fishingClose(); select(p.lat,p.lng,p.name);};
+$('#fishingSave').onclick=()=>{const p=FISHING.point; if(!p)return; fishingClose(); select(p.lat,p.lng,p.name); openPointDialog($('#fcStar'));};
 $('#fishingPanel').onclick=e=>{if(e.target.id==='fishingPanel')fishingClose();};
 $('#speciesClose').onclick=speciesClose;
 $('#speciesSheet').onclick=e=>{if(e.target.id==='speciesSheet')speciesClose();};
@@ -12945,6 +12949,7 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
 }
 // ── ⓘ 도움말 (2026-12-28): 보기만 해서는 모를 것에만 붙인다. 줄 하나 = 한 문장
 const HELP={
+  badge:['유속 표시 뜻',[['','항내 추정','섬과 항구 모양까지 따져 계산한 값이에요'],['','정밀 계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
   win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 유속·물때·날씨로 계산한 참고값이에요.','높을수록 조건이 좋아요.']],
   week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜨거나 질 때 만조·간조가 겹치는 날']]],
   prep:['출조 전 예보 받아 두기',['통신이 안 되는 섬이나 갯바위에 갈 때 눌러 주세요.','이 자리의 조석·유속·바람·파도를 폰에 담아요.','유속은 이 자리 둘레 약 10km까지예요.','지도 그림은 통신이 없으면 안 보일 수 있어요.']],
