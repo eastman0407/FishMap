@@ -1689,6 +1689,10 @@ button,input,select,textarea{font-family:inherit}   /* 단추만 다른 글꼴�
 .todayTag{display:inline-block;padding:var(--space-hair) var(--space-2);border-radius:var(--radius-sm);background:var(--panel-highlight);color:var(--text-muted);font-weight:650;font-size:calc(var(--fs-caption) * var(--fs))}
 .mapBackToday{position:absolute;left:0;right:0;margin-inline:auto;width:max-content;top:calc(50% - 80px);z-index:var(--z-map-tool);min-width:96px;min-height:48px;padding:0 var(--space-3);border:1px solid var(--line-control-contrast);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--text);font:inherit;font-weight:800;white-space:nowrap;box-shadow:var(--shadow-1);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .12s,visibility 0s linear .12s}
 .mapBackToday.show{opacity:1;visibility:visible;transition-delay:0s}
+.recChip{position:absolute;left:10px;z-index:var(--z-map-tool);display:flex;border:1px solid var(--line-control-contrast);border-radius:var(--radius-pill);background:var(--panel);overflow:hidden}
+.recChip[hidden]{display:none}.mapbox.sheeton .recChip{visibility:hidden}
+.recChip .btn{min-height:44px;border:0;border-radius:0;background:none;padding:0 var(--space-3);white-space:nowrap}
+.recChip .btn+.btn{border-left:1px solid var(--line);color:var(--text-muted)}
 @media(prefers-reduced-motion:reduce){.mapBackToday{transition:none}}
 .todayHero{border-color:var(--line-control-contrast)}
 .todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
@@ -2079,6 +2083,7 @@ html[data-theme=night] #pointDlg{
     <div class="centerName srOnly" role="status" aria-live="polite"><span aria-hidden="true">📍</span> <b id="centerName">—</b></div>
     <div class="crosshair" aria-hidden="true"></div>
     <button type="button" class="mapBackToday" id="backToday" aria-label="오늘로 돌아가기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 4.5 12.5 9 17"/><path d="M4.5 12.5H14a6 6 0 0 1 6 6"/></svg> 오늘로</button>
+    <div class="recChip" id="recChip" role="group" aria-label="추천 자리" hidden><button type="button" class="btn" id="recChipList"></button><button type="button" class="btn" id="recChipHide" aria-label="추천 번호 지우기">지우기</button></div>
     <div class="side under" role="group" aria-label="지도 도구">
       <button class="ibtn btn btn--icon" id="locBtn" title="내 위치" aria-label="내 위치" data-name="내 위치"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path class="pinO" d="M12 19.5 5.5 11A6.5 6.5 0 1 1 18.5 11Z"/><circle class="pRing" cx="12" cy="11" r="2.2"/><circle class="dot pDot" cx="12" cy="11" r="2.4"/><path class="hair pSeek" d="M8 22.5H16"/><path class="hair pWave" d="M3.5 22.5Q7.7 19.8 12 22.5T20.5 22.5"/></svg><span class="railN" aria-hidden="true">내 위치</span></button>
       <button class="ibtn btn btn--icon" id="layersBtn" title="지도 표시" aria-label="지도 표시 (지도 종류·흐름선·바람·바위·수온·설정)" data-name="보기"><svg class="navIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20Z M9 4V18 M15 6V20"/></svg><span class="railN" aria-hidden="true">지도 표시</span></button>
@@ -8070,6 +8075,7 @@ function showRecommendationSource(source){
   REC.pinSource=source;
   if(source==='today'){map.removeLayer(REC.layer); todayPins.addTo(map);}
   else{map.removeLayer(todayPins); if(REC.pinsVisible!==false)REC.layer.addTo(map);}
+  if(!recChipT)recChipT=setTimeout(recChipSync,60);
 }
 // U-44: 읽을 때 한 곳에서 '창원시성산구' → '창원시 성산구' (시 아래 구가 붙은 이름만)
 const sggFixName=n=>n.replace(/^(.{1,6}시)(.{1,6}구)$/,'$1 $2');
@@ -8559,8 +8565,17 @@ function showRecPins(show){
   if(show)showRecommendationSource('rec');else if(REC.pinSource==='rec'){map.removeLayer(REC.layer);pinPopClose();}
   $('#recClear').textContent=show?'핀 숨기기':'핀 표시';
   $('#recClear').setAttribute('aria-pressed',String(show));
+  recChipSync();
 }
 $('#recClear').onclick=()=>showRecPins(REC.pinsVisible===false);
+// 추천 번호가 지도에 남아 있는 동안에는 목록과 지우기를 지도에 둔다 (2026-12-29)
+var recChipT=0;
+function recChipSync(){recChipT=0; const el=$('#recChip'), n=REC.pinSource==='rec'&&REC.pinsVisible!==false?REC.layer.getLayers().filter(l=>l.getLatLng&&!l.getRadius).length:0;
+  el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${n}곳 ›`;
+  const box=$('.mapbox').getBoundingClientRect(), f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=Math.round(under.getBoundingClientRect().bottom-box.top+8)+'px';}
+map.on('layeradd layerremove',()=>{if(!recChipT)recChipT=setTimeout(recChipSync,60);});
+$('#recChipList').onclick=()=>{haptic('tick'); openPlan();};
+$('#recChipHide').onclick=()=>{showRecPins(false); toastAct('추천 번호를 지웠어요','되돌리기',()=>showRecPins(true),5000);};
 $('#recList').addEventListener('click',recClick); kindBoxes();
 $('#recSort').value=pref('recSort','score');
 $('#recSort').onchange=()=>{setPref('recSort',$('#recSort').value); if($('#recSort').value==='near'&&!recMe())toast('내 위치를 켜면 가까운 순이에요',3000);
