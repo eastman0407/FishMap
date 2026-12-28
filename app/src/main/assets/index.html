@@ -10160,7 +10160,7 @@ $('#compareAdd').onclick=()=>{
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
   haptic('tick'); compareLabel();
-  if(comparePoints.length===2)openComparison(); else toast('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요');
+  if(comparePoints.length===2)openComparison(); else{pointView('card'); toast('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요');}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
 };
 async function openComparison(){
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
