@@ -7137,9 +7137,9 @@ function biteDo(){const P=sel&&sel.name!=='내 위치'?sel:null, me=meNow();
   const d=distM(P.lat,P.lng,me.lat,me.lng); if(d<=BITE_NEAR_M)return biteSave(P.lat,P.lng,P.name);
   biteAsk(P,me,d); return 'ask';}
 function closeBiteAsk(){TAP.at=-1e9; const box=$('#biteAsk');box.style.display='none';box._trigger?.focus();box._trigger=null;}
-function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg').textContent=`찍은 자리와 지금 내 위치가 ${d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'} 떨어져 있어요. 어디에 기록할까요?`;
+function biteAsk(P,me,d,pick){const box=$('#biteAsk'); $('#biteAskMsg').textContent=`찍은 자리와 지금 내 위치가 ${d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'} 떨어져 있어요. 어디에 기록할까요?`;
   $('#biteP').innerHTML=chartIcon('pin')+' 찍은 자리 · '+escH(P.name); $('#biteMe').innerHTML=uiI('me')+' 지금 내 위치';
-  $('#biteP').onclick=()=>{closeBiteAsk();save(P.lat,P.lng,P.name);}; $('#biteMe').onclick=()=>{closeBiteAsk();save(me.lat,me.lng,'내 위치');};
+  $('#biteP').onclick=()=>{closeBiteAsk(); pick?pick('p'):biteSave(P.lat,P.lng,P.name);}; $('#biteMe').onclick=()=>{closeBiteAsk(); pick?pick('me'):biteSave(me.lat,me.lng,'내 위치');};
   $('#biteNo').onclick=closeBiteAsk;
   box._trigger=document.activeElement;box.style.display='flex';$('#biteMe').focus();
 }
@@ -7894,7 +7894,8 @@ const alertLive=x=>x.at>Date.now()-60000||(x.ms>Date.now()&&!!NATIVE?.alarmPendi
 function alertHere(lat,lng){const a=loadAlert(); if(!a||!a.items.some(alertLive))return null;
   return Math.hypot(a.lat-lat,(a.lng-lng)*0.82)*111000<30?a:null;}   // GPS 흔들림만 같은 자리로 본다. 넓게 잡으면 옆 자리에서 켜려다 앞 자리 알림을 끈다(다른 자리에서 켜면 앞 알림은 새 것으로 바뀐다)
 // 켜 둔 알림이 실제로 울릴 시각. 밤에 켜면 먼저 오는 만조에 맞춰질 수 있어 시각을 밝힌다 (2026-12-28)
-const alertWhen=(p,now)=>{const at=(alertHere(p.lat,p.lng)?.items||[]).map(x=>x.at).filter(x=>x>now).sort((a,b)=>a-b); return at.length?at.map(x=>fishWhen(x)).join(', ')+'에 알려 드려요.':'알림이 이미 울렸어요.';};
+const alertWhen=(p,now)=>{const it=alertHere(p.lat,p.lng)?.items||[], at=it.map(x=>x.at).filter(x=>x>now).sort((a,b)=>a-b);
+  if(at.length)return at.map(x=>fishWhen(x)).join(', ')+'에 알려 드려요.'; return alarmsWaiting(it).size?'알림이 곧 울려요.':'알림이 이미 울렸어요.';};
 const distM=(la1,lo1,la2,lo2)=>Math.hypot(la1-la2,(lo1-lo2)*Math.cos(la1*Math.PI/180))*111320;
 // 바위가 '드러남 → 잠김'으로 바뀌는 다음 시각 (실제 지금부터 24시간)
 function rockSubmergeAfter(d,from,tide=TIDE.cur){
@@ -12377,7 +12378,7 @@ $('#fishBite').onclick=tapOnce(()=>fishBiteHere());
 // 화면을 내려 위의 '몇 시까지 나오세요'가 안 보일 때만 히트 단추 위에 그대로 보인다 (2026-12-28)
 let fishSafeSeen=true;
 function fishLeaveDraw(text){const e=$('#fishLeave'), on=!fishSafeSeen&&$('.fishTiming').hasAttribute('data-leave'); if(text!==undefined)e.textContent=text||''; e.hidden=!on||!e.textContent;}
-if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).isIntersecting||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage')}).observe($('#fishSafety'));
+if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).intersectionRatio>=.95||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage'),rootMargin:'0px 0px -190px 0px',threshold:[0,.95,1]}).observe($('#fishSafety'));
 function fishBiteHere(extra){
   const hitAt=Date.now();   // 자리를 고르는 동안 시각이 밀리지 않게
   const p=fishSession, fix=FOLLOW.fix, old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
@@ -12390,8 +12391,8 @@ function fishBiteHere(extra){
   // 선상은 배가 계속 움직인다: 묻지 않고 누른 순간의 내 위치에 남긴다 (2026-12-28)
   if(p.way==='b'&&me&&!(me.ac>RISE.ACC))save(me.lat,me.lng,d<=1000?p.name:'내 위치',old>60000?`${Math.round(old/60000)}분 전 위치로 기록했어요`:'지금 위치로 기록했어요');
   else if(d>BITE_NEAR_M&&d>(me.ac||0)){const mine=()=>save(me.lat,me.lng,'내 위치','지금 위치로 기록했어요'), spot=()=>save(p.lat,p.lng,p.name,'시작한 자리로 기록했어요');
-    if(p.biteAt==='me')mine(); else if(p.biteAt==='p'&&d<=1000)spot();   // 한 번 고르면 이번 낚시 동안 다시 묻지 않는다. 1km를 넘게 옮겼으면 다시 묻는다
-    else biteAsk(p,me,d,la=>{const at=la===me.lat?'me':'p'; if(fishSession===p){p.biteAt=at; setPref(FISH_SESSION_KEY,JSON.stringify(p));} at==='me'?mine():spot();});}   // 오차가 더 크면 떨어졌는지 알 수 없으므로 낚시 자리에 적는다
+    if(p.biteAt==='me')mine(); else if(p.biteAt==='p'&&p.biteFrom&&distM(p.biteFrom[0],p.biteFrom[1],me.lat,me.lng)<=BITE_NEAR_M+(me.ac||0))spot();   // 한 번 고르면 다시 묻지 않는다. '시작한 자리'를 고른 뒤 또 옮겼으면 다시 묻는다
+    else biteAsk(p,me,d,at=>{if(fishSession===p){p.biteAt=at; p.biteFrom=[me.lat,me.lng]; setPref(FISH_SESSION_KEY,JSON.stringify(p));} at==='me'?mine():spot();});}   // 오차가 더 크면 떨어졌는지 알 수 없으므로 낚시 자리에 적는다
   else save(p.lat,p.lng,p.name,me?undefined:'시작한 자리로 기록했어요');   // 위치를 못 잡았으면 어디로 적었는지 말한다
 }
 
@@ -12613,7 +12614,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
   const current=document.createElement('div'), label=document.createElement('strong');
   current.className='todayPlaceCurrent'; label.textContent='지금 보는 곳';
   const currentName=document.createElement('div');
-  currentName.textContent=savedTodayPlace?.name||'아직 정하지 않았어요';
+  currentName.textContent=savedTodayPlace?posName(savedTodayPlace.name,savedTodayPlace.lat,savedTodayPlace.lng):'아직 정하지 않았어요';
   current.append(label,currentName); list.append(current);
   const actions=document.createElement('div');
   actions.className='todayPlaceActions'; list.append(actions);

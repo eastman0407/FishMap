@@ -22,6 +22,14 @@ with sync_playwright() as playwright:
     r = page.evaluate(LOG); check('A3 다음부터는 묻지 않고 같은 곳에 적는다', len(r) == 2 and not visible(page, '#biteAsk') and r[0][0] == r[1][0] and '지금 위치로' in page.evaluate(TOAST), [r, page.evaluate(TOAST)])
     page.close()
 
+    page = open_page(browser, [], errors); page.locator('#todayWay [data-way=w]').click(); start_fishing(page)
+    page.evaluate('([a,b])=>gps.move(a,b)', [SPOT[0], SPOT[1] + .003]); page.wait_for_timeout(300); page.locator('#fishBite').click(); page.wait_for_timeout(200)
+    page.locator('#biteP').click(); page.wait_for_timeout(300); page.locator('#fishBite').click(); page.wait_for_timeout(300)
+    r = page.evaluate("()=>__QA.loadLog().map(r=>r.lng)"); check('A4 위도가 같아도 고른 자리에 적고, 그 자리에서는 다시 묻지 않는다', r == [SPOT[1], SPOT[1]], r)
+    page.evaluate('([a,b])=>gps.move(a,b)', [SPOT[0], SPOT[1] + .009]); page.wait_for_timeout(300); page.locator('#fishBite').click(); page.wait_for_timeout(300)
+    check('A5 시작한 자리를 고른 뒤 또 옮기면 다시 묻는다', visible(page, '#biteAsk'))
+    page.close()
+
     page = open_page(browser, [[*SPOT, 1, -1.2]], errors); page.evaluate(LEAD); start_fishing(page); page.locator('#fishBite').click(); page.wait_for_timeout(500)
     a = page.evaluate(LEAVE); page.evaluate("()=>{const p=document.querySelector('#fishPage'); p.scrollTop=330;}"); page.wait_for_timeout(500); b = page.evaluate(LEAVE)
     page.screenshot(path=str(Path(os.environ.get('QA_DIR', '.')) / 'leave.png'))
