@@ -406,6 +406,7 @@ html[data-theme=night] #toast[data-over-panel]{background:#5a1f18;color:#ffd9cf;
 .tidest{white-space:nowrap;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-hair) var(--space-1);border-radius:var(--radius-pill);background:rgba(var(--surf),.85);color:var(--text-hi-info);border:1px solid var(--line-info);transform:translate(-4px,-50%);display:inline-block;cursor:pointer}
 .cfst,.tidest{position:absolute;top:0;left:var(--label-x);transform:translate(var(--label-dx,0px),calc(-50% + var(--label-dy,0px)))}
 .cfst{--label-x:-8px}
+.cfst.mini .cfv{display:none}
 .tidest{--label-x:-4px}
 .ptabs{display:flex;gap:var(--space-1);margin:0}
 /* build-137: 제목과 탭을 한 덩어리(.phead)로 붙여 둔다. 따로 붙이면 제목이 글씨 배수만큼 커지면서
@@ -6692,7 +6693,7 @@ function cfDraw(){
   const b=map.getBounds().pad(0.1), ms=t0.getTime()+tH()*3600e3;
   for(const s of CF.st){if(!inB(b,s.la,s.lo))continue; const S=CF.ser.get(s.c), v=S&&S.t?cfAt(S,ms):null;
     const sp=v?Math.hypot(v.vE,v.vN):null, dg=v?Math.atan2(v.vE,v.vN)*180/Math.PI:0;
-    const html=`<div class="cfst${v&&sp>=RED.kn?' strong':''}"><span class="cfar" style="transform:rotate(${dg.toFixed(0)}deg)">${v?'↑':'·'}</span>${v?spdText(sp):''}</div>`;
+    const html=`<div class="cfst${v&&sp>=RED.kn?' strong':''}"><span class="cfar" style="transform:rotate(${dg.toFixed(0)}deg)">${v?'↑':'·'}</span>${v?`<span class="cfv">${spdText(sp)}</span>`:''}</div>`;
     L.marker([s.la,s.lo],{icon:L.divIcon({className:'',html,iconSize:[12,12],iconAnchor:[6,6]}),interactive:false,keyboard:false}) // U-39: 딱지는 누를 수 없음 → 뒤 바다를 누른 것과 똑같이 동작 (지점 이름·값은 F28 '근처 조류예보 지점'에서)
       .addTo(CF.layer);}
 }
@@ -6703,6 +6704,7 @@ function scheduleForecastLabels(){
     forecastLabelFrame=0;
     const labels=[...$('#map').querySelectorAll('.cfst,.tidest')];
     if(!labels.length)return;
+    for(const el of labels)el.classList.remove('mini');
     const box=$('#map').getBoundingClientRect(), gap=4;
     const fit=(value,min,max)=>Math.max(min,Math.min(value,max));
     const positions=labels.map(el=>{
@@ -6723,14 +6725,26 @@ function scheduleForecastLabels(){
         station.top=below.find(y=>y>top&&free(y))??above.find(y=>y<top&&free(y))??top;
       }
     }
+    // 조류예보 값끼리, 그리고 자리 핀·묶음 숫자와 겹치면 화살표만 → 그것도 겹치면 숨긴다. 확대하면 다시 보인다 (2026-12-29)
+    const taken=[...$('#map').querySelectorAll('.leaflet-marker-icon')].filter(m=>!m.querySelector('.cfst,.tidest'))
+      .map(m=>(m.firstElementChild||m).getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>({left:r.left,top:r.top,w:r.width,h:r.height}));
+    if(station?.visible)taken.push(station);
+    const hit=(a,w)=>taken.some(t=>a.left<t.left+t.w+1&&a.left+w+1>t.left&&a.top<t.top+t.h+1&&a.top+a.h+1>t.top);
+    const currents=positions.filter(p=>p.visible&&p.el.classList.contains('cfst')).sort((a,b)=>b.el.classList.contains('strong')-a.el.classList.contains('strong'));
+    for(const p of currents){
+      if(!hit(p,p.w)){taken.push(p);continue;}
+      const small=(p.el.querySelector('.cfar')?.offsetWidth||12)+10;
+      if(!hit(p,small)){p.mini=true; taken.push({left:p.left,top:p.top,w:small,h:p.h});} else p.visible=false;
+    }
     for(const p of positions){
+      p.el.classList.toggle('mini',!!p.mini);
       p.el.style.visibility=p.visible?'':'hidden';
       p.el.style.setProperty('--label-dx',`${p.left-p.x}px`);
       p.el.style.setProperty('--label-dy',`${p.top-p.y}px`);
     }
   });
 }
-map.on('move zoomend resize',scheduleForecastLabels);
+map.on('move zoomend resize layeradd layerremove',scheduleForecastLabels);
 // ================= 출조 계획 (REQ-43, 강의자료 1·2부): 3주치 물때·조차·승부 시간·해 뜨고 지는 시각 =================
 // 해 뜨는·지는 시각 (NOAA 근사식, 오차 1~2분). dayMs=그날 0시(한국시간)
 function sunTimes(dayMs,lat,lon){
