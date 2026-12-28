@@ -209,10 +209,10 @@ with sync_playwright() as playwright:
         page.locator('#q').fill('통영')
         page.locator('#q').press('Enter')
         page.wait_for_selector('div[role=button][data-lat]')
-        page.locator('div[role=button][data-lat]').first.focus()
+        page.locator('#results [data-spot]:not([data-spot=""])').first.focus()
         page.keyboard.press('Enter')
         page.wait_for_timeout(500)
-        check(f'R24 {how}: 검색을 그만두면 뒤의 검색은 지도에서만 움직인다(글쇠로도 고를 수 있다)', page.evaluate('document.body.dataset.main') == 'map' and page.evaluate(place) == was and '통영' in page.locator('#fishingPanel').inner_text(), page.evaluate(place))
+        check(f'R24 {how}: 검색을 그만두면 뒤의 검색은 지도에서만 움직인다(글쇠로도 고를 수 있다)', page.evaluate('document.body.dataset.main') == 'map' and page.evaluate(place) == was and '통영' in page.locator('#fishingPanel').inner_text(), [page.evaluate('document.body.dataset.main'), was, page.evaluate(place), page.locator('#fishingPanel').inner_text()[:80], page.locator('#results').inner_text()[:80]])
         page.evaluate('__onBack()')   # 지도에서 고르면 뜨는 자리 설명 창을 닫는다
 
     # 13. 안 보이는 지도는 그리지 않고, 돌아오면 다시 그린다

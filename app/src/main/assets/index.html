@@ -3603,7 +3603,7 @@ function requestReal(){
       const res=await ROMS.load(cells,(part,done,tot)=>{ if(id!==RD.reqId)return; RD.prog=`${done}/${tot}`; apply(ROMS.pool(nb)); updateBadge(); });
       if(id!==RD.reqId)return; const items=ROMS.pool(nb);
       // 실패한 칸은 '받음'에 넣지 않음 → 화면을 움직이거나 realRetry 때 다시 받음
-      RD.staleMin=NET.staleMin; RD.receivedAt=Date.now()-(RD.staleMin||0)*60000; RD.failed=res.failed; RD.have=new Set(cells.map(c=>c.key).filter(k=>!res.failed.includes(k)));
+      RD.staleMin=NET.staleMin; if(!offShow._was||RD.staleMin){RD.receivedAt=Date.now()-(RD.staleMin||0)*60000; offText();} RD.failed=res.failed; RD.have=new Set(cells.map(c=>c.key).filter(k=>!res.failed.includes(k)));
       if(ROMS.newRun){ROMS.newRun=false;RD.have=null;toastBg('새 조류 예보를 받는 중이에요',3000);setTimeout(requestReal,500);}
       if(res.failed.length&&!offShow._was)toastBg(`조류 ${res.failed.length}칸을 못 받았어요\n잠시 뒤 다시 받아요`,5000);
       if(RD.staleMin)toastBg(`인터넷이 안 돼요\n저장된 예보를 보여줘요\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
@@ -9310,7 +9310,11 @@ function splash(){if(RM())return; const fab=$('#biteFab'), mb=$('.mapbox'), src=
   const s=document.createElement('div'); s.className='splash'; s.style.left=(r.left-m.left+r.width/2)+'px'; s.style.top=(r.top-m.top+r.height/2)+'px';
   let h='<b></b>'; for(let k=0;k<7;k++){const a=(-160+k*(140/6))*Math.PI/180, d=26+(k%3)*8; h+=`<i style="--dx:${(Math.cos(a)*d).toFixed(1)}px;--dy:${(Math.sin(a)*d).toFixed(1)}px;animation-delay:${k%2*30}ms"></i>`;}
   s.innerHTML=h; mb.appendChild(s); window.__splash=(window.__splash||0)+1; setTimeout(()=>s.remove(),520);}
-function offShow(off){$('#offBar').classList.toggle('show',!!off); if(!off&&offShow._was)toast('인터넷이 다시 연결됐어요 · 새 예보를 받을게요',2500); offShow._was=!!off;}
+function offShow(off){$('#offBar').classList.toggle('show',!!off); offText(); if(!off&&offShow._was)toast('인터넷이 다시 연결됐어요 · 새 예보를 받을게요',2500); offShow._was=!!off;}
+// 언제 받은 예보인지 함께 적는다 (2026-12-29)
+function offText(){const at=RD.receivedAt, el=$('#offBar small'); if(!el)return; if(!at){el.textContent='저장된 예보만 보여요';return;}
+  const d=new Date(at), hm=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  el.textContent=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${hm}에 받은 예보예요`;}
 window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); for(const c of ROMS.mem.values())if(c.old)c.at=0;   // 끊긴 동안 쓴 옛 저장본은 다시 받는다
   try{requestReal();}catch(e){}});
 if(navigator.onLine===false)setTimeout(()=>offShow(true),0);
