@@ -46,7 +46,7 @@ with sync_playwright() as playwright:
     if visible(page, '#fishMove'):
         page.locator('#fishMove').click(); page.wait_for_timeout(500); moved = page.evaluate(P)
         page.locator('#toast .undo').click(); page.wait_for_timeout(500)
-        check('C1 자리를 바꾼 뒤 되돌리면 앞 자리로 돌아온다', moved[0] == '내 위치' and moved[1] != before[1] and page.evaluate(P) == before, [before, moved, page.evaluate(P)])
+        check('C1 자리를 바꾼 뒤 되돌리면 앞 자리로 돌아온다', moved[0].endswith('앞바다') and moved[1] != before[1] and page.evaluate(P) == before, [before, moved, page.evaluate(P)])
         al = page.evaluate("()=>(__QA.fishSession().alarms||[]).map(x=>x.from||'')")
         check('C2 앞 자리 알림에 다른 자리 이름이 붙지 않는다', all(x != before[0] for x in al), al)
     else:

@@ -214,7 +214,7 @@ with sync_playwright() as playwright:
     page.evaluate('gps.move(34.925,128.07)')
     page.locator('#fishBite').click()
     check('C10 기존 기록에 GPS 위치와 고정 장소를 각각 저장',
-          page.evaluate("__QA.loadLog().map(x=>[x.name,x.lat])") == [['삼천포항', SPOT[0]], ['내 위치', 34.927]])
+          page.evaluate("__QA.loadLog().map(x=>[x.name,x.lat])") in ([['삼천포항', SPOT[0]], [n, 34.927]] for n in ('사천 선구동 앞바다', '사천 동서동 앞바다')), page.evaluate("__QA.loadLog().map(x=>[x.name,x.lat])"))
 
     tab(page, 'map')
     check('C11 지도 보기와 돌아가기 띠, 따라가기 유지', visible(page, '#map') and visible(page, '#fishResume')

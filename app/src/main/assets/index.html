@@ -2711,7 +2711,7 @@ html[data-theme=night] #pointDlg{
     <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
         <button class="btn btn--primary" id="moveAll"><span data-chart-icon="backup"></span> 모두 옮기기</button>
-        <p class="note">기록·사진·저장한 자리·설정을 함께 보내요.</p>
+        <p class="note">기록·작은 사진·저장한 자리·설정을 함께 보내요.</p>
         <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록만 표로 내보내기</button>
         <p class="note" id="logCsvNote">사진은 빠지고 낚시 자리가 들어가요.</p>
         <button class="btn" id="logImp"><span data-chart-icon="import"></span> 파일 가져오기</button>
@@ -2732,7 +2732,7 @@ html[data-theme=night] #pointDlg{
       <button type="button" class="btn btn--primary phOpt" id="photoShoot" data-hap="selection"><span data-chart-icon="camera" aria-hidden="true"></span><span><b>카메라로 찍기</b><small id="photoShootSub">찍은 시각·위치가 남아요</small></span></button>
       <button type="button" class="btn phOpt" id="photoPick" data-hap="selection"><span data-chart-icon="album" aria-hidden="true"></span><span><b>앨범에서 고르기</b><small>사진 속 시각·위치를 읽어요</small></span></button>
       <button type="button" class="btn phOpt" id="photoManual" data-hap="selection"><span data-chart-icon="pen" aria-hidden="true"></span><span><b>직접 입력</b><small>시각·자리·어종만 적어요</small></span></button>
-      <p class="phNote" id="photoStoreNote">앱에는 작게 줄인 사진만 저장해요.</p>
+      <p class="phNote" id="photoStoreNote">사진은 줄여서 저장해요.</p>
     </div>
     <input type="file" id="photoFile" accept="image/*" multiple style="display:none" aria-hidden="true" tabindex="-1">
     <div class="phForm" id="photoBody" hidden>
@@ -7142,7 +7142,7 @@ function biteAsk(P,me,d,save=biteSave){const box=$('#biteAsk'); $('#biteAskMsg')
 }
 $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteAsk();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
-function biteSave(lat,lng,name,conditions,extra,said='기록했어요'){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,name,conditions),fishSession?{ses:fishSession.started,...(wayOk(fishSession.way)?{way:fishSession.way}:{})}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
+function biteSave(lat,lng,name,conditions,extra,said='기록했어요'){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,posName(name,lat,lng),conditions),fishSession?{ses:fishSession.started,...(wayOk(fishSession.way)?{way:fishSession.way}:{})}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng,a[0].t); if(fishSession)renderFish();
   const saved=a[0].t;
@@ -7353,7 +7353,7 @@ function renderLog(){
   $('#logCsv').style.display=none?'none':''; $('#moveEmpty').hidden=!none;
   L.classList.toggle('long',lst.length>200);   // 많으면 화면 밖 카드의 배치를 미룬다(3,000건에서 탭이 10초 넘게 걸렸다)
   // r15: 카드 = 물때·들날물·유속 + 채비·메모 줄 + [편집][자세히]. 편집·자세히 안 내용은 누를 때 채운다
-  L.innerHTML=rawLog.map((r,i)=>!wayIn(r)||!fltIn(r,fl)||noFish&&r.fish?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1">${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:`<span class="rcPic" aria-hidden="true">${r.fish&&fishThumb(r.fish)?`<img src="${attrH(fishThumb(r.fish))}" alt="">`:FISH_ICON}</span>`}<div class="rcTx"><b${r.fish?'':' class="no"'}>${escH(r.fish||'어종 안 적음')}${WAYS[r.way]?`<span class="rcWay">${WAYS[r.way]}</span>`:''}</b><span class="rcD">${dstrY(r.t)} ${hhmm(r.t)}</span> <span class="rcP">${escH(r.name||'이름 없는 자리')}</span></div><button type="button" class="btn moreBtn" data-more aria-expanded="false" aria-controls="logMore${i}" aria-label="자세히">${uiI('dn')}</button></div>`
+  L.innerHTML=rawLog.map((r,i)=>!wayIn(r)||!fltIn(r,fl)||noFish&&r.fish?'':`<li data-i="${i}" data-t="${r.t}"><div class="l1">${phGet(PHM,r)?`<button type="button" class="phBtn" data-ph aria-label="기록 사진 크게 보기"><img src="${phGet(PHM,r)}" alt=""></button>`:`<span class="rcPic" aria-hidden="true">${r.fish&&fishThumb(r.fish)?`<img src="${attrH(fishThumb(r.fish))}" alt="">`:FISH_ICON}</span>`}<div class="rcTx"><b${r.fish?'':' class="no"'}>${escH(r.fish||'어종 안 적음')}${WAYS[r.way]?`<span class="rcWay">${WAYS[r.way]}</span>`:''}</b><span class="rcD">${dstrY(r.t)} ${hhmm(r.t)}</span> <span class="rcP">${escH(posName(r.name,r.lat,r.lng)||'이름 없는 자리')}</span></div><button type="button" class="btn moreBtn" data-more aria-expanded="false" aria-controls="logMore${i}" aria-label="자세히">${uiI('dn')}</button></div>`
     +`<div class="l2 main">${logCells(r,'main')}</div>${logNotes(r)}${r.fish?'':'<button type="button" class="btn addFish" data-addfish>어종 적기</button>'}`
     +`<div class="cardBtns"><button type="button" class="btn" data-edit aria-expanded="false" aria-controls="logEdt${i}">편집</button><button type="button" class="btn" data-go>${chartIcon('map')} 지도에서 보기</button></div>`   // 펼치면 날씨·그래프를 지나지 않고 바로 고칠 수 있게 위에 둔다 (2026-12-28)
     +`<div class="l2 more" id="logMore${i}">${logCells(r,'more')}</div><div class="dtl"></div>`
@@ -7577,7 +7577,7 @@ function photoDone(saved,msg,ms){if(saved)PHOTO_ST.saved++; PHOTO_ST.n++;
   const over=end&&fishSession?.started===end; endAfterPhoto=0; if(over)fishFinish();
   toast((many?(n?`사진 ${n}장을 넣었어요`+(bad?`\n${bad}건은 글만 남고 사진은 저장하지 못했어요`:''):'사진을 넣지 않았어요'):msg)+(over?'\n낚시도 끝냈어요':''),many?(bad?4500:2500):ms);}
 function photoBuildBody(info){
-  const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:r.name,lat:r.lat,lng:r.lng});}
+  const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:posName(r.name,r.lat,r.lng),lat:r.lat,lng:r.lng});}
   PHOTO_ST.places=[...seen.values()].slice(0,8);
   for(const q of [savedTodayPlace,...loadFavs()])if(q&&q.name&&Number.isFinite(q.lat)&&PHOTO_ST.places.length<16&&!PHOTO_ST.places.some(x=>cmpSame(x,q)))PHOTO_ST.places.push({name:q.name,lat:q.lat,lng:q.lng});   // 오늘 자리와 저장한 자리도 고른다
   const me=PHOTO_ST.me=meNow();   // 창을 연 때의 자리. 오래된 위치는 고를 수 없다
@@ -7704,7 +7704,7 @@ function recCardOpen(t,ev){const r=loadLog().find(x=>x.t===t), c=$('#recCard'); 
   closeFloats(); const n=$('#toast'); if(n&&!favUndoVisible(n)){clearTimeout(n._h); n.style.display='none';}
   const f=(r.fish||'').trim(), im=fishThumb(f);
   c.innerHTML=`<div class="rcHead">${im?`<img src="${attrH(im)}" alt="">`:''}<div class="rcName"><h2 id="recCardTitle">${escH([f||'잡은 기록',WAYS[r.way]].filter(Boolean).join(' · '))}</h2></div><button type="button" class="btn rcClose" aria-label="닫기">✕</button></div>`
-    +`<p>${escH(`${dstrY(r.t)} ${hhmm(r.t)} · ${r.name||'이름 없는 자리'}`)}</p>`
+    +`<p>${escH(`${dstrY(r.t)} ${hhmm(r.t)} · ${posName(r.name,r.lat,r.lng)||'이름 없는 자리'}`)}</p>`
     +`<div class="rcGrid">${logCells(r,'main')}</div><button type="button" class="btn rcGo">기록에서 보기</button>`;
   c.hidden=false; c._t=t; haptic('tick');
   // 잡은 자리를 덮지 않게: 표시가 화면 아래쪽이면 위에, 위쪽이면 아래에 띄운다. 위에 띄울 때는 검색창 밑으로 내린다
@@ -8129,6 +8129,8 @@ function updateCenterName(){
 function placeName(la,lo){const cp=coastPt(la,lo); if(!cp)return null; const best=cp.best, bi=cp.bi, km=cp.km; if(km>=15)return null;
   const g=/[시군]$/.test(best.n)&&best.n.length>2?best.n.slice(0,-1):(/^.+시 .+구$/.test(best.n)?best.n.replace(/시 /,' '):(/구$/.test(best.n)?best.s+' '+best.n:best.n)), dg=best.d&&best.di?best.d[best.di[bi]]:'';
   return `${g}${dg?' '+dg:''} ${km<3?'앞바다':'바깥 바다'}`;}
+// 저장하는 이름은 나중에 봐도 어디인지 알 수 있게: '내 위치' 대신 '사천 향촌동 앞바다' (2026-12-28)
+const posName=(name,la,lo)=>name==='내 위치'?placeName(la,lo)||name:name;
 const favsIn=sg=>loadFavs().filter(f=>{const g=sggOf(f.lat,f.lng);return g&&g.c===sg.c;});
 $('#recSido').onchange=()=>{recSggOpts(); recDongOpts();};
 $('#recSgg').onchange=()=>{setPref('recSgg',$('#recSgg').value); recDongOpts();};
@@ -11598,7 +11600,7 @@ function todayRecentPlaces(){
 function todayChoice(kind){return todayMapChoice?.kind===kind?todayMapChoice:null;}
 function saveTodayPlace(place,choice=null){
   if(choice&&choice!==todayMapChoice)return;
-  const {lat,lng,name}=place;
+  const {lat,lng}=place, name=posName(place.name,lat,lng);
   if(todayCoastLoading){pendingTodayPlace={place:{lat,lng,name},choice};return;}
   if(!coastPlace(place)){toast('해안 근처 자리를 골라 주세요');return;}
   const same=savedTodayPlace?.lat===lat&&savedTodayPlace.lng===lng&&savedTodayPlace.name===name;
@@ -12241,7 +12243,7 @@ $('#fishMove').onclick=()=>{const me=FOLLOW.fix; if(!fishSession||!me||me.ac>RIS
   const was=fishSession.name||'시작한 자리', old={...fishSession}, tide0=fishTideAt(old,Date.now())||fishData.tide, 
     live=alarmsWaiting(old.alarms);
   fishData.tide=fishData.wind=fishData.pending=null;
-  startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:'내 위치',rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
+  startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:posName('내 위치',me.lat,me.lng),rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
   const moved=fishSession;
   toastUndo('지금 위치 기준으로 바꿨어요',()=>{if(fishSession!==moved)return false;   // 그새 끝냈거나 또 옮겼으면 되돌릴 것이 아니다
     fishData.wind=fishData.pending=null; fishData.tide=tide0; const now=Date.now();
@@ -12327,7 +12329,7 @@ function renderRest(){
     const body=!vals.length?'':near?`<table><tr><th></th><th>이날</th><th>${escH(dstrY(near.t))} 잡은 날</th></tr>${vals.map(([k,v,w])=>`<tr><th>${k}</th><td>${escH(v||'-')}</td><td>${escH(w||'-')}</td></tr>`).join('')}</table>`
       :`<dl class="restGrid">${vals.map(([k,v])=>`<div><dt>${k}</dt><dd>${escH(v)}</dd></div>`).join('')}</dl>`;
     const why=r.why||[];
-    return `<li><div class="restTop"><span>${escH(dstrY(r.t))} ${escH(hhmm(r.t))} · ${escH(r.name||'이름 없는 자리')}</span>${r.fish?`<span class="restFishName">${chartIcon('fish')} ${escH(r.fish)}</span>`:''}</div>`
+    return `<li><div class="restTop"><span>${escH(dstrY(r.t))} ${escH(hhmm(r.t))} · ${escH(posName(r.name,r.lat,r.lng)||'이름 없는 자리')}</span>${r.fish?`<span class="restFishName">${chartIcon('fish')} ${escH(r.fish)}</span>`:''}</div>`
       +(why.length?`<p class="restWhyLn">${why.map(x=>`<span>${escH(x)}</span>`).join('')}</p>`:'')+body+(near?restDiff(r,near,same):'')
       +`<div class="restFoot"><button type="button" class="btn" data-rest-del="${i}">지우기</button></div></li>`;}).join('');
 }
@@ -12491,7 +12493,7 @@ function renderToday(){
   $('#todayWay').hidden=$('#fishStart').hidden; wayDraw();
   renderTodayNearby(place);
   if(!coastal){$('#todayWxWarning').hidden=true;return;}
-  fishText('todayPlaceName',place.name);
+  fishText('todayPlaceName',posName(place.name,place.lat,place.lng));
   refreshTodayData(place);
   const now=Date.now(), d0=tideDay(), tide=todayTideAt(place);
   const loading=todayData.place===place&&todayData.pending;

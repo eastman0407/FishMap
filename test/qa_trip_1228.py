@@ -22,7 +22,7 @@ with sync_playwright() as playwright:
     page.locator('#fishBite').click(); page.wait_for_timeout(600)
     r = page.evaluate(LOG)
     check('A1 선상에서는 묻지 않고 히트마다 지금 위치로 남는다', len(r) == 2 and abs(r[1][0] - first[0]) < 1e-4 and abs(r[0][0] - second[0]) < 1e-4 and not visible(page, '#biteAsk'), r)
-    check('A2 1km 안이면 자리 이름을, 멀면 내 위치라고 적는다', r[1][2] == '삼천포항' and r[0][2] == '내 위치', r)
+    check('A2 1km 안이면 자리 이름을, 멀면 그곳 지명을 적는다', r[1][2] == '삼천포항' and r[0][2].endswith('앞바다'), r)
 
     said = "()=>document.querySelector('#toast').innerText"
     page.clock.set_fixed_time(START + 3 * 60_000 if isinstance(START, (int, float)) else START + timedelta(minutes=3))
@@ -38,7 +38,7 @@ with sync_playwright() as playwright:
     check('B1 최근 기록마다 44px 이상의 지우기가 있다', len(box) == 2 and all(w >= 44 and h >= 44 for w, h in box), box)
     page.evaluate("()=>document.querySelectorAll('#fishRecentList .frDel')[1].click()"); page.wait_for_timeout(300)
     left = page.evaluate(LOG)
-    check('B2 고른 기록만 지운다', len(left) == 1 and left[0][2] == '내 위치', left)
+    check('B2 고른 기록만 지운다', len(left) == 1 and left[0][2].endswith('앞바다'), left)
     page.locator('#toast .undo').click(); page.wait_for_timeout(300)
     back = page.evaluate(LOG)
     check('B3 되돌리면 같은 순서로 돌아오고 화면에도 다시 보인다', back == r and page.locator('#fishRecentList .frDel').count() == 2, back)

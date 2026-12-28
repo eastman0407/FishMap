@@ -30,7 +30,7 @@ with sync_playwright() as playwright:
     page.evaluate("window.noTide=true")
     page.locator('#fishMove').click()
     r = page.evaluate("()=>[document.querySelector('#fishPlace').innerText,__QA.loadLog().length]"); now = page.evaluate(ALARMS)
-    check('B4 바꾸면 자리 이름이 내 위치가 되고 기록은 그대로', r == ['내 위치', 2], r)
+    check('B4 바꾸면 자리 이름이 그곳 지명이 되고 기록은 그대로', r[0].endswith('앞바다') and r[1] == 2, r)
     page.wait_for_timeout(500); now = page.evaluate(ALARMS)
     check('B5 같은 관측소 안이면 새 자리로 바로 다시 계산한다(바위가 없으면 바위 알림도 없다)', '-2' not in now, now)
     check('B6 바꾼 뒤에는 안내와 단추가 사라진다', not visible(page, '#fishMove') and '떨어져' not in page.locator('#fishLocation').inner_text())
