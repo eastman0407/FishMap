@@ -1052,7 +1052,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
   #pointDlg[open] form{animation:popIn .22s var(--ease)}
 }
 .pbox{position:absolute;left:0;right:0;bottom:0;max-height:75vh;background:var(--panel);border-radius:var(--radius-lg) var(--radius-lg) 0 0;border-top:1px solid var(--line);padding:var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));overflow:auto}
-@media(min-width:700px){.panel:not(#onb,#phView)>.pbox{max-width:640px;margin-inline:auto}}   /* 태블릿: 창 폭을 본문과 맞춘다 (2026-12-28) */
+@media(min-width:700px){.panel:not(#onb,#phView)>.pbox{max-width:640px;margin-inline:auto}}@media(min-width:760px) and (min-height:600px){.panel:not(#onb,#phView)>.pbox{max-width:720px}}   /* 태블릿: 창 폭을 본문과 맞춘다 (2026-12-28) */
 #setPanel .sbody #bakChoices .btn{min-width:48px}
 .pbox h3{margin:0 0 var(--space-3);font-size:calc(var(--fs-title)*var(--fs));display:flex;justify-content:space-between;align-items:center}
 /* 아래까지 내려도 창 이름과 닫기가 보이게 (2026-12-28) */
@@ -1646,6 +1646,8 @@ body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
 :is(#todayPage,#recordPage,#mapTime,.mainNav){touch-action:pan-y pinch-zoom}
 .mainNav{user-select:none}
 .mainPageInner{max-width:600px;margin:auto}
+/* 태블릿: 본문을 조금 넓히고 아래 탭을 가운데로 모은다. 폰(가로 포함)은 그대로 (2026-12-28) */
+@media (min-width:760px) and (min-height:600px){.mainPageInner{max-width:720px}.mainNav{padding-inline:max(8px,calc((100% - 720px)/2))}}
 .mainPage h1{font-size:calc(var(--fs-hero) * var(--fs));line-height:1.18;margin:0}
 .mainPage h2{font-size:calc(var(--fs-title) * var(--fs));line-height:1.3;margin:0}
 .todayHead,.todayRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
@@ -8070,8 +8072,8 @@ function recDongOpts(){const sg=(REC.data||[]).find(r=>r.c===$('#recSgg').value)
 const recFrom=()=>REC.from&&REC.from.sel===sel?REC.from:null;
 function recBasis(){if(recFrom())return 'pt'; const b=pref('recBasis','');return b||(sel?'pt':recMe()?'me':'area');}
 function recBasisUI(b){if(b)setPref('recBasis',b); b=recBasis(); const km=+pref('recKm','5');
-  document.querySelectorAll('#recBasis button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
-  document.querySelectorAll('#recKm button').forEach(x=>x.classList.toggle('on',+x.dataset.km===km));
+  document.querySelectorAll('#recBasis button').forEach(x=>syncToggle(x,x.dataset.b===b));
+  document.querySelectorAll('#recKm button').forEach(x=>syncToggle(x,+x.dataset.km===km));
   $('#recRad').style.display=b==='area'?'none':''; $('#recAreaBox').style.display=b==='area'?'':'none';
   $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:'지도에서 자리를 먼저 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
 function recQ(){const b=recBasis(), km=+pref('recKm','5');
@@ -11102,8 +11104,9 @@ document.addEventListener('keydown',e=>{const w=$('#riseWarn'); if(w.hidden||(w.
   e.preventDefault(); e.stopPropagation(); if(e.repeat)return;   // 누르고 있던 글쇠가 '확인'까지 누르지 않게
   const b=[...w.querySelectorAll('button')].filter(x=>x.offsetParent!==null||x.getClientRects().length);
   const i=b.indexOf(document.activeElement); (b[e.key==='Tab'?(i+(e.shiftKey?b.length-1:1))%b.length:0]||$('#riseOk')).focus();},true);
-$('#riseOk').onclick=()=>{const now=Date.now(); for(const [k,ms] of RISE.done)if(ms<now-6*3600e3)RISE.done.delete(k); if(RISE.ev){RISE.done.delete(RISE.ev.key); RISE.done.set(RISE.ev.key,RISE.ev.ms);} riseRemember(); RISE.mini=false; riseShow(); haptic('done');};
-$('#riseLater').onclick=()=>{if(RISE.ev){RISE.later.delete(RISE.ev.key); RISE.later.set(RISE.ev.key,Date.now()+10*60000);} riseRemember(); RISE.mini=false; riseShow(); haptic('tick');};
+$('#riseOk').onclick=()=>{const now=Date.now(); for(const [k,ms] of RISE.done)if(ms<now-6*3600e3)RISE.done.delete(k); if(RISE.ev){RISE.done.delete(RISE.ev.key); RISE.done.set(RISE.ev.key,RISE.ev.ms);} riseRemember(); RISE.mini=false; riseShow(); riseFocus(); haptic('done');};
+$('#riseLater').onclick=()=>{if(RISE.ev){RISE.later.delete(RISE.ev.key); RISE.later.set(RISE.ev.key,Date.now()+10*60000);} riseRemember(); RISE.mini=false; riseShow(); riseFocus(); haptic('tick');};
+const riseFocus=()=>{for(const id of ['#riseOk','#riseFold','#risePill']){const b=$(id); if(b.getClientRects().length){b.focus({preventScroll:true}); return;}}};   // 화면 읽기를 쓰는 사람이 자리를 잃지 않게
 // 앱을 1분 넘게 내렸다 돌아오면 새 위치를 받을 때까지 앞 위치를 '지금 내 위치'로 쓰지 않는다
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return; const f=FOLLOW.fix, now=Date.now();
   if(now-(placeMe.at||0)>60000)placeMe.at=0;   // 기록의 '내 위치'로도 쓰지 않는다
@@ -11111,7 +11114,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return; con
   if(f?.at&&now-f.at>60000){FOLLOW.fix=null; renderFishLocation();}
   if(RISE.ev&&RISE.pos&&RISE.ev.ms<=now)riseCheck(RISE.pos[0],RISE.pos[1],true);   // 옆에 더 늦게 잠기는 바위가 있으면 바로 이어서 알린다
   else if(RISE.ev&&!RISE.pos)riseKeep();});   // 내려 둔 사이 시각이 지난 경고가 뒤로가기를 막지 않게 바로 걷는다
-$('#riseFold').onclick=()=>{RISE.mini=true; riseShow();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow();};
+$('#riseFold').onclick=()=>{RISE.mini=true; riseShow(); riseFocus();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow(); riseFocus();};
 // 위치를 잃었을 때: 새 경고는 켜지 않되, 이미 뜬 경고는 잠길 시각이 지날 때까지 남긴다(신호가 끊겼다고 위험이 사라진 것은 아니다)
 function riseKeep(){if(FOLLOW.on&&RISE.ev&&RISE.ev.ms>Date.now()){RISE.ev.shore=null; const hid=$('#riseWarn').hidden; riseShow();
     if(hid&&!$('#riseWarn').hidden){RISE.rung.add(RISE.ev.key); $('#riseOk').focus({preventScroll:true}); riseBuzz(); window.__riseWarns=(window.__riseWarns||0)+1;} return;}   // 미루기가 끝나 다시 뜰 때도 진동한다. 어디에 있는지 모르므로 뭍의 방향은 지운다
@@ -11174,7 +11177,7 @@ function themeName(){if(THEME.night)return 'night'; if(THEME.pref==='light'||THE
 function themeApply(){const t=themeName(); document.documentElement.dataset.theme=t;
   const mt=document.querySelector('meta[name=theme-color]'); if(mt)mt.content=tokenColor(t==='night'?'--night-surface':'--bg');
   const nb=$('#nightBtn'); nb.classList.toggle('on',THEME.night); nb.setAttribute('aria-pressed',String(THEME.night));
-  document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on',THEME.night?b.dataset.t==='night':b.dataset.t===THEME.pref));
+  document.querySelectorAll('#themeSeg button').forEach(b=>syncToggle(b,THEME.night?b.dataset.t==='night':b.dataset.t===THEME.pref));
   const tb=$('#torchBtn'); tb.hidden=!((THEME.night||THEME.torch)&&torchAvail()); if(!THEME.night&&THEME.torch&&!fishSession)torchSet(false);
   $('#fishRed .lbl').textContent=THEME.night?'밤낚시 끄기':'밤낚시';   // r42: 설정의 이름(밤낚시)과 같게
   $('#fishRed').setAttribute('aria-pressed',String(THEME.night));
@@ -11210,7 +11213,7 @@ $('#themeSeg').onclick=e=>{const b=e.target.closest('button'); if(b)setTheme(b.d
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(THEME.pref==='system')themeApply();});}catch(e){}
 themeApply();
 // H-7 물때 이름 방식
-function mulApply(){document.querySelectorAll('#mulSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===MULSYS.v));}
+function mulApply(){document.querySelectorAll('#mulSeg button').forEach(b=>syncToggle(b,b.dataset.m===MULSYS.v));}
 MULSYS.v=pref('mulSys','auto'); mulApply();
 // 검토 16 (build-117): 설정 안 토글에서는 톡 진동을 안 울린다(남발 해소). 지도에서 하는 동작은 그대로 운다.
 $('#mulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; MULSYS.v=b.dataset.m; setPref('mulSys',MULSYS.v); mulApply(); updateUI();
@@ -11223,7 +11226,7 @@ $('#mulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; MULSY
 const FS_MAP={s:0.9,m:1.0,l:1.3};
 // C-06-11(build-118): 고른 글자 크기를 CSS가 알아야 하는 곳이 생겼다(화면 모드 칸 배치) → data-fs로 알린다.
 //   --fs는 숫자라 CSS 규칙의 조건으로는 못 쓴다(custom property는 선택자에 못 들어간다).
-function applyFont(){const saved=pref('fontScale','m'); const v=(saved==='xl'||saved==='xxl')?'l':(FS_MAP[saved]?saved:'m'); if(saved!==v)setPref('fontScale',v); document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v)); speciesLayout();}
+function applyFont(){const saved=pref('fontScale','m'); const v=(saved==='xl'||saved==='xxl')?'l':(FS_MAP[saved]?saved:'m'); if(saved!==v)setPref('fontScale',v); document.documentElement.style.setProperty('--fs',FS_MAP[v]); document.documentElement.dataset.fs=v; document.querySelectorAll('#fontSeg button').forEach(b=>syncToggle(b,b.dataset.fs===v)); speciesLayout();}
 $('#fontSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; setPref('fontScale',b.dataset.fs); applyFont(); placeSide(); slDeco(); scheduleForecastLabels();};
 applyFont();
 
@@ -11860,7 +11863,7 @@ function fmAt(x,y){   // 5×5 격자를 쌍선형으로 보간. 빈 칸은 카�
 }
 function fmClear(){if(FM.cx)FM.cx.clearRect(0,0,FM.w*FM.dpr,FM.h*FM.dpr);}
 function fmDrawStill(){   // 움직임 줄이기: 멈춘 짧은 선(메인 지도 drawStillFlow와 같은 방식)
-  if(!FM.cx||!FM.grid||FM.maskState==='loading'||FM.maskState==='none')return; fmClear(); if(!FM.still)return;
+  if(!FM.cx||!FM.grid||FM.maskState==='loading'||FM.maskState==='none')return; fmClear(); if(!FM.still&&!fmIdle())return;
   const x=FM.cx; x.setTransform(FM.dpr,0,0,FM.dpr,0,0); x.lineWidth=2; x.lineCap='round';
   for(let y=12;y<FM.h;y+=24)for(let px=12;px<FM.w;px+=24){
     if(!fmWater(px,y))continue; const u=fmAt(px,y); if(!u)continue; const sp=Math.hypot(u[0],u[1]); if(sp<.01)continue;
@@ -11875,7 +11878,7 @@ function fmSpawn(p){
 function fmFrame(t){
   FM.raf=0; FM.still=flowMotion.matches;
   if($('#fishPage').hidden||document.hidden||!FM.cx||!FM.grid){return;}
-  if(FM.still){fmDrawStill();return;}      // 안 보이면 멈춤(다시 보이면 fishMiniUpdate가 깨운다)
+  if(FM.still||fmIdle()){fmDrawStill();return;}      // 안 보이면 멈춤(다시 보이면 fishMiniUpdate가 깨운다)
   FM.raf=requestAnimationFrame(fmFrame);
   if(t-FM.last<33)return; const dt=Math.min(.1,(t-FM.last)/1000); FM.last=t;
   if(FM.maskState==='loading'||FM.maskState==='none')return;
@@ -11892,8 +11895,11 @@ function fmFrame(t){
     x.strokeStyle=COLORS[bucket(sp)]; x.beginPath(); x.moveTo(p.x,p.y); x.lineTo(nx,ny); x.stroke(); p.x=nx; p.y=ny;
   }
 }
-function fmWake(){if(!FM.raf&&!FM.still&&FM.grid)FM.raf=requestAnimationFrame(fmFrame);}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)fmWake();});
+// 낚시 화면은 몇 시간씩 켜 둔다. 1분 동안 손대지 않으면 물살을 멈춘 선으로 바꿔 배터리를 아끼고, 화면을 건드리면 다시 움직인다 (2026-12-28)
+const FM_IDLE=60000, fmIdle=()=>Date.now()-(FM.touch||0)>FM_IDLE, fmTouch=()=>{const was=fmIdle(); FM.touch=Date.now(); if(was&&!FM.still&&!$('#fishPage').hidden){fmClear(); fmWake();}};
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,fmTouch,{capture:true,passive:true});
+function fmWake(){if(!FM.raf&&!FM.still&&!fmIdle()&&FM.grid)FM.raf=requestAnimationFrame(fmFrame);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fmTouch();});
 flowMotion.addEventListener?.('change',()=>{FM.still=flowMotion.matches; if(FM.still){cancelAnimationFrame(FM.raf);FM.raf=0;fmDrawStill();}else{fmClear();fmWake();}});
 function fishMiniUpdate(pos,v,th){
   const el=$('#fishMini'); if(!el||$('#fishPage').hidden||!pos||typeof L==='undefined')return;
@@ -11910,7 +11916,7 @@ function fishMiniUpdate(pos,v,th){
     const me=FOLLOW.fix&&!(FOLLOW.fix.ac>RISE.ACC);   // 위치를 모르거나 오차가 크면 파란 점을 그리지 않는다(낚시 자리를 내 위치로 보이지 않게)
     el.setAttribute('aria-label',me?'내 위치 주변 지도와 유속 방향':'낚시 자리 주변 지도와 유속 방향');
     fishMiniMark.setIcon(L.divIcon({className:'',html:!me?'':`<span style="position:absolute;left:-7px;top:-7px;display:block;width:14px;height:14px;border-radius:50%;background:#2f8cff;border:2px solid #fff;box-sizing:border-box"></span>`,iconSize:[0,0]}));
-    if(v&&!v.pend&&th!=null){fmMaskBuild(pos); fmGridBuild(pos,v,th); if(FM.still)fmDrawStill(); else fmWake();}
+    if(v&&!v.pend&&th!=null){fmMaskBuild(pos); fmGridBuild(pos,v,th); if(FM.still||fmIdle())fmDrawStill(); else fmWake();}
     else{FM.grid=null; FM.gridKey=''; fmClear();}                                              // 유속 값이 없으면 선을 그리지 않는다(예전의 화살표 대신)
   }catch(e){}
 }
@@ -11980,7 +11986,7 @@ function fishRecentRender(place){
   const html=rows.map(r=>{
     const chips=[r.phase?r.phase+(r.ep?' (추정)':''):'', r.sp!=null?`${spdText(r.sp)}${r.dir?' '+r.dir+'쪽':''}`:'', r.mul||''].filter(Boolean).map(c=>`<span>${fishRecentEsc(c)}</span>`).join('');
     return `<li><div class="frT"><b>${hhmm(r.t)}</b><small>${ago(Math.floor((now-r.t)/60000))}</small></div><div class="frC">${chips}</div><button type="button" class="btn frDel" data-frdel="${r.t}" aria-label="${hhmm(r.t)} 기록 지우기">지우기</button></li>`;}).join('');
-  const list=$('#fishRecentList'); if(list.innerHTML!==html)list.innerHTML=html;
+  const list=$('#fishRecentList'); if(list.innerHTML!==html){const k=list.contains(document.activeElement)?document.activeElement.dataset.frdel:''; list.innerHTML=html; if(k)list.querySelector(`[data-frdel="${k}"]`)?.focus({preventScroll:true});}
 }
 // 잘못 누른 히트는 기록 탭에 가지 않고 여기서 지운다. 되돌리기는 기록 탭과 같은 것을 쓴다 (2026-12-28)
 $('#fishRecentList').addEventListener('click',e=>{const b=e.target.closest('[data-frdel]'); if(!b)return; const a=loadLog(), i=a.findIndex(r=>String(r.t)===b.dataset.frdel); if(i<0){renderFish();return;}
