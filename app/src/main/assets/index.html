@@ -350,7 +350,7 @@ html[data-theme=night] #toast[data-over-panel]{background:#5a1f18;color:#ffd9cf;
 #toast[data-over-panel] .undo{color:inherit}
 #toast[data-over-panel] .undo{text-decoration:underline}
 #toast[data-over-panel]:not(:has(button)){pointer-events:none}
-body:has(#offBar.show)>#toast[data-fav-undo]{top:calc(env(safe-area-inset-top) + var(--space-2));bottom:auto!important}
+
 .windchip{font-size:max(12px,calc(var(--fs-caption)*var(--fs)));padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:rgba(var(--surf),.88);color:var(--text-hi);border:1px solid var(--line-emphasis);display:none;align-items:center;gap:var(--space-1)}
 .windchip .wa{display:inline-block;transition:transform .3s}
 .winfo{font-size:calc(var(--fs-title)*var(--fs));color:var(--text-muted);margin-top:var(--space-2)}  /* 검토 7: 상세의 글·숫자를 요약보다 크게 */
@@ -921,7 +921,7 @@ button[aria-label^="이전"] .ui,button[aria-label^="다음"] .ui{width:1.1em;he
 .igrid>div>i{display:block;font-style:normal;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);margin-bottom:var(--space-hair)}.igrid>div small{color:var(--text-muted)}
 .mapbox.sheeton .legend,.mapbox.sheeton #biteFab{opacity:0;pointer-events:none}
 .mapbox.sheeton :is(.zoomb,#torchBtn,#backToday){visibility:hidden}   /* 상세 시트에 반쯤 걸치지 않게 */
-#offBar{pointer-events:none}
+#offBar{pointer-events:none;top:calc(env(safe-area-inset-top) + 66px);bottom:auto;width:max-content;max-width:calc(100% - 92px);margin-inline:10px auto;white-space:nowrap}
 .askov{overflow-y:auto;align-items:safe center}.askov>div{flex:none;max-height:100%;overflow-y:auto}
 .legend,#biteFab{transition:opacity var(--dFast),bottom .22s var(--ease)}
 #mapTime{transition:none} /* r42: 상태창을 닫을 때 재생바가 투명한 흰 판으로 먼저 보였다가 글씨가 차오르던 것 — 돌아올 땐 바로 보인다(나갈 때만 아래로 사라짐, 아래 .slideOut) */
@@ -2148,7 +2148,7 @@ html[data-theme=night] #pointDlg{
     <button class="btn btn--primary" id="biteMe"></button>
     <button class="btn" id="biteNo">취소</button>
   </div></div>
-    <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보가 있는 곳만 표시해요 · 연결되면 다시 받아요</small></span></div>
+    <div class="offbar" id="offBar" role="status"><svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true"><g class="bob"><path d="M10 24a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="var(--slider-track)" stroke="var(--text-muted)" stroke-width="1.5"/><path d="M15 17l10 6M25 17l-10 6" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/></g></svg><span><b>인터넷이 끊겼어요</b><small>저장된 예보만 보여요</small></span></div>
     <div class="loadov" id="loadOv"><svg class="wave" viewBox="0 0 64 40" width="64" height="40" aria-hidden="true"><g class="fish"><path d="M14 20c6-7 16-7 22 0-6 7-16 7-22 0z" fill="var(--map-limit)"/><path d="M36 20l7-5v10z" fill="var(--map-limit)"/><circle cx="19" cy="18.5" r="1.4" fill="var(--bg)"/></g><path class="w1" d="M0 32q8-5 16 0t16 0 16 0 16 0 16 0v8H0z" fill="rgba(79,209,197,.55)"/><path class="w2" d="M0 35q8-4 16 0t16 0 16 0 16 0 16 0v5H0z" fill="rgba(79,209,197,.9)"/></svg><svg class="ok" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="3"/><path d="M12 21l6 6 11-13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div id="loadTx">추천 지역 찾는 중…</div><small id="loadSub"></small></div>
     <div class="pinpop" id="pinPop"></div>
     <div id="recCard" role="dialog" aria-labelledby="recCardTitle" hidden></div>
@@ -3605,7 +3605,7 @@ function requestReal(){
       // 실패한 칸은 '받음'에 넣지 않음 → 화면을 움직이거나 realRetry 때 다시 받음
       RD.staleMin=NET.staleMin; RD.receivedAt=Date.now()-(RD.staleMin||0)*60000; RD.failed=res.failed; RD.have=new Set(cells.map(c=>c.key).filter(k=>!res.failed.includes(k)));
       if(ROMS.newRun){ROMS.newRun=false;RD.have=null;toastBg('새 조류 예보를 받는 중이에요',3000);setTimeout(requestReal,500);}
-      if(res.failed.length)toastBg(`조류 ${res.failed.length}칸을 못 받았어요\n잠시 뒤 다시 받아요`,5000);
+      if(res.failed.length&&!offShow._was)toastBg(`조류 ${res.failed.length}칸을 못 받았어요\n잠시 뒤 다시 받아요`,5000);
       if(RD.staleMin)toastBg(`인터넷이 안 돼요\n저장된 예보를 보여줘요\n${staleText(RD.staleMin)} 받은 자료예요`,4000);
       apply(items);
       if(sel){computeEvents();updateUI();}
@@ -10011,7 +10011,7 @@ function favRow(f,cx){
   const {th,now,me}=cx;
   const at=Math.abs(th-tH())<.2?tH():th, v0=CONF.realData?flowNow(f.lat,f.lng,at):null, nf=CONF.realData&&!v0?nearFlow(f.lat,f.lng,at):null, v=v0||nf?.v||null;   // 지도 카드와 같은 값 (2026-12-28: 목록 0.63·카드 1.61로 달랐다)
   const sp=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
-  const info=[sp==null?v?.stuck?'유속 계산 어려움':v?.pend?'유속 계산 중':flowNoneAt(f)?'유속 예보 없음':RD.loading?'유속 예보 받는 중':'누르면 유속이 나와요':`${nf?'앞바다 유속 ':v.wait?'유속 예보 ':v.est?'유속 약 ':'유속 '}${spdText(sp)}`];
+  const info=[sp==null?v?.stuck?'유속 계산 어려움':flowNoneAt(f)&&!v?.pend?'유속 예보 없음':RD.loading?'유속 예보 받는 중':'누르면 유속이 나와요':`${nf?'앞바다 유속 ':v.wait?'유속 예보 ':v.est?'유속 약 ':'유속 '}${spdText(sp)}`];
   const kept=FAVT.get(favTideKey(f)), got=kept?.gen===TIDE.gen?kept:null, near=TIDE.series.get(nearestStation(f.lat,f.lng)?.c);
   const ser=got?.t?.ser||(near&&Date.now()-near.at<6*3600e3?near:null);
   const phase=ser?tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now):null, tide=[];   // 유속은 그 자리 예보, 만조·간조는 가까운 관측소 기준이라 줄을 나눈다
