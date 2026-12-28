@@ -6732,7 +6732,10 @@ function scheduleForecastLabels(){
     const hit=(a,w)=>taken.some(t=>a.left<t.left+t.w+1&&a.left+w+1>t.left&&a.top<t.top+t.h+1&&a.top+a.h+1>t.top);
     const currents=positions.filter(p=>p.visible&&p.el.classList.contains('cfst')).sort((a,b)=>b.el.classList.contains('strong')-a.el.classList.contains('strong'));
     for(const p of currents){
-      if(!hit(p,p.w)){taken.push(p);continue;}
+      // 제자리 → 왼쪽 → 아래 → 위 순으로 빈 곳을 찾는다
+      const inBox=c=>c.left>=box.left+gap&&c.left+p.w<=box.right-gap&&c.top>=box.top+gap&&c.top+p.h<=box.bottom-gap;
+      const spot=[[0,0],[24-p.w,0],[0,p.h+2],[0,-p.h-2]].map(([dx,dy])=>({left:p.left+dx,top:p.top+dy,h:p.h,w:p.w})).find((c,i)=>(!i||inBox(c))&&!hit(c,p.w));
+      if(spot){p.left=spot.left; p.top=spot.top; taken.push(spot); continue;}
       const small=(p.el.querySelector('.cfar')?.offsetWidth||12)+10;
       if(!hit(p,small)){p.mini=true; taken.push({left:p.left,top:p.top,w:small,h:p.h});} else p.visible=false;
     }
