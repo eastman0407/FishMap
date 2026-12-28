@@ -1803,8 +1803,9 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 /* 손전등도 히트! 옆에 늘 남긴다: 밤 갯바위에서 찾아 내려가지 않게 (2026-12-28) */
 #fishSummary b{margin-inline-end:var(--space-1)}
 #toast .endRow{display:flex;justify-content:center;gap:var(--space-2);margin-top:var(--space-1)}#toast .endRow .undo{margin:0}
-.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;gap:var(--space-4);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;flex-wrap:wrap;gap:var(--space-4);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
 .fishStick #fishBite{flex:1;min-width:0;margin:0}
+#fishLeave{flex:1 0 100%;margin:0 0 calc(-1*var(--space-2));text-align:center;color:var(--danger-text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs));line-height:1.3}#fishLeave[hidden]{display:none}
 .fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
 .fishStick #fishTorch .fishmapIcon{width:26px;height:26px;margin:0}
 .fishStick #fishTorch[hidden]{display:none}
@@ -2298,6 +2299,7 @@ html[data-theme=night] #pointDlg{
     <div class="fishControls">
       <div class="fpWB wayPick two" id="fishWayPick" role="group" aria-label="낚시 방법"></div>
       <div class="fishStick">
+        <p id="fishLeave" aria-hidden="true" hidden></p>
         <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
       </div>
@@ -6829,6 +6831,7 @@ function renderPlan(){
 // 고른 날 카드: 승부 시간(⭐ 먼저, 2개까지)·도착 권장·유속·바람·수온·해 + [🗺️ 이 날 지도로][이 날 추천]
 // 달력 ⭐: 만조·간조(물 도는 때)가 해 뜰 때·질 때 ±30분 안인 날만 (승부 시간 겹침 ⭐는 거의 매일이라 달력에선 구분이 안 됨)
 const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Math.abs(x.ms-d.sun.set)<=30*60000);
+const recLast=()=>{const d=new Date(tideDay()+6*DAY+DAY/2); return `${d.getMonth()+1}/${d.getDate()}`;};   // 자리 추천을 볼 수 있는 마지막 날
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
   daySpill(R.days,d,R.prev);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
@@ -6846,7 +6849,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
-    +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?'추천은 7일까지':'자리 추천'}</button></div></div>`;
+    +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div></div>`;
   $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
@@ -7890,6 +7893,8 @@ function loadAlert(){try{const a=JSON.parse(pref('alertSet','null')); return a&&
 const alertLive=x=>x.at>Date.now()-60000||(x.ms>Date.now()&&!!NATIVE?.alarmPending?.(x.id)); // 늦게 다시 건 예약도 끌 수 있게
 function alertHere(lat,lng){const a=loadAlert(); if(!a||!a.items.some(alertLive))return null;
   return Math.hypot(a.lat-lat,(a.lng-lng)*0.82)*111000<30?a:null;}   // GPS 흔들림만 같은 자리로 본다. 넓게 잡으면 옆 자리에서 켜려다 앞 자리 알림을 끈다(다른 자리에서 켜면 앞 알림은 새 것으로 바뀐다)
+// 켜 둔 알림이 실제로 울릴 시각. 밤에 켜면 먼저 오는 만조에 맞춰질 수 있어 시각을 밝힌다 (2026-12-28)
+const alertWhen=(p,now)=>{const at=(alertHere(p.lat,p.lng)?.items||[]).map(x=>x.at).filter(x=>x>now).sort((a,b)=>a-b); return at.length?at.map(x=>fishWhen(x)).join(', ')+'에 알려 드려요.':'알림이 이미 울렸어요.';};
 const distM=(la1,lo1,la2,lo2)=>Math.hypot(la1-la2,(lo1-lo2)*Math.cos(la1*Math.PI/180))*111320;
 // 바위가 '드러남 → 잠김'으로 바뀌는 다음 시각 (실제 지금부터 24시간)
 function rockSubmergeAfter(d,from,tide=TIDE.cur){
@@ -12091,7 +12096,7 @@ function renderFish(){
   }
   $('#fishTime').toggleAttribute('data-message',!!(passed||submerged));
   $('.fishTiming').toggleAttribute('data-leave',!!(rock&&fresh&&!passed&&!submerged));   // 바위가 잠기기 전에는 '몇 시까지 나오세요'가 먼저 보인다
-  $('#fishSafety').hidden=!safety;
+  $('#fishSafety').hidden=!safety; fishLeaveDraw(safety);
   const gauge=$('#fishWaterGauge');
   gauge.hidden=$('#fishWater').hidden=!rock||water==null;
   if(!gauge.hidden){gauge.max=-rock.d;gauge.value=Math.max(0,water);}
@@ -12243,7 +12248,7 @@ $('#fishMove').onclick=()=>{const me=FOLLOW.fix; if(!fishSession||!me||me.ac>RIS
   const was=fishSession.name||'시작한 자리', old={...fishSession}, tide0=fishTideAt(old,Date.now())||fishData.tide, 
     live=alarmsWaiting(old.alarms);
   fishData.tide=fishData.wind=fishData.pending=null;
-  startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:posName('내 위치',me.lat,me.lng),rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
+  startFish({...fishSession,alarms:(fishSession.alarms||[]).map(x=>({from:was,...x})),lat:me.lat,lng:me.lng,name:posName('내 위치',me.lat,me.lng),biteAt:'',rock:null,rockFrom:Date.now()});   // 잠김은 바꾼 때부터 찾는다(시작 시각부터 찾으면 이미 지난 잠김을 보인다)
   const moved=fishSession;
   toastUndo('지금 위치 기준으로 바꿨어요',()=>{if(fishSession!==moved)return false;   // 그새 끝냈거나 또 옮겼으면 되돌릴 것이 아니다
     fishData.wind=fishData.pending=null; fishData.tide=tide0; const now=Date.now();
@@ -12369,17 +12374,24 @@ function fishFinish(){
   $(coastPlace(todayLocation())?'#fishStart':'#todayChoose').focus();
 }
 $('#fishBite').onclick=tapOnce(()=>fishBiteHere());
+// 화면을 내려 위의 '몇 시까지 나오세요'가 안 보일 때만 히트 단추 위에 그대로 보인다 (2026-12-28)
+let fishSafeSeen=true;
+function fishLeaveDraw(text){const e=$('#fishLeave'), on=!fishSafeSeen&&$('.fishTiming').hasAttribute('data-leave'); if(text!==undefined)e.textContent=text||''; e.hidden=!on||!e.textContent;}
+if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).isIntersecting||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage')}).observe($('#fishSafety'));
 function fishBiteHere(extra){
+  const hitAt=Date.now();   // 자리를 고르는 동안 시각이 밀리지 않게
   const p=fishSession, fix=FOLLOW.fix, old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
   const me=fix&&(old<=60000||p.way==='b'&&old<=600000&&!(fix.ac>RISE.ACC))?fix:null, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name,said)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
     const x=extra&&{...extra}; if(x){ if(!x.flAt||distM(lat,lng,x.flAt[0],x.flAt[1])>100)delete x.fl; delete x.flAt; }   // 100 m 넘게 떨어졌거나 어디서 잰 것인지 모르면 이 기록의 바닥이 아니다
-    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},x,said);
+    return biteSave(lat,lng,name,{tide:fishTideFresh(tide,now)?tide:null,wind:fishWindAt(at,now)},{...x,t:hitAt},said);
   };
   // 선상은 배가 계속 움직인다: 묻지 않고 누른 순간의 내 위치에 남긴다 (2026-12-28)
   if(p.way==='b'&&me&&!(me.ac>RISE.ACC))save(me.lat,me.lng,d<=1000?p.name:'내 위치',old>60000?`${Math.round(old/60000)}분 전 위치로 기록했어요`:'지금 위치로 기록했어요');
-  else if(d>BITE_NEAR_M&&d>(me.ac||0))biteAsk(p,me,d,save);   // 오차가 더 크면 떨어졌는지 알 수 없으므로 낚시 자리에 적는다
+  else if(d>BITE_NEAR_M&&d>(me.ac||0)){const mine=()=>save(me.lat,me.lng,'내 위치','지금 위치로 기록했어요'), spot=()=>save(p.lat,p.lng,p.name,'시작한 자리로 기록했어요');
+    if(p.biteAt==='me')mine(); else if(p.biteAt==='p'&&d<=1000)spot();   // 한 번 고르면 이번 낚시 동안 다시 묻지 않는다. 1km를 넘게 옮겼으면 다시 묻는다
+    else biteAsk(p,me,d,la=>{const at=la===me.lat?'me':'p'; if(fishSession===p){p.biteAt=at; setPref(FISH_SESSION_KEY,JSON.stringify(p));} at==='me'?mine():spot();});}   // 오차가 더 크면 떨어졌는지 알 수 없으므로 낚시 자리에 적는다
   else save(p.lat,p.lng,p.name,me?undefined:'시작한 자리로 기록했어요');   // 위치를 못 잡았으면 어디로 적었는지 말한다
 }
 
@@ -12541,7 +12553,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:CONF.realData&&!tide?(tideBusy||loading?'만조 시각 확인 중':'만조 시각을 몰라요'):'만조 알림'):!tide&&CONF.realData?(tideBusy||loading?'나올 시각 확인 중':'나올 시각을 몰라요'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n'+alertWhen(place,now):''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n'+alertWhen(place,now):''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
     todayWinLeave:!rock||!win||!tide?'':win.s<rock.ms&&win.t>safetyTime(rock.ms)?(safetyTime(rock.ms)<=now?'':'바위는 이 시간 중에 잠겨요.'):   // 나올 시각은 위의 바위 카드가 말한다(같은 말을 두 번 하지 않게)
       win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?'이 시간에는 바위가 잠겨 있어요.':'',
@@ -12819,7 +12831,7 @@ function weekDraw(place,res){
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':c.wx?'기간 밖':'못 받음'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="temperature" aria-hidden="true"></span>수온</dt><dd>${tp!=null?tp.toFixed(1)+' ℃':k<=0||mid<fe?'없음':'기간 밖'}</dd></div></dl>`
       +(wxOld(c.wind)&&(wind||wv!=null)?`<p class="todayNote">바람·파도는 ${wxOld(c.wind)}예요</p>`:'')
-      +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?'추천은 7일까지':'자리 추천'}</button></div>`;
+      +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button></div>';
   $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div>${weekTopHTML(res,days,today,now)}<p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
 }
