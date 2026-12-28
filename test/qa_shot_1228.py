@@ -28,6 +28,22 @@ with sync_playwright() as playwright:
         page.locator('#toast .undo').click(); page.wait_for_timeout(300)
         check(f'B3[{w}] 되돌리면 사진만 빠진다', page.evaluate(PH) == 0 and page.evaluate("()=>__QA.loadLog().length") == 2)
         page.close()
+    # 선명한 보기: 1600x1200 사진을 넣고 기록에서 열면 1280px로 보인다. 다시 켜도, 지웠다 되돌려도 같다
+    import io
+    from PIL import Image
+    buf = io.BytesIO(); im = Image.new('RGB', (1600, 1200)); im.putdata([((x * 7) % 256, (x // 1600) % 256, 90) for x in range(1600 * 1200)]); im.save(buf, 'JPEG'); JPG = buf.getvalue()
+    page = open_page(browser, [], errors); start_fishing(page); page.locator('#fishBite').click(); page.wait_for_timeout(300)
+    with page.expect_file_chooser() as fc: page.locator('#fishShot').click()
+    fc.value.set_files({'name': 'b.jpg', 'mimeType': 'image/jpeg', 'buffer': JPG}); page.wait_for_function(PH); page.wait_for_timeout(600)
+    WIDE = "()=>document.querySelector('#phViewImg').naturalWidth"
+    def view():
+        page.locator('.mainNav [data-main-tab=record]').click(); page.wait_for_timeout(300)
+        page.evaluate("()=>document.querySelector('#logList [data-ph]').click()"); page.wait_for_timeout(500); w = page.evaluate(WIDE), visible(page, '#phViewSmall'); page.locator('#phViewClose').click(); return w
+    r = view(); check('C1 크게 보면 선명한 사진이 나온다', r == (1280, False), r)
+    page.reload(); page.wait_for_selector('#fishPage'); r = view(); check('C2 앱을 다시 켜도 같다', r == (1280, False), r)
+    page.evaluate("()=>new Promise(r=>{const q=indexedDB.databases().then(async l=>{for(const d of l)if(d.name.includes('photo')){const o=indexedDB.open(d.name); o.onsuccess=()=>{const t=o.result.transaction('p','readwrite'); t.objectStore('p').clear(); t.oncomplete=()=>r(1);};}});})")
+    r = view(); check('C3 보기용이 없으면 작은 사진을 보이고 그렇다고 말한다', r == (160, True), r)
+    page.close()
     check('Z 화면 오류 없음', not errors, errors[:3])
     browser.close()
 print(f'결과: {sum(results)}/{len(results)}')

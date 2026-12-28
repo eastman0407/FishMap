@@ -233,7 +233,7 @@ with sync_playwright() as playwright:
     check('S44 사진으로 넣으면 작은 썸네일만 저장(JPEG, 14000자 이하, 원본 크기 아님)', len(vals) == 1 and vals[0].startswith('data:image/jpeg') and len(vals[0]) <= 14000, [len(v) for v in vals])
     check('S45 카드 머리에 64px 썸네일 단추', page.locator('#logList>li .phBtn img').count() == 1 and abs(page.locator('#logList>li .phBtn').bounding_box()['width'] - 64) < 1)
     page.locator('#logList>li .phBtn').click(); page.wait_for_timeout(250)
-    check('S46 썸네일을 누르면 사진 보기 시트, 뒤로가기로 닫힘', page.locator('#phView').is_visible() and page.locator('#phViewImg').get_attribute('src').startswith('data:image/jpeg') and back(page) and not page.locator('#phView').evaluate("e=>e.classList.contains('show')"))
+    check('S46 썸네일을 누르면 사진 보기 시트, 뒤로가기로 닫힘', page.locator('#phView').is_visible() and page.locator('#phViewImg').get_attribute('src').startswith(('data:image/jpeg', 'blob:')) and back(page) and not page.locator('#phView').evaluate("e=>e.classList.contains('show')"))
     page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(400)
     cx = page.evaluate("window.__shared||window.__csv||''")
     check('S47 파일에는 사진 대신 ‘사진 있음’ 표시만(이미지 글자 없음)', cx.split('\n')[0].rstrip().endswith('"사진 있음","점수 버전","기록 방식","줄 길이(m)","바닥 줄 길이(m)","낚시 열쇠","워킹/선상"') and sum(1 for l in cx.split('\n')[1:] if '"있음",' in l) == 1 and 'data:image' not in cx)

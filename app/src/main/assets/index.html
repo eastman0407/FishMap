@@ -1620,7 +1620,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpTable .lvl{padding:var(--space-1) 0;background:var(--panel-highlight)}
 .cmpTop{white-space:pre-line;margin:0 0 var(--space-2)}
 #favList [data-favgo]{display:block;width:100%;margin-top:var(--space-3)}
-#fishNote{width:100%}.fishAfter{display:flex;flex-wrap:wrap;gap:var(--space-2)}.fishAfter:not(:has(>:not([hidden]))){display:none}.fishAfter .todayButton{flex:1 1 auto;width:auto;min-width:max-content;min-height:48px;margin:0}.fishAfter .todayButton[hidden]{display:none}
+.fishAfter{display:flex;flex-wrap:wrap;gap:var(--space-2)}.fishAfter:not(:has(>:not([hidden]))){display:none}.fishAfter .todayButton{flex:1 1 auto;width:auto;min-width:max-content;min-height:48px;margin:0}.fishAfter .todayButton[hidden]{display:none}
 #fishQuick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}#fishQuick[hidden]{display:none}#fishQuick small{flex:1 0 100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}#fishQuick .todayButton{flex:1 1 0;min-width:max-content;min-height:48px;padding:0 var(--space-3);margin:0}
 #fishSlack{white-space:nowrap}
 .cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
@@ -2505,7 +2505,7 @@ html[data-theme=night] #pointDlg{
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="kn">노트(kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">낚시하기 어려운 유속</label><button type="button" class="helpI" data-help="hard" aria-haspopup="dialog" aria-label="낚시하기 어려운 유속 도움말"></button><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
     <h4 class="setT">기록과 백업</h4>
-    <div class="namebox" style="align-items:center"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 짐작한 물 흐름도 세기</label><button type="button" class="helpI" data-help="est" aria-haspopup="dialog" aria-label="짐작한 물때도 세기 도움말"></button></div>
+    <div class="namebox" style="align-items:center"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 짐작한 물 흐름도 세기</label><button type="button" class="helpI" data-help="est" aria-haspopup="dialog" aria-label="짐작한 물 흐름도 세기 도움말"></button></div>
     <div class="sgroups">
       <details class="sgrp" id="grpBak"><summary><span><span data-chart-icon="backup"></span> 백업·옮기기</span><em id="sumBak"></em></summary><div class="sbody">
     <div class="namebox" style="margin-top:var(--space-3)">
@@ -2516,7 +2516,7 @@ html[data-theme=night] #pointDlg{
       <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르거나 백업 글·설정 링크를 붙여넣으세요. <br>새 백업에는 인증키가 들어가지 않아요.</div>
       <input type="file" id="bakFile" aria-label="백업 파일 고르기" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
       <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
-      <label><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 인증키도 되살리기</label>
+      <label class="zoomSetting"><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 인증키도 되살리기</label>
       <div id="bakPreview" role="status"></div>
       <div class="namebox" id="bakChoices" hidden>
         <button class="btn" id="bakMerge">합치기</button><button class="btn" id="bakReplace">교체</button><button class="btn" id="bakCancel">취소</button>
@@ -2768,8 +2768,8 @@ html[data-theme=night] #pointDlg{
 <div class="panel" id="phView" role="dialog" aria-modal="true" aria-label="사진 보기">
   <div class="pbox">
     <h3>기록 사진 <button class="x" id="phViewClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-    <img id="phViewImg" alt="기록 사진" style="display:block;width:100%;max-width:360px;margin:0 auto;border-radius:12px">
-    <p class="moveLead" style="text-align:center">작게 줄여 저장한 사진이에요.</p>
+    <img id="phViewImg" alt="기록 사진" style="display:block;width:100%;max-height:75vh;object-fit:contain;margin:0 auto;border-radius:12px">
+    <p class="moveLead" id="phViewSmall" style="text-align:center" hidden>작은 사진만 남아 있어요.</p>
   </div>
 </div>
 <div class="panel" id="favPanel" role="dialog" aria-modal="true" aria-label="저장한 자리">
@@ -7276,12 +7276,29 @@ function phSet(r,d){const m=phLoad(), shared=[...loadLog(),...(loadLogBak()||[])
   if(full()){const keep=new Set([r,...loadLog(),...(loadLogBak()||[]),...(logGoneLive()?logGone.list.map(g=>g.r):[])].flatMap(q=>[String(q.t),logKey(q)])), lost=phLost(); for(const k of Object.keys(m))if(!keep.has(k)&&!phInLost(lost,k))delete m[k];}
   if(full())return false;
   try{localStorage.setItem(PHK,JSON.stringify(m)); return true;}catch(e){return false;}}
+// 보기용 사진(긴 변 1280px)은 이 폰에만 둔다. 열쇠가 작은 그림의 내용이라 기록의 시각이 바뀌거나 지웠다 되돌려도 다른 사진과 섞이지 않는다 (2026-12-28)
+const PHBIG={db:null,MAX:60e6,PX:1280,keep:864e5};
+const phBigKey=d=>{let a=0xdeadbeef,b=0x41c6ce57; for(let i=0;i<d.length;i++){const c=d.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677);} return (a>>>0).toString(36)+(b>>>0).toString(36)+d.length.toString(36);};
+const phBigOpen=()=>PHBIG.db||(PHBIG.db=new Promise(res=>{try{const q=indexedDB.open(storageName('fishmap-photo'),1); q.onupgradeneeded=()=>q.result.createObjectStore('p'); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null);}catch(e){res(null);}}));
+const phBigDo=async(mode,fn)=>{const db=await phBigOpen(); if(!db)return null; return new Promise(res=>{try{const t=db.transaction('p',mode), q=fn(t.objectStore('p')); t.oncomplete=()=>res(q?.result??null); t.onerror=t.onabort=()=>res(null);}catch(e){res(null);}});};
+function phBigPut(d,img){try{const sc=Math.min(1,PHBIG.PX/Math.max(img.naturalWidth,img.naturalHeight,1)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.naturalWidth*sc)); c.height=Math.max(1,Math.round(img.naturalHeight*sc));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height); c.toBlob(b=>{c.width=0; if(b)phBigDo('readwrite',o=>o.put({b,at:Date.now()},phBigKey(d)));},'image/jpeg',.82);}catch(e){}}   // 못 넣어도 작은 그림은 남는다
+const phBigGet=d=>phBigDo('readonly',o=>o.get(phBigKey(d))).then(v=>v?.b||null);
+// 기록에 없는 사진은 하루 뒤, 60MB를 넘으면 오래된 것부터 지운다
+async function phBigClean(){const have=new Set(Object.values(phLoad()).filter(Boolean).map(phBigKey)), list=[]; await phBigDo('readwrite',o=>{const q=o.openCursor(); q.onsuccess=()=>{const c=q.result; if(!c)return; const v=c.value;
+    if(!have.has(c.key)&&Date.now()-v.at>PHBIG.keep)c.delete(); else list.push([c.key,v.at,v.b?.size||0]); c.continue();}; return null;});
+  let sum=list.reduce((a,x)=>a+x[2],0); const cut=[]; for(const x of list.sort((a,b)=>a[1]-b[1])){if(sum<=PHBIG.MAX)break; cut.push(x[0]); sum-=x[2];} if(cut.length)await phBigDo('readwrite',o=>{cut.forEach(k=>o.delete(k)); return null;});}
+setTimeout(()=>phBigClean().catch(()=>{}),20000);
+let phViewN=0, phViewUrl='';
+function phViewShut(){phViewN++; $('#phView').classList.remove('show'); if(phViewUrl){URL.revokeObjectURL(phViewUrl); phViewUrl='';}}
+function phViewOpen(d){phViewShut(); const n=phViewN; $('#phViewImg').src=d; $('#phViewSmall').hidden=true; $('#phView').classList.add('show');
+  phBigGet(d).then(b=>{if(n!==phViewN)return; if(!b){$('#phViewSmall').hidden=false; return;} phViewUrl=URL.createObjectURL(b); $('#phViewImg').src=phViewUrl;});}
 async function makeThumb(file){const url=URL.createObjectURL(file);
   try{const img=await new Promise((ok,no)=>{const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=url;});
     const sc=Math.min(1,160/Math.max(img.naturalWidth,img.naturalHeight,1)), w=Math.max(1,Math.round(img.naturalWidth*sc)), h=Math.max(1,Math.round(img.naturalHeight*sc));
     const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
     let q=.75, d=c.toDataURL('image/jpeg',q); while(d.length>13000&&q>.3){q-=.1; d=c.toDataURL('image/jpeg',q);}
-    return d.length<=14000?d:null;}catch(e){return null;}finally{URL.revokeObjectURL(url);}}
+    if(d.length>14000)return null; phBigPut(d,img); return d;}catch(e){return null;}finally{URL.revokeObjectURL(url);}}
 const phLost=()=>(localStorage.getItem(LOGBROKEN)||'')+(localStorage.getItem(LOGBROKEN2)||''), phInLost=(lost,k)=>!!lost&&lost.includes(k.match(/\d{12,13}/)?.[0]||k);   // 깨진 원본에 적힌 기록의 사진은 남긴다
 function phCleanup(){let lost=''; try{JSON.parse(localStorage.getItem(LOGK)||'[]'); lost=phLost();}catch(e){return;}
   const m=phLoad(), keep=new Set([...loadLog(),...(loadLogBak()||[])].flatMap(r=>[String(r.t),logKey(r)])); let ch=false; for(const k of Object.keys(m))if(!keep.has(k)&&!phInLost(lost,k)){delete m[k]; ch=true;}
@@ -7823,7 +7840,7 @@ $('#logList').addEventListener('change',async e=>{const inp=e.target.closest('[d
   if(at!==li){if(d){at._ph=d; at.querySelector('[data-phpick]').textContent='사진 바꾸기';} else{const e2=at.querySelector('.eErr'); e2.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; e2.hidden=false;} return;}
   if(!d){err.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
   err.hidden=true; li._ph=d; li.querySelector('[data-phpick]').textContent='사진 바꾸기';});
-$('#phViewClose').onclick=()=>$('#phView').classList.remove('show'); $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')$('#phView').classList.remove('show');});
+$('#phViewClose').onclick=phViewShut; $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')phViewShut();});
 // 히트와 쉬어간 날을 연달아 지우면 되돌리기 단추가 하나로 바뀌므로, 단추가 떠 있는 동안 지운 것은 두 종류 모두 한 묶음으로 되돌린다
 const goneKeep=()=>{if(!logGoneLive()){logGone.list=[]; restGone.list=[];}};
 function goneUndo(){ let ok=true;
@@ -7835,7 +7852,7 @@ function goneUndo(){ let ok=true;
 const logGone={list:[],btn:null}, logGoneLive=()=>!!(logGone.btn&&logGone.btn.isConnected&&$('#toast').style.display!=='none');   // 되돌리기 단추가 아직 떠 있는가
 $('#logList').addEventListener('click',e=>{const mb=e.target.closest('[data-mon]'); if(mb?.matches('button')){logMonSet(+mb.dataset.mon,mb.getAttribute('aria-expanded')!=='true'); haptic('selection'); return;}
   const li=e.target.closest('#logList>li'); if(!li)return; const {i}=logAt(li); if(i<0){renderLog();return;}
-  if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r)){$('#phViewImg').src=phGet(m,r); $('#phView').classList.add('show');} return;}
+  if(e.target.closest('[data-ph]')){const m=phLoad(), r=loadLog()[i]; if(r&&phGet(m,r))phViewOpen(phGet(m,r)); return;}
   if(e.target.closest('[data-phpick]')){const r=loadLog()[i]; if(r)try{localStorage.setItem(PICK_FOR,JSON.stringify({k:logKey(r),at:Date.now()}));}catch(e){} li.querySelector('[data-phfile]').click(); return;}
   if(e.target.closest('[data-phdel]')){const r=loadLog()[i]; if(r){li._phN=(li._phN||0)+1; li.querySelector('[data-esave]').disabled=false; li._ph=null; li.querySelector('[data-phdel]').remove(); li.querySelector('[data-phpick]').textContent='사진 붙이기';} return;}
   if(e.target.closest('[data-esave]')){logEditSave(li); if(!li.isConnected||!li.classList.contains('editing'))noteDone(li); return;}
