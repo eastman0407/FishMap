@@ -9628,7 +9628,15 @@ function mapDragFeedback(){
   locDim();}
 map.on('dragstart',mapDragFeedback);
 // 다른 곳을 골라 지도를 옮길 때도 직접 끈 것처럼 따라가기를 푼다. 안 풀면 다음 위치 신호가 내 자리로 끌어온다 (2026-12-29)
-function followAway(la,lo){ if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300))mapDragFeedback(); }
+// 고른 자리로 옮긴 뒤 핀이 자리 카드 뒤에 숨으면 카드 위로 올린다
+function revealAfterJump(){ map.once?.('moveend',()=>setTimeout(()=>{
+  const card=$('#fCard'); if(!sel||!card.classList.contains('show'))return;
+  const r=card.getBoundingClientRect(), box=$('#map').getBoundingClientRect(), pt=map.latLngToContainerPoint?.([sel.lat,sel.lng]); if(!pt)return;
+  const x=box.left+pt.x, y=box.top+pt.y, top=$('.top').getBoundingClientRect().bottom+28;
+  if(x<r.left||x>r.right||y<r.top-8||y>r.bottom||r.top-top<24)return;
+  map.panBy?.([0,y-(top+r.top)/2],{animate:!RM()});
+},120)); }
+function followAway(la,lo){ revealAfterJump(); if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300))mapDragFeedback(); }
 $('#locBtn').onclick=()=>{
   const todayPoint=todayChoice('location');
   if(!navigator.geolocation){toast('이 브라우저는 위치를 못 써요');return;}
