@@ -6072,7 +6072,7 @@ function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)re
   el.innerHTML='<span class="bl">'+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'+banRuleSvg(z)+'</span>'
     +'<span class="bl">추정 범위 · 현장 확인</span>'; }
 function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
-  const msg=`${z.n||'(이름 없음)'}\n${banShort(z)}${eff}\n현장 안내판을 확인해 주세요`; if(toast(msg,5000))return;
+  const msg=`${z.n||'(이름 없음)'}\n${banShort(z)}${eff}\n현장 안내판을 확인해 주세요`; const hit=$('#toast').dataset.record&&$('#toast').style.display!=='none'; if(!hit&&toast(msg,5000))return;   // 히트 알림의 '되돌리기'는 덮지 않는다
   const t=$('#toast'), d=document.createElement('div'); d.className='banLine'; d.style.whiteSpace='pre-line'; d.textContent=msg; t.querySelector('.banLine')?.remove(); t.prepend(d); }
 async function drawBan(){
   banLayer.clearLayers();
@@ -13092,7 +13092,7 @@ function guideWait(){let since=0; clearInterval(GUIDE_ST.t); GUIDE_ST.t=setInter
   clearInterval(GUIDE_ST.t); guideOpen();},500);}
 $('#onbX').onclick=guideClose; $('#onbNext').onclick=()=>guideStep(1); $('#onbPrev').onclick=()=>guideStep(-1);
 $('#onbAgain').onclick=()=>{haptic('tick'); guideOpen();};
-if(pref("onbSeen","")!=="1"&&!savedTodayPlace){GUIDE_ST.wait=true; guideWait();}
+if(pref("onbSeen","")!=="1"&&(!savedTodayPlace||pref("onbPending","")==="1")){setPref("onbPending","1"); GUIDE_ST.wait=true; guideWait();}   // 끝내기 전에 앱이 꺼졌으면 다음에 다시
 findTodayNearby(); autoTodayPlace();
 // 날이 바뀌어 새로 연 화면이면 보던 탭과 지도 자리로 돌아간다
 try{const r=jparse(sessionStorage.getItem(ROLLK),null); sessionStorage.removeItem(ROLLK);
