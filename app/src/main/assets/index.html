@@ -8147,7 +8147,8 @@ function coastPt(la,lo){let best=null,bi=-1,bd=1e9;for(const r of REC.data||[]){
 const Q_HINT='지역·항구·어종 검색';
 let centerLabel='';
 function applyQHint(){const q=$('#q'); if(!q)return;
-  q.placeholder=(document.activeElement===q||!centerLabel)?Q_HINT:('📍 '+centerLabel);
+  // 자리 카드가 열려 있으면 가운데 주소를 뺀다 — 카드의 주소와 달라 헷갈린다 (2026-12-29)
+  q.placeholder=(document.activeElement===q||!centerLabel||$('#fCard')?.classList.contains('show'))?Q_HINT:('📍 '+centerLabel);
   q.setAttribute('aria-label',centerLabel?`${Q_HINT} · 지금 화면 가운데 ${centerLabel}`:Q_HINT);}
 // 핀을 지우면 검색줄을 처음 상태로 (= 가운데 지명이 다시 보임)
 function qReset(){const q=$('#q'); if(q&&q.value)q.value=''; applyQHint();}
@@ -8864,7 +8865,7 @@ function infoFold(on){if(on&&PV.mode==='sheet')INFO_DRAG.animate(true); else if(
 const PV={mode:'none'};
 // U-28: P6에서 연 시트의 '돌아갈 곳'. 시트가 아닌 모습으로 바뀌면 버림(그 자리 추천 핀 하나도 지움)
 function pvBackDrop(){const b=PV.back; PV.back=null; if(b&&b.one){try{map.removeLayer(b.one);}catch(e){}}}
-function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
+function pointView(m){if(m!=='sheet')pvBackDrop(); PV.mode=m; queueMicrotask(applyQHint); const fc=$('#fCard'), inf=$('#info'), mb=$('.mapbox');
   { const it=inf._snapT; if(it){clearTimeout(it); inf._snapT=0; inf.classList.remove('snap','snapfold','snapopen'); if(m!=='sheet')inf.style.height='';} }   // 접는 중에 닫으면 늦게 온 접기가 카드를 되살렸다
   const mapTime=$('#mapTime');
   const opening=m==='sheet'&&!mapTime.classList.contains('sheetHide');
