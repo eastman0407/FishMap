@@ -6508,7 +6508,7 @@ function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
   const nx=tideExtremes(ser,now,now+30*3600e3)[0], dd=new Date(d0), md=mulddae(now,isWestSea(c.lat,c.lng));
   $('#tideTitle').firstChild.nodeValue=`${dd.getMonth()+1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${st.n} 조석 `;
   const ph=tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now);
-  $('#tideSub').textContent=`음 ${md.ld}일 · ${mulWord(md.name)}`+(ph?` · 지금 ${ph.name}`:'')+(st.bed?` · 기준항 ${st.n}${st.josi?` (시간 ${st.josi}`+(isFinite(st.jogo)?`·높이 ×${st.jogo.toFixed(2)}`:'')+')':''} 보정`:st.km!=null?`\n관측소까지 ${st.km<1?'1km 안':`약 ${st.km.toFixed(0)}km`}`:'');
+  $('#tideSub').textContent=`음 ${md.ld}일 · ${mulWord(md.name)}`+(ph?` · 지금 ${ph.name}`:'')+(st.bed?`\n기준항 ${st.n} 보정${st.josi?` (시간 ${st.josi}`+(isFinite(st.jogo)?`·높이 ×${st.jogo.toFixed(2)}`:'')+')':''}`:st.km!=null?`\n관측소까지 ${st.km<1?'1km 안':`약 ${st.km.toFixed(0)}km`}`:'');
   $('#tideList').innerHTML=ex.length?ex.map(e=>`<li class="${e.ms<now?'past':''}${nx&&Math.abs(e.ms-nx.ms)<60000?' next':''}"><span>${uiI(e.hi?'hi':'lo',' tideDir '+(e.hi?'hi':'lo'))}${e.hi?' 만조':' 간조'} ${hhmm(e.ms)}${nx&&Math.abs(e.ms-nx.ms)<60000?' · 다음':''}</span><span>${e.h.toFixed(2)} m</span></li>`).join(''):'<li>이날 자료가 없어요</li>';
   const input=$('#tideCastTime'), saved=pref('tideCastTime','');
   input.value=Date.parse(saved)>=d0?saved:fmtLocal(now);
