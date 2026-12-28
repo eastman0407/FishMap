@@ -2050,6 +2050,17 @@ html[data-theme=night] #pointDlg{
   .side.under .ibtn:first-child{border-radius:var(--radius-md) 0 0 var(--radius-md)}
   .side.under .ibtn:last-child{border-radius:0 var(--radius-md) var(--radius-md) 0}
 }
+/* 가로 화면: 아래 칸을 좌우로 놓아 지도를 한 줄만큼 넓힌다 (2026-12-29) */
+@media (orientation:landscape) and (max-height:480px) and (min-width:640px){
+  #mapTime{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:var(--space-4);align-items:center}
+  #mapTime .mapTimeHead{grid-area:1/1}
+  #mapTime .trow{display:contents}
+  #mapTime .trow>.tl{grid-area:2/1;justify-self:start}
+  #mapTime .vday{grid-area:2/1;justify-self:end}
+  #mapTime .trow>:is(.play,.slw,#nowBtn){grid-area:1/2/3/3}
+  #mapTime .trow>.play{justify-self:start}#mapTime .trow>.slw{margin-left:60px;width:auto;min-width:0;justify-self:stretch}#mapTime .trow>#nowBtn{justify-self:end}
+  #mapTime:has(#nowBtn:not([hidden])) .trow>.slw{margin-right:96px}
+}
 /* 가로로 든 채 검색 키보드까지 올라온 때: 검색칸과 결과만 남긴다(카드는 키보드를 내리면 그대로 돌아온다) */
 @media (orientation:landscape) and (max-height:260px){.mapbox:has(.top input:focus) :is(#fCard,.legend,#biteFab,.zoomb,#torchBtn){visibility:hidden}}
 #todayWeek,#todayOpenMap,#todayPlan{min-height:48px}
