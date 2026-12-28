@@ -6878,7 +6878,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   ch.push(...[bw?planSky(((bw.s+bw.t)/2-t0.getTime())/3600000,wc.wx):'',
     d.sun?chartIcon('sun')+' 해 뜸 '+numHtml(hhmm(d.sun.rise))+' · 짐 '+numHtml(hhmm(d.sun.set)):'',
     chartIcon('moon')+' 달 '+numHtml(moonText(d.d,b.la,b.lo,true))].filter(Boolean));
-  box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
+  box.innerHTML=`<div class="pday"><h4>${dstr(d.d)} · ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?`<small>${d.str.split(' · ')[0]}</small>`:''}</h4>`
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div></div>`;
