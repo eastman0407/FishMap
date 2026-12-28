@@ -34,6 +34,8 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(500); now = page.evaluate(ALARMS)
     check('B5 같은 관측소 안이면 새 자리로 바로 다시 계산한다(바위가 없으면 바위 알림도 없다)', '-2' not in now, now)
     check('B6 바꾼 뒤에는 안내와 단추가 사라진다', not visible(page, '#fishMove') and '떨어져' not in page.locator('#fishLocation').inner_text())
+    page.locator('#toast .undo').click(); page.wait_for_timeout(600); now = page.evaluate(ALARMS)
+    check('B6b 되돌리면 걷었던 앞 자리 바위 알림이 같은 시각으로 돌아온다', now.get('-2', {}).get('at') == before['-2']['at'] and page.locator('#fishPlace').inner_text() == '삼천포항' and visible(page, '#fishSafety'), [before.get('-2'), now.get('-2'), read(page, '#fishSafety')])
     page.close()
 
     # 낮은 바위(-0.8m)는 시작한 뒤 1시간쯤이면 잠긴다. 두 시간 뒤 그 자리로 옮기면 '지난 잠김'이 아니라 다음에 드러난 뒤의 잠김이나 '잠긴 바위'로 보여야 한다
