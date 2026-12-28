@@ -7254,7 +7254,7 @@ async function nowRecRender(start){const box=$('#nowRec'); if(!box)return;
 $('#nowRec').addEventListener('click',e=>{e.stopPropagation(); if(e.target.closest('[data-retry-today]')){REC.todayKey=null; nowRecRender(true); return;}
   const r=e.target.closest('.rr'); const R=e.currentTarget._R; if(!r||!R)return;
   // U-10 덧붙임: 자리 시트 대신 같은 추천 상태창(P6) + 그 자리에 추천 핀 하나
-  const i=+r.dataset.i, c=R.pick[i]; haptic('selection'); showRecommendationSource('today'); openMapFromToday(); showMain('map',true); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); pinPop(c,i,R.sg,'today');
+  const i=+r.dataset.i, c=R.pick[i]; haptic('selection'); showRecommendationSource('today'); openMapFromToday(); showMain('map',true); followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); pinPop(c,i,R.sg,'today');
   setTimeout(fcPlace,1100);});
 // 관측 수온·기압은 받는 데 몇 초 걸려서 기록을 먼저 저장하고 나중에 채움 (REQ-58)
 // 인터넷이 약한 갯바위에서 남겼거나 받기 전에 앱이 꺼졌으면, 하루 안에 다시 켜거나 연결될 때 그 시각의 관측값으로 채운다
@@ -7913,7 +7913,7 @@ $('#logList').addEventListener('click',e=>{const mb=e.target.closest('[data-mon]
     goneKeep();
     logGone.list.push({i,r});
     toastUndo('기록을 지웠어요',goneUndo); logGone.btn=$('#toast .undo'); return;}
-  if(e.target.closest('[data-go]')){const r=loadLog()[i]; if(!hasPos(r)){toast('이 기록에는 자리가 남아 있지 않아요');return;} $('#planPanel').classList.remove('show');showMain('map');map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
+  if(e.target.closest('[data-go]')){const r=loadLog()[i]; if(!hasPos(r)){toast('이 기록에는 자리가 남아 있지 않아요');return;} $('#planPanel').classList.remove('show');showMain('map');followAway(r.lat,r.lng); map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
   if(li.classList.contains('editing')||e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
   logToggleOpen(li);});
 // ================= 안전 알림 (REQ-45, 강의자료 2부 8장): 만조·바위 잠김 전에 휴대폰 알림 =================
@@ -8510,7 +8510,7 @@ function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.current
   const at=c.best&&c.best.w&&c.best.w.ms, day=ms=>new Date(ms).setHours(0,0,0,0);
   if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
   else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);   // 오늘 것을 열면 앞날에 남지 않게
-  map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
+  followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
 const strText={strong:'음력으로 사리 무렵이라 잔잔한 곳이 유리해요.',weak:'음력으로 조금 무렵이라 물살 센 곳이 유리해요.',mid:''};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
 function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(s){recDayOpts(); s.value=String(k);}
@@ -9627,6 +9627,8 @@ function mapDragFeedback(){
   }
   locDim();}
 map.on('dragstart',mapDragFeedback);
+// 다른 곳을 골라 지도를 옮길 때도 직접 끈 것처럼 따라가기를 푼다. 안 풀면 다음 위치 신호가 내 자리로 끌어온다 (2026-12-29)
+function followAway(la,lo){ if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300))mapDragFeedback(); }
 $('#locBtn').onclick=()=>{
   const todayPoint=todayChoice('location');
   if(!navigator.geolocation){toast('이 브라우저는 위치를 못 써요');return;}
@@ -9682,14 +9684,14 @@ res.addEventListener('click',e=>{
   $('#q').value=d.dataset.name||''; applyQHint(); // 고른 곳 이름을 검색줄에 남긴다 (M1 합치기, build-114)
   const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
   if(spot){
-    map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6,animate:!RM()});
+    followAway(la,lo); map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6,animate:!RM()});
     FISHING.keep=spot; fishingSet(true,false);   // 지도 표시에서 그 종류를 꺼 두었어도 찾은 자리는 핀을 남긴다
     const choice=todayChoice('search');
     if(!choice)fishingOpen(spot);   // 오늘 자리로 고르는 중이면 지도용 설명 창을 띄우지 않는다
     if(choice)saveTodayPlace({lat:la,lng:lo,name:spot.name},choice);
     return;
   }
-  map.flyTo([la,lo],12,{duration:1,animate:!RM()}); select(la,lo,d.dataset.name,{todayPoint:todayChoice('search')});});
+  followAway(la,lo); map.flyTo([la,lo],12,{duration:1,animate:!RM()}); select(la,lo,d.dataset.name,{todayPoint:todayChoice('search')});});
 // M1 합치기 (build-114): 누르면 '무엇을 찾을 수 있는지', 손을 떼면 다시 '지금 화면 가운데'
 $('#q').addEventListener('focus',applyQHint);
 $('#q').addEventListener('blur',()=>setTimeout(applyQHint,0));
@@ -9758,7 +9760,7 @@ $('#sform').addEventListener('submit',async e=>{
   const seq=++searchSeq; shareCancel();
   // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
   const xy=typedCoords(q);
-  if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
+  if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; followAway(la,lo); map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
   if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
   const found=await searchLocal(q,seq,false); if(!found)return;
   const html=found.html; if(found.done){showResults(html);return;}
@@ -9848,7 +9850,7 @@ async function shareIn(text,choice=null){
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;
   const R=await shareLocate(text); if(seq!==SHARE.seq)return; SHARE.busy=false; SHARE.last=R;
   if(R.fail){toast(R.addr&&!vwApiKey()?'주소로 자리를 못 찾았어요 · 브이월드 키를 넣으면 더 잘 찾아요':'받은 글에서 자리를 못 찾았어요 · 검색창에 장소 이름을 넣어 보세요',6000); return;}
-  const nm=R.name||R.addr||null, open=()=>{showMain('map'); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm,{todayPoint:choice});};
+  const nm=R.name||R.addr||null, open=()=>{showMain('map'); followAway(R.la,R.lo); map.flyTo([R.la,R.lo],15,{duration:1,animate:!RM()}); select(R.la,R.lo,nm,{todayPoint:choice});};
   const ask=()=>toastAct(`${R.app||'공유'}에서 받았어요 · ${R.src} 기준이에요${R.san&&R.src==='주소'?' · 산 번지라 바닷가와 멀 수 있어요':''} · 여기 맞아요?`,'옮겨 찍기',()=>{if(choice){showMain('map',true); closeFloats(); todayMapChoice={kind:'map',returnToToday:true,move:true};} else SHARE.move=nm||sel&&sel.name||null; toast('옮길 자리를 지도에서 눌러 주세요',6000);},12000);
   if(document.body.dataset.main==='fish'){SHARE.hold=()=>{SHARE.hold=null; open(); ask();}; toastAct('받은 위치를 찾았어요','지도에서 열기',()=>SHARE.hold?.(),12000);return;}   // 낚시 중 화면을 갑자기 바꾸지 않는다
   open(); ask();}
@@ -11079,7 +11081,7 @@ $('#favPanel').addEventListener('click',e=>{
     });
     favGone.btn.focus({preventScroll:true});
   }else if(e.target.closest('[data-fav-open]')){
-    $('#favPanel').classList.remove('show');showMain('map');map.flyTo([f.lat,f.lng],12,{duration:1,animate:!RM()});select(f.lat,f.lng,f.name);
+    $('#favPanel').classList.remove('show');showMain('map');followAway(f.lat,f.lng); map.flyTo([f.lat,f.lng],12,{duration:1,animate:!RM()});select(f.lat,f.lng,f.name);
   }
 });
 $('#favList').addEventListener('keydown',e=>{
@@ -12937,7 +12939,7 @@ $('#weekBody').addEventListener('click',e=>{
   const day=res.days[WEEK.sel], k=Math.round((day.d-tideDay())/DAY);
   if(e.target.closest('[data-wmap]')){
     const w=weekBest(res,day,Date.now())?.win, ws=w&&Math.max(w.s,day.d), mk=w?mapDayOf(ws):mapDayK(k), at=w?mapMinOf(ws):mk*1440+360;
-    $('#weekPanel').classList.remove('show'); showMain('map'); map.flyTo([place.lat,place.lng],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); select(place.lat,place.lng,place.name); haptic('tick'); return;}
+    $('#weekPanel').classList.remove('show'); showMain('map'); followAway(place.lat,place.lng); map.flyTo([place.lat,place.lng],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); select(place.lat,place.lng,place.name); haptic('tick'); return;}
   if(e.target.closest('[data-wrec]')&&k<=6){
     $('#weekPanel').classList.remove('show'); openPlan('rec','today'); showTab('rec'); recDayAt(place.lat,place.lng,place.name,k); haptic('tick');}
 });
