@@ -1620,7 +1620,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 .cmpTable .lvl{padding:var(--space-1) 0;background:var(--panel-highlight)}
 .cmpTop{white-space:pre-line;margin:0 0 var(--space-2)}
 #favList [data-favgo]{display:block;width:100%;margin-top:var(--space-3)}
-#fishNote{width:100%}
+#fishNote{width:100%}.fishAfter{display:flex;flex-wrap:wrap;gap:var(--space-2)}.fishAfter:not(:has(>:not([hidden]))){display:none}.fishAfter .todayButton{flex:1 1 auto;width:auto;min-width:max-content;min-height:48px;margin:0}.fishAfter .todayButton[hidden]{display:none}
 #fishQuick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}#fishQuick[hidden]{display:none}#fishQuick small{flex:1 0 100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}#fishQuick .todayButton{flex:1 1 0;min-width:max-content;min-height:48px;padding:0 var(--space-3);margin:0}
 #fishSlack{white-space:nowrap}
 .cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
@@ -2299,7 +2299,8 @@ html[data-theme=night] #pointDlg{
         <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
       </div>
-      <button type="button" class="todayButton" id="fishNote" hidden></button>
+      <div class="fishAfter"><button type="button" class="todayButton" id="fishNote" hidden></button><button type="button" class="todayButton" id="fishShot" hidden></button></div>
+      <input type="file" id="fishShotFile" accept="image/*" capture="environment" style="display:none" aria-hidden="true" tabindex="-1">
       <div id="fishQuick" role="group" aria-label="어종 바로 적기" hidden></div>
       <div class="fishTools">
         <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>기록 남기기</button>
@@ -2710,7 +2711,7 @@ html[data-theme=night] #pointDlg{
         <button class="btn btn--primary" id="moveAll"><span data-chart-icon="backup"></span> 모두 옮기기</button>
         <p class="note">기록·사진·저장한 자리·설정을 함께 보내요.</p>
         <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록만 표로 내보내기</button>
-        <p class="note" id="logCsvNote">사진은 빠져요.</p>
+        <p class="note" id="logCsvNote">사진은 빠지고 낚시 자리가 들어가요.</p>
         <button class="btn" id="logImp"><span data-chart-icon="import"></span> 파일 가져오기</button>
         <p class="note">위 두 파일을 모두 읽어요.<br>바꾸기 전에 먼저 물어봐요.</p>
         <input type="file" id="logFile" accept=".csv,.json,.txt,text/csv,application/json,text/plain" style="display:none" aria-hidden="true" tabindex="-1">
@@ -11978,6 +11979,14 @@ function fishQuickDraw(r){const box=$('#fishQuick'); let names=[];
   const key=r&&names.length?r.t+'|'+names.join('|'):''; box.hidden=!key; if(box.dataset.key===key)return; box.dataset.key=key;
   box.innerHTML=key?'<small>어종 바로 적기</small>'+names.map(n=>`<button type="button" class="todayButton">${escH(n)}</button>`).join(''):'';
   [...box.querySelectorAll('button')].forEach((b,i)=>{b.onclick=()=>fishQuickSet(r.t,names[i]);});}
+// 히트 뒤 사진: 카메라를 연 때의 기록에 바로 붙인다. 찍는 사이 또 잡아도 섞이지 않는다 (2026-12-28)
+let shotFor='';
+$('#fishShot').onclick=()=>{shotFor=$('#fishShot').dataset.k; if(!shotFor)return; const f=$('#fishShotFile'); f.value=''; f.click();};
+$('#fishShotFile').onchange=async e=>{const f=e.target.files?.[0], k=shotFor; shotFor=''; e.target.value=''; if(!f||!k)return;
+  const d=await makeThumb(f), find=()=>loadLog().find(q=>logKey(q)===k), r=find(); if(!r){toast('그 기록이 없어졌어요\n사진은 앨범에서 확인해 주세요','실패');return;}
+  if(!d||!phSet(r,d)){toast('사진을 저장하지 못했어요\n폰 저장 공간을 확인해 주세요','실패');return;}
+  const redraw=()=>{renderLog(); drawLogPins(); if(fishSession)renderFish();}; redraw(); haptic('done');
+  toastUndo(`${hhmm(r.t)} 히트에 사진을 넣었어요`,()=>{const q=find(); if(!q||!phSet(q,null))return false; redraw();});};
 function fishQuickSet(t,name){const put=(from,to)=>{const a=loadLog(), r=a.find(x=>x.t===t); if(!r||(r.fish||'')!==from)return false; if(to)r.fish=to; else delete r.fish; if(!saveLog(a))return false; renderLog(); drawLogPins(); if(fishSession)renderFish();
     const i=$(`#logList li[data-t="${t}"] [data-e=fish]`); if(i&&i.value.trim()===from)i.value=to; return true;};   // 고치던 카드를 나중에 저장해도 방금 적은 어종이 비지 않게
   if(!put('',name)){toast('적지 못했어요\n폰 저장 공간을 확인해 주세요',4000);return;} haptic('done'); toastUndo(`${hhmm(t)} 히트에 ${name} 적었어요`,()=>put(name,''));}
@@ -12046,7 +12055,8 @@ function renderFish(){
    const dur=min<1?'방금 시작한 낚시':'낚시 '+(min<60?`${min}분째`:`${Math.floor(min/60)}시간 ${min%60}분째`);
    const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
    { const r=bites.length?loadLog().filter(x=>x.ses===fishSession?.started).sort((a,b)=>b.t-a.t)[0]:null, nb=$('#fishNote');   // 고기를 처리한 뒤에도 이어서 적을 수 있게 남긴다
-     nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 히트에 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} fishQuickDraw(nb.hidden?null:r); }
+     nb.hidden=!r||!!r.fish; if(r&&!r.fish){nb.textContent=`${hhmm(r.t)} 어종·메모 적기`; nb.onclick=()=>logNote(r.t);} fishQuickDraw(nb.hidden?null:r);
+     const sb=$('#fishShot'); sb.hidden=!r||!!phGet(phLoad(),r); if(!sb.hidden)fishText('fishShot',nb.hidden?`${hhmm(r.t)} 히트 사진 찍기`:'사진 찍기'); sb.dataset.k=r?logKey(r):''; }
    const sum=$('#fishSummary'); const html=`<b class="nwi">${dur}</b> `+(bites.length?`<span class="nwi">잡은 기록 ${bites.length}건 · 마지막 ${ago(Math.floor((now-lastB)/60000))}</span>`:'<span class="nwi">잡은 기록은 아직 없어요</span>');
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
@@ -12488,8 +12498,8 @@ function renderToday(){
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:CONF.realData&&!tide?(tideBusy||loading?'만조 시각 확인 중':'만조 시각을 몰라요'):'만조 알림'):!tide&&CONF.realData?(tideBusy||loading?'나올 시각 확인 중':'나올 시각을 몰라요'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
     todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n이번 시각에만 알려 드려요.':''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
     todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
-    todayWinLeave:rock&&win&&win.s<rock.ms&&win.t>safetyTime(rock.ms)?'바위 자리는 '+rockLeaveText(rock,now)
-      .replace('바위 위라면 ',''):rock&&win&&win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?`바위 자리는 ${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)}에 잠겨요.`:'',
+    todayWinLeave:!rock||!win||!tide?'':win.s<rock.ms&&win.t>safetyTime(rock.ms)?(safetyTime(rock.ms)<=now?'':'바위는 이 시간 중에 잠겨요.'):   // 나올 시각은 위의 바위 카드가 말한다(같은 말을 두 번 하지 않게)
+      win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?'이 시간에는 바위가 잠겨 있어요.':'',
     todayAlert:enabled?(alertMuted()?'알림 막힘':'알림 끄기'):'알림 켜기',
     todayWind:wind||wxShort(forecastMissing('바람 예보',WIND.loading||loading)),
     todayWave:wave!=null?`${wave.toFixed(1)} m`:wxShort(forecastMissing('파도 예보',WIND.loading||loading)),

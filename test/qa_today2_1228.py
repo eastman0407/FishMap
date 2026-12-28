@@ -25,7 +25,7 @@ with sync_playwright() as playwright:
     check('A3 조석 자료가 없으면 없다고 적는다', r[1].startswith('조석 자료 없음') and 'NaN' not in ''.join(r) and 'undefined' not in ''.join(r), r)
 
     r = page.evaluate("()=>[document.querySelector('#todayHours').textContent,document.querySelector('#todayRockTitle').textContent,document.querySelector('#todayRockLeave').textContent,document.querySelector('#todayWinLeave').textContent]")
-    check('B1 승부시간 안에 바위가 잠기면 승부시간 바로 아래에도 나올 시각을 적는다', '잠김' in r[1] and '나오세요' in r[2] and r[3] == '바위 자리는 ' + r[2].replace('바위 위라면 ', ''), r)
+    check('B1 나올 시각은 바위 카드가 한 번만 말하고, 승부시간 아래에서 되풀이하지 않는다', '잠김' in r[1] and '나오세요' in r[2] and '나오세요' not in r[3] and (r[3] == '' if '지금' in r[2] else '잠겨요' in r[3]), r)
     page.evaluate("document.querySelector('#onbAgain').click()"); page.locator('#onbNext').click()
     check('B2 바위가 있으면 가이드는 나올 시각을 말한다', page.locator('#onbTitle').inner_text() == '바위에서 나올 시각')
     page.locator('#onbX').click(); page.close()
