@@ -3268,6 +3268,10 @@ const ROMS={
     await runAll(cells.map((c,k)=>k));
     let bad=cells.map((c,k)=>k).filter(k=>errs[k]);
     if(bad.length&&bad.length<cells.length){await new Promise(r=>setTimeout(r,1500));await runAll(bad);bad=bad.filter(k=>errs[k]);}
+    // 받는 사이 새 회차가 나오면 먼저 받은 칸은 버려진다. 그 칸만 다시 받아야 '유속 예보가 없어요'로 잘못 남지 않는다 (2026-12-28)
+    for(let n=0;n<2;n++){const old=cells.map((c,k)=>k).filter(k=>!errs[k]&&got[k]?.length&&!(ROMS.mem.get(cells[k].key)?.run>=ROMS.run)); if(!old.length)break;
+      for(const k of old)got[k]=null; await runAll(old);}
+    bad=cells.map((c,k)=>k).filter(k=>errs[k]);
     const flat=got.filter(Boolean).flat();
     if(!flat.length&&bad.length)throw errs[bad[0]];
     return {items:flat,failed:bad.map(k=>cells[k].key),err:bad.length?errs[bad[0]].message:''};
