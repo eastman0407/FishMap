@@ -8107,7 +8107,7 @@ function recBasisUI(b){if(b)setPref('recBasis',b); b=recBasis(); const km=+pref(
   document.querySelectorAll('#recBasis button').forEach(x=>syncToggle(x,x.dataset.b===b));
   document.querySelectorAll('#recKm button').forEach(x=>syncToggle(x,+x.dataset.km===km));
   $('#recRad').style.display=b==='area'?'none':''; $('#recAreaBox').style.display=b==='area'?'':'none';
-  $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:'지도에서 자리를 먼저 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
+  $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:'자리를 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
 function recQ(){const b=recBasis(), km=+pref('recKm','5');
   if(b==='pt'){const f=recFrom(); if(f)return {type:'radius',la:f.la,lo:f.lo,km,b,label:`${f.name} 주변 ${km}km`}; if(!sel)return {err:'📍 지도에서 자리를 먼저 찍어 주세요'}; return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
   if(b==='me'){const me=recMe(); if(!me)return {err:'◎ 현위치를 먼저 켜 주세요'}; return {type:'radius',la:me.lat,lo:me.lng,km,b,label:`내 위치 주변 ${km}km`};}
@@ -8574,7 +8574,9 @@ function recChipSync(){recChipT=0; const el=$('#recChip'), n=REC.pinSource==='re
   el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${n}곳 ›`;
   const box=$('.mapbox').getBoundingClientRect(), f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=Math.round(under.getBoundingClientRect().bottom-box.top+8)+'px';}
 map.on('layeradd layerremove',()=>{if(!recChipT)recChipT=setTimeout(recChipSync,60);});
-$('#recChipList').onclick=()=>{haptic('tick'); openPlan();};
+$('#recChipList').onclick=()=>{haptic('tick'); openPlan();
+  setTimeout(()=>{const sub=$('#recSub'), box=sub.closest('.pbox'), head=box.querySelector('.ptabs'); if(!sub.offsetParent)return;   // 조건 칸을 지나 결과가 바로 보이게
+    box.scrollTop+=sub.getBoundingClientRect().top-(head?head.getBoundingClientRect().bottom:box.getBoundingClientRect().top)-8;},120);};
 $('#recChipHide').onclick=()=>{showRecPins(false); toastAct('추천 번호를 지웠어요','되돌리기',()=>showRecPins(true),5000);};
 $('#recList').addEventListener('click',recClick); kindBoxes();
 $('#recSort').value=pref('recSort','score');
