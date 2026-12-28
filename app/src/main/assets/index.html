@@ -769,7 +769,7 @@ html[data-fs=l] #logList .l2.main .n i{text-align:right}
 #tabLog summary{min-height:44px;display:flex;align-items:center;padding:var(--space-1) 0}
 #logMng .note{flex:1 1 100%;margin:0;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted)}
 #logPasteBox{width:100%;box-sizing:border-box;margin-top:var(--space-2);border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}
-.rlab{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-hair) 0 var(--space-1)}.rlab2{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none}
+#tabRec>.rlab{margin-top:var(--space-3)}.rlab{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-hair) 0 var(--space-1)}.rlab2{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);flex:none}
 .rbasis{display:flex;width:100%}.rbasis .btn{flex:1;min-height:var(--ctrl-h-md)}
 html[data-fs=l] #recBasis{flex-direction:column;border-radius:var(--radius-md)}
 @media (max-width:349px){#recBasis{flex-direction:column;border-radius:var(--radius-md)}}
@@ -1402,7 +1402,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #mapTime.sheetHide>*{visibility:hidden}
 /* “18:30 기준” 딱지: 상태창·상세에서는 시각을 못 바꾸니 어느 시각 값인지 알리고, 누르면 재생바로 돌아간다 */
 .timeChip{display:inline-flex;align-items:center;min-height:44px;margin:-6px 0;padding:0;border:0;background:none;font:inherit;color:var(--text);cursor:pointer;white-space:nowrap}
-#fCard .fc-h .timeChip{position:static}
+#fCard .fc-h .timeChip{position:static;margin:0 0 -6px}
 .timeRow{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-2)}
 .timeMul{font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);white-space:nowrap}
 .timeChip span{color:var(--text);display:inline-block;padding:2px var(--space-2);border-radius:var(--radius-pill);border:1px solid var(--accent);background:var(--panel);font-size:calc(var(--fs-body)*var(--fs));font-weight:600}
@@ -8483,7 +8483,7 @@ function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.current
   if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
   else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);   // 오늘 것을 열면 앞날에 남지 않게
   map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
-const strText={strong:'물살이 센 날이라 잔잔한 곳이 유리해요.',weak:'물살이 약한 날이라 물살 센 곳이 유리해요.',mid:'물살이 보통인 날이에요.'};
+const strText={strong:'음력으로 사리 무렵이라 잔잔한 곳이 유리해요.',weak:'음력으로 조금 무렵이라 물살 센 곳이 유리해요.',mid:''};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
 function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(s){recDayOpts(); s.value=String(k);}
   REC.from={la,lo,name:name||'고른 자리',sel}; recBasisUI();
@@ -8514,7 +8514,7 @@ function recSubText(R){ // U-45(build-54): 맨 위 요약 칸 = 제목(날짜·�
   const his=R.pick.map(c=>c.best&&c.best.w&&c.best.w.hi).filter(x=>x!=null), hs=his.length&&his.every(x=>x===his[0])?(his[0]?'만조':'간조'):null;
   const el=$('#recSub'), hd=`${dstr(R.day0)} ${R.Q.label}${R.parts&&R.parts.length>1?' ('+R.parts.join('·')+')':''} · 추천 ${R.pick.length}곳`;
   const l2=[R.cov===R.n?`해안 ${R.n}곳을 봤어요.`:`해안 ${R.n}곳 중 예보 있는 ${R.cov}곳을 봤어요.`,R.nfav?`저장한 자리 ${R.nfav}곳도 함께 봤어요.`:'',hs?`승부시간은 모두 ${hs} 앞뒤예요.`:'',/^(osm|pre)$/.test(R.kindSrc)?'':'섬에 다리가 있는지는 추정이에요.'].filter(Boolean);
-  el.innerHTML=`<div class="rs-h"><span>${hd.split(' · ').map(x=>x.length>14?numHtml(x):`<span class="nwi">${numHtml(x)}</span>`).join(' · ')}</span><button type="button" class="btn" data-reccond>조건 바꾸기</button></div><div class="rs-l">${l2.map(x=>`<span class="nw">${numHtml(x)}</span>`).join(' ')}</div><div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘은 ':'그날은 ')+strText[R.str])}</div>`;}
+  el.innerHTML=`<div class="rs-h"><span>${hd.split(' · ').map(x=>x.length>14?numHtml(x):`<span class="nwi">${numHtml(x)}</span>`).join(' · ')}</span><button type="button" class="btn" data-reccond>조건 바꾸기</button></div><div class="rs-l">${l2.map(x=>`<span class="nw">${numHtml(x)}</span>`).join(' ')}</div>${strText[R.str]?`<div class="rs-t">${chartIcon('idea')} ${escH((R.day0===tideDay()?'오늘은 ':'그날은 ')+strText[R.str])}</div>`:''}`;}
 // REQ-75: 계산 중에는 '추천 받기'를 흐리게 + '계산 중…'
 function recBtn(){const b=$('#recGo'); if(!b)return; b.disabled=!!REC.busy; b.textContent=REC.busy?'계산 중…':'추천 받기';}
 // 오늘 추천은 저장한 자리 반경 5km의 상위 3곳이다.
@@ -12446,7 +12446,7 @@ function todayPlot(ser,d0,ex,win,rock){
 // 점수 근거 (2026-12-10, 사용자 승인 초안 3): recScore의 항목을 **그대로** 화면 점수(×125) 단위로 나눠 보인다.
 //   비중은 recScore 안의 0.35·0.2·0.15·0.2·0.1·감점·내 기록 보정과 같다. 여기서 새로 계산하는 것은 없다.
 function scoreParts(c){
-  const S=SCORE_SCALE, str={strong:'사리 쪽',weak:'조금 쪽',mid:'중간 물때'}[c.str]||'';
+  const S=SCORE_SCALE, str={strong:'사리 무렵',weak:'조금 무렵',mid:'사리와 조금 사이'}[c.str]||'';
   const K=c.fac?1/0.8:1;   // 시설 자리는 암초를 빼고 남은 80%를 100%로 환산(화면엔 환산 방식을 안 보임)
   const rows=[
     ['유속이 알맞음',0.35*(c.best?c.best.f:0)*K,0.35*K,c.best?'예보 '+spdText(c.best.sp):'유속 예보 없음'],

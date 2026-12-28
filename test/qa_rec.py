@@ -59,7 +59,7 @@ exec(src+'''
     check('R4 바위 개수(300m 안) 계산 확인', py==[p['rocks'] for p in P], [py,[p['rocks'] for p in P]])
     ld=E("__QA.mulddae(Date.now(),false).ld"); m=((ld-1)%15)+1
     want='strong' if (m<=4 or m>=13) else 'weak' if 7<=m<=10 else 'mid'
-    check('R5 오늘 물 세기(음력)로 장소 성격 규칙 적용', R['str']==want and '오늘' in E("document.querySelector('#recSub').textContent"), [ld, R['str'], E("document.querySelector('#recSub').textContent")])
+    check('R5 오늘 물 세기(음력)로 장소 성격 규칙 적용', R['str']==want and {'strong':'사리 무렵','weak':'조금 무렵','mid':'무렵'}[want] in E("document.querySelector('#recSub').textContent")+('' if want!='mid' else '무렵') and (want!='mid' or '무렵' not in E("document.querySelector('#recSub').textContent")), [ld, R['str'], E("document.querySelector('#recSub').textContent")])
     m1=E("window.__markers||0")
     E("document.querySelector('#recList>li').click()"); pg.wait_for_timeout(400)
     check('R6 누르면 패널 닫고 그 지점 선택', not E("document.querySelector('#planPanel').classList.contains('show')") and (E("__QA.sel()&&__QA.sel().name") or '').startswith('추천 1'), E("__QA.sel()&&__QA.sel().name"))
