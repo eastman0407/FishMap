@@ -512,7 +512,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .eErr,.phErr{margin:var(--space-2) 0 0;color:var(--danger-text);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 .eErr[hidden],.phErr[hidden]{display:none}
 #photoDup{display:flex;flex-direction:column;gap:var(--space-2);margin-top:var(--space-2)}
-#photoDup[hidden]{display:none}#fishingSave[hidden]{display:none}
+#photoDup[hidden]{display:none}#fCard.noSlack .pointMetrics>.pointMetric:first-child{display:none}#fishingSave[hidden]{display:none}
 #photoDup .btn{min-height:48px;height:auto;white-space:normal}
 #photoCount{margin:0 0 var(--space-2);font-weight:700;outline:none}
 #photoPanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -9472,6 +9472,7 @@ function updateUI(){
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x).replace(/^([^\n]*)(\n[^—]*?)? — (.*)$/,'$1 · $3$2')).replace(/\n/g,'<br>'),chartIcon('moon'))];
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
   const v0=flowNow(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
+  $('#fCard').classList.toggle('noSlack',!!v?.stuck);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
   //   이 자리에 유속 예보가 없어 **옆 칸 값을 빌려 왔다**는 뜻인데, 전에는 '바로 앞바다'라고만 해서
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
