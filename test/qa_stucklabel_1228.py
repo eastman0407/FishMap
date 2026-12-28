@@ -17,6 +17,8 @@ with sync_playwright() as playwright:
     check('A3 값이 나오면 숫자로 돌아오고 그 뒤에는 다시 예보 값도 보인다', 'm/s' in r[4] and 'm/s' in r[5], r)
     page.evaluate(SHOW, STUCK); now = page.evaluate('Date.now()'); page.clock.set_fixed_time(datetime.fromtimestamp(now / 1000 + 60)); t = page.evaluate(SHOW, WAIT)
     check('A4 새 결과가 오래 없으면 이전 표시를 붙들지 않는다', 'm/s' in t, t)
+    t = page.evaluate(SHOW, None); b = page.evaluate("()=>{const s=JSON.parse(localStorage.getItem('qa:fishingSession')); const v=__QA.baseAt(s.lat,s.lng,__QA.tH()); return !!v;}")
+    check('A5 정밀 계산이 없어도 받아 둔 예보가 있으면 보인다', b and 'm/s' in t, [b, t])
     check('Z 화면 오류 없음', not errors, errors[:3])
     browser.close()
 print(f'결과: {sum(results)}/{len(results)}')

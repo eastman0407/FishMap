@@ -12119,6 +12119,7 @@ function renderFish(){
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
   let v=coastal&&CONF.realData?flowNow(place.lat,place.lng,th):null;
+  if(!v&&coastal&&CONF.realData){const b=baseAt(place.lat,place.lng,th); if(b&&!b.pend)v={...b,wait:true};}   // 정밀 계산을 못 한 자리도 받아 둔 예보는 보인다(통신이 없는 갯바위, 2026-12-28)
   // 분마다 다시 계산하는 동안 넓은 바다 예보가 끼어 '계산 어려움'과 숫자가 오가지 않게, 계산이 어려운 자리였으면 45초까지 그대로 둔다 (2026-12-28)
   { const k=place.lat+','+place.lng; if(v&&!v.wait&&!v.pend)fishData.stuck=v.stuck?{k,at:Date.now()}:null; else if(v&&fishData.stuck?.k===k&&Date.now()-fishData.stuck.at<45000)v={...v,stuck:true}; }
   $('#fishKey').hidden=CONF.realData;
