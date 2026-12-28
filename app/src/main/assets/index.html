@@ -512,7 +512,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .eErr,.phErr{margin:var(--space-2) 0 0;color:var(--danger-text);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 .eErr[hidden],.phErr[hidden]{display:none}
 #photoDup{display:flex;flex-direction:column;gap:var(--space-2);margin-top:var(--space-2)}
-#photoDup[hidden]{display:none}#fCard.noSlack .pointMetrics>.pointMetric:first-child{display:none}#fishingSave[hidden]{display:none}
+#photoDup[hidden]{display:none}#fCard.noSlack .pointMetrics>.pointMetric:first-child,#info.noSlack #slackGo{display:none}#fishingSave[hidden]{display:none}
 #photoDup .btn{min-height:48px;height:auto;white-space:normal}
 #photoCount{margin:0 0 var(--space-2);font-weight:700;outline:none}
 #photoPanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -9314,7 +9314,7 @@ function offShow(off){$('#offBar').classList.toggle('show',!!off); offText(); if
 // 언제 받은 예보인지 함께 적는다 (2026-12-29)
 function offText(){const at=RD.receivedAt, el=$('#offBar small'); if(!el)return; if(!at){el.textContent='저장된 예보만 보여요';return;}
   const d=new Date(at), hm=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  el.textContent=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${hm}에 받은 예보예요`;}
+  el.textContent=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${hm}까지 받은 예보예요`;}
 window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); for(const c of ROMS.mem.values())if(c.old)c.at=0;   // 끊긴 동안 쓴 옛 저장본은 다시 받는다
   try{requestReal();}catch(e){}});
 if(navigator.onLine===false)setTimeout(()=>offShow(true),0);
@@ -9472,7 +9472,7 @@ function updateUI(){
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x).replace(/^([^\n]*)(\n[^—]*?)? — (.*)$/,'$1 · $3$2')).replace(/\n/g,'<br>'),chartIcon('moon'))];
     $('#iMore').innerHTML=cells.join(''); $('#iMore').style.display=''; }
   const v0=flowNow(sel.lat,sel.lng,tH()), nf=v0?null:nearFlow(sel.lat,sel.lng,tH()), v=v0||(nf&&nf.v);
-  $('#fCard').classList.toggle('noSlack',!!v?.stuck);
+  $('#fCard').classList.toggle('noSlack',!!v?.stuck); $('#info').classList.toggle('noSlack',!!v?.stuck);
   // A-01(build-125): `(바로 앞바다)` → `북서 75m 앞바다 값`. 어디서 가져온 값인지 밝힌다.
   //   이 자리에 유속 예보가 없어 **옆 칸 값을 빌려 왔다**는 뜻인데, 전에는 '바로 앞바다'라고만 해서
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
@@ -10161,7 +10161,7 @@ $('#compareAdd').onclick=()=>{
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
   haptic('tick'); compareLabel();
-  if(comparePoints.length===2)openComparison(); else{pointView('card'); toast('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요');}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
+  if(comparePoints.length===2)openComparison(); else{pointView('card'); toastAct('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요','취소',compareDrop({lat:sel.lat,lng:sel.lng}),5000);}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
 };
 async function openComparison(){
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
