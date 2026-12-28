@@ -342,6 +342,7 @@ button,.fav,.plan li{transition:transform .08s,filter .08s}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:var(--z-toast-base);background:rgba(var(--surf),.95);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4);font-size:calc(var(--fs-body)*var(--fs));display:none;width:max-content;max-width:96%;text-align:center}
 .toast .ts{display:block}
 #toast[data-fav-undo]{position:fixed;z-index:var(--z-toast-undo)}
+#toast[data-top]{top:calc(env(safe-area-inset-top) + 72px)!important;bottom:auto!important}   /* 아래 자리 카드 단추를 가리지 않게 */
 #toast[data-over-panel]{position:fixed;z-index:var(--z-toast);bottom:calc(env(safe-area-inset-bottom) + var(--space-3))!important;
   background:var(--text);color:var(--panel);border:0;border-radius:14px;padding:13px 18px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.38);animation:toastIn .18s cubic-bezier(.2,.8,.2,1)}   /* 창 위 알림: 시트와 같은 흰 바탕에 묻히지 않게 반전색+그림자(2026-12-17 디자인 검토 A안) */
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -2976,7 +2977,7 @@ function toast(msg,kind,favUndo=false,forceMs=0){const t=$('#toast');
   t.toggleAttribute('data-over-panel',overPanel);
   if(t.parentElement!==host)host.appendChild(t);
   if(tab&&tab!=='map')t.style.removeProperty('bottom');
-  t.classList.remove('rockHint','wave','waveOut','fade'); delete t.dataset.record;t.toggleAttribute('data-fav-undo',favUndo);toastText(t,msg);t.style.display='block';
+  t.classList.remove('rockHint','wave','waveOut','fade'); delete t.dataset.record; delete t.dataset.top;t.toggleAttribute('data-fav-undo',favUndo);toastText(t,msg);t.style.display='block';
   clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';t.removeAttribute('data-fav-undo');t.removeAttribute('data-over-panel');
     const home=document.body.dataset.main==='map'?toastHome:document.body;
     if(t.parentElement!==home)home.appendChild(t);},ms);
@@ -10082,9 +10083,10 @@ async function pointSnapshot(p,at){
     banEnsure(),
     CONF.realData?tideExAt(p.lat,p.lng,day,1).catch(()=>null):null
   ]);
-  const v=flowNow(p.lat,p.lng,th);   // 기다린 뒤에 읽는다
+  // 기다린 뒤에 읽는다. 지도 카드와 같이, 자리에 값이 없으면 앞바다 값
+  const v0=flowNow(p.lat,p.lng,th), nf=!v0&&CONF.realData?nearFlow(p.lat,p.lng,th):null, v=v0||nf?.v||null;
   const speed=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
-  const source=pointSource(v);
+  const source=v?.stuck?'유속 계산 어려움':pointSource(v)+(nf&&speed!=null?' · 앞바다':'');
   const phase=tide?tidePhaseFrom(tide.ex,at):null;
   const safety=banMatches(p.lat,p.lng);
   // 승부 시간: 비교 시각에 가장 가까운 만조·간조 앞뒤 1시간 반 (추천과 같은 창). 조석 자료가 없으면 null
@@ -10132,7 +10134,7 @@ function compareView(rows,at){
   const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':''); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':x.source?.endsWith('앞바다')?'\n앞바다 값':''); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
   line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':'자료 없음'));
@@ -10140,7 +10142,7 @@ function compareView(rows,at){
   const scored=same&&A.sc&&B.sc;
   if(scored){
     line('추천 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
-    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),cell(a?a.t:'—','cmpV'+(a?' lvl lvl'+a.k:'')),cell(b?b.t:'—','cmpV'+(b?' lvl lvl'+b.k:'')));});
+    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),...[[a,A],[b,B]].map(([v,x])=>{const q=r.name==='유속이 알맞음'&&x.speed==null?null:v; return cell(q?q.t:'—','cmpV'+(q?' lvl lvl'+q.k:''));}));});
   }
   const nameOf=x=>(x===A?'A ':'B ')+(x.name||'고른 자리');
   const note=document.createElement('p');note.className='cmpNote cmpTop';
@@ -10177,7 +10179,7 @@ $('#compareAdd').onclick=()=>{
   if(comparePoints.length===2)comparePoints.shift();   // 세 번째는 가장 오래된 자리를 바꾼다
   comparePoints.push({lat:sel.lat,lng:sel.lng,name:sel.name});
   haptic('tick'); compareLabel();
-  if(comparePoints.length===2)openComparison(); else{pointView('card'); toastAct('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요','취소',compareDrop({lat:sel.lat,lng:sel.lng}),5000);}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
+  if(comparePoints.length===2)openComparison(); else{pointView('card'); toastAct('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요','취소',compareDrop({lat:sel.lat,lng:sel.lng}),5000); $('#toast').dataset.top='1';}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
 };
 let compareTry=0;
 async function openComparison(retry){
