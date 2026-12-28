@@ -6857,7 +6857,7 @@ function renderPlan(){
   if(PLAN.sel==null||!R.days[PLAN.sel]||R.days[PLAN.sel].d<today)PLAN.sel=Math.max(0,R.days.findIndex(d=>d.d===today));
   C.innerHTML=R.days.map((d,i)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',i===PLAN.sel?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-pi="${i}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${i===PLAN.sel}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
+    return `<button class="${cls}" data-pi="${i}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${i===PLAN.sel}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   renderPlanDay();
 }
 // 고른 날 카드: 승부 시간(⭐ 먼저, 2개까지)·도착 권장·유속·바람·수온·해 + [🗺️ 이 날 지도로][이 날 추천]
@@ -8149,7 +8149,7 @@ let centerLabel='';
 function applyQHint(){const q=$('#q'); if(!q)return;
   // 자리 카드가 열려 있으면 가운데 주소를 뺀다 — 카드의 주소와 달라 헷갈린다 (2026-12-29)
   q.placeholder=(document.activeElement===q||!centerLabel||$('#fCard')?.classList.contains('show'))?Q_HINT:('📍 '+centerLabel);
-  q.setAttribute('aria-label',centerLabel?`${Q_HINT} · 지금 화면 가운데 ${centerLabel}`:Q_HINT);}
+  q.setAttribute('aria-label',centerLabel&&!$('#fCard')?.classList.contains('show')?`${Q_HINT} · 지금 화면 가운데 ${centerLabel}`:Q_HINT);}
 // 핀을 지우면 검색줄을 처음 상태로 (= 가운데 지명이 다시 보임)
 function qReset(){const q=$('#q'); if(q&&q.value)q.value=''; applyQHint();}
 function updateCenterName(){
@@ -9695,7 +9695,7 @@ res.addEventListener('click',e=>{
   const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
   if(spot){
     followAway(la,lo); map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6,animate:!RM()});
-    FISHING.keep=spot; fishingSet(true,false);   // 지도 표시에서 그 종류를 꺼 두었어도 찾은 자리는 핀을 남긴다
+    FISHING.keep=spot; fishingSet(true,false,false);   // 지도 표시에서 그 종류를 꺼 두었어도 찾은 자리는 핀을 남긴다
     const choice=todayChoice('search');
     if(!choice)fishingOpen(spot);   // 오늘 자리로 고르는 중이면 지도용 설명 창을 띄우지 않는다
     if(choice)saveTodayPlace({lat:la,lng:lo,name:spot.name},choice);
@@ -10077,14 +10077,14 @@ const pointId=p=>p.lat.toFixed(5)+':'+p.lng.toFixed(5);
 const timeText=ms=>dstr(ms)+' '+hhmm(ms);
 async function pointSnapshot(p,at){
   const th=(at-t0.getTime())/3600000;
-  const v=flowNow(p.lat,p.lng,th);
-  const speed=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
-  const source=pointSource(v);
   const day=new Date(at).setHours(0,0,0,0);
   const [, tide]=await Promise.all([
     banEnsure(),
     CONF.realData?tideExAt(p.lat,p.lng,day,1).catch(()=>null):null
   ]);
+  const v=flowNow(p.lat,p.lng,th);   // 기다린 뒤에 읽는다
+  const speed=v&&!v.pend&&!v.stuck?Math.hypot(v.vE,v.vN):null;
+  const source=pointSource(v);
   const phase=tide?tidePhaseFrom(tide.ex,at):null;
   const safety=banMatches(p.lat,p.lng);
   // 승부 시간: 비교 시각에 가장 가까운 만조·간조 앞뒤 1시간 반 (추천과 같은 창). 조석 자료가 없으면 null
@@ -10179,25 +10179,29 @@ $('#compareAdd').onclick=()=>{
   haptic('tick'); compareLabel();
   if(comparePoints.length===2)openComparison(); else{pointView('card'); toastAct('한 곳을 담았어요\n지도에서 견줄 자리를 누르세요','취소',compareDrop({lat:sel.lat,lng:sel.lng}),5000);}   // 상세가 지도를 덮은 채로는 다음 자리를 못 누른다 → 카드로 접는다
 };
-async function openComparison(){
+let compareTry=0;
+async function openComparison(retry){
+  if(!retry)compareTry=0;
   const run=++compareRun, panel=$('#comparePanel'), box=$('#compareResults'), at=vNow();
   panel.classList.add('show');
   if(comparePoints.length<2){box.textContent=`비교할 자리 ${comparePoints.length}/2 · 상세 보기에서 비교에 담아 주세요`;return;}
-  box.textContent='같은 시각의 두 자리 자료를 확인 중…';
+  if(!retry)box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot(p,at)));
     const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null;});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(wx,rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
       for(const [i,r] of rows.entries())r.sc=await compareScore(r,both||w[i].rain?.obs!=null?w[i]:null);}
-    if(run===compareRun&&panel.classList.contains('show'))box.replaceChildren(compareView(rows,at));
+    if(run===compareRun&&panel.classList.contains('show')){box.replaceChildren(compareView(rows,at));
+      if(rows.some(r=>flowNow(r.lat,r.lng,(at-t0.getTime())/3600000)?.pend)&&compareTry++<8)setTimeout(()=>{if(run===compareRun&&panel.classList.contains('show'))openComparison(true);},4000);}
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
 // 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
-$('#timeGo').onclick=()=>{haptic('tick'); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), half=Math.round((tMin-day*1440)/30)*30;
+$('#timeGo').onclick=()=>{haptic('tick'); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), now10=Math.min(1430,Math.round((tMin-day*1440)/10)*10);
   $('#timeDay').innerHTML=Array.from({length:8},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
-  $('#timeHour').innerHTML=Array.from({length:48},(_,i)=>`<option value="${i*30}">${fmt(i*30)}</option>`).join('');
-  $('#timeDay').selectedIndex=Math.max(0,Math.min(7,day-k0)); $('#timeHour').value=String(Math.min(1410,half)); $('#timePanel').classList.add('show');};
+  const mins=Array.from({length:48},(_,i)=>i*30); if(!mins.includes(now10)){mins.push(now10); mins.sort((a,b)=>a-b);}
+  $('#timeHour').innerHTML=mins.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
+  $('#timeDay').selectedIndex=Math.max(0,Math.min(7,day-k0)); $('#timeHour').value=String(now10); $('#timePanel').classList.add('show');};
 $('#timeClose').onclick=()=>$('#timePanel').classList.remove('show');
 $('#timePanel').onclick=e=>{if(e.target.id==='timePanel')$('#timeClose').click();};
 $('#timeShow').onclick=()=>{const k=mapDayOf(+$('#timeDay').value), m=k*1440+(+$('#timeHour').value); $('#timeClose').click(); haptic('selection'); vdaySet(k<2?0:k,m);};
@@ -10541,7 +10545,7 @@ $('#favExport').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);toast('복사했어요 · 메모나 카톡에 붙여넣어 보관해 주세요');}
   catch(e){$('#favImportBox').style.display='block';$('#favImportText').value=txt;toast('아래 글을 길게 눌러 복사해 주세요',3500);}
 };
-$('#favImportOpen').onclick=()=>{const b=$('#favImportBox');b.style.display=b.style.display==='none'?'block':'none';$('#favImportText').value='';};
+$('#favImportOpen').onclick=()=>{const b=$('#favImportBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#favImport').onclick=()=>{
   let t=$('#favImportText').value.trim(); for(const P of [FAV_PREFIX,FAV_PREFIX_OLD]){const i=t.indexOf(P); if(i>=0){t=t.slice(i+P.length);break;}}
   let arr; try{arr=JSON.parse(t);}catch(e){toast(MSG.notBackup,'실패');return;}
@@ -10552,7 +10556,7 @@ $('#favImport').onclick=()=>{
     if(!isFinite(f.lat)||!isFinite(f.lng))continue;
     if(cur.some(c=>Math.abs(c.lat-f.lat)<1e-4&&Math.abs(c.lng-f.lng)<1e-4))continue;
     cur.push(f);add++;}
-  if(!saveFavs(cur))return; favTideLoad(); renderFavList(); $('#favImportBox').style.display='none';
+  if(!saveFavs(cur))return; favTideLoad(); renderFavList(); $('#favImportBox').style.display='none'; $('#favImportText').value='';
   toast(add?`${add}개를 추가했어요`:'새로 추가할 게 없어요 (이미 있음)');
 };
 $('#setBtn').onclick=()=>{diagN++; keyTestSeq++; ['keyIn','vwIn','nifsIn'].forEach(i=>{$('#'+i).type='password';}); /* U-21: 열 때마다 키 가림 */ $('#keyIn').value=pref('dataKey','');$('#urlIn').value=ROMS.url();$('#vwIn').value=pref('vworldKey','');$('#nifsIn').value=pref('nifsKey','');$('#f_dir').value=pref('field_dir','');$('#f_speed').value=pref('field_speed','');
@@ -10941,8 +10945,8 @@ function fishingChoose(points,pin){
   }));
   $('#fishingClose').focus();
 }
-function fishingSet(on,showHint=true){
-  FISHING.on=on;setPref('fishingSpotsOn',on?'1':'0');
+function fishingSet(on,showHint=true,save=true){
+  FISHING.on=on; if(save)setPref('fishingSpotsOn',on?'1':'0');
   const b=$('#fishingLayerBtn');
   b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
   if(on)Promise.all([fishingData(),officialLoad(),coastalLoad(),lifeLoad()]).then(()=>{
@@ -11029,6 +11033,7 @@ window.__onBack=()=>{
     else if(el.id==='fishPick')fishPickClose();
     else if(el.id==='onb')guideStep(-1);
     else if(el.id==='favPanel'&&$('#favList .favMore[aria-expanded=true]')){const b=$('#favList .favMore[aria-expanded=true]'); b.click(); b.focus();}   // 펼친 더 보기부터
+    else if(el.id==='favPanel'&&$('#favImportBox').style.display==='block')$('#favImportBox').style.display='none';
     else el.classList.remove('show');
     updateLayers(layerObserver.takeRecords());
     return true;
@@ -12880,7 +12885,7 @@ function weekDraw(place,res){
   // 날짜 칸은 출조 도우미 달력(renderPlan)과 같은 모양·색: 물때 이름, 사리·중간·조금 띠, 해뜰·해질녘 겹침 해 표시
   const strip=days.map((d,j)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
-    return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
+    return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win; WEEK.shown=k===0?weekWinKey(win,now):null; WEEK.flow=flowKey();
   const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차 ${day.rg.toFixed(1)}m`:''}`;
   let main='';
