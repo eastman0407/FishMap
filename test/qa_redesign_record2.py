@@ -122,7 +122,7 @@ with sync_playwright() as playwright:
         check(f'S18[{w}] 손으로 밀어 되돌아오면 패턴 탭이 다시 선택됨', tabs.nth(1).get_attribute('aria-selected') == 'true' and page.evaluate("document.querySelector('#logStatsBox').inert") is True)
         pt = page.locator('#logPat').inner_text()
         check(f'S19[{w}] 패턴: 자주 적은 낚시 방식·호수 한 줄(몇 건 중) + 추정 4건은 빼고 셌다는 안내',
-              '자주 쓴 채비' in pt and '낚시 방식' in pt and '6건 중 6번' in pt and '에기 호수' in pt and '물 흐름을 짐작한 4건은 뺐어요' in pt, pt)
+              '자주 쓴 채비' in pt and '낚시 방식' in pt and '6건 중 6번' in pt and '에기 호수' in pt and '들물·날물을 짐작한 4건은 뺐어요' in pt, pt)
         bars = page.evaluate("[...document.querySelectorAll('#logPat .bar em')].map(e=>e.textContent)")
         check(f'S20[{w}] 추정 들·날물 4건은 막대에서 제외(8건만)', sum(int(b.split('번')[0]) for b in bars) == 8, bars)
         page.evaluate("localStorage.setItem('fishmap.pref.patEst','1')"); page.close()

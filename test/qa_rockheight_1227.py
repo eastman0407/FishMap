@@ -18,7 +18,7 @@ dry = {key(r) for r in rocks if r[2] == 0}; covers = [r for r in rocks if r[2] =
 only = next(r for r in covers if len(r) < 4 and key(r) not in dry)
 both = next(r for r in covers if len(r) < 4 and key(r) in dry)
 known = next(r for r in covers if len(r) > 3 and r[3] < -1)
-NO = '높이 자료가 없어 잠김 시각을 몰라요'
+NO = '잠기는 시각은 알 수 없어요'
 lib = real_leaflet()
 with sync_playwright() as p:
     b = launch_chromium(p); errs = []
@@ -40,7 +40,7 @@ with sync_playwright() as p:
             t = pg.evaluate("""()=>{const e=document.querySelector('#toast'),b=e.getBoundingClientRect(),s=getComputedStyle(e),n=e.innerText.split('\\n').length;
               return {txt:e.innerText,show:s.display!=='none',in:b.left>=0&&b.right<=innerWidth,lines:(()=>{const g=document.createRange();g.selectNodeContents(e);return new Set([...g.getClientRects()].filter(q=>q.width>1).map(q=>Math.round(q.top))).size})(),n}}""")
             check(f'{width} {name}: ' + ('잠기는 시각을 모른다고 알린다' if want else '드러나는 높이를 알린다'), t['show'] and '간출암' in t['txt'] and (NO in t['txt']) == want and (want or 'm 드러나요' in t['txt']), t)
-            if want: check(f'{width} {name}: 문장이 중간에서 꺾이지 않고 화면 안에 있다', t['in'] and t['lines'] == t['n'] == 3, [t['lines'], t['n']])
+            if want: check(f'{width} {name}: 문장이 중간에서 꺾이지 않고 화면 안에 있다', t['in'] and t['lines'] == t['n'] == 2, [t['lines'], t['n']])
         pg.close()
     check('Z 화면 오류 없음', not errs, errs); b.close()
 print(f'결과 {sum(res)}/{len(res)}')

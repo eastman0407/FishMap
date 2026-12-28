@@ -19,6 +19,8 @@ with sync_playwright() as playwright:
     check('B1 1분 동안 손대지 않으면 물살이 쉰다', b == [False, True], [a, b])
     page.evaluate("()=>document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))"); page.wait_for_timeout(200)
     c = page.evaluate(RAF); check('B2 건드리면 다시 움직인다', c == [True, True], c)
+    page.evaluate("()=>{cancelAnimationFrame(__QA.FM.raf); __QA.FM.raf=0; document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));}")
+    c = page.evaluate(RAF); check('B3 잠깐 내렸다 돌아와 멈춰 있어도 건드리면 움직인다', c == [True, True], c)
     page.locator('#fishBite').click(); page.wait_for_timeout(300)
     page.evaluate("()=>document.querySelector('#fishRecentList .frDel').focus()"); page.clock.set_fixed_time(START + timedelta(minutes=5)); page.wait_for_timeout(5600)
     r = page.evaluate("()=>[document.querySelector('#fishRecentList small').textContent,document.activeElement.dataset.frdel||'']")

@@ -17,7 +17,9 @@ exec(src+'''
     go(16,34.882,128.096,0); wait("__QA.SIM.on&&__QA.SIM.done",240); pg.wait_for_timeout(1500)
     P1=E("__put")
     # build-66: 화면 계산을 끝낸 고정 격자에서 기대하는 저장 열쇠를 따로 기록한다.
-    keys=E("__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).filter(t=>t?.cur?.done).map(t=>__QA.simKey(t,t.cur.t,t.cur.h))")
+    KEYS="__QA.SIM.view.map(k=>__QA.SIM.tiles.get(k)).filter(t=>t?.cur?.done).map(t=>__QA.simKey(t,t.cur.t,t.cur.h))"
+    wait(KEYS+".length>0",30)   # 다시 그리는 순간에는 잠깐 비어 있다
+    keys=E(KEYS); P1=E("__put")
     pg.reload(); pg.wait_for_timeout(1500); E("__QA.CONF.realData=true"); E(SPY)
     # 어느 구역을 계산했는지 적는다. 켜자마자 보이는 첫 화면 구역(저장된 적 없음)의 계산은 저장 재사용과 관계없다
     E("(()=>{let v=__QA.SIM.lastTile;window.__jobs=[];Object.defineProperty(__QA.SIM,'lastTile',{configurable:true,get:()=>v,set:k=>{v=k;if(k)__jobs.push(k)}})})()")

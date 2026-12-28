@@ -640,6 +640,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String shareText(final String text) { return sendText(text, "보내기", "바다흐름지도.txt"); }
 
+        /** 다른 앱에 넘길 파일 자리. 보낼 때마다 따로 둔다(받는 앱이 앞 파일을 아직 읽는 중일 수 있다). 하루 지난 것은 지운다 */
+        private File shareFile(String name) {
+            File dir = new File(getCacheDir(), "share");
+            if (!dir.isDirectory() && !dir.mkdirs()) return null;
+            File[] old = dir.listFiles();
+            if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 86400000L) {
+                File[] in = x.listFiles();
+                if (in != null) for (File y : in) y.delete();
+                x.delete();
+            }
+            File one = new File(dir, String.valueOf(System.currentTimeMillis()));
+            if (!one.mkdirs()) return null;
+            return new File(one, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+        }
+
+        /** 기록 사진 한 장(JPEG, base64)을 다른 앱으로 보낸다. 화면이 새로 그린 그림이라 촬영 위치 정보가 없다. 결과 "ok" / "err:…" */
+        @JavascriptInterface
+        public String sendPhoto(final String b64, final String name) {
+            try {
+                File f = shareFile(name);
+                if (f == null) return "err:folder";
+                try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); }
+                Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
+                Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u);
+                i.setClipData(android.content.ClipData.newRawUri(name, u));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "사진 보내기").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "ok";
+            } catch (Exception e) { return "err:" + e.getMessage(); }
+        }
+
         /** 글을 다른 앱으로 보낸다. title = 앱 고르는 창 제목, name = 파일로 보낼 때 이름.
          *  안드로이드는 앱 사이에 큰 글을 넘기지 못한다(모두 합쳐 약 1MB). 길면 파일로 보낸다. 결과 "ok"(글) / "file"(파일) / "err:…" */
         @JavascriptInterface
@@ -648,18 +679,8 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 boolean big = text.length() > 50000 || name.endsWith(".json") && text.length() > 3000;   // 긴 백업 글은 메신저가 접거나 자른다
                 if (big) {
-                    File dir = new File(getCacheDir(), "share");
-                    if (!dir.isDirectory() && !dir.mkdirs()) return "err:folder";
-                    File[] old = dir.listFiles();
-                    if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 86400000L) {
-                        File[] in = x.listFiles();
-                        if (in != null) for (File y : in) y.delete();
-                        x.delete();
-                    }
-                    // 보낼 때마다 따로 둔다: 받는 앱이 앞 파일을 아직 읽는 중일 수 있다
-                    File one = new File(dir, String.valueOf(System.currentTimeMillis()));
-                    if (!one.mkdirs()) return "err:folder";
-                    File f = new File(one, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                    File f = shareFile(name);
+                    if (f == null) return "err:folder";
                     try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
                     Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
                     i.setType(name.endsWith(".csv") ? "text/csv" : name.endsWith(".json") ? "application/json" : "text/plain");
