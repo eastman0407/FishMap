@@ -38,6 +38,17 @@ with sync_playwright() as playwright:
     check('B6b 되돌리면 걷었던 앞 자리 바위 알림이 같은 시각으로 돌아온다', now.get('-2', {}).get('at') == before['-2']['at'] and page.locator('#fishPlace').inner_text() == '삼천포항' and visible(page, '#fishSafety'), [before.get('-2'), now.get('-2'), read(page, '#fishSafety')])
     page.close()
 
+    # 예약 시각은 지났지만 아직 안 울린 알림(정확한 알림이 꺼진 폰)도 되돌리면 살아 있어야 한다
+    page = open_page(browser, [[*SPOT, 1, -1.2]], errors)
+    start_fishing(page); page.evaluate('([a,b])=>gps.move(a,b)', SPOT); page.wait_for_function("()=>JSON.parse(localStorage.getItem('qa:alarms')||'{}')['-2']")
+    at = page.evaluate(ALARMS)['-2']['at']; page.evaluate("()=>{AndroidBridge.alarmPending=id=>!!JSON.parse(localStorage.getItem('qa:alarms')||'{}')[id];}")
+    page.clock.set_fixed_time(at / 1000 + 60); page.evaluate("window.noTide=true"); page.evaluate('([a,b])=>gps.move(a,b)', FAR); page.wait_for_timeout(300)
+    page.locator('#fishMove').click(); page.wait_for_timeout(500); page.locator('#toast .undo').click(); page.wait_for_timeout(600); now = page.evaluate(ALARMS)
+    check('B6c 늦게 울릴 알림도 되돌리면 다시 걸린다', '-2' in now, now)
+    page.locator('#fishEnd').click(); page.wait_for_timeout(300); gone = page.evaluate(ALARMS); page.locator('#toast .undo').last.click(); page.wait_for_timeout(600); now = page.evaluate(ALARMS)
+    check('B6d 낚시 끝내기를 되돌려도 같다', '-2' not in gone and '-2' in now, [gone, now])
+    page.close()
+
     # 낮은 바위(-0.8m)는 시작한 뒤 1시간쯤이면 잠긴다. 두 시간 뒤 그 자리로 옮기면 '지난 잠김'이 아니라 다음에 드러난 뒤의 잠김이나 '잠긴 바위'로 보여야 한다
     page = open_page(browser, [[*FAR, 1, -0.8], [*SPOT, 1, -9]], errors)
     start_fishing(page); page.evaluate('([a,b])=>gps.move(a,b)', SPOT); page.wait_for_timeout(300)

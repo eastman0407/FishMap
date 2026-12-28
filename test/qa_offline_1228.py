@@ -41,6 +41,9 @@ with sync_playwright() as playwright:
     start_fishing(page); page.wait_for_timeout(1500)
     check('C3 낚시 중 화면도 같다', 'm/s' in read(page, '#fishWind') and '발표' in read(page, '#fishWindOld'), [read(page, '#fishWind'), page.locator('#fishWindOld').inner_text()])
     page.locator('#fishEnd').click(); page.wait_for_timeout(300)
+    # 늦게 끝난 앞 발표가 기억한 최신 발표를 되감지 않는다
+    k = page.evaluate("()=>Object.entries(JSON.parse(localStorage.getItem('qa:windBase')))[0]")
+    check('D1 칸마다 마지막으로 받은 발표를 적어 둔다', len(k[1]) == 12 and k[1].endswith('00'), k)
     # 예보가 끝난 뒤(나흘)에는 옛 값을 쓰지 않는다
     page.clock.set_fixed_time(START + timedelta(days=4)); page.reload(); page.wait_for_timeout(3000)
     check('C4 예보가 끝난 뒤에는 옛 바람을 보이지 않는다', 'm/s' not in page.locator('#todayWind').inner_text(), page.locator('#todayWind').inner_text())
