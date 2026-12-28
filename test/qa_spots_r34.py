@@ -145,7 +145,7 @@ body = r'''
     E(f"__QA.map.setView([{keep[0]},{keep[1]}],{keep[2]},{{animate:false}})"); pg.wait_for_timeout(500)
     E("document.querySelector('.fishingPin.k-safe').click()"); pg.wait_for_timeout(300)
     sh = E("({kind:document.querySelector('#fishingKind').textContent, facts:document.querySelector('#fishingFacts').textContent, warn:!!document.querySelector('#fishingFacts .warn'), note:document.querySelector('#fishingNote2').textContent})")
-    check('U3 시트: 장소·구역 구분(붉은 줄) · 표시 없다고 안전한 건 아니라는 안내', '선착장' in sh['facts'] and '구역 구분' in sh['facts'] and sh['warn'] and '안전하다는 뜻은 아니에요' in sh['note'], sh)
+    check('U3 시트: 장소·구역 구분(붉은 줄) · 자료 출처만(공통 주의는 ⓘ에)', '선착장' in sh['facts'] and '구역 구분' in sh['facts'] and sh['warn'] and '해양경찰청' in sh['note'], sh)
     E("document.querySelector('#fishingClose').click()")
     E("document.querySelector('#safeSpotChk').click()"); pg.wait_for_timeout(300)
     check('U4 연안사고 구역 스위치를 끄면 사라지고 저장됨', E("document.querySelectorAll('.fishingPin.k-safe').length") == 0 and E("__QA.pref('safeSpotsOn','')") == '0')

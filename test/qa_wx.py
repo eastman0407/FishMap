@@ -148,7 +148,7 @@ exec(src+'''
       const lim=o=>{const c={...base,...o}; return [__QA.scoreParts(c).wxCap, __QA.scoreGrade(__QA.shownScore(c.score)).t];};
       const html=__QA.scoreBoxHTML(__QA.scoreParts({...base,wxCap:true}));
       const pt=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('.pt')].map(e=>e.textContent);
-      return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮게 제한/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파도 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
+      return {capped:lim({wxCap:true}), notcapped:lim({}), pt, note:/위험한 날씨라 점수를 낮췄어요/.test(html), digits:pt.some(t=>/\d/.test(t)), plusminus:/[+−]\d|\/ \d/.test(html.replace(/<[^>]*>/g,' ').replace(/파도 [\d.]+m|바람 [\d.]+m\/s|\d+m 안|m\/s/g,''))};})()""")
     check('W9h 위험 날씨 상한 표시: wxCap 표시·약함, 점수 근거는 숫자 없이 5단계 말만, 제한 안내 문구', gw['capped'][0] is True and gw['capped'][1]=='약함' and gw['notcapped'][0] is False
           and gw['note'] and not gw['digits'] and not gw['plusminus'] and all(t in ('나쁨','아쉬움','보통','좋음','아주 좋음','도움','없음') for t in gw['pt']), gw)
     lv = E("[1,0.8,0.79,0.6,0.59,0.4,0.39,0.2,0.19,0].map(r=>__QA.SCORE_LEVELS[__QA.scoreLevel(r)])")

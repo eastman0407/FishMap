@@ -200,7 +200,7 @@ with sync_playwright() as playwright:
     page = open_record(browser, 390, False, [T0] + NEAR); page.on('pageerror', lambda e: errs.append(str(e)))
     page.locator('#logList>li').first.locator('[data-more]').click(); page.wait_for_timeout(400)
     fg = page.evaluate("""()=>{const d=document.querySelector('#logList>li .dtl');return {tag:(d.querySelector('.satTag')||{}).textContent,aria:(d.querySelector('.sat svg')||{getAttribute:()=>''}).getAttribute('aria-label'),txt:d.querySelectorAll('figure')[1].innerText}}""")
-    check('S39 근처 같은 물때 내 기록 3건 → 추정 화살표 + 추정 꼬리표 + 북동 + 실제와 다를 수 있다는 글', fg['tag'] == '추정' and '추정' in fg['aria'] and '북동' in fg['txt'] and '다를 수' in fg['txt'], fg)
+    check('S39 근처 같은 물때 내 기록 3건 → 추정 화살표 + 추정 꼬리표 + 북동 + 짐작했다는 글', fg['tag'] == '추정' and '추정' in fg['aria'] and '북동' in fg['txt'] and '짐작했어요' in fg['txt'], fg)
     sv = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))[0]")
     check('S40 추정 유속은 저장하지 않음(기록은 그대로 유속 없음)', sv.get('sp') is None and not sv.get('dir'), sv)
     page.locator('#dataMove').click(); page.wait_for_timeout(200); page.locator('#logCsv').click(); page.wait_for_timeout(400)
