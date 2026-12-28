@@ -51,6 +51,8 @@ with sync_playwright() as playwright:
     r = page.evaluate("()=>{const v=s=>{const e=document.querySelector(s); return getComputedStyle(e)}; return [v('#fCard .pointMetrics').flexDirection, v('#fCard .pointMetric:nth-child(2)').order, v('.ihead').flexWrap]}")
     check('H1 좁은 폰은 카드에서 유속이 먼저, 상세 머리글은 줄을 나눈다', r == ['column', '-1', 'wrap'], r)
     page.set_viewport_size({'width': 390, 'height': 772}); page.wait_for_timeout(600)
+    s = page.evaluate("()=>document.querySelector('#fishingSave').getAttribute('aria-haspopup')")
+    check('D3 사고 구역 창에는 저장 단추를 숨긴다', "hidden=point.k==='safe'" in (Path(__file__).parent.parent / 'app/src/main/assets/index.html').read_text(encoding='utf-8') and s == 'dialog')
     check('Z 화면 오류 없음', not errors, errors[:3])
     page.close(); browser.close()
 print(f'결과: {sum(results)}/{len(results)}')

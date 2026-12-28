@@ -512,7 +512,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .eErr,.phErr{margin:var(--space-2) 0 0;color:var(--danger-text);font-weight:700;font-size:calc(var(--fs-body)*var(--fs))}
 .eErr[hidden],.phErr[hidden]{display:none}
 #photoDup{display:flex;flex-direction:column;gap:var(--space-2);margin-top:var(--space-2)}
-#photoDup[hidden]{display:none}
+#photoDup[hidden]{display:none}#fishingSave[hidden]{display:none}
 #photoDup .btn{min-height:48px;height:auto;white-space:normal}
 #photoCount{margin:0 0 var(--space-2);font-weight:700;outline:none}
 #photoPanel .moveLead{margin:0 0 var(--space-3);line-height:1.5;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -10782,7 +10782,7 @@ function fishingOpen(point,trigger){
   FISHING.month=new Date(t0.getTime()+tMin*60000).getMonth()+1;
   FISHING.returnFocus=trigger?.getElement?.()||$('#q');
   $('#fishingName').textContent=point.name;
-  $('#fishingSave').textContent=findFav(point.lat,point.lng)?'저장한 자리 고치기':'이 자리 저장';
+  $('#fishingSave').textContent=findFav(point.lat,point.lng)?'저장한 자리 고치기':'이 자리 저장'; $('#fishingSave').hidden=point.k==='safe';
   const plain=!!point.plain, info=plainInfo(point);
   $('#fishingPanel').classList.toggle('plainSpot',plain);
   $('#fishingKind').textContent=info.kind;
