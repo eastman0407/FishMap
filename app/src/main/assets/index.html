@@ -2056,7 +2056,7 @@ html[data-theme=night] #pointDlg{
   #mapTime .mapTimeHead{grid-area:1/1}
   #mapTime .trow{display:contents}
   #mapTime .trow>.tl{grid-area:2/1;justify-self:start}
-  #mapTime .vday{grid-area:2/1;justify-self:end}
+  #mapTime .vday{display:none}   /* 날짜는 시각 글자에 이미 있다 — 겹치지 않게 */
   #mapTime .trow>:is(.play,.slw,#nowBtn){grid-area:1/2/3/3}
   #mapTime .trow>.play{justify-self:start}#mapTime .trow>.slw{margin-left:60px;width:auto;min-width:0;justify-self:stretch}#mapTime .trow>#nowBtn{justify-self:end}
   #mapTime:has(#nowBtn:not([hidden])) .trow>.slw{margin-right:96px}
@@ -8590,14 +8590,15 @@ function showRecPins(show){
 $('#recClear').onclick=()=>showRecPins(REC.pinsVisible===false);
 // 추천 번호가 지도에 남아 있는 동안에는 목록과 지우기를 지도에 둔다 (2026-12-29)
 var recChipT=0;
-function recChipSync(){recChipT=0; const el=$('#recChip'), n=REC.pinSource==='rec'&&REC.pinsVisible!==false?REC.layer.getLayers().filter(l=>l.getLatLng&&!l.getRadius).length:0;
+function recChipSync(){recChipT=0; const el=$('#recChip'), today=REC.pinSource==='today', n=today?(map.hasLayer&&!map.hasLayer(todayPins)?0:todayPins.getLayers().length):REC.pinSource==='rec'&&REC.pinsVisible!==false?REC.layer.getLayers().filter(l=>l.getLatLng&&!l.getRadius).length:0;
   el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${n}곳 ›`;
   const box=$('.mapbox').getBoundingClientRect(), f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=Math.round(under.getBoundingClientRect().bottom-box.top+8)+'px';}
 map.on('layeradd layerremove',()=>{if(!recChipT)recChipT=setTimeout(recChipSync,60);});
-$('#recChipList').onclick=()=>{haptic('tick'); openPlan();
+$('#recChipList').onclick=()=>{haptic('tick'); if(REC.pinSource==='today'){showMain('today',true);return;} openPlan();
   setTimeout(()=>{const sub=$('#recSub'), box=sub.closest('.pbox'), head=box.querySelector('.ptabs'); if(!sub.offsetParent)return;   // 조건 칸을 지나 결과가 바로 보이게
     box.scrollTop+=sub.getBoundingClientRect().top-(head?head.getBoundingClientRect().bottom:box.getBoundingClientRect().top)-8;},120);};
-$('#recChipHide').onclick=()=>{showRecPins(false); toastAct('추천 번호를 지웠어요','되돌리기',()=>showRecPins(true),5000);};
+$('#recChipHide').onclick=()=>{const today=REC.pinSource==='today', set=on=>{if(!today){showRecPins(on);return;} if(on)todayPins.addTo(map);else{map.removeLayer(todayPins);pinPopClose();} recChipSync();};
+  set(false); toastAct('추천 번호를 지웠어요','되돌리기',()=>set(true),5000);};
 $('#recList').addEventListener('click',recClick); kindBoxes();
 $('#recSort').value=pref('recSort','score');
 $('#recSort').onchange=()=>{setPref('recSort',$('#recSort').value); if($('#recSort').value==='near'&&!recMe())toast('내 위치를 켜면 가까운 순이에요',3000);
@@ -9276,7 +9277,7 @@ function drawTide(){
   G.sl.forEach(k=>{const x=X(k); xT.fillStyle=text; xT.fillRect(x-1.5,b0-3,3,b1-b0+6); put(`정조 ${fmt(G.m0+k*10)}`,x,true);});
   xT.fillStyle=MU; put('0시',X(0)+8); put('24시',X(144)-12);
   // 들물·날물 최대 (정조 사이 구간마다). 지형을 반영해 추정한 자리는 위 숫자와 기준이 달라 최대값을 적지 않고 띠의 출처를 밝힌다
-  const wide=hasF&&CONF.realData&&!!flowNow(sel.lat,sel.lng,tH())?.est;
+  const wide=hasF&&CONF.realData&&($('#info').classList.contains('noSlack')||!!flowNow(sel.lat,sel.lng,tH())?.est);
   if(wide){font(10.5); xT.fillStyle=MU; xT.textAlign='center'; xT.fillText('띠는 넓은 바다 예보예요. 이 자리와 다를 수 있어요.',PL+(TW-PL-PR)/2,167);}
   const cuts=wide?[]:[0,...G.sl.map(Math.round),144]; font(10.5); xT.textAlign='center';
   let lastR=-1e9;
@@ -9726,7 +9727,7 @@ async function searchLocal(q,seq,typing){
   const local=SPOTS.filter(s=>norm(s[0]).includes(term));
   // 가까운 곳부터 (내 위치, 없으면 지도 가운데 기준) · 거리도 함께 적는다 (2026-12-29)
   const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<1000?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
-  matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b));
+  matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
   const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
   const like=typing&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
