@@ -6882,7 +6882,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div></div>`;
-  $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
+  $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); followAway(b.la,b.lo); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 async function buildPlan(){
@@ -9620,7 +9620,7 @@ function followStart(quiet=false){
 }
 // 지도를 직접 움직이거나 다른 지점을 고르면 '현위치 이동' 강조(.on)를 끈다. (검토 4: .on이 안 꺼지던 결함)
 function locDim(){ if(!FOLLOW.on) $('#locBtn').classList.remove('on'); }
-function mapDragFeedback(){
+function mapDragFeedback(){ revealSeq++;
   if(FOLLOW.on&&!FOLLOW.panning){
     if(!fishSession)followStop('지도를 움직여서 따라가기를 껐어요');
     else if(!FOLLOW.camFree){FOLLOW.camFree=true; setPref('camFree',String(fishSession.started)); followMark(); toast('지도 따라가기를 멈췄어요\n물 차오름 경고는 계속 켜져 있어요',2500);}   // 2026-12-18: 낚시 중엔 위치 추적(경고)은 두고 지도 자동 이동만 멈춘다
@@ -9629,14 +9629,15 @@ function mapDragFeedback(){
 map.on('dragstart',mapDragFeedback);
 // 다른 곳을 골라 지도를 옮길 때도 직접 끈 것처럼 따라가기를 푼다. 안 풀면 다음 위치 신호가 내 자리로 끌어온다 (2026-12-29)
 // 고른 자리로 옮긴 뒤 핀이 자리 카드 뒤에 숨으면 카드 위로 올린다
-function revealAfterJump(){ map.once?.('moveend',()=>setTimeout(()=>{
+let revealSeq=0;
+function revealAfterJump(){ const seq=++revealSeq; map.once?.('moveend',()=>setTimeout(()=>{ if(seq!==revealSeq)return;
   const card=$('#fCard'); if(!sel||!card.classList.contains('show'))return;
   const r=card.getBoundingClientRect(), box=$('#map').getBoundingClientRect(), pt=map.latLngToContainerPoint?.([sel.lat,sel.lng]); if(!pt)return;
   const x=box.left+pt.x, y=box.top+pt.y, top=$('.top').getBoundingClientRect().bottom+28;
   if(x<r.left||x>r.right||y<r.top-8||y>r.bottom||r.top-top<24)return;
   map.panBy?.([0,y-(top+r.top)/2],{animate:!RM()});
 },120)); }
-function followAway(la,lo){ revealAfterJump(); if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300))mapDragFeedback(); }
+function followAway(la,lo){ revealAfterJump(); if(FOLLOW.on&&!(FOLLOW.fix&&distM(la,lo,FOLLOW.fix.lat,FOLLOW.fix.lng)<300)){FOLLOW.panning=false; mapDragFeedback();} }
 $('#locBtn').onclick=()=>{
   const todayPoint=todayChoice('location');
   if(!navigator.geolocation){toast('이 브라우저는 위치를 못 써요');return;}
@@ -12958,7 +12959,7 @@ $('#todayOpenMap').onclick=()=>{
   const {lat,lng}=place;
   haptic('tick');
   openMapFromToday(); showMain('map',true);
-  map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
+  followAway(lat,lng); map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
 };
 $('#mapWxWarning').onclick=()=>{
   // 오늘 탭은 '오늘 자리·지금'의 경고다. 지도 가운데나 시간 막대가 다르면 지도에서 본 경고를 그대로 읽어 준다.
