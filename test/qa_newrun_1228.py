@@ -7,7 +7,8 @@ RUN = """async mode=>{const R=__QA.ROMS, A=1798329600000, B=A+86400000, w=ms=>ne
   const keep={f:R.fetchCell,k:R.key,m:R.mem,r:R.run,t:R.runOf}, asked={}; let out=false;
   R.mem=new Map(); R.run=A; R.key=()=>'x'; R.runOf=i=>i[0].run;
   R.fetchCell=async b=>{const k=b.w; asked[k]=(asked[k]||0)+1; const late=k===3; if(late)await w(60);
-    if(late)out=true; if(mode==='down'&&out&&!late)throw new Error('끊김');
+    if(late)out=true; if(out&&!late){if(mode==='down')throw new Error('끊김');}
+    if(mode==='other'&&out&&!late){setTimeout(()=>R.mem.set('c'+k,{at:Date.now(),ttl:6e5,items:[{run:B,k}],run:B}),k===1?20:9e5); await w(k===1?5:60); throw new Error('끊김');}
     return {all:[{run:out?B:A,k}],total:1,pages:1,cached:false,ageMin:0,urls:[],mixed:false};};
   const cells=[1,2,3].map(k=>({key:'c'+k,b:{w:k},pages:1})); let r,err='';
   try{r=await R.load(cells);}catch(e){err=String(e);}
@@ -23,6 +24,8 @@ with sync_playwright() as playwright:
     check('A2 새 예보로 받은 칸은 다시 묻지 않는다', r['asked']['3'] == 1, r['asked'])
     r = page.evaluate(RUN, 'down')
     check('A3 다시 받지 못하면 못 받은 칸이라고 알린다', sorted(r['failed'] or []) == ['c1', 'c2'] and r['runs'] == [1], r)
+    r = page.evaluate(RUN, 'other')
+    check('A4 그사이 다른 요청이 받아 둔 칸은 못 받은 칸으로 세지 않는다', r['failed'] == ['c2'] and r['runs'] == [1, 1], r)
     errors = [e for e in errors if '칸 이름을 못 찾음: run, k' not in e]   # 위의 가짜 칸을 화면이 읽은 것
     check('Z 화면 오류 없음', not errors, errors[:3])
     browser.close()

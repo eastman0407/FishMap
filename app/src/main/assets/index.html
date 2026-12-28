@@ -3272,6 +3272,7 @@ const ROMS={
     // 받는 사이 새 회차가 나오면 먼저 받은 칸은 버려진다. 그 칸만 다시 받아야 '유속 예보가 없어요'로 잘못 남지 않는다 (2026-12-28)
     for(let n=0;n<2;n++){const old=cells.map((c,k)=>k).filter(k=>!errs[k]&&got[k]?.length&&!(ROMS.mem.get(cells[k].key)?.run>=ROMS.run)); if(!old.length)break;
       for(const k of old)got[k]=null; await runAll(old);}
+    cells.forEach((c,k)=>{const m=errs[k]&&ROMS.mem.get(c.key); if(m&&m.items.length&&m.run>=ROMS.run){got[k]=m.items;errs[k]=null;}});   // 그사이 다른 요청이 받아 둔 칸은 못 받은 것이 아니다
     bad=cells.map((c,k)=>k).filter(k=>errs[k]);
     const flat=got.filter(Boolean).flat();
     if(!flat.length&&bad.length)throw errs[bad[0]];
@@ -12117,14 +12118,16 @@ function renderFish(){
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
-  const v=coastal&&CONF.realData?flowNow(place.lat,place.lng,th):null;
+  let v=coastal&&CONF.realData?flowNow(place.lat,place.lng,th):null;
+  // 분마다 다시 계산하는 동안 넓은 바다 예보가 끼어 '계산 어려움'과 숫자가 오가지 않게, 계산이 어려운 자리였으면 45초까지 그대로 둔다 (2026-12-28)
+  { const k=place.lat+','+place.lng; if(v&&!v.wait&&!v.pend)fishData.stuck=v.stuck?{k,at:Date.now()}:null; else if(v&&fishData.stuck?.k===k&&Date.now()-fishData.stuck.at<45000)v={...v,stuck:true}; }
   $('#fishKey').hidden=CONF.realData;
   const text={
     fishPlace:place.name,fishTimingTitle:title,fishTimeValue:time,fishTimeUnit:unit,fishTimeInfo:info,fishSafety:safety,
     fishFlowLbl:next?`지금 유속 · ${next.hi?'들물':'날물'}`:'지금 유속',
     fishHeight:water==null?'':`물 ${water.toFixed(1)} m`,
     fishRockHeight:rock?`바위 ${(-rock.d).toFixed(1)} m`:'',
-    fishFlow:v?.pend?'계산 중':v?.stuck?'계산 어려움':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)}${Math.hypot(v.vE,v.vN)<0.01?'':` ${dirName(bearing(v.vE,v.vN))}쪽`}`:
+    fishFlow:v?.stuck?'계산 어려움':v?.pend?'계산 중':v?`${v.est?'약 ':''}${spdText(Math.hypot(v.vE,v.vN),displaySpeed(Math.hypot(v.vE,v.vN))<1?2:undefined)}${Math.hypot(v.vE,v.vN)<0.01?'':` ${dirName(bearing(v.vE,v.vN))}쪽`}`:
       !coastal?blocked:fishShort(forecastMissing('유속 예보',RD.loading,flowNoneAt(place))),
     fishWindOld:wxOld(wind),
     fishWind:wind?windText(th,wind):!coastal?blocked:fishShort(forecastMissing('바람 예보',fishData.pending?.wind))
