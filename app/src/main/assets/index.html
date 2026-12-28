@@ -2068,6 +2068,15 @@ html[data-theme=night] #pointDlg{
 #fCard #fcStar{right:56px}
 #fCard #fcGraph,#fCard #fcNav,#fCard #fcNearRec{min-height:48px}
 #fCard #fcSetToday{height:48px;min-height:48px}
+/* 좁은 폰(320): 카드가 낮아 아래 줄이 잘린다 → 유속을 정조보다 먼저, 단추 글자는 다 보이게, 옆 단추는 이름이 넘치지 않게 (2026-12-29) */
+@media (max-width:349px){
+  #fCard .pointMetrics{display:flex;flex-direction:column}#fCard .pointMetrics>.pointMetric:nth-child(2){order:-1}
+  #fCard #fcSetToday::after{display:none}
+  html[data-fs] #fCard #fcSetToday,#fCard #fcSetToday{font-size:11px;letter-spacing:-.05em;padding-inline:8px;max-width:calc(100% - 100px)}
+  .ihead{flex-wrap:wrap;justify-content:flex-end}.ihead .nm{flex:1 0 100%}
+  #fCard .timeMul{display:none}
+  .side .ibtn,.side.under .ibtn{width:56px;letter-spacing:-.04em;white-space:nowrap}
+}
 #iNear,#detailNear{white-space:pre-line}
 .keyFree{margin:0 0 var(--space-3);line-height:1.6;color:var(--text)}
 </style>
