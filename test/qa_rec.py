@@ -75,7 +75,7 @@ exec(src+'''
     import re as _re
     sub=E("document.querySelector('#recSub').textContent")
     check('R9 줄마다 승부시간과 만조·간조 · 날짜는 머리에',
-          len(lines)>=5 and all(_re.search(r'\d\d:\d\d~\d\d:\d\d', l) and ('만조 ' in l or '간조 ' in l) for l in lines) and d0+'(' in sub,
+          len(lines)>=5 and all(_re.search(r'\d\d:\d\d–\d\d:\d\d', l) and ('만조 ' in l or '간조 ' in l) for l in lines) and d0+'(' in sub,
           [lines[:2] or NOREC, sub[:40]])
     check('R10 위치는 읍·면·동 이름 (사천시 안의 동네)', all(n and n in ['향촌동','동서금동','동서동','남양동','서포면','곤양면','선구동','용현면','사남면','축동면'] for n in names) and all(any(n in t for t in items) for n in names), names)
     kinds=E("__QA.REC.res.pick.map(c=>c.kind)"); st=E("__QA.REC.res.str")

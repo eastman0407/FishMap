@@ -86,7 +86,7 @@ exec(src+'''
     check('U8 자리·위치 없으면 큰 입질 버튼이 안내', '내 위치' in t and E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').length")==n0, t)
     E("__QA.placeMe(34.93,128.06,20)"); E("document.querySelector('#biteFab').click()")
     L1=E("JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]')")
-    check('U9 내 위치가 있으면 그 자리로 입질 기록', len(L1)==n0+1 and abs(L1[0]['lat']-34.93)<1e-3 and L1[0]['name']=='내 위치', L1[0] if L1 else None)
+    check('U9 내 위치가 있으면 그 자리로 입질 기록', len(L1)==n0+1 and abs(L1[0]['lat']-34.93)<1e-3 and L1[0]['name'].endswith('앞바다'), L1[0] if L1 else None)
     # 박스 겹침 (폰 390x844)
     box=E("['#nowCard','.side','#biteFab','.legend','.top'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [q,r.left,r.top,r.right,r.bottom]})")
     def ov(a,b): return not (a[3]<=b[1] or b[3]<=a[1] or a[4]<=b[2] or b[4]<=a[2])

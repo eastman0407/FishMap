@@ -1792,6 +1792,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishWaterGauge{display:block;width:100%;height:14px;margin-top:8px}
 #fishWaterGauge::-webkit-meter-bar{background:var(--panel-highlight);border:0}
 #fishWaterGauge::-webkit-meter-optimum-value{background:var(--status-score)}
+#fishTimeInfo,#tideSub{white-space:pre-line}
 #fishSafety{color:var(--danger-text);font-weight:700}
 #fishWater{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px}
 #fishWater[hidden],#fishWaterGauge[hidden],#fishLocationCard[hidden]{display:none}
@@ -2503,7 +2504,7 @@ html[data-theme=night] #pointDlg{
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="letters"></span> 글자 크기</span><div class="tseg" id="fontSeg" role="group" aria-label="글자 크기"><button class="btn btn--secondary" data-fs="s">작게</button><button class="btn btn--secondary" data-fs="m">보통</button><button class="btn btn--secondary" data-fs="l">크게</button></div></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="display"></span> 화면 모드</span><div class="tseg" id="themeSeg" role="group" aria-label="화면 모드"><button class="btn btn--secondary" data-t="system" aria-label="자동 · 폰 설정대로"><span data-chart-icon="system"></span> 자동</button><button class="btn btn--secondary" data-t="light"><span data-chart-icon="sun"></span> 밝게</button><button class="btn btn--secondary" data-t="dark"><span data-chart-icon="moon"></span> 어둡게</button><button class="btn btn--secondary" data-t="night"><span data-chart-icon="night"></span> 밤낚시</button></div></div>
     <div class="namebox"><label class="zoomSetting"><input type="checkbox" id="zoomButtonsChk"> 지도에 확대·축소 단추 표시</label></div>
-    <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label><input type="checkbox" id="hapChk" aria-label="누를 때 진동" aria-describedby="hapNote" style="width:auto;height:auto"> <span data-chart-icon="vibrate" aria-hidden="true"></span><span>누를 때 진동</span><small id="hapNote">물 차오름 경고는 꺼도 울려요</small></label></div>
+    <div class="namebox" id="hapticSettings" style="margin-top:var(--space-3)"><label><input type="checkbox" id="hapChk" aria-label="누를 때 진동" aria-describedby="hapNote" style="width:auto;height:auto"> <span data-chart-icon="vibrate" aria-hidden="true"></span><span>누를 때 진동</span><small id="hapNote">물 차오름 경고 진동은 그대로예요</small></label></div>
     <h4 class="setT">물때와 유속</h4>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))"><br>같은 날도 방식에 따라 이름이 달라요.<br>자동: 서해 7물식, 그 밖 8물식</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="kn">노트(kn)</option></select></div>
@@ -2559,12 +2560,12 @@ html[data-theme=night] #pointDlg{
     <div class="sgroups">
       <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 예보 연결</span><em id="sumKey"></em></summary><div class="sbody">
     <p class="keyFree"><b>키 없이 바로 쓸 수 있어요.</b></p>
-    <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (선택 — 서버가 안 될 때 사용)</div>
+    <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (예보가 안 나올 때)</div>
     <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
     <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
-    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택 — 비우면 서버로 받아요)</div>
+    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택)</div>
     <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
-    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">수산과학원 수온 키 (선택 — 섬·만 안쪽 실측 보정)</div>
+    <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">수산과학원 수온 키 (선택)</div>
     <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn btn--primary" id="keySave" style="flex:1">저장</button>
@@ -6480,7 +6481,7 @@ function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
   const nx=tideExtremes(ser,now,now+30*3600e3)[0], dd=new Date(d0), md=mulddae(now,isWestSea(c.lat,c.lng));
   $('#tideTitle').firstChild.nodeValue=`${dd.getMonth()+1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${st.n} 조석 `;
   const ph=tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now);
-  $('#tideSub').textContent=`음 ${md.ld}일 · ${mulWord(md.name)}`+(ph?` · 지금 ${ph.name}`:'')+(st.bed?` · 기준항 ${st.n}${st.josi?` (시간 ${st.josi}`+(isFinite(st.jogo)?`·높이 ×${st.jogo.toFixed(2)}`:'')+')':''} 보정`:st.km!=null?` · 관측소까지 ${st.km<1?'1km 안':`약 ${st.km.toFixed(0)}km`}`:'');
+  $('#tideSub').textContent=`음 ${md.ld}일 · ${mulWord(md.name)}`+(ph?` · 지금 ${ph.name}`:'')+(st.bed?` · 기준항 ${st.n}${st.josi?` (시간 ${st.josi}`+(isFinite(st.jogo)?`·높이 ×${st.jogo.toFixed(2)}`:'')+')':''} 보정`:st.km!=null?`\n관측소까지 ${st.km<1?'1km 안':`약 ${st.km.toFixed(0)}km`}`:'');
   $('#tideList').innerHTML=ex.length?ex.map(e=>`<li class="${e.ms<now?'past':''}${nx&&Math.abs(e.ms-nx.ms)<60000?' next':''}"><span>${uiI(e.hi?'hi':'lo',' tideDir '+(e.hi?'hi':'lo'))}${e.hi?' 만조':' 간조'} ${hhmm(e.ms)}${nx&&Math.abs(e.ms-nx.ms)<60000?' · 다음':''}</span><span>${e.h.toFixed(2)} m</span></li>`).join(''):'<li>이날 자료가 없어요</li>';
   const input=$('#tideCastTime'), saved=pref('tideCastTime','');
   input.value=Date.parse(saved)>=d0?saved:fmtLocal(now);
@@ -6976,7 +6977,7 @@ function fishStatsBlock(records){const by=new Map(); for(const r of records){con
     const hd=document.createElement('div'); hd.className='fsHd'; const src=fishThumb(f); if(src){const im=document.createElement('img'); im.src=src; im.alt=''; im.width=64; im.height=32; hd.append(im);} else {const im=document.createElement('span'); im.className='fsNo'; im.setAttribute('aria-hidden','true'); im.innerHTML=FISH_ICON; hd.append(im);}   // 사진 없는 어종도 줄이 맞게
     const nm=document.createElement('b'); nm.textContent=f; const ct=document.createElement('em'); ct.textContent=n+'건'; hd.append(nm,ct);
     const bar=document.createElement('i'); bar.style.width=Math.max(3,Math.round(n/mx*100))+'%'; bar.setAttribute('aria-hidden','true'); const bw=document.createElement('div'); bw.className='fsBar'; bw.append(bar);
-    const note=document.createElement('small'); if(n>=3){const m=top(rs,r=>r.mul,''), p=top(rs,r=>{const g=phaseUse(r); return g==="들물"||g==="날물"?g:null}); const bits=[m,p].filter(Boolean); note.textContent=bits.length?bits.join(' · '):'물때는 아직 고르지 않아요';} else note.textContent='3건부터 잘 나온 물때를 보여 줘요';
+    const note=document.createElement('small'); if(n>=3){const m=top(rs,r=>r.mul,''), p=top(rs,r=>{const g=phaseUse(r); return g==="들물"||g==="날물"?g:null}); const bits=[m,p].filter(Boolean); note.textContent=bits.length?bits.join(' · '):'물때는 아직 고르지 않아요';} else note.textContent='3건부터 자주 나온 물때를 보여 줘요.';
     row.append(hd,bw,note); box.append(row);}
   if(none){const q=document.createElement('p'); q.className='csNote'; q.textContent=`어종을 안 적은 기록 ${none}건은 세지 않았어요.`; box.append(q);}
   return box;}
@@ -11182,7 +11183,7 @@ function patBias(c,P){if(!P||!P.ready||!c.best)return 0; let b=0; const sp=c.bes
   return b;}
 const hrPart=h=>(h%=24)<1||h>=21?'밤':h<6?'새벽':h<12?'오전':h<18?'낮':'저녁';
 const hrTxt=h=>`${hrPart(h)} ${h%12||12}시`;
-const hrSpan=(a,b)=>`${hrTxt(a)}~${hrPart(a)===hrPart(b)?`${b%12||12}시`:hrTxt(b)}`;
+const hrSpan=(a,b)=>`${hrTxt(a)}–${hrPart(a)===hrPart(b)?`${b%12||12}시`:hrTxt(b)}`;
 function renderPat(){const box=$('#logPat'); if(!box)return; const P=myPattern((sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())):loadLog()).filter(wayIn));
   if(!P.ready){box.innerHTML=P.n?`<div class="pat"><div class="note">기록 ${P.n}번 · ${PAT_MIN}번이 되면 패턴을 보여 드려요</div><div class="prog" role="progressbar" aria-valuenow="${P.n}" aria-valuemax="${PAT_MIN}"><i style="width:${Math.round(P.n/PAT_MIN*100)}%"></i></div><div class="note"><span class="nw">잡으면 ${BITE_KEY}를 누르세요.</span><span class="nw">물때·유속·수온은 저절로 적혀요.</span></div>${patTog()}</div>`:''; patTogBind(); return;}
   const tot=Object.values(P.g).reduce((x,y)=>x+y,0)||1;
@@ -12087,7 +12088,7 @@ function renderFish(){
     title='바위가 잠길 때까지';
     time=String(Math.ceil((rock.ms-now)/60000));
     unit='분';
-    info=`${fishWhen(rock.ms)} 잠김 예상\u00a0· ${tide.st.n} 기준`;
+    info=`${fishWhen(rock.ms)} 잠김 예상\n${tide.st.n} 조석 예보 기준`;
     safety=rockLeaveText(rock,now);
   }else{
     if(next){
@@ -12946,7 +12947,7 @@ const HELP={
   slack:['다음 정조',['고른 시각 뒤에 물살이 약해지는 때예요.','완전히 멈추지 않을 수도 있어요.']],
   sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽 흐름 계산에 바람을 더해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
   spots:['낚시 자리',['켜면 갯바위·방파제·어항을 핀으로 보여 줘요.','핀을 누르면 자세히 볼 수 있어요.','‘2곳’ 네모는 여러 자리를 모은 것이에요. 누르면 확대해요.','붉은 !는 연안사고 구역이에요.']],
-  safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'표시가 없어도 현장 안내판을 확인하세요.']],
+  safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'표시 없는 곳도 안내판을 보세요.']],
   shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
   pat:['잘 잡힌 때',['내 기록에서 자주 잡은 조건이에요.','앞으로도 잡힌다는 뜻은 아니에요.']],
   est:['짐작한 들물·날물도 세기',['사진 기록의 들물·날물은 조석표로 짐작한 값이에요.','켜면 ‘잘 잡힌 때’와 통계에 함께 세요.']],

@@ -228,7 +228,7 @@ with sync_playwright() as playwright:
     page.wait_for_function("__QA.TIDE.cur?.st.c==='DT_0005'")
     page.locator('#fishResume').click()
     check('C12a 다른 관측소 지점으로 이동해도 고정 장소의 잠김 예보 유지',
-          '삼천포 기준' in read(page, '#fishTimeInfo') and read(page, '#fishTime') == '55분')
+          '삼천포 조석 예보 기준' in read(page, '#fishTimeInfo') and read(page, '#fishTime') == '55분')
     check('C13 돌아가면 같은 장소, 뒤로가기는 출조 유지', read(page, '#fishPlace') == '삼천포항'
           and page.evaluate('window.__onBack()') and visible(page, '#fishResume'))
     page.locator('#fishResume').click()
