@@ -6072,7 +6072,8 @@ function banLegSoon(){ const el=document.getElementById('banLegSoon'); if(!el)re
   el.innerHTML='<span class="bl">'+banIconSvg(z)+'<b style="color:var(--map-limit-text)">어항 '+ym+' 금지 예정</b>'+banRuleSvg(z)+'</span>'
     +'<span class="bl">추정 범위 · 현장 확인</span>'; }
 function banPopup(z){ const eff=z.e?` · ${z.e}${banSoon(z)?'부터 낚시금지 예정':' 시행'}`:'';
-  toast(`${z.n||'(이름 없음)'}\n${banShort(z)}${eff}\n현장 안내판을 확인해 주세요`,5000); }
+  const msg=`${z.n||'(이름 없음)'}\n${banShort(z)}${eff}\n현장 안내판을 확인해 주세요`; if(toast(msg,5000))return;
+  const t=$('#toast'), d=document.createElement('div'); d.className='banLine'; d.style.whiteSpace='pre-line'; d.textContent=msg; t.querySelector('.banLine')?.remove(); t.prepend(d); }
 async function drawBan(){
   banLayer.clearLayers();
   if(!BAN.on&&!BAN.risk)return;
@@ -6506,6 +6507,7 @@ placeSide();
 function openTidePanel(tide=TIDE.cur,c=map.getCenter()){
   if(!tide){toast(TIDE.err||'조석 예보를 아직 못 받았어요',3000);return;}
   const {ser,st}=tide, d0=tideDay(), now=Date.now(), ex=tideExtremes(ser,d0,d0+86400e3);
+  $('#tidePanel').dataset.day=d0;
   const nx=tideExtremes(ser,now,now+30*3600e3)[0], dd=new Date(d0), md=mulddae(now,isWestSea(c.lat,c.lng));
   $('#tideTitle').firstChild.nodeValue=`${dd.getMonth()+1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${st.n} 조석 `;
   const ph=tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now);
@@ -7182,7 +7184,8 @@ function biteSave(lat,lng,name,conditions,extra,said='기록했어요'){const a=
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng,a[0].t); if(fishSession)renderFish();
   const saved=a[0].t;
-  if(toastAct(`${hhmm(saved)} 히트! ${said}${name?'\n'+name:''}`,'어종·메모 적기',()=>logNote(saved)))$('#toast').dataset.record='1'; haptic('done'); try{splash();}catch(e){} return a[0];}
+  if(toastAct(`${hhmm(saved)} 히트! ${said}${name?'\n'+name:''}`,'어종·메모 적기',()=>logNote(saved))){const t=$('#toast'), u=document.createElement('button'); t.dataset.record='1';
+    u.type='button'; u.className='undo'; u.textContent='되돌리기'; u.onclick=e=>{e.stopPropagation(); const b=loadLog(), i=b.findIndex(r=>r.t===saved); if(i>=0){b.splice(i,1); if(!saveLog(b))return;} renderLog(); drawLogPins(); if(fishSession)renderFish(); toast('방금 기록을 지웠어요',2000);}; t.append(u);} haptic('done'); try{splash();}catch(e){} return a[0];}
 // 한 번 누르려다 두 번 눌린 것(0.4초 안)은 한 번으로 본다
 const TAP={at:-1e9}, tapOnce=f=>()=>{const n=performance.now(); if(n-TAP.at<400)return; TAP.at=n; const was=loadLog().length; f(); if(loadLog().length===was&&$('#biteAsk').style.display!=='flex')TAP.at=-1e9;};   // 안내만 뜬 누름은 다음 누름을 막지 않는다
 $('#biteFab').onclick=tapOnce(()=>biteDo());
@@ -9564,6 +9567,7 @@ function dayRoll(back){
   location.reload(); return true;
 }
 setInterval(()=>dayRoll(false),15000);
+setInterval(()=>{const p=$('#tidePanel'); if(p.classList.contains('show')&&!document.hidden&&+p.dataset.day!==tideDay())openTidePanel();},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dayRoll(true))weekRetry();});
 function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on)); btn.setAttribute('aria-label',on?'재생 멈추기':'예보 시간 재생');}
 $('#play').onclick=()=>{NOWF.on=false;setPlaying(!playing);if(playing&&tMin>=TR()[1])setT(TR()[0]);};
@@ -10199,7 +10203,7 @@ async function openComparison(retry){
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
 // 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
-$('#timeGo').onclick=()=>{haptic('tick'); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), now10=Math.min(1430,Math.round((tMin-day*1440)/10)*10);
+$('#timeGo').onclick=()=>{haptic('tick'); if(playing)setPlaying(false); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), now10=Math.min(1430,Math.round((tMin-day*1440)/10)*10);
   $('#timeDay').innerHTML=Array.from({length:8},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
   const mins=Array.from({length:48},(_,i)=>i*30); if(!mins.includes(now10)){mins.push(now10); mins.sort((a,b)=>a-b);}
   $('#timeHour').innerHTML=mins.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
