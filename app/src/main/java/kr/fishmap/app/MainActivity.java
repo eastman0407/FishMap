@@ -688,7 +688,7 @@ public class MainActivity extends Activity {
                     if (f == null) return "err:folder";
                     try (java.io.OutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
                     Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".cam", f);
-                    i.setType(name.endsWith(".csv") ? "text/csv" : name.endsWith(".json") ? "application/json" : "text/plain");
+                    i.setType(name.endsWith(".csv") ? "text/*" : name.endsWith(".json") ? "application/json" : "text/plain");
                     i.putExtra(Intent.EXTRA_STREAM, u);
                     i.setClipData(android.content.ClipData.newRawUri(name, u));
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
