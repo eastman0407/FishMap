@@ -9490,7 +9490,7 @@ function offShow(off){$('#offBar').classList.toggle('show',!!off); offText(); if
 function offText(){const at=RD.receivedAt, el=$('#offBar small'); if(!el)return; if(!at){el.textContent='저장된 예보만 보여요';return;}
   const d=new Date(at), hm=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   el.textContent=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${hm}까지 받은 예보예요`;}
-window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); for(const l of [sat,satLabel,street,esriSat,esriLbl])if(l?.getContainer?.()?.querySelector('img:not(.leaflet-tile-loaded)'))l.redraw();   // 끊겨서 비어 있는 지도 조각만 다시 받는다 for(const c of ROMS.mem.values())if(c.old)c.at=0;   // 끊긴 동안 쓴 옛 저장본은 다시 받는다
+window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); for(const l of [sat,satLabel,street,esriSat,esriLbl])if(l?.getContainer?.()?.querySelector('img:not(.leaflet-tile-loaded)'))l.redraw();   /* 끊겨서 비어 있는 지도 조각만 다시 받는다 */ for(const c of ROMS.mem.values())if(c.old)c.at=0;   // 끊긴 동안 쓴 옛 저장본은 다시 받는다
   try{requestReal();}catch(e){}});
 if(navigator.onLine===false)setTimeout(()=>offShow(true),0);
 // 숫자가 바뀔 때만 굴러 올라감 (재생 중·움직임 줄이기면 바로 바꿈)
