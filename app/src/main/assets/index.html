@@ -7355,7 +7355,7 @@ function biteDo(){const P=sel&&sel.name!=='내 위치'?sel:null, me=meNow();
     toast(LOCQ.busy?'내 위치를 찾는 중이에요 · 잠시 뒤 다시 눌러 주세요':'지도에서 자리를 누르거나\n내 위치를 켜 주세요',3000); return null;}
   if(!me){if(LOCQ.busy)toast('GPS를 찾는 중이에요\n찍은 자리로 기록해요','안내'); return biteSave(P.lat,P.lng,P.name);}
   const d=distM(P.lat,P.lng,me.lat,me.lng); if(d<=BITE_NEAR_M)return biteSave(P.lat,P.lng,P.name);
-  biteAsk(P,me,d); return 'ask';}
+  const at=Date.now(); biteAsk(P,me,d,k=>k==='p'?biteSave(P.lat,P.lng,P.name,undefined,{t:at}):biteSave(me.lat,me.lng,'내 위치',undefined,{t:at})); return 'ask';}   /* 고르는 동안 시간이 지나도 누른 시각으로 */
 function closeBiteAsk(){TAP.at=-1e9; const box=$('#biteAsk');box.style.display='none';box._trigger?.focus();box._trigger=null;}
 function biteAsk(P,me,d,pick){const box=$('#biteAsk'); $('#biteAskMsg').textContent=`찍은 자리와 지금 내 위치가 ${d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'} 떨어져 있어요. 어디에 기록할까요?`;
   $('#biteP').innerHTML=chartIcon('pin')+' 찍은 자리 · '+escH(P.name); $('#biteMe').innerHTML=uiI('me')+' 지금 내 위치';
