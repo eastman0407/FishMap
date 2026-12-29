@@ -7686,7 +7686,7 @@ function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; if(!draft&&l
   li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기'; li._e0=logEditVals(li);
   if(draft){const f=[...e.querySelectorAll('input[type=text]')]; f.forEach((x,k)=>{x.value=draft.v[k]??x.value;}); if([...e.querySelectorAll('[data-extra] input')].some(x=>x.value))e.querySelector('[data-extra]').open=true; waySync(e); if(draft.ph!==undefined){li._ph=draft.ph; const pick=e.querySelector('[data-phpick]'); pick.textContent=draft.ph?'사진 바꾸기':'사진 붙이기'; if(!draft.ph)e.querySelector('[data-phdel]')?.remove();} if(draft.at>=0)f[draft.at]?.focus({preventScroll:true}); return;}
   if(!r.fish)e.querySelector('input:not([hidden])').focus();}   // 어종이 있으면 자판을 먼저 띄우지 않는다
-function logEditClose(li){li.classList.remove('editing'); if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; (li.classList.contains('open')?b:li.querySelector('[data-more]')).focus({preventScroll:true});}}
+function logEditClose(li){li.classList.remove('editing'); li._phN=(li._phN||0)+1; if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; (li.classList.contains('open')?b:li.querySelector('[data-more]')).focus({preventScroll:true});}}
 function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySelector('.edt'), err=e.querySelector('.eErr');
   const v=k=>(e.querySelector(`[data-e="${k}"]`)||{}).value||'', c=k=>(e.querySelector(`[data-cb="${k}"]`)||{}).value||'';
   const lureRaw=c('lure').trim(), lure=normLure(lureRaw);
@@ -7838,7 +7838,8 @@ $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length
 function photoLastPlace(){const w=PHOTO_ST.last; if(!w||PHOTO_ST.gps)return; const k=PHOTO_ST.places.findIndex(p=>cmpSame(p,w)), sel=$('#photoPlace');
   if(k<0)sel.add(new Option(w.name||'앞 사진 자리','last'),1);   // 배가 움직였을 수 있어 '내 위치'를 다시 읽지 않고 앞 사진의 자리를 그대로 쓴다
   sel.value=k<0?'last':'p'+k; $('#photoName').value=PHOTO_ST.autoName=k<0?w.name:PHOTO_ST.places[k].name||''; $('#photoTimeMsg').textContent+='\n자리는 앞 사진과 같게 골랐어요.';}
-async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; PHOTO_ST.manual=false; $('#photoSave').disabled=true; photoDupHide(); photoCountShow();
+const photoLock=on=>{for(const x of $('#photoBody').querySelectorAll('input,select,textarea,[data-fish]'))x.inert=on;};   // 다음 장을 읽는 동안 적은 글이 지워지지 않게
+async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; const seq=PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; PHOTO_ST.manual=false; $('#photoSave').disabled=true; photoLock(true); photoDupHide(); photoCountShow();
   try{
   try{info=exifRead(await f.slice(0,262144).arrayBuffer());}catch(x){}
   if(seq!==PHOTO_ST.seq)return;
@@ -7848,7 +7849,7 @@ async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; co
   if(PHOTO_ST.bad){const err=$('#photoErr'); err.textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); err.hidden=false;}
   }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=''; $('#photoThumb').removeAttribute('src'); $('#photoErr').textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); $('#photoErr').hidden=false;}}
   if(seq!==PHOTO_ST.seq)return;
-  $('#photoSave').disabled=false; $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
+  $('#photoSave').disabled=false; photoLock(false); $('#photoPanel .pbox').scrollTop=0; if(PHOTO_ST.n)$('#photoCount').focus({preventScroll:true});}
 // 지난 조과를 적을 때 지금 서 있는 곳이 그 기록의 자리로 잘못 들어가지 않게, 저절로 고른 '내 위치'만 푼다 (2026-12-28)
 $('#photoTime').addEventListener('change',()=>{const t=new Date($('#photoTime').value).getTime();
   if(PHOTO_ST.manual&&PHOTO_ST.autoMe&&$('#photoPlace').value==='me'&&Math.abs(Date.now()-t)>2*3600e3){PHOTO_ST.autoMe=false; $('#photoPlace').value=''; $('#photoTimeMsg').textContent='지난 기록이라 자리를 비웠어요. 골라 주세요.';}});
@@ -7856,7 +7857,7 @@ $('#photoPlace').onchange=()=>{PHOTO_ST.autoMe=false; const v=$('#photoPlace').v
   if(p)el.value=PHOTO_ST.autoName=p.name||''; else if(PHOTO_ST.autoName&&el.value===PHOTO_ST.autoName)el.value='';};   // 자리를 바꾸면 앞 자리에서 따라온 이름은 지운다(직접 쓴 이름은 둔다)
 $('#photoFishChips').addEventListener('click',e=>{const b=e.target.closest('[data-fish]'); if(b){$('#photoFish').value=b.dataset.fish;}});
 $('#photoSave').onclick=photoSave;
-$('#photoManual').onclick=()=>{$('#photoSave').disabled=false; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=PHOTO_ST.me; $('#photoPlace').value=me?'me':''; PHOTO_ST.autoMe=!!me;};   // 2026-12-18: 사진 없이 기록만
+$('#photoManual').onclick=()=>{$('#photoSave').disabled=false; photoLock(false); PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; photoCountShow(); PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.manual=true; PHOTO_ST.thumb=null; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=fmtLocal(Date.now()); const me=PHOTO_ST.me; $('#photoPlace').value=me?'me':''; PHOTO_ST.autoMe=!!me;};   // 2026-12-18: 사진 없이 기록만
 $('#photoBack').onclick=()=>{if(PHOTO_ST.queue.length>1)photoDone(false); else photoReset();};
 // ── 패턴/통계: 좌우로 밀어서 보기 (위쪽 탭 단추로도 갈 수 있다)
 let logView=()=>{};   // -1 기록 목록, 0 잘 잡힌 때, 1 통계
@@ -13271,11 +13272,11 @@ function guideOpen(){
   if(fishSession){toast('낚시를 끝낸 뒤 볼 수 있어요'); return;}
   const from=document.body.dataset.main, open=[...document.querySelectorAll('.panel.show')]; open.forEach(p=>p.classList.remove('show'));
   if(!savedTodayPlace){toast('자리를 고르면 안내를 시작해요'); showMain('today'); GUIDE_ST.wait=true; guideWait(); return;}
-  GUIDE_ST.wait=false; GUIDE_ST.back={c:map.getCenter(),z:map.getZoom()};
+  GUIDE_ST.wait=false; GUIDE_ST.back={c:map.getCenter(),z:map.getZoom()}; GUIDE_ST.sel=sel&&{lat:sel.lat,lng:sel.lng,name:sel.auto?undefined:sel.name};
   GUIDE_ST.list=GUIDE.filter(g=>{if(g[0]!=='today')return true; if(document.body.dataset.main!=='today')showMain('today'); return !!guideEl(g);});
   map.setView([savedTodayPlace.lat,savedTodayPlace.lng],Math.max(13,map.getZoom()),{animate:false});
   GUIDE_ST.i=0; GUIDE_ST.key=''; $('#onb').classList.add('show'); guideDraw(); if(!GUIDE_ST.raf)GUIDE_ST.raf=requestAnimationFrame(guideTick);}
-function guideClose(){if(!$('#onb').classList.contains('show'))return; $('#onb').classList.remove('show'); setPref('onbSeen','1'); showMain('today'); $('#todayPage').scrollTop=0;}
+function guideClose(){if(!$('#onb').classList.contains('show'))return; $('#onb').classList.remove('show'); setPref('onbSeen','1'); const was=GUIDE_ST.sel; GUIDE_ST.sel=null; if(was&&!sel){select(was.lat,was.lng,was.name); map.setView(GUIDE_ST.back.c,GUIDE_ST.back.z,{animate:false});} showMain('today'); $('#todayPage').scrollTop=0;}
 function guideStep(d){const i=GUIDE_ST.i+d; if(i<0||i>=GUIDE_ST.list.length){guideClose(); return;} GUIDE_ST.i=i; haptic('tick'); guideDraw();}
 // 장소를 정하고 승부시간이 나오면 시작한다. 예보가 늦으면 6초까지만 기다린다
 function guideWait(){let since=0; clearInterval(GUIDE_ST.t); GUIDE_ST.t=setInterval(()=>{

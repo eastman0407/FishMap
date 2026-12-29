@@ -36,6 +36,14 @@ with sync_playwright() as playwright:
     page.evaluate("document.querySelector('#onbAgain').click()"); page.wait_for_timeout(300); page.locator('#onbX').click(); page.wait_for_timeout(300)
     check('G7 건너뛰면 바로 닫힌다', not page.evaluate(ON))
 
+    page.locator('[data-main-tab=map]').click(); page.wait_for_timeout(400)
+    page.evaluate("__QA.select(34.90,128.03,'내 검사 자리')"); page.wait_for_timeout(400)
+    page.evaluate("document.querySelector('#onbAgain').click()"); page.wait_for_timeout(300); walk(page); page.wait_for_timeout(500)
+    page.locator('[data-main-tab=map]').click(); page.wait_for_timeout(600)
+    r = page.evaluate("document.querySelector('.mapbox').parentElement.innerText+document.querySelector('#fCard').innerText")
+    check('G9 안내를 다 봐도 지도에서 고른 자리가 남는다', '내 검사 자리' in r, r[:200])
+    page.evaluate("__QA.pointView('none')"); page.locator('[data-main-tab=today]').click(); page.wait_for_timeout(300)
+
     page.set_viewport_size({'width': 360, 'height': 740}); page.evaluate("document.querySelector('#fontSeg [data-fs=l]').click()"); page.wait_for_timeout(300)
     page.evaluate("document.querySelector('#onbAgain').click()"); page.wait_for_timeout(300); w = walk(page)
     bad = [x for x in w if not (x['inside'] and x['hole'] and x['apart'] and x['btn'] >= 44)]
