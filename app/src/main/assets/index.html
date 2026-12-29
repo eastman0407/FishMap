@@ -8413,7 +8413,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(c.dT!=null&&Math.abs(c.dT)>=1){tc=Math.max(0,tc-0.5);c.tnote='급변 '+(c.dT>0?'+':'')+c.dT.toFixed(1)+'℃';}
     const pen=wxPen(c.wav,c.wsp,r48);
     c.tc=tc; c.pen=pen; c.r48=r48;
-    c.pb=c.fav?0:patBias(c,PAT); c.fac=facilityAt(c.la,c.lo); c.off=!!c.target&&!c.fac&&!c.rocks&&coast.every(o=>distM(c.la,c.lo,o.la,o.lo)>300);   /* 고른 자리가 앞바다면 바위·물골이 있을 수 없다 */
+    c.pb=c.fav?0:patBias(c,PAT); c.fac=facilityAt(c.la,c.lo); c.off=!!c.target&&!c.fac&&!c.rocks&&!!ROCK.data;   /* 고른 자리 둘레에 바위가 없으면(앞바다 등) 암초·물골은 빼고 100점으로 */
     c.rawScore=Math.max(0,(c.fac?(0.35*(c.best?c.best.f:0)+0.15*c.ch+0.2*rule+0.1*tc)/0.8:0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc)-pen+c.pb);
     if(c.off)c.rawScore=Math.max(0,(0.35*(c.best?c.best.f:0)+0.2*rule+0.1*tc)/0.65-pen+c.pb);
     // 위험 날씨 상한(2026-12-22 사용자 승인): 파고 2.5m 이상·풍속 10m/s 이상(wxWarn 경고 기준과 같음)이면 점수를 WX_CAP(44, '약함') 이하로 제한. 자료가 없으면(null) 제한 안 함. 계산식·가중치는 그대로, 마지막에 한 번만 제한.
@@ -12767,7 +12767,7 @@ function scoreBoxHTML(p){
   const penLv=p.pen?chip(p.wxCap?0:-p.pen.v>=0.25*SCORE_SCALE*0.5?1:2):'';
   const pbLv=p.pb?(p.pb.v>0?chip(4,'도움'):chip(1)):'';
   return p.rows.map(x=>row(x,x.na||x.none?`<span class="pt lvl lvlNa">${x.na?'해당 없음':'없음'}</span>`:chip(scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
-    +(p.wxCap?'<p class="scoreNote">위험한 날씨라 점수를 낮췄어요.</p>':'')+(p.still?'<p class="scoreNote">이 시간은 물이 거의 멈춰요.</p>':'')+(p.off?'<p class="scoreNote">앞바다라 암초·물골은 빼고 계산했어요.</p>':'');
+    +(p.wxCap?'<p class="scoreNote">위험한 날씨라 점수를 낮췄어요.</p>':'')+(p.still?'<p class="scoreNote">이 시간은 물이 거의 멈춰요.</p>':'')+(p.off?'<p class="scoreNote">암초가 없는 자리라 암초·물골은 뺐어요.</p>':'');
 }
 $('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};
 function todayWinTime(win,d0){
