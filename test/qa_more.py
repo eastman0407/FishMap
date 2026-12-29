@@ -66,7 +66,7 @@ exec(src+'''
     check('M10 입질 기록에 그때 점수(0~100)와 출처', bool(L) and isinstance(L[0].get('sc'),int) and 0<=L[0]['sc']<=100 and L[0].get('scs') in ('추천','계산'), {k:L[0].get(k) for k in ['sc','scs']} if L else L)
     E("localStorage.setItem('fishmap.log.v1',JSON.stringify([...[85,90,82,70,72,66,55,40,88,91].map((v,i)=>({t:i,sc:v})),{t:99},{t:98}]))")
     E("document.querySelector('#scBtn').click()"); sc=E("[document.querySelector('#scOut').textContent, __QA.scoreCheck(JSON.parse(localStorage.getItem('fishmap.log.v1'))).rows.map(r=>r.n)]")
-    check('M11 점수 점검 표: 점수대별 입질 수·비율, 예전 기록 수, 10개 넘으면 비교 안내', sc[1]==[5,3,1,1] and '50%' in sc[0] and '예전 기록 2개' in sc[0] and '잘 맞는' in sc[0], sc)
+    check('M11 점수 점검 표: 점수대별 입질 수·비율, 예전 기록 수, 10개 넘으면 비교 안내', sc[1]==[5,3,1,1] and '50%' in sc[0] and '예전 기록 2개' in sc[0] and '알 수 없어요' in sc[0], sc)
     # r27: 새 기준(scVer 2)은 75/60/45, 예전 기준(scVer 없음)은 80/65/50으로 각각 등급을 나눠 합산(100으로 잘린 예전 값을 환산하지 않음)
     E("localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:1,sc:100},{t:2,sc:78},{t:3,sc:78,scVer:2},{t:4,sc:62,scVer:2},{t:5,sc:62},{t:6,sc:46,scVer:2},{t:7,sc:46}]))")
     mix=E("(()=>{const R=__QA.scoreCheck(JSON.parse(localStorage.getItem('fishmap.log.v1'))); return [R.rows.map(r=>r.n),R.nNew,R.nOldScale,R.avg,R.avgOldScale,__QA.scoreGrade(75).t,__QA.scoreGrade(74).t,__QA.scoreGrade(60).t,__QA.scoreGrade(45).t,__QA.scoreGrade(44).t,__QA.scoreGrade(79,1).t,__QA.scoreGrade(80,1).t]})()")

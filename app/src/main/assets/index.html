@@ -2727,14 +2727,14 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn btn--primary" id="keySave" style="flex:1">저장</button>
-      <button class="btn" id="keyTest" style="flex:1">연결 시험</button>
+      <button class="btn" id="keyTest" style="flex:1">조류 예보 연결 확인</button>
     </div>
       </div></details>
       <details class="sgrp" id="grpMap"><summary><span><span data-chart-icon="settings"></span> 계산·보정 방식</span><em id="sumMap"></em></summary><div class="sbody">
     <label class="calcRow"><input type="checkbox" id="tbChk"><span><b>조석을 이 자리에 맞춰 보정</b><small>끄면 가까운 관측소 값을 써요</small></span></label>
     <label class="calcRow"><input type="checkbox" id="depthChk"><span><b>항구 안 흐름에 수심 반영</b><small>지도를 많이 확대했을 때만 써요</small></span></label>
-    <label class="calcRow"><input type="checkbox" id="preChk"><span><b>다음 시각 미리 계산</b><small>시간 막대를 옮기면 바로 보여요</small></span></label>
-    <label class="calcRow"><input type="checkbox" id="divfChk"><span><b><span id="divfIcon"></span> 흐름 보정</b><small>지도 물 흐름선의 움직임을 다듬어요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="preChk"><span><b>다음 시각 미리 계산</b><small>지도가 멈춰 있을 때 다음 시각을 준비해요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="divfChk"><span><b><span id="divfIcon"></span> 흐름 보정</b><small>넓게 볼 때 물 흐름선의 움직임을 다듬어요</small></span></label>
       </div></details>
       <details class="sgrp" id="grpDev"><summary><span><span data-chart-icon="test"></span> 개발자 도구</span><em>시험·자료 주소</em></summary><div class="sbody">
 
@@ -7344,7 +7344,7 @@ function scoreCheck(log){
   return {rows,n:has.length,old:log.length-has.length,nNew:nw.length,nOldScale:od.length,avg:mean(nw),avgOldScale:mean(od),enough:has.length>=10};}
 function renderScoreCheck(){const o=$('#scOut'), R=scoreCheck(loadLog()); o.style.display='block';
   o.innerHTML=`<table class="sctab"><tr><th>기록할 때 점수</th><th>잡은 기록</th><th>비율</th></tr>${R.rows.map(r=>`<tr><td>${r.t}</td><td>${r.n}번</td><td><span class="scbar" style="width:${Math.max(2,r.pct*0.6)}px"></span> ${r.pct}%</td></tr>`).join('')}</table>`
-    +`<div class="empty" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))">${R.n?`점수 있는 기록 ${R.n}개 · 평균 ${R.avg!=null?R.avg+'점':R.avgOldScale+'점(예전 기준)'}${R.avg!=null&&R.nOldScale?` (새 기준 기록 ${R.nNew}개만)`:''}${R.nOldScale&&R.nNew?` · 예전 점수 기준 기록 ${R.nOldScale}개는 예전 경계(80/65/50)로 나눴어요`:''}`:'점수 있는 기록이 아직 없어요'}${R.old?` · 점수 없는 예전 기록 ${R.old}개(이번 업데이트 전)`:''}<br>${R.enough?'위쪽(높은 점수) 칸에 기록이 몰려 있으면 점수가 잘 맞는 거예요.':'아직 자료가 적어요 — 기록이 10개쯤 모이면 비교해 볼 만해요.'}</div>`;}
+    +`<div class="empty" style="padding:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))">${R.n?`점수 있는 기록 ${R.n}개 · 평균 ${R.avg!=null?R.avg+'점':R.avgOldScale+'점(예전 기준)'}${R.avg!=null&&R.nOldScale?` (새 기준 기록 ${R.nNew}개만)`:''}${R.nOldScale&&R.nNew?` · 예전 점수 기준 기록 ${R.nOldScale}개는 예전 경계(80/65/50)로 나눴어요`:''}`:'점수 있는 기록이 아직 없어요'}${R.old?` · 점수 없는 예전 기록 ${R.old}개(이번 업데이트 전)`:''}<br>${R.enough?'못 잡은 날은 빠져 있어 점수가 맞는지는 알 수 없어요.':'아직 자료가 적어요 — 기록이 10개쯤 모이면 비교해 볼 만해요.'}</div>`;}
 // 큰 입질 버튼 (REQ-57): 고른 자리 → 그 자리, 없으면 내 위치, 둘 다 없으면 안내
 // ── U-2 (build-49): 입질 위치 규칙 — FAB·시트 🎣 공통 ──
 // 찍은 자리 없음 → 현위치 / 현위치 꺼짐 → 찍은 자리 / 둘 사이 100m 안 → 찍은 자리 / 100m 밖 → 고르는 창 / GPS 찾는 중 → 찍은 자리 + 알림
@@ -12923,7 +12923,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
     toast('지도에서 자리를 눌러 주세요',4000);
   });
   const choose=(name,lat,lng)=>{
-    if(!todayCoastLoading&&!coastPlace({lat,lng})){toast('해안 근처 자리만 오늘 자리로 고를 수 있어요'); return;}   /* 목록을 닫지 않는다 */
+    if(!todayCoastLoading&&!coastPlace({lat,lng})){toast('해안 근처 자리를 골라 주세요'); return;}   /* 목록을 닫지 않는다 */
     closeTodayPlaces(false);
     selectTodayPlace({lat,lng,name});
     $(savedTodayPlace?'#todayPlace':'#todayChoose').focus();
