@@ -66,7 +66,7 @@ with sync_playwright() as playwright:
     page.locator('[data-main-tab=today]').click(); page.wait_for_timeout(300)
     page.evaluate("document.querySelector('#setBtn').click()"); page.wait_for_timeout(300)
     r = page.evaluate("[[...document.querySelectorAll('#setPanel .setT')].map(e=>e.textContent),['fontSeg','themeSeg','alertLead','redKn','hapChk','patEstChk','bakOut','onbAgain','diagBtn','keyIn','tbChk','tbTest','urlIn'].filter(i=>document.querySelectorAll('#setPanel #'+i).length!==1)]")
-    check('S1 설정은 여섯 묶음이고 빠지거나 겹친 항목이 없다', r == [['안전 알림', '화면과 조작', '물때와 유속', '기록과 백업', '도움말', '고급'], []], r)
+    check('S1 설정은 여섯 묶음이고 빠지거나 겹친 항목이 없다', r == [['안전 알림', '물때와 유속', '화면과 조작', '기록과 백업', '도움말', '고급'], []], r)
     r = page.evaluate("()=>{document.querySelector('#grpMap').open=true; return [...document.querySelectorAll('#setPanel input[type=checkbox]')].filter(e=>e.closest('details:not([open])')===null&&e.closest('[hidden]')===null).map(e=>[e.id,Math.round(e.getBoundingClientRect().width)]).filter(x=>x[1]<13);}")
     check('S2 보이는 체크 칸이 줄어들어 사라지지 않는다', r == [], r)
     page.locator('#setClose').click(); page.wait_for_timeout(300)
