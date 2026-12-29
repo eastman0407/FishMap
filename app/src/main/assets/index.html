@@ -7861,7 +7861,7 @@ $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environmen
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
   photoLoad();};
-function photoLastPlace(at){const w=PHOTO_ST.last; if(!w||PHOTO_ST.gps||!at||new Date(at).toDateString()!==w.d)return;   /* 같은 날 사진만 */ const k=PHOTO_ST.places.findIndex(p=>cmpSame(p,w)), sel=$('#photoPlace');
+function photoLastPlace(at){const w=PHOTO_ST.last; if(!w||PHOTO_ST.gps||(at&&new Date(at).toDateString()!==w.d))return;   /* 다른 날 사진에는 옮기지 않는다 */ const k=PHOTO_ST.places.findIndex(p=>cmpSame(p,w)), sel=$('#photoPlace');
   if(k<0)sel.add(new Option(w.name||'앞 사진 자리','last'),1);   // 배가 움직였을 수 있어 '내 위치'를 다시 읽지 않고 앞 사진의 자리를 그대로 쓴다
   sel.value=k<0?'last':'p'+k; $('#photoName').value=PHOTO_ST.autoName=k<0?w.name:PHOTO_ST.places[k].name||''; $('#photoTimeMsg').textContent+='\n자리는 앞 사진과 같게 골랐어요.';}
 const photoLock=on=>{for(const x of $('#photoBody').querySelectorAll('input,select,textarea,[data-fish]'))x.inert=on;};   // 다음 장을 읽는 동안 적은 글이 지워지지 않게
