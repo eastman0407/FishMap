@@ -7829,7 +7829,7 @@ $('#photoAttach').onclick=()=>{const a=loadLog(), r=a.find(q=>q.t===PHOTO_ST.nea
 $('#photoMore').onclick=()=>photoSave(true);
 for(const ev of ['input','change'])$('#photoBody').addEventListener(ev,()=>{if(!$('#photoDup').hidden){photoDupHide(); $('#photoErr').hidden=true;}});
 $('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoClose').onclick=photoClose;
-$('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel')photoClose();});
+$('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel'&&$('#photoBody').hidden)photoClose();});   // 사진을 고른 뒤에는 바깥을 스쳐도 안 닫는다 (장갑 낀 손)
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
 $('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
 $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
@@ -11815,7 +11815,7 @@ document.addEventListener('pointermove',e=>{
   const dx=e.clientX-g.x, dy=e.clientY-g.y;
   if(!g.moving){
     if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*2){mainSwipe=null;return;}
-    if(Math.abs(dx)<8)return;
+    if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.2)return;   // 비스듬히 내리는 동작은 탭 넘기기가 아니다
     g.moving=true;
     mainEntrance?.cancel();
   }
