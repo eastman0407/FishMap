@@ -7453,7 +7453,7 @@ async function obsResume(){
   try{for(const r of loadLog().filter(late))await biteObsFill(r.t,r.lat,r.lng,r.t);
     for(const r of loadRest().filter(late))await restObsFill(r.t,r.lat,r.lng,r.t);}catch(e){}finally{obsBusy=false; if(obsAgain){obsAgain=false; setTimeout(obsResume,0);}}
 }
-setTimeout(obsResume,12000);
+setTimeout(obsResume,12000); setInterval(()=>{if(!document.hidden)obsResume();},10*60000);   /* 잠깐 실패한 조회도 켜 둔 채로 다시 채운다 */
 async function biteObsFill(t,lat,lng,ms){ if(!CONF.realData)return; const o=await dtObs(lat,lng,null,ms); if(!o)return;
   const a=loadLog(), r=a.find(x=>x.t===t&&distM(x.lat,x.lng,lat,lng)<50); if(!r)return; Object.assign(r,{obsSt:o.st,obsWt:o.wtem,pa:o.atmpr,dpa:o.dp3}); saveLog(a); if(($('#planPanel').classList.contains('show')||document.body.dataset.main==='record')&&!document.querySelector('#logList .editing'))renderLog();}
 // E-W: 글자가 아니라 **저장된 유속**으로 가린다. 앱이 저장하는 말은 '만조 무렵'·'간조 무렵'이고
