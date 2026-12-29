@@ -2133,7 +2133,7 @@ html[data-theme=night] #pointDlg{
 #info .infoBody{background:var(--bg);margin-inline:calc(-1 * var(--space-3));padding:var(--space-1) 6px}
 #info .sec,#info #detailBan:not([style*="none"]),#info #officialSpot:not([hidden]){background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2);margin-top:var(--space-3)}
 #info #officialSpot:not([hidden]){border:0;padding:0;margin-top:0}
-#info .sec:first-of-type{margin-top:0}
+#info .infoBody>.sec:first-child{margin-top:0}
 .secH,.infoMore>summary{margin:0;font-size:calc(var(--fs-body)*var(--fs));font-weight:800}
 .secH,#infoMore>summary{display:flex;align-items:center;justify-content:flex-start;gap:var(--space-2)}
 .secH::before,#infoMore>summary::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
@@ -9653,7 +9653,7 @@ function updateUI(){
     //   위성 수온은 버리지 않는다. 물 경계(조경)를 흰 선으로 보는 일은 쓸 데가 있다.
     //   다만 그것은 **지도에서 할 일**이라 칸이 아니라 아래 줄로 내렸다.
     const wt=wtemp(sel.lat,sel.lng,tH()), cf=cfNear(sel.lat,sel.lng,tH());
-    const cell=(t,v,icon='')=>`<div><i>${icon?icon+' ':''}${numHtml(t)}</i>${v}</div>`; // 칸이 스스로 data-sst를 달던 길(U-18)은 끝났다 — 아래 줄이 그 일을 한다
+    const cell=(t,v,icon='')=>`<div><i>${icon?icon+' ':''}${numHtml(t)}</i><span>${v}</span></div>`; // 칸이 스스로 data-sst를 달던 길(U-18)은 끝났다 — 아래 줄이 그 일을 한다
     // 수온이 맨 앞 칸이다 — 위성 수온이 있던 자리가 아니라. 물을 고르는 사람이 유속 다음으로 보는 값이다.
     // r40: 수온·바람은 그래프 위 두 칸 칩(에깅 판단에 바로 필요), 조류 지점·달·수온 경계는 '자리 정보' 안.
     const wtTxt=TEMP_ICON+' '+(wt?`수온 `+numHtml(`${wt.v.toFixed(1)}℃`):'수온 정보 없음');
