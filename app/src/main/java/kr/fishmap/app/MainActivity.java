@@ -682,7 +682,7 @@ public class MainActivity extends Activity {
         public String sendText(final String text, final String title, final String name) {
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
-                boolean big = text.length() > 50000 || name.endsWith(".json") && text.length() > 3000;   // 긴 백업 글은 메신저가 접거나 자른다
+                boolean big = name.endsWith(".csv") || text.length() > 50000 || name.endsWith(".json") && text.length() > 3000;   // 긴 백업 글은 메신저가 접거나 자른다. 표는 짧아도 파일이어야 표 앱이 연다
                 if (big) {
                     File f = shareFile(name);
                     if (f == null) return "err:folder";
