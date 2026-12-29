@@ -7263,7 +7263,8 @@ const okT=t=>Number.isFinite(t)&&t>0&&t<41e11;   // 2099년까지. 더 큰 수�
 const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(okT(t))while(s.has(t))t++; return t;};
 const newT=t=>freeT(t,loadLog(),loadLogBak()||[],logGone.list.map(g=>g.r));   // 되돌리기를 기다리는 지운 기록과도 겹치지 않게
 const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; if(seen.has(r.t)){let t=r.t; while(all.has(t))t++; all.add(t); r.t=t;} seen.add(r.t);} return a;};   // 겹친 것만 옮긴다
-const saveLog=a=>{try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
+let logStuck=false;   // 깨진 원본을 옮겨 두지 못했으면 그 위에 새로 쓰지 않는다 (저장 실패로 알린다)
+const saveLog=a=>{if(logStuck)return false; try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
 const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
 function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
@@ -7275,7 +7276,7 @@ function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
   return out;}
 (()=>{let t=null; try{t=localStorage.getItem(LOGK); if(!t)return; JSON.parse(t); return;}catch(e){} if(!t)return;
   const a=logSalvage(t);
-  try{localStorage.setItem(localStorage.getItem(LOGBROKEN)==null?LOGBROKEN:LOGBROKEN2,t);}catch(e){return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
+  try{localStorage.setItem(localStorage.getItem(LOGBROKEN)==null?LOGBROKEN:LOGBROKEN2,t);}catch(e){logStuck=true; return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
   if(saveLog(a))setTimeout(()=>toast(`기록이 깨져 있었어요\n읽을 수 있는 ${a.length}건을 되살렸어요\n원본은 따로 남겨 두었어요`,6000),1500);})();
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
