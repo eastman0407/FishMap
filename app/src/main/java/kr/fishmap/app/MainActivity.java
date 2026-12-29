@@ -302,13 +302,14 @@ public class MainActivity extends Activity {
     private void saveCameraOriginalToGallery(final File src) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || src == null || !src.exists()) return;
         new Thread(() -> {
+            Uri dst = null;
             try {
                 android.content.ContentValues v = new android.content.ContentValues();
                 v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, src.getName());
                 v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
                 v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/바다흐름지도");
                 v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
-                Uri dst = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                dst = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
                 if (dst == null) return;
                 try (InputStream in = new FileInputStream(src); java.io.OutputStream out = getContentResolver().openOutputStream(dst)) {
                     if (out == null) { getContentResolver().delete(dst, null, null); return; }
@@ -318,7 +319,11 @@ public class MainActivity extends Activity {
                 v.clear();
                 v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
                 getContentResolver().update(dst, v, null, null);
-            } catch (Exception ignored) { }
+            } catch (Exception e) {
+                // 반쯤 쓴 항목은 지우고, 갤러리에는 원본이 없다고 알린다 (기록 자체는 남는다)
+                try { if (dst != null) getContentResolver().delete(dst, null, null); } catch (Exception ignored) { }
+                runOnUiThread(() -> android.widget.Toast.makeText(this, "원본 사진을 갤러리에 저장하지 못했어요", android.widget.Toast.LENGTH_LONG).show());
+            }
         }).start();
     }
 
