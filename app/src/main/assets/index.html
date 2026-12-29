@@ -1733,8 +1733,8 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .todayAxis{font-size:calc(12px * var(--fs))}
 /* 곡선과 같은 가로 자리(0시 10/320, 6시간마다 75/320). 양 끝은 글자가 잘리지 않게 가장자리에 붙인다 */
 .todayAxis span{grid-area:1/1;justify-self:start;position:relative;left:50%;transform:translateX(-50%)}
-.todayAxis span:nth-child(2){left:26.5625%}.todayAxis span:nth-child(4){left:73.4375%}
-.todayAxis span:first-child,.todayAxis span:last-child{left:0;transform:none}.todayAxis span:last-child{justify-self:end}
+.todayAxis span:nth-child(2){left:31.72%}.todayAxis span:nth-child(3){left:53.44%}.todayAxis span:nth-child(4){left:75.16%}
+.todayAxis span:first-child{left:10%}.todayAxis span:last-child{left:0;transform:none}.todayAxis span:last-child{justify-self:end}
 .todayExtremes{grid-template-columns:repeat(2,minmax(0,1fr));margin:var(--space-2) 0;font-variant-numeric:tabular-nums}
 .todayExtremes li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px}
 .todayPlot figcaption{margin-top:7px}
@@ -2114,6 +2114,19 @@ html[data-theme=night] #pointDlg{
 .secH,#infoMore>summary{display:flex;align-items:center;justify-content:flex-start;gap:var(--space-2)}
 .secH::before,#infoMore>summary::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
 #fishLocationCard.noWarn{border:2px solid var(--map-risk)}
+#fishLocationCard.noWarn #fishLocation::first-line{font-weight:800}
+/* 시인성(2026-12-29): 값 앞에 무슨 값인지, 누르는 것은 단추처럼 */
+html:not([data-fs=l]) #mapTime #mnSpd:not(.pending)::before{content:'유속 ';font-size:12px;font-weight:700;color:var(--text-muted)}
+#info #slackGo{border:1px solid var(--accent);border-radius:var(--radius-md);padding:0 var(--space-2);background:var(--panel)}
+#info #slackGo:disabled{border-color:transparent}
+#weekBody .todayWin .todayHours::before{content:'승부시간';display:block;font-size:calc(var(--fs-body)*var(--fs));font-weight:700;color:var(--text-muted)}
+#weekBody .todayTag[data-wscore]:not(:disabled){border:1px solid var(--accent)}
+/* 이번 주: 달력(고르기)과 고른 날(읽기)을 상자로 나눈다 */
+#weekBody .weekDay{border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);padding:var(--space-2);margin-top:var(--space-2);background:var(--panel)}
+#weekBody .weekDay .weekSec{margin-top:0}
+.taxL{stroke:var(--line-control-contrast);stroke-width:1;opacity:.4}
+svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weight:600;stroke:none}
+#pinPop .fc-a [data-a=sel]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .pbox h3.weekSec{justify-content:flex-start;margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}
 #logGuide .btn+.btn{margin-top:var(--space-2)}
 .cmpRow>.cmpScore,.cmpRow:has(>.cmpScore)>*{border-top:2px solid var(--line-control-contrast);padding-top:4px}
@@ -2672,7 +2685,7 @@ html[data-theme=night] #pointDlg{
       <input type="datetime-local" id="tideCastTime" lang="ko">
       <div id="tideCastPlot" hidden>
         <svg id="tideCastSvg" viewBox="0 8 366 106" role="img" aria-label="물높이 곡선과 고른 시간을 가리키는 세로 점선">
-          <path id="tideCastCurve"/><line id="tideCastLine" y1="14" y2="106"/>
+          <g id="tideCastAxis"></g><path id="tideCastCurve"/><line id="tideCastLine" y1="14" y2="106"/>
         </svg>
       </div>
       <div id="tideCastStatus" role="status"></div>
@@ -6577,7 +6590,7 @@ function renderTideCast(ser,value){
   const curve=prev&&next&&!holed?tideGraphCurve(ser,ex[i+1]?prev.ms:(ex[i-2]||prev).ms,(ex[i+1]||next).ms):null;
   if(!curve){status.textContent='앞뒤 조석을 볼 수 없어요';return;}
   const x=curve.X(at).toFixed(1), line=$('#tideCastLine');
-  $('#tideCastCurve').setAttribute('d','M'+curve.P(curve.pts));
+  $('#tideCastCurve').setAttribute('d','M'+curve.P(curve.pts)); $('#tideCastAxis').innerHTML=curve.axis;
   line.setAttribute('x1',x);line.setAttribute('x2',x);
   plot.hidden=false;
   const row=(e,upcoming)=>{
@@ -9320,7 +9333,7 @@ function drawTide(){
   const y0=20, y1=100, ok=G.hs.filter(h=>h!=null);
   if(ok.length>10){const flood=tokenColor('--dir-flood',style), panel=tokenColor('--panel2',style); let mn=Math.min(...ok), mx=Math.max(...ok); const pad=(mx-mn)*0.12||0.2; mn-=pad; mx+=pad; const Y=h=>y1-(h-mn)/(mx-mn)*(y1-y0);
     const st=[0.25,0.5,1,2][[0.25,0.5,1,2].findIndex(v=>(mx-mn)/v<=4)]||2; font(10); xT.textAlign='right'; xT.textBaseline='middle';
-    for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){const y=Y(v); xT.strokeStyle='rgba(255,255,255,.07)'; xT.lineWidth=1; xT.beginPath(); xT.moveTo(PL,y); xT.lineTo(TW-PR,y); xT.stroke(); xT.fillStyle=MU; xT.fillText((+v.toFixed(2)).toString(),PL-5,y);}
+    for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){const y=Y(v); xT.strokeStyle='rgba(255,255,255,.07)'; xT.lineWidth=1; xT.beginPath(); xT.moveTo(PL,y); xT.lineTo(TW-PR,y); xT.stroke(); xT.fillStyle=MU; xT.fillText(+v.toFixed(2)+'m',PL-5,y);}
     xT.beginPath(); let on=false, first=null; G.hs.forEach((h,k)=>{if(h==null){on=false;return;} const x=X(k),y=Y(h); if(!on){xT.moveTo(x,y); if(first==null)first=x;} else xT.lineTo(x,y); on=true;});
     xT.strokeStyle=flood; xT.lineWidth=2; xT.stroke(); xT.lineTo(X(144),y1); xT.lineTo(first,y1); xT.closePath(); xT.fillStyle=flood; xT.globalAlpha=.13; xT.fill(); xT.globalAlpha=1;
     font(10.5); xT.textBaseline='middle'; const cb=curBox();
@@ -12096,18 +12109,18 @@ function renderFishLocation(){
     !me?'내 위치를 찾고 있어요.\n물 차오름 경고는 찾은 뒤에 떠요.':
     me.ac>RISE.ACC&&!RISE.pos?`내 위치 오차가 약 ${Math.round(me.ac/10)*10}m로 커요.\n위치가 정확해져야 물 차오름 경고가 떠요.`:
     [basis,noTide?'조석 예보를 확인할 수 없어요.\n물 차오름 경고가 안 떠요.':''].filter(Boolean).join('\n');
-  fishText('fishLocation',msg); $('#fishMove').hidden=!away||!coastPlace(me);
+  fishText('fishLocation',msg.split('\n').sort((a,b)=>/안 떠요/.test(b)-/안 떠요/.test(a)).join('\n')); $('#fishMove').hidden=!away||!coastPlace(me);
   $('#fishLocationCard').hidden=!msg; $('#fishLocationCard').classList.toggle('noWarn',/경고[^\n]*(안 떠|떠요)/.test(msg));
   $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable'; $('#fishRetry').textContent=locSetOpen()?'위치 권한 설정':'따라가기 켜기';
 }
 // 낚시 중 물때 그래프와 물돌이 전후표의 조위 표본 및 SVG 좌표.
 function tideGraphCurve(ser,t0,t1){
-  const W=366,Hh=150,pl=10,pr=10,top=22,bot=44, X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
+  const W=366,Hh=150,pl=34,pr=10,top=22,bot=44, X=t=>pl+(t-t0)/(t1-t0)*(W-pl-pr);
   const pts=[]; let lo=Infinity,hi=-Infinity;
   for(let q=0;q<=120;q++){const t=t0+(t1-t0)*q/120, v=tideAtMs(ser,t); if(v==null)continue; pts.push([t,v]); lo=Math.min(lo,v);hi=Math.max(hi,v);}
   if(pts.length<=60||!(hi>lo)||tideRuns(pts).length>1)return null;   // 가운데가 빠졌으면 이어 그리지 않는다
-  const Y=v=>top+(1-(v-lo)/(hi-lo))*(Hh-top-bot), P=a=>a.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' L');
-  return {W,Hh,top,bot,X,Y,P,pts};
+  const pad=(hi-lo)*0.12; lo-=pad; hi+=pad; const Y=v=>top+(1-(v-lo)/(hi-lo))*(Hh-top-bot), P=a=>a.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' L');
+  return {W,Hh,top,bot,X,Y,P,pts,axis:tideAxis(lo,hi,Y,pl,W-pr)};
 }
 // 물때 그래프(2026-12-17 시안 ③): 직전·다음·그다음 물돌이 사이 한 주기를 높낮이 곡선으로 그리고, 칸마다 초·중·끝 들물/날물.
 function fishTideGraph(place,tide,fresh,now,allowed){
@@ -12119,11 +12132,11 @@ function fishTideGraph(place,tide,fresh,now,allowed){
         if(w[0]&&w[2]&&w[0].ms<=now&&now<=w[2].ms){
           const t0=w[0].ms,t1=w[2].ms, curve=tideGraphCurve(tide.ser,t0,t1);
           if(curve){
-            const {W,Hh,top,bot,X,Y,P,pts}=curve;
+            const {W,Hh,top,bot,X,Y,P,pts,axis}=curve;
             const done=pts.filter(([t])=>t<=now), edges=[w[0].ms,w[0].ms+(w[1].ms-w[0].ms)/3,w[0].ms+(w[1].ms-w[0].ms)*2/3,w[1].ms,w[1].ms+(w[2].ms-w[1].ms)/3,w[1].ms+(w[2].ms-w[1].ms)*2/3,w[2].ms];
             const names=(w[0].hi?['초날물','중날물','끝날물','초들물','중들물','끝들물']:['초들물','중들물','끝들물','초날물','중날물','끝날물']);
             const ci=Math.max(0,Math.min(5,edges.findIndex((e,j)=>j<6&&now>=e&&now<edges[j+1])));
-            let h=`<rect class="tgNow" x="${X(edges[ci]).toFixed(1)}" y="${top-8}" width="${(X(edges[ci+1])-X(edges[ci])).toFixed(1)}" height="${Hh-bot-top+8}"/>`;
+            let h=axis+`<rect class="tgNow" x="${X(edges[ci]).toFixed(1)}" y="${top-8}" width="${(X(edges[ci+1])-X(edges[ci])).toFixed(1)}" height="${Hh-bot-top+8}"/>`;
             edges.forEach((e,j)=>{h+=`<line class="${j%3===0?'tgEx':'tgThird'}" x1="${X(e).toFixed(1)}" x2="${X(e).toFixed(1)}" y1="${top-8}" y2="${Hh-bot}"/>`;});
             h+=`<path class="tgFill" d="M${P(done)} L${X(done[done.length-1][0]).toFixed(1)},${Hh-bot} L${X(t0).toFixed(1)},${Hh-bot}Z"/><path class="tgCurve" d="M${P(pts)}"/><path class="tgDone" d="M${P(done)}"/>`;
             names.forEach((n,j)=>{h+=`<text class="${j===ci?'cur':''}" x="${((X(edges[j])+X(edges[j+1]))/2).toFixed(1)}" y="${Hh-bot+17}" text-anchor="middle">${n}</text>`;});
@@ -12552,6 +12565,10 @@ function todayBandFit(){
   }
 }
 addEventListener('resize',()=>todayBandFit());
+// 모든 물때 그래프의 왼쪽 물높이 눈금 (상세 그래프와 같은 모양, 2026-12-29)
+function tideAxis(lo,hi,Y,x0,x1){const st=[0.25,0.5,1,2].find(v=>(hi-lo)/v<=4)||4; let h='';
+  for(let v=Math.ceil(lo/st)*st; v<=hi+1e-9; v+=st){const y=Y(v).toFixed(1); h+=`<line class="taxL" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/><text class="taxT" x="${x0-3}" y="${y}" dy=".35em" text-anchor="end">${+v.toFixed(2)}m</text>`;}
+  return h;}
 function todayPlot(ser,d0,ex,win,rock){
   const end=d0+DAY;
   // 이미 받은 조위 곡선을 화면 좌표로 옮긴다. 중간의 실제 극치도 표시한다.
@@ -12559,17 +12576,17 @@ function todayPlot(ser,d0,ex,win,rock){
   if(samples.length<2)return '';
   const heights=[...samples,...ex].map(p=>p.h);
   const low=Math.min(...heights), high=Math.max(...heights);
-  const x=ms=>10+(ms-d0)/DAY*300, y=h=>96-(h-low)/(high-low||1)*78;
+  const pad=(high-low)*0.12||0.2, lo=low-pad, hi=high+pad, x=ms=>32+(ms-d0)/DAY*278, y=h=>96-(h-lo)/(hi-lo)*78;   // 여유를 두는 비율은 상세 그래프와 같게
   const curves=tideRuns(samples.map(p=>[p.ms,p.h])).map(run=>`<polyline points="${run.map(([ms,h])=>`${x(ms).toFixed(2)},${y(h).toFixed(2)}`).join(' ')}" stroke="var(--text-accent-soft)" stroke-width="2.5" fill="none"/>`).join('');
   const bx=win?x(Math.max(win.s,d0)):0, bw=win?x(Math.min(win.t,end))-bx:0;
   // 띠가 화면에서 40px 이상이면 '승부!' 글자, 더 좁으면 빗금 (todayBandFit이 폭을 재서 고른다)
   const range=win?`<defs><pattern id="todayHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="6" fill="var(--text-accent-soft)" opacity=".55"/></pattern></defs><rect x="${bx}" y="10" width="${bw}" height="86" fill="var(--forecast-window)" opacity=".24"/><rect class="bandHatch" x="${bx}" y="10" width="${bw}" height="86" fill="url(#todayHatch)"/><text class="bandText" x="${bx+bw/2}" y="${win.x?.hi?84:34}" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--text)">승부!</text>`:'';
   const rockHeight=rock&&-rock.d;
-  const line=rock&&rockHeight>=low&&rockHeight<=high?`<path d="M10 ${y(rockHeight)}H310" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 4"/>`:'';
+  const line=rock&&rockHeight>=low&&rockHeight<=high?`<path d="M32 ${y(rockHeight)}H310" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 4"/>`:'';
   const dots=ex.map(e=>`<circle cx="${x(e.ms)}" cy="${y(e.h)}" r="3.5" fill="var(--text-accent-soft)" stroke="var(--panel)"/>`).join('');
   const labels=ex.map(e=>`<li><strong>${e.hi?'만조':'간조'} ${hhmm(e.ms)}</strong><span class="todayNote">${e.h.toFixed(2)} m</span></li>`).join('');
   return `<figure class="todayPlot" aria-label="오늘 물높이 곡선${win?`, 승부시간 ${hhmm(Math.max(win.s,d0))}부터 ${win.t>=end?'24:00':hhmm(win.t)}까지`:''}">
-    <svg viewBox="0 0 320 105" data-bw="${bw.toFixed(2)}" aria-hidden="true"><path d="M10 18H310 M10 57H310 M10 96H310" stroke="var(--line-control-contrast)" opacity=".45"/>
+    <svg viewBox="0 0 320 105" data-bw="${bw.toFixed(2)}" aria-hidden="true">${tideAxis(lo,hi,y,32,310)}
       ${range}${line}${curves}${dots}</svg>
     <div class="todayAxis todayNote" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
     ${win||line?`<figcaption class="todayNote plotKey">${(win?'<span class="bandCap"><svg viewBox="0 0 22 12" aria-hidden="true"><rect width="22" height="12" fill="var(--forecast-window)" opacity=".24"/><path d="M2 12 14 0M9 12 21 0" stroke="var(--text-accent-soft)" stroke-width="2.4"/></svg>승부시간</span>':'')+(line?'<span><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M0 6H22" stroke="var(--danger-outline)" stroke-width="2" stroke-dasharray="5 3.5"/></svg>바위 높이</span>':'')}</figcaption>`:''}
@@ -12973,7 +12990,7 @@ function weekDraw(place,res){
       +(wxOld(c.wind)&&(wind||wv!=null)?`<p class="todayNote">바람·파도는 ${wxOld(c.wind)}예요</p>`:'')
       +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button></div>';
-  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div><h3 class="secH weekSec">${label}</h3>${main}${weekTopHTML(res,days,today,now)}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div><div class="weekDay"><h3 class="secH weekSec">${label}</h3>${main}</div>${weekTopHTML(res,days,today,now)}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
 }
 async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=WEEK.day=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;

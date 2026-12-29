@@ -29,7 +29,7 @@ with sync_playwright() as playwright:
     check('L5 이번 주 창을 열어 둔 채 날이 바뀌면 오늘부터 다시 그린다', r == [True, True, 0, True], r)
     r = page.evaluate("""()=>{const W=__QA.WEEK, err=W.err, at=W.errAt; W.err=3; W.errAt=Date.now(); const n0=W.req; __QA.weekRetry(); const wait=W.req===n0; W.err=err; W.errAt=at; return wait;}""")
     check('L5b 날이 바뀐 뒤 실패가 이어져도 쉬는 시간을 지킨다', r is True, r)
-    r = page.evaluate("""()=>[...document.querySelectorAll('.todayPlot')].filter(f=>f.offsetWidth).map(f=>{const s=f.querySelector('svg').getBoundingClientRect(), t=[...f.querySelectorAll('.todayAxis span')].map(x=>x.getBoundingClientRect()), top=t[0].top; return [...[1,2,3].map(i=>Math.abs((t[i].left+t[i].right)/2-(s.left+s.width*(10+75*i)/320))), Math.max(0,s.left-t[0].left), Math.max(0,t[4].right-s.right), Math.max(...t.map(x=>Math.abs(x.top-top)))];})""")
+    r = page.evaluate("""()=>[...document.querySelectorAll('.todayPlot')].filter(f=>f.offsetWidth).map(f=>{const s=f.querySelector('svg').getBoundingClientRect(), t=[...f.querySelectorAll('.todayAxis span')].map(x=>x.getBoundingClientRect()), top=t[0].top; return [...[1,2,3].map(i=>Math.abs((t[i].left+t[i].right)/2-(s.left+s.width*(32+69.5*i)/320))), Math.max(0,s.left-t[0].left), Math.max(0,t[4].right-s.right), Math.max(...t.map(x=>Math.abs(x.top-top)))];})""")
     check('L5c 물높이 곡선의 시각 눈금이 곡선과 같은 자리에 있다', len(r) >= 1 and all(max(x) <= 1 for x in r), r)
     page.locator('#weekClose').click()
     r = page.evaluate("""()=>{const D={grid:__QA.kmaGrid(34.92,128.07)}; return [__QA.wxNear(D,34.92,128.07),__QA.wxNear(D,34.95,128.10),__QA.wxNear(D,35.1,129.04),__QA.wxNear(null,34.9,128)];}""")

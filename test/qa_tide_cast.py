@@ -50,8 +50,8 @@ with sync_playwright() as playwright:
     close = page.locator('#tidePanel').get_by_role('button', name='닫기', exact=True)
     time = page.get_by_label('낚시할 날짜와 시간', exact=True)
     chart = page.locator('#tideCastSvg')
-    curve = chart.locator('path')
-    marker = chart.locator('line')
+    curve = chart.locator('#tideCastCurve')
+    marker = chart.locator('#tideCastLine')
     status = page.locator('#tideCastStatus')
     expect(page.locator('#todayNext')).to_have_text('삼천포 기준')
     opener.click()
@@ -61,13 +61,13 @@ with sync_playwright() as playwright:
           ['12/8 10:00 물높이 0.5 m', '직전 간조 09:00 · 1시간 전', '다음 만조 15:00 · 5시간 남았어요'])
 
     path_before = curve.get_attribute('d') or ''
-    chart_parts = chart.locator('path,line,text,rect,circle').count()
+    chart_parts = chart.locator('#tideCastCurve,#tideCastLine').count()
     check('M3 조위 곡선 121점과 세로선 한 개', chart.is_visible() and chart_parts == 2
           and path_before.count(' L') == 120 and 'NaN' not in path_before
-          and marker.get_attribute('x1') == marker.get_attribute('x2') == '38.8')
+          and marker.get_attribute('x1') == marker.get_attribute('x2') == '60.8')
     time.fill('2026-12-08T14:30')
     check('M4 시각만 옮기면 같은 곡선 위에서 세로선과 남은 시간이 바뀜',
-          curve.get_attribute('d') == path_before and marker.get_attribute('x1') == '168.6'
+          curve.get_attribute('d') == path_before and marker.get_attribute('x1') == '181.6'
           and status.locator('p').last.inner_text() == '다음 만조 15:00 · 30분 남았어요')
     check('M5 알림 단추·입질 표식 없음', page.locator('.tideCast button,.tideCast .tgBite').count() == 0)
 
