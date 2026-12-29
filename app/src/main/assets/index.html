@@ -8023,7 +8023,7 @@ function logImportApply(next){
   let prevN; try{prevN=logReplace(next);}
   catch(err){console.error('가져오기 저장 실패',err);
     toast('저장하지 못했어요\n폰 저장 공간이 부족해요\n기록은 그대로예요',6000);return;}
-  if(prevN<0){toast('바뀐 기록이 없어요');return;}
+  if(prevN<0){const t=$('#logPasteBox'); if(t)t.value=''; toast('바뀐 기록이 없어요'); logBackfill(); return;}
   const box=$('#logPasteBox'); if(box)box.value='';
   haptic('tick'); $('#movePanel').classList.remove('show'); renderLog(); drawLogPins(); logBackfill();
   toastAct(`${next.length}건으로 바꿨어요\n이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
