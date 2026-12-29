@@ -7035,7 +7035,7 @@ function renderPlan(){
   $('#planSub').innerHTML=[`${R.st.bed?`기준항 ${R.st.n} 값을 이 자리에 맞게 보정`:`${R.st.n} 관측소 기준${R.st.km>=1?` (약 ${R.st.km.toFixed(0)}km)`:''}`}`,isWestSea(b.la,b.lo)?'7물때식':'8물때식'].map(x=>`<span class="nwi">${escH(x)}</span>`).join(' · ');
   if(PLAN.sel==null||!R.days[PLAN.sel]||R.days[PLAN.sel].d<today)PLAN.sel=Math.max(0,R.days.findIndex(d=>d.d===today));
   C.innerHTML=R.days.map((d,i)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
-    const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',i===PLAN.sel?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
+    const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',i===PLAN.sel?'on':'',we?'we':'',(d.wins?.length?!d.wins.some(w=>(w.s+w.t)/2<=fe):d.d+DAY/2>fe)?'nf':''].filter(Boolean).join(' ');
     return `<button class="${cls}" data-pi="${i}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${i===PLAN.sel}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   renderPlanDay();
 }
@@ -7052,7 +7052,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
   const ch=[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`,
-    `${WIND_ICON} ${numHtml(wd!=null?`승부시간 바람 최대 ${wd.toFixed(0)}m/s`:'바람 예보 기간 밖')}`];
+    ...(wd!=null?[`${WIND_ICON} ${numHtml(`승부시간 바람 최대 ${wd.toFixed(0)}m/s`)}`]:bw?[`${WIND_ICON} ${wc.wind?.times?.length?'바람 예보 기간 밖':'바람 예보 아직 없음'}`]:[])];   /* 못 받은 것과 기간 밖을 가른다 */
   if(T!=null)ch.push(`${TEMP_VALUE_ICON} ${numHtml(`${T.toFixed(1)}℃`)}`);
   ch.push(...[bw?planSky(((bw.s+bw.t)/2-t0.getTime())/3600000,wc.wx):'',
     d.sun?chartIcon('sun')+' 해 뜸 '+numHtml(hhmm(d.sun.rise))+' · 짐 '+numHtml(hhmm(d.sun.set)):'',
@@ -7554,7 +7554,7 @@ function renderLog(){
   const drafts=[...logDrafts(),...keptDrafts]; keptDrafts=[];
   logMngSync(); const PHM=phLoad(); renderPat(); const rawLog=loadLog(), wf=wayFlt(), all=rawLog.filter(wayIn), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>fishSame(r.fish,sf)):all, blank=all.filter(r=>!r.fish).length; if(noFish&&(!blank||fl.length))noFish=false;
   const lst=noFish?all.filter(r=>!r.fish):fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!rawLog.length;
-  { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]).length:0;
+  { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]&&(!fl.length||fltIn(r,fl))).length:0;
     $('#wayFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">방법</span><div class="fpWB wayPick" role="group" aria-label="기록 낚시 방법">${wayBtns(wf,WAY_FLT,'data-wayflt')}</div></div>${skip?`<button type="button" class="btn wayNone" data-way="n" data-wayflt>방법을 안 적은 기록 ${skip}건 보기 ${uiI('rt')}</button>`:wf==='n'?'<p class="todayNote wayNote">워킹·선상을 안 적은 기록이에요.<br>펼쳐서 ‘편집’에서 골라 주세요.</p>':''}`; }
   const g={};for(const r of all){const k=phaseUse(r);if(k)g[k]=(g[k]||0)+1;}   /* 위의 '잡은 기록 N건'과 같은 기록으로: 통계에서 고른 어종이 목록 요약에 섞이지 않게 */
   const mc={};for(const r of all)if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -9669,7 +9669,7 @@ function updateUI(){
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
   $('#iNear').textContent=nf?(nf.k==='sea'?`${nf.dir} ${nf.m}m 앞바다 값`:'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
   updatePointDataStatus(v);
-  if(!v){['#iDir','#iState'].forEach(q=>$(q).textContent=''); ['#iSpeed','#iSlack'].forEach(q=>$(q).textContent='예보 없음');
+  if(!v){['#iDir','#iState'].forEach(q=>$(q).textContent=''); ['#iSpeed','#iSlack'].forEach(q=>$(q).textContent=RD.loading?'받는 중':'예보 없음');
     setSlackIn(null); $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
   // U-38 (build-52): ⚓ 계산이 덜 끝난 값(덜 된 결과·다른 단계 대략 값)은 숫자 대신 '계산 중', 끝나면 숫자 + ✓ 0.6초. ROMS·조류예보 값은 바로 표시
   const sk=selKey();
