@@ -6472,7 +6472,7 @@ function tideFor(la,lo){const t=TIDE.cur; if(t&&(t.la==null||tideCovers(t,la,lo)
   const now=Date.now(), own=VDAY.k?null:tidePick([todayData.tide,fishData.tide].filter(x=>x&&tideAtMs(x.ser,now)!=null),la,lo,now); if(own)return own;
   return t&&distM(t.la,t.lo,la,lo)<=TIDE_FAR?t:null;}
 const SELT={t:null,k:0,gen:0,key:'',at:0};
-const selTide=()=>{if(!sel)return TIDE.cur; const t=tideFor(sel.lat,sel.lng); if(!t||t===SELT.t&&tideDue(t.ser))selTideLoad(sel.lat,sel.lng); return t;};
+const selTide=()=>{if(!sel)return TIDE.cur; const t=tideFor(sel.lat,sel.lng); if(!t||t===SELT.t&&tideDue(t.ser)||t.la!=null&&!tideCovers(t,sel.lat,sel.lng))selTideLoad(sel.lat,sel.lng); return t;};   /* 옆 관측소 것으로 먼저 보여 주고 이 자리 것을 따로 받는다 */
 // 지도 가운데에서 먼 자리를 골랐으면 그 자리의 조석을 따로 받는다(같은 자리는 1분에 한 번만 묻는다)
 async function selTideLoad(la,lo){
   if(!CONF.realData)return; const K=VDAY.k, gen=TIDE.gen, key=`${la.toFixed(3)},${lo.toFixed(3)},${K},${gen}`; if(SELT.key===key&&Date.now()-SELT.at<60000)return; SELT.key=key; SELT.at=Date.now();
@@ -7069,7 +7069,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div></div>`;
-  $('#pdMap').onclick=()=>{const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); followAway(b.la,b.lo); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
+  $('#pdMap').onclick=()=>{if(d.d<tideDay()){buildPlan(); toast('날짜가 바뀌어 새로 보여 드려요'); return;} const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); followAway(b.la,b.lo); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 async function buildPlan(){
@@ -7203,6 +7203,8 @@ const WAYS={w:'워킹',b:'선상'};
 const wayOk=v=>WAYS[v]?v:'';
 const wayFlt=()=>{const v=pref('fishWayFlt',''); return v==='n'?v:wayOk(v);};   // n = 방법을 안 적은 기록만
 const wayIn=r=>{const w=wayFlt(); return !w||(w==='n'?!WAYS[r.way]:r.way===w);};
+/* 고른 방법의 기록만 없을 때. 기록이 아예 없는 것처럼 말하지 않는다 */
+const wayNone=()=>{const w=wayFlt(), a=loadLog(); return w&&a.length&&!a.some(wayIn)?(w==='n'?'방법을 안 적은 기록이 없어요.':WAYS[w]+'으로 적은 기록이 없어요.'):'';};
 function wayBtns(value,opts,attrs=''){return opts.map(([v,t])=>`<button type="button" class="btn${v===value?' on':''}" data-way="${v}" aria-pressed="${v===value}" ${attrs}>${t}</button>`).join('');}
 const WAY_EDIT=[['','안 적음'],['w','워킹'],['b','선상']], WAY_FLT=[['','전체'],['w','워킹'],['b','선상']], WAY_TWO=[['w','워킹'],['b','선상']];
 // 편집·남기기 창의 칸. 값은 숨긴 글 칸에 둔다(다시 그려도 쓰던 값이 남게)
@@ -7231,7 +7233,7 @@ function mapFltDraw(){const el=$('#mapFishFlt'); if(!el)return; const on=pref('l
 function renderCatchStats(records){
   const dest=$('#catchStats');
   dest.replaceChildren();
-  if(!records.length){const p=document.createElement('p'); p.textContent='잡은 기록을 남기면 여기에 모여요.'; dest.append(p); return;}
+  if(!records.length){const p=document.createElement('p'); p.textContent=wayNone()||'잡은 기록을 남기면 여기에 모여요.'; dest.append(p); return;}
   dest.append(fishStatsBlock(records));
   const secT=(t,s)=>{const h=document.createElement('p'); h.className='secT'; h.append(t); if(s){const m=document.createElement('small'); m.textContent=s; h.append(m);} return h;};
   const bars=(box,arr,mx)=>{for(const [v,n] of arr){const row=document.createElement('div'); row.className='csBar';
@@ -8209,7 +8211,7 @@ const ALERT_TEST_ID=-5;   // 예비 번호(+1000000)가 999995 — 실제 예약
 function alertRows(){$('#alertTestRow').hidden=!(NATIVE?.scheduleAlarm&&NATIVE.notifyPrep); let late=false; try{late=NATIVE?.exactAlarmOk?.()==='no';}catch(e){} $('#alertLateRow').hidden=!late;}
 $('#alertExact').onclick=()=>{haptic('tick'); try{NATIVE.openExactAlarmSettings();}catch(e){toast('폰 설정을 열지 못했어요');}};
 $('#alertTest').onclick=()=>{haptic('tick'); const p=NATIVE.notifyPrep();
-  if(p==='asked'){toast('알림을 허용한 뒤\n시험하기를 다시 눌러 주세요',4000);return;}
+  if(p==='asked'){mutedAsk=true; toast('알림을 허용한 뒤\n시험하기를 다시 눌러 주세요',4000);return;}   /* 두 번 거절한 폰은 창이 안 뜬다 → 결과가 '거절'로 오면 '설정 열기'를 낸다 */
   if(p==='off'){alertBlocked(null);return;}
   const at=Date.now()+10000; let m=''; try{m=NATIVE.scheduleAlarm(ALERT_TEST_ID,String(at),'🔔 시험 알림이에요','소리나 진동이 없었다면 폰의 소리와 방해금지를 확인해 주세요.',String(at+600000));}catch(e){}
   toast(m==='exact'||m==='inexact'?`${m==='exact'?'10초 뒤에':'잠시 뒤에'} 울려요\n폰을 잠그고 기다려 보세요`:'알림을 예약하지 못했어요',5000);};
@@ -8250,7 +8252,7 @@ async function toggleAlert(target,tide,isCurrent){
       setWait={target,tide,isCurrent}; try{NATIVE.openExactAlarmSettings();}catch(e){setWait=null;}},1800); return;}
   alertBusy=true; let ev; try{ev=await alertEvents(target.lat,target.lng,tide,fishAlertPlace(target),60000,target.name);}finally{alertBusy=false;}
   if(!isCurrent()){const at=todayLocation(), t2=at&&at===target?todayTideAt(at):null; if(t2&&t2!==tide)return alertAgain({target,tide,isCurrent}); return;}
-  if(!ev.length){toast('24시간 안에 알릴 게 없어요',3000);return;}
+  if(!ev.length){toast(tideFull24(tide,Date.now())?'24시간 안에 알릴 게 없어요':'조석 예보가 비어 있어\n알림을 예약하지 못했어요',3000);return;}
   const now=Date.now(), items=[],msg=[],missed=[], label=e=>`${e.kind==='hi'?'만조':'바위 잠김'} ${hhmm(e.ms)}`; let k=0, inexact=false;
   for(const e of ev){
     if(e.ms<=now+60000)continue;
@@ -10072,7 +10074,8 @@ async function shareIn(text,choice=null){
   const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
   if(isBak(text)){bakOpenWith(text); return;}
   if(file&&/^\uFEFF?"?날짜"?,"?시각"?,/.test(text)){logImportText(text); return;}   // '기록만 표로 내보내기'로 만든 파일을 공유로 받음
-  if(file){toast(text?'바다흐름지도에서 만든 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
+  if(file){let y=null; try{y=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(y){xferAsk(y); return;}   /* 옮기기 글이 길어 파일로 온 것 */
+    toast(text?'바다흐름지도에서 만든 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
   let x=null; try{x=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(x){xferAsk(x); return;}   // 설정·자리 옮기기 링크
   toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;
@@ -10528,6 +10531,7 @@ function bakPhotos(ph,mode){
     if(Object.keys(m).length>PH_MAX||JSON.stringify(m).length>PH_BYTES){if(was==null)delete m[k]; else m[k]=was; miss++;}}
   try{localStorage.setItem(PHK,JSON.stringify(m)); return miss;}catch(e){return got.length;}
 }
+const bakLose=data=>{const next=data.records.get(LOGK); if(!next)return 0; const have=new Set(next.map(logKey)); return loadLog().filter(r=>!have.has(logKey(r))).length;};
 let pendingBackup=null, bakSeq=0;   // 늦게 읽힌 파일이 그 뒤에 붙여넣은 글을 덮지 않게
 // 백업을 읽다 난 이유는 우리가 쓴 우리말 그대로 보여 준다(뭉뚱그린 '문제가 생겼어요' 대신)
 const bakErr=e=>/[가-힣]/.test(e?.message||'')?e.message:errText(e);
@@ -10552,6 +10556,7 @@ $('#bakApply').onclick=async()=>{
     pendingBackup=bakRead(txt);
     const n=k=>pendingBackup.records.get(k)?.length||0;
     $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 잡은 기록 ${n('fishmap.log.v1')}건 · 쉬어간 날 ${n('fishmap.rest.v1')}건 · 바닥 수심 ${n('fishmap.floors.v1')}곳 · 사진 ${Object.keys(pendingBackup.photos).length}장. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
+    const lose=bakLose(pendingBackup); if(lose)$('#bakPreview').textContent+=` 교체하면 지금 잡은 기록 ${lose}건이 없어져요.`;
     $('#bakChoices').hidden=false;
   }catch(e){toast(bakErr(e),'실패');}
 };
@@ -11494,7 +11499,7 @@ const hrPart=h=>(h%=24)<1||h>=21?'밤':h<6?'새벽':h<12?'오전':h<18?'낮':'�
 const hrTxt=h=>`${hrPart(h)} ${h%12||12}시`;
 const hrSpan=(a,b)=>`${hrTxt(a)}–${hrPart(a)===hrPart(b)?`${b%12||12}시`:hrTxt(b)}`;
 function renderPat(){const box=$('#logPat'); if(!box)return; const P=myPattern((sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())):loadLog()).filter(wayIn));
-  if(!P.ready){box.innerHTML=P.n?`<div class="pat"><div class="note">기록 ${P.n}번 · ${PAT_MIN}번이 되면 패턴을 보여 드려요</div><div class="prog" role="progressbar" aria-valuenow="${P.n}" aria-valuemax="${PAT_MIN}"><i style="width:${Math.round(P.n/PAT_MIN*100)}%"></i></div><div class="note"><span class="nw">잡으면 ${BITE_KEY}를 누르세요.</span><span class="nw">물때·유속·수온은 저절로 적혀요.</span></div>${patTog()}</div>`:''; patTogBind(); return;}
+  if(!P.ready){box.innerHTML=!P.n&&wayNone()?`<div class="pat"><div class="note">${wayNone()}</div></div>`:P.n?`<div class="pat"><div class="note">기록 ${P.n}번 · ${PAT_MIN}번이 되면 패턴을 보여 드려요</div><div class="prog" role="progressbar" aria-valuenow="${P.n}" aria-valuemax="${PAT_MIN}"><i style="width:${Math.round(P.n/PAT_MIN*100)}%"></i></div><div class="note"><span class="nw">잡으면 ${BITE_KEY}를 누르세요.</span><span class="nw">물때·유속·수온은 저절로 적혀요.</span></div>${patTog()}</div>`:''; patTogBind(); return;}
   const tot=Object.values(P.g).reduce((x,y)=>x+y,0)||1;
   const bar=(k,ic)=>`<div class="bar"><span>${ic} ${k}</span><i style="width:${Math.round(P.g[k]/tot*150)}px${P.g[k]?'':';min-width:0'}"></i><em><b>${P.g[k]}번</b> (${Math.round(P.g[k]/tot*100)}%)</em></div>`;
   const rng=(a,b)=>a===b?b:`${a}~${b}`, sp0=P.spR&&speedNumber(P.spR[0]), sp1=P.spR&&spdText(P.spR[1]);
@@ -11984,13 +11989,13 @@ function prepDraw(place){const b=$('#todayPrep'), o=$('#todayPrepOut'), mine=PRE
   const h=mine&&PREP.rows&&!PREP.busy&&CONF.realData?`<b>${hhmm(PREP.at)}에 받았어요</b><dl>${PREP.rows.map(([k,v])=>`<div${v?'':' class="no"'}><dt>${k}</dt><dd>${v?`${v}까지`:'못 받았어요'}</dd></div>`).join('')}</dl>`:'';
   if(o._h!==h){o.innerHTML=h;o._h=h;} o.hidden=!h;}
 async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; prepDraw(place);
-  const {lat,lng}=place, d0=tideDay(), wx={rain:{obs:null}}, box={}, late=(p,ms,i)=>{const q=p.catch(()=>''); q.then(v=>{if(v&&run===PREP.run&&PREP.rows&&!PREP.rows[i][1]){PREP.rows[i][1]=v; todayQueue();}}); return Promise.race([q,new Promise(r=>setTimeout(r,ms,''))]);};   // 늦게 온 답도 표시를 고친다
+  const {lat,lng}=place, d0=tideDay(), wx={rain:{obs:null}}, box={}, got=[], late=(p,ms,i)=>{const q=p.catch(()=>''); q.then(v=>{if(!v||run!==PREP.run)return; got[i]=v; if(PREP.rows&&!PREP.rows[i][1]){PREP.rows[i][1]=v; todayQueue();}}); return Promise.race([q,new Promise(r=>setTimeout(r,ms,''))]);};   // 늦게 온 답도 표시를 고친다
   const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed());
     tideStations().then(ok=>{const s=ok&&nearestStation(lat,lng,0.2); if(s)return recStationWins(s.c,d0);}).catch(()=>{});   // 추천은 다른 칸의 조석을 쓴다: 바다에서도 승부시간이 나오게 함께 담는다
     if(!t)return ''; for(let k=2;k>=0;k--)if(tideAtMs(t.ser,d0+k*DAY+20*3600e3)!=null)return prepDay(d0+k*DAY)+' 밤'; return '';};
   const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepDay(e):'';};
   const wind=async()=>{await windLoad(lat,lng,box,wx); const e=box.wind?.times.at(-1)||0; return e>Date.now()?prepDay(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
-  try{const [a,b,c]=await Promise.all([late(tide(),60000,0),late(flow(),120000,1),late(wind(),60000,2)]); PREP.rows=[['조석',a],['유속',b],[c&&!wx.wx?.wav?.some((v,i)=>v!=null&&wx.wx.times[i]>Date.now())?'바람':'바람·파도',c]]; PREP.at=Date.now();
+  try{const [a,b,c]=await Promise.all([late(tide(),60000,0),late(flow(),120000,1),late(wind(),60000,2)]); const d=c||got[2]||''; PREP.rows=[['조석',a||got[0]||''],['유속',b||got[1]||''],[d&&!wx.wx?.wav?.some((v,i)=>v!=null&&wx.wx.times[i]>Date.now())?'바람':'바람·파도',d]]; PREP.at=Date.now();
     const bad=PREP.rows.filter(r=>!r[1]).length, here=todayLocation();
     if(here&&prepKey(here)===PREP.key&&document.body.dataset.main==='today')toastBg(bad===3?'받지 못했어요\n인터넷 연결을 확인해 주세요':bad?'일부만 받았어요':'폰에 받아 뒀어요',bad?'실패':2500);   // 다른 화면의 되돌리기를 덮지 않는다
     if(bad===3)PREP.rows=null;
@@ -12073,7 +12078,8 @@ async function syncFishAlerts(place,tide,tideReason){
       if(item)items.push(item);
       else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
     }
-    if(early)items.push(...previous.filter(x=>x.kind==='rock'&&x.at>Date.now()&&!items.some(y=>y.id===x.id)));   // 바위 자료를 읽기 전에는 걸어 둔 바위 알림을 지우지 않는다
+    if(early)items.push(...previous.filter(x=>x.kind==='rock'&&x.at>Date.now()&&!items.some(y=>y.id===x.id)));
+    if(!tideFull24(tide,now))items.push(...previous.filter(x=>x.ms>Date.now()&&x.at>Date.now()&&!items.some(y=>y.id===x.id||y.kind===x.kind)));   /* 새 예보에 빈 곳이 있으면 '없다'고 판단하지 않고 걸어 둔 알림을 둔다 */   // 바위 자료를 읽기 전에는 걸어 둔 바위 알림을 지우지 않는다
     for(const item of previous)if(!items.some(x=>x.id===item.id))cancelSafetyAlarm(item.id);
     place.alarms=items;
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
@@ -13130,12 +13136,18 @@ function weekTopHTML(res,days,today,now){
 }
 const weekInRange=(D,ms)=>!!(D&&D.times&&D.times.length&&ms>=D.times[0]-3*3600e3&&ms<=D.times.at(-1)+3*3600e3);
 const weekWinKey=(win,now)=>win?`${win.s}|${win.t<now}`:'';
+/* 승부시간 가운데만 보면 끝 무렵의 높은 파도를 놓친다. 처음부터 끝까지 살펴 가장 센 것을 낸다 */
+function weekWarn(c,place,win){
+  const got=new Map(), at=[win.s,win.t]; for(let t=win.s+3600e3;t<win.t;t+=3600e3)at.push(t);
+  for(const ms of at.sort((a,b)=>a-b)){if(!weekInRange(c.wx,ms))continue;
+    for(const w of wxWarn((ms-t0.getTime())/3600e3,place.lat,place.lng,true,c.wx,c.rain.obs)){const k=w.slice(0,2), v=+(w.match(/[\d.]+(?=m)/)||[0])[0]; if(!got.has(k)||v>got.get(k).v)got.set(k,{w,v});}}
+  return [...got.values()].map(x=>x.w);}
 function weekDraw(place,res){
   const now=Date.now(), today=tideDay(), c=res.c, base=WEEK.off*7, days=res.days.slice(base,base+7);
   const i=Math.min(Math.max(WEEK.sel,base),base+6), day=res.days[i], fe=RD.times.length?RD.times[RD.times.length-1]:0;
   // 날짜 칸은 출조 도우미 달력(renderPlan)과 같은 모양·색: 물때 이름, 사리·중간·조금 띠, 해뜰·해질녘 겹침 해 표시
   const strip=days.map((d,j)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
-    const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
+    const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',(d.wins?.length?!d.wins.some(w=>(w.s+w.t)/2<=fe):d.d+DAY/2>fe)?'nf':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win; WEEK.shown=k===0?weekWinKey(win,now):null; WEEK.flow=flowKey();
   const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차\u00a0${day.rg.toFixed(1)}m`:''}`;
@@ -13145,7 +13157,7 @@ function weekDraw(place,res){
     const wind=weekInRange(c.wind,mid)?windText(th,c.wind):null;
     const wv=weekInRange(c.wx,mid)?wxAt(th,c.wx)?.wav:null;
     const tp=weekInRange({times:RD.times},mid)?wtV(place.lat,place.lng,th):null;
-    const warn=weekInRange(c.wx,mid)?wxWarn(th,place.lat,place.lng,true,c.wx,c.rain.obs):[];
+    const warn=weekWarn(c,place,win);
     const sc=best.score, parts=sc!=null&&best.parts;
     const why=(k===0&&win.t<now?'오늘 승부시간은 모두 지났어요.\n지난 시간: ':'')+[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · ');
     main=`<div class="todayWin"><div class="todayHours">${todayWinTime(win,day.d)}</div>`
