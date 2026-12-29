@@ -30,7 +30,7 @@ with sync_playwright() as playwright:
     r = page.evaluate("()=>{const e=document.querySelector('#todayPrep').getBoundingClientRect(),p=document.querySelector('#todayPrepOut'); return [e.height>=44,p.scrollWidth<=p.clientWidth+1,document.documentElement.scrollWidth<=innerWidth];}")
     check('B2 320px에서도 넘치지 않는다', r == [True, True, True], r)
     page.locator('[data-help=prep]').click(); page.wait_for_timeout(200)
-    check('B3 도움말이 지도 그림은 안 보일 수 있다고 말한다', page.get_by_text('지도 그림은 통신이 없으면 안 보일 수 있어요.').is_visible())
+    check('B3 도움말이 지도 그림은 안 보일 수 있다고 말한다', page.get_by_text('지도 그림은 안 보일 수 있어요.').is_visible())
     page.keyboard.press('Escape'); page.wait_for_timeout(200)
     # 일곱 시간 뒤 통신 없이 앱을 새로 켠다: 발표 회차가 두 번 바뀌었다
     page.evaluate(SAVE); page.evaluate("()=>localStorage.setItem('qa:off','1')"); page.context.set_offline(False)

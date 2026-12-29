@@ -1013,6 +1013,16 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #helpBody dl>div:first-child{border-top:0}#helpBody dt{font-weight:700}#helpBody dd{margin:0;color:var(--text-muted);grid-column:2;word-break:keep-all}#helpBody dl{font-size:calc(var(--fs-title)*var(--fs));line-height:1.45}
 #helpBody .hk{grid-row:1/3;width:28px;display:flex;justify-content:center}#helpBody .hk i{display:block;width:24px;height:6px;border-radius:3px}
 #helpBody dl+p{margin-top:var(--space-3)}
+/* 도움말 글의 셈여림: 첫 문장(핵심)은 굵게, 덧붙임은 흐리게, 조심할 것은 경고색 */
+#helpBody>p{color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
+#helpBody>p:first-of-type{color:var(--text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs))}
+#helpBody>p.warn{color:var(--status-warn);font-weight:700}#helpBody>p.warn::before{content:'! '}
+.helpPic{display:block;width:100%;max-width:360px;height:auto;margin:0 auto var(--space-3)}
+.helpPic text{fill:var(--text);font-size:15px;font-weight:700;text-anchor:middle}
+.helpPic path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.helpPic .sea,.helpPic .bed,.helpPic .dash{stroke:var(--line-control-contrast);stroke-width:2}.helpPic .dash{stroke-dasharray:4 5}
+.helpPic .boat{fill:var(--text-muted);stroke:none}.helpPic .sinkLine{stroke:var(--text);stroke-width:2.5}.helpPic .lead{fill:var(--text)}
+.helpPic .flow,.helpPic .tide{stroke:var(--accent);stroke-width:4}.helpPic .band{fill:var(--accent);opacity:.18}.helpPic .dot{fill:var(--accent)}
 /* 지도 보기 창의 켜고 끄기: 이름 · 짧은 설명 · 스위치 한 모양 */
 #layerPanel .lsw{width:100%;min-height:52px;height:auto;padding:var(--space-1) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none;color:var(--text);display:flex;align-items:center;gap:var(--space-2);text-align:left;font-size:calc(var(--fs-title)*var(--fs));font-weight:600}
 #layerPanel .lsw .lswN{flex:1;min-width:0;display:flex;align-items:center;gap:var(--space-2);word-break:keep-all}#layerPanel .lsw .lswN svg{width:22px;height:22px}
@@ -2141,11 +2151,12 @@ html:not([data-fs=l]) #mapTime #mnSpd:not(.pending)::before{content:'유속 ';fo
 #rigUse,#rigReset{width:100%;min-height:48px}#rigReset{margin-top:var(--space-1)}#rigReset[hidden]{display:none}
 #rigUse{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 #rigUse[aria-pressed=true]{background:var(--panel-highlight);color:var(--text)}
+#sinkerBox .rigTip{margin:var(--space-2) 0 var(--space-1);padding-left:var(--space-2);border-left:4px solid var(--accent);font-weight:800;font-size:calc(var(--fs-body)*var(--fs))}
 #sinkerKinds summary{min-height:44px;align-content:center;cursor:pointer}
 .skKind{display:grid;grid-template-columns:auto 1fr;gap:2px var(--space-3);margin:var(--space-1) 0;font-size:calc(var(--fs-body)*var(--fs))}.skKind dt{color:var(--text-muted)}.skKind dd{margin:0;font-weight:700}
 #fishDrag{width:100%;min-height:44px;margin:0}#fishDrag[hidden],#fishDragNo[hidden]{display:none}#fishDragNo{width:100%;min-height:44px;margin:0}
 #fishDrag[data-arm]{display:flex;flex-direction:column;align-items:center;height:auto;line-height:1.35;padding:var(--space-2);border:2px solid var(--accent)}
-#redAll{font-weight:700}
+#redAll{color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}   /* 환산값은 곁들임 */
 html[data-fs] #todayPage #todayFindTitle{font-size:min(calc(var(--fs-title)*var(--fs)*1.25),6.9vw);white-space:nowrap}   /* 첫 화면 제목은 한 줄 */
 .todayPlot{max-width:440px;margin-inline:auto}   /* 넓은 화면에서 그래프 속 글자가 덩달아 커지지 않게 */
 .noSpot{margin:0;padding:var(--space-2) var(--space-3);color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -2620,7 +2631,8 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <p id="rigOut" role="status"></p>
       <button type="button" class="btn" id="rigUse"></button>
       <button type="button" class="btn" id="rigReset" hidden>계산값으로 되돌리기</button>
-      <p class="hint">밀리면 봉돌보다 줄을 먼저 가늘게 해 보세요.<br>지도 색·낚시 난이도·추천 점수에 반영돼요.<br>낚시 중 '봉돌이 밀려요'를 누르면 내 값이 돼요.</p>
+      <p class="rigTip">밀리면 줄부터 가늘게 해 보세요.</p>
+      <p class="hint">지도 색·낚시 난이도·추천 점수에 반영돼요.<br>낚시 중 '봉돌이 밀려요'를 누르면 내 값이 돼요.</p>
       <details id="sinkerKinds"><summary>낚시별 흔한 봉돌</summary>
         <dl class="skKind"><dt>원투</dt><dd>보통 20호 · 센 곳 30호</dd><dt>광어 다운샷</dt><dd>20~40호</dd><dt>백조기</dt><dd>20~40호</dd><dt>우럭 배낚시</dt><dd>40~100호</dd><dt>주꾸미</dt><dd>8~20호</dd><dt>갑오징어 워킹</dt><dd>3호</dd></dl>
         <p class="hint">강의·낚시 글 기준이에요.<br>배에선 선사가 정한 호수를 써요.</p></details>
@@ -2639,7 +2651,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <button class="btn" id="bakIn"><span data-chart-icon="import"></span> 백업 가져오기</button>
     </div>
     <div id="bakBox" style="display:none;margin-top:var(--space-2)">
-      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르거나 백업 글·설정 링크를 붙여넣으세요. <br>새 백업에는 인증키가 들어가지 않아요.</div>
+      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 파일을 고르세요.<br>백업 글·설정 링크도 돼요.<br>새 백업에는 인증키가 들어가지 않아요.</div>
       <input type="file" id="bakFile" aria-label="백업 파일 고르기" accept=".json,.txt,application/json,text/plain" style="width:100%;height:auto;padding:var(--space-1) 0">
       <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
       <label class="zoomSetting"><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 인증키도 되살리기</label>
@@ -2772,7 +2784,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <div class="empty" id="recSub" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs));text-align:left"></div>
       <ul class="plan" id="recList"></ul>
       <button class="btn" id="recShow" style="width:100%;margin-top:var(--space-2);display:none"><span data-chart-icon="map"></span> 지도에서 핀으로 보기</button>
-      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">출발 전에 진입로와 현장 안내를 확인하세요.<br><small>행정구역: 통계청 SGIS(2018, 공공누리 1유형)</small></div>
+      <div class="empty" style="padding:var(--space-2) 0 0;font-size:calc(var(--fs-body)*var(--fs))">출발 전에 진입로를 확인하세요.<br>현장 안내도 확인하세요.<br><small>행정구역: 통계청 SGIS(2018, 공공누리 1유형)</small></div>
     </div>
     <div id="tabLog" style="display:none">
       <section id="logGuide" hidden>
@@ -2824,7 +2836,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
   <div class="restChips" id="restWhy" role="group" aria-labelledby="restWhyLbl"></div>
   <p class="restLbl" id="restFishLbl">노린 어종 (안 골라도 돼요)</p>
   <div class="restChips" id="restFish" role="group" aria-labelledby="restFishLbl"></div>
-  <p class="restSub">시각·물때·유속·수온·기압·바람은 같이 남아요.</p>
+  <p class="restSub">시각·물때·유속은 같이 남아요.<br>수온·기압·바람도 남아요.</p>
   <button type="button" class="btn btn--primary restWide" id="restSave">쉬어간 날로 남기고 끝내기</button>
   <button type="button" class="btn restWide" id="restSkip">남기지 않고 끝내기</button>
 </div></div>
@@ -2835,7 +2847,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <p class="moveLead" id="moveEmpty" hidden>아직 저장할 기록이 없어요.</p>
       <div id="logMng">
         <button class="btn btn--primary" id="moveAll"><span data-chart-icon="backup"></span> 모두 옮기기</button>
-        <p class="note">기록·작은 사진·저장한 자리·설정을 함께 보내요.</p>
+        <p class="note">기록·작은 사진을 보내요.<br>저장한 자리·설정도 함께예요.</p>
         <button class="btn" id="logCsv"><span data-chart-icon="export"></span> 기록만 표로 내보내기</button>
         <p class="note" id="logCsvNote">사진은 빠지고 낚시 자리가 들어가요.</p>
         <button class="btn" id="logImp"><span data-chart-icon="import"></span> 파일 가져오기</button>
@@ -13176,24 +13188,35 @@ if(savedFish&&Number.isFinite(savedFish.lat)&&Number.isFinite(savedFish.lng)&&Nu
 }
 // ── ⓘ 도움말 (2026-12-28): 보기만 해서는 모를 것에만 붙인다. 줄 하나 = 한 문장
 const HELP={
-  rig:['채비 계산',['줄이 45° 누우면 밀린 걸로 봐요.','봉돌은 공 모양 납이에요.','줄 길이는 수심만큼으로 봐요.','줄 힘의 반이 봉돌에 걸려요.','합사가 가늘면 덜 밀려요.','물살에는 줄이 많이 밀려요.','배 흘림은 빠져 있어요.','실제와 다를 수 있어요.']],
-  badge:['유속 표시 뜻',[['','항내 추정','섬과 항구 모양까지 따져 계산한 값이에요'],['','정밀 계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
-  win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 유속·물때·날씨로 계산한 참고값이에요.','높을수록 조건이 좋아요.']],
-  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜨거나 질 때 만조·간조가 겹치는 날']]],
-  prep:['출조 전 예보 받아 두기',['통신이 안 되는 섬이나 갯바위에 갈 때 눌러 주세요.','이 자리의 조석·유속·바람·파도를 폰에 담아요.','유속은 이 자리 둘레 약 10km까지예요.','지도 그림은 통신이 없으면 안 보일 수 있어요.']],
-  slack:['다음 정조',['고른 시각 뒤에 물살이 약해지는 때예요.','완전히 멈추지 않을 수도 있어요.']],
-  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽 흐름 계산에 바람을 더해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
-  spots:['낚시 자리',['켜면 갯바위·방파제·어항을 핀으로 보여 줘요.','핀을 누르면 자세히 볼 수 있어요.','‘2곳’ 네모는 여러 자리를 모은 것이에요. 누르면 확대해요.','붉은 !는 연안사고 구역이에요.']],
-  safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'표시 없는 곳도 안내판을 보세요.']],
+  rig:['채비 계산',['줄이 45° 누우면 밀린 걸로 봐요.','봉돌은 공 모양 납이에요.','줄 길이는 수심만큼으로 봐요.','줄 힘의 반이 봉돌에 걸려요.','합사가 가늘면 덜 밀려요.','물살에는 줄이 많이 밀려요.','!배 흘림은 빠져 있어요.','!실제와 다를 수 있어요.']],
+  badge:['유속 표시 뜻',[['','항내 추정','섬·항구 모양까지 따진 값이에요'],['','정밀 계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
+  win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 참고값이에요.','유속·물때·날씨로 계산해요.','높을수록 조건이 좋아요.']],
+  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','일출·일몰에 만조·간조']]],
+  prep:['출조 전 예보 받아 두기',['섬·갯바위에 가기 전에 눌러요.','통신이 없어도 볼 수 있어요.','조석·유속·바람·파도를 담아요.','유속은 주변 약 10km까지예요.','!지도 그림은 안 보일 수 있어요.']],
+  slack:['다음 정조',['물살이 약해지는 때예요.','고른 시각 다음 것이에요.','완전히 멈추지 않을 수도 있어요.']],
+  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽에 바람을 반영해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
+  spots:['낚시 자리',['갯바위·방파제·어항 핀이에요.','핀을 누르면 자세히 보여요.','‘2곳’은 여러 자리 묶음이에요.','누르면 확대돼요.','붉은 !는 연안사고 구역이에요.']],
+  safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','해경이 구조 장비를 둔 사고 구역'],'!표시 없는 곳도 안내판을 보세요.']],
   shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
   pat:['잘 잡힌 때',['내 기록에서 자주 잡은 조건이에요.','앞으로도 잡힌다는 뜻은 아니에요.']],
-  est:['짐작한 들물·날물도 세기',['사진 기록의 들물·날물은 조석표로 짐작한 값이에요.','켜면 ‘잘 잡힌 때’와 통계에 함께 세요.']],
-  hard:['낚시하기 어려운 유속',['유속이 이보다 빠르면 낚시하기 어렵다고 봐요.','지도 색 띠의 마지막 색이 여기서 시작해요.']]
+  est:['짐작한 들물·날물도 세기',['사진 기록은 조석표로 짐작해요.','켜면 통계에 함께 세요.','‘잘 잡힌 때’에도 들어가요.']],
+  hard:['낚시하기 어려운 유속',['이보다 빠르면 어렵다고 봐요.','색 띠 마지막 색이 시작돼요.']]
+};
+// 말로 어려운 것은 그림으로 (2026-12-29 사용자 요청). 색은 화면 토큰만 써서 밝은·어두운 화면에서 같이 읽힌다
+const helpFig=(label,body)=>`<svg class="helpPic" viewBox="0 0 320 150" role="img" aria-label="${label}">${body}</svg>`;
+const TIDE_PATH='M10 75C40 25 70 25 100 75S160 125 190 75S250 25 280 75';
+const HELP_PIC={
+  rig:helpFig('물살에 밀려 낚싯줄이 45도로 누운 그림',
+    '<path class="sea" d="M0 34H320"/><path class="boat" d="M40 22h74l-12 14H52z"/><path class="sinkLine" d="M96 30L186 120"/><path class="dash" d="M96 30V132"/><path class="dash" d="M96 68A38 38 0 0 0 123 57"/><circle class="lead" cx="190" cy="124" r="9"/><path class="bed" d="M0 140H320"/><path class="flow" d="M214 70h70m-12-9 12 9-12 9"/><text x="249" y="56">물살</text><text x="108" y="88">45°</text><text x="226" y="129">봉돌</text><text x="150" y="70">줄</text>'),
+  win:helpFig('물높이 곡선에서 만조와 간조 앞뒤를 칠한 그림',
+    '<rect class="band" x="35" y="20" width="40" height="110"/><rect class="band" x="125" y="20" width="40" height="110"/><rect class="band" x="215" y="20" width="40" height="110"/><path class="tide" d="'+TIDE_PATH+'"/><text x="55" y="15">만조</text><text x="145" y="145">간조</text><text x="235" y="15">만조</text>'),
+  slack:helpFig('물높이가 가장 높거나 낮을 무렵 물살이 약해지는 그림',
+    '<path class="tide" d="'+TIDE_PATH+'"/><circle class="dot" cx="55" cy="38" r="7"/><circle class="dot" cx="145" cy="112" r="7"/><circle class="dot" cx="235" cy="38" r="7"/><text x="55" y="20">정조</text><text x="145" y="140">정조</text><text x="235" y="20">정조</text>')
 };
 function helpOpen(k){const h=HELP[k]; if(!h)return; $('#helpTitle').textContent=h[0]; let html='', dl='';
   const flush=()=>{if(dl)html+=`<dl>${dl}</dl>`; dl='';};
-  for(const x of h[1]){if(Array.isArray(x))dl+=`<div>${x[0]?`<span class="hk" aria-hidden="true">${x[0]}</span>`:''}<dt${x[0]?'':' style="grid-column:1/-1"'}>${x[1]}</dt><dd${x[0]?'':' style="grid-column:1/-1"'}>${x[2]}</dd></div>`; else {flush(); html+=`<p>${x}</p>`;}}
-  flush(); $('#helpBody').innerHTML=html; $('#helpPanel').classList.add('show'); haptic('tick');}
+  for(const x of h[1]){if(Array.isArray(x))dl+=`<div>${x[0]?`<span class="hk" aria-hidden="true">${x[0]}</span>`:''}<dt${x[0]?'':' style="grid-column:1/-1"'}>${x[1]}</dt><dd${x[0]?'':' style="grid-column:1/-1"'}>${x[2]}</dd></div>`; else {flush(); html+=x[0]==='!'?`<p class="warn">${x.slice(1)}</p>`:`<p>${x}</p>`;}}
+  flush(); $('#helpBody').innerHTML=(HELP_PIC[k]||'')+html; $('#helpPanel').classList.add('show'); haptic('tick');}
 const helpHide=()=>$('#helpPanel').classList.remove('show');
 $('#helpClose').onclick=helpHide;
 $('#helpPanel').onclick=e=>{if(e.target.id==='helpPanel')helpHide();};
