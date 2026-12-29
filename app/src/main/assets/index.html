@@ -7217,7 +7217,7 @@ function renderCatchStats(records){
     const em=document.createElement('em'); em.textContent=n+'건'; row.append(s,bar,em); box.append(row);}};
   const groups=[['물때',r=>r.mul||'자료 없음'],['유속 (m/s)',r=>{
     if(r.sp==null||!Number.isFinite(r.sp))return '자료 없음';
-    const m=r.sp*.514444;
+    const m=+(r.sp*.514444).toFixed(2);   // 카드에 보이는 값으로 나눈다
     return m<.3?'0.30 미만':m<.7?'0.30~0.69':'0.70 이상';
   }]];
   for(const [label,key] of groups){
@@ -7542,8 +7542,8 @@ function renderLog(){
   const lst=noFish?all.filter(r=>!r.fish):fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!rawLog.length;
   { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]).length:0;
     $('#wayFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">방법</span><div class="fpWB wayPick" role="group" aria-label="기록 낚시 방법">${wayBtns(wf,WAY_FLT,'data-wayflt')}</div></div>${skip?`<button type="button" class="btn wayNone" data-way="n" data-wayflt>방법을 안 적은 기록 ${skip}건 보기 ${uiI('rt')}</button>`:wf==='n'?'<p class="todayNote wayNote">워킹·선상을 안 적은 기록이에요.<br>펼쳐서 ‘편집’에서 골라 주세요.</p>':''}`; }
-  const g={};for(const r of a){const k=phaseUse(r);if(k)g[k]=(g[k]||0)+1;}
-  const mc={};for(const r of a)if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
+  const g={};for(const r of all){const k=phaseUse(r);if(k)g[k]=(g[k]||0)+1;}   /* 위의 '잡은 기록 N건'과 같은 기록으로: 통계에서 고른 어종이 목록 요약에 섞이지 않게 */
+  const mc={};for(const r of all)if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
   // r13: 기록이 없으면 안내 카드 하나만. 있을 때만 건수·목록·통계·지도 표시를 보인다
   $('#logGuide').hidden=!none;
   for(const id of ['#logSumCard','#logHead','#statFlt','#fishFlt','#logListRow','#logInsight','#logPinRow'])$(id).style.display=none?'none':'';
@@ -11418,6 +11418,7 @@ const patRecs=w=>loadLog().filter(r=>r.way===w);
 const scorePattern=()=>{const w=wayOk(pref('fishWay','')); return w?myPattern(patRecs(w)):null;};
 // 오늘 추천 아래 한 줄: 켜 둔 것과 지금 점수에 들어간 것은 다르므로 알려 준다
 function patState(){if(!patOn())return ''; const w=wayOk(pref('fishWay','')); if(!w)return '워킹·선상을 고르면 내 패턴을 반영해요'; const n=patRecs(w).length;
+  const P=n>=PAT_MIN?myPattern(patRecs(w)):null; if(P&&!P.spR&&!P.hR)return '기록에 점수에 쓸 유속이나 시간대가 아직 없어요';
   return n>=PAT_MIN?`내 ${WAYS[w]} 기록 ${n}건을 점수에 반영했어요`:`${WAYS[w]} 기록이 ${PAT_MIN-n}건 더 모이면 내 패턴을 반영해요`;}
 function patTog(){const n={w:patRecs('w').length,b:patRecs('b').length}, all=loadLog().length; if(Math.max(all,n.w,n.b)<PAT_MIN)return '';
   return `<label class="tog"><span style="flex:1">추천 점수에 내 패턴 반영 <small>최대 +10점</small></span><input type="checkbox" id="patChk" ${patOn()?'checked':''}></label>`
@@ -11427,7 +11428,7 @@ const patTogBind=()=>{const c=$('#patChk'); if(c)c.onchange=e=>{setPref('patOn',
 // 추천 점수 보정(켰을 때만): 유속이 내 범위면 +0.05(아니면 −0.03), 승부 시간이 내 시간대면 +0.03 → 보이는 점수 최대 +10점
 function patBias(c,P){if(!P||!P.ready||!c.best)return 0; let b=0; const sp=c.best.sp, w=c.best.w;
   if(P.spR&&sp!=null)b+=sp>=P.spR[0]-0.05&&sp<=P.spR[1]+0.05?0.05:-0.03;
-  if(P.hR&&w){const h=new Date((w.s+w.t)/2).getHours(); if((h-P.hR[0]+24)%24<=2)b+=0.03;}
+  if(P.hR&&w){const h=new Date((w.s+w.t)/2).getHours(); if((h-P.hR[0]+24)%24<2)b+=0.03;}
   return b;}
 const hrPart=h=>(h%=24)<1||h>=21?'밤':h<6?'새벽':h<12?'오전':h<18?'낮':'저녁';
 const hrTxt=h=>`${hrPart(h)} ${h%12||12}시`;
