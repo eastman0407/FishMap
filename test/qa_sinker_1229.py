@@ -26,7 +26,7 @@ with sync_playwright() as playwright:
     num = lambda t: float(__import__('re').search(r'([0-9.]+) m/s', t).group(1))
     check('R2 무거우면 더, 깊거나 줄이 굵으면 덜 버틴다', num(a) > 0.8 > num(b) and num(c) < 0.8 < num(d), [a, b, c, d])
     r = rig(3, 50, 6)
-    check('R3 설정 범위 밖이면 그렇게 알린다', '가장 가까운 값' in r, r)
+    check('R3 설정 범위 밖이면 그렇게 알린다', '범위 밖이라 0.62 m/s' in r, r)
     rig(100, 20, 2); page.locator('#rigUse').click(); page.wait_for_timeout(300); n = page.evaluate(NOW)
     check('R4 정하면 설정값·지도 색 띠 끝·환산 줄이 함께 바뀐다', n[0] == f'{num(a):.2f}' and (n[0] + '+') in n[1] and n[2].startswith(n[0]) and '쓰고 있어요' in page.locator('#rigUse').inner_text(), [n, a])
     r = rig(100, 30, 2)
@@ -47,6 +47,9 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{document.querySelector('#fishDrag').click();
       return [document.querySelector('#redKn').value, document.querySelector('#toast').innerText, document.querySelector('#rigOut').textContent];}""")
     check('D2b 두 번째에 내 값이 되고 설정값이 바뀐다', r[0] == '1.13' and '30호' in r[1] and '내 값' in r[2], r)
+    page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
+    r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='0.6'; d.click(); d.click(); return document.querySelector('#toast').innerText;}""")
+    check('D2c 범위보다 느린 값은 지도 기준이 어디부터인지 말한다', '부터예요' in r and '0.62' in r, r)
     page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
     r = page.evaluate(OUT)
     check('D3 되돌리면 계산값으로', '계산값' in r and page.evaluate("()=>document.querySelector('#redKn').value") == before, r)

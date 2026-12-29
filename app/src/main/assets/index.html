@@ -4104,7 +4104,7 @@ function drawSinkers(){
   for(const [id,k,unit] of [['rigHo','ho','호'],['rigDepth','depth','m'],['rigLine','line','호']]){const el=$('#'+id);
     if(!el.options.length)el.innerHTML=RIG[k].map(v=>`<option value="${v}">${v}${unit}</option>`).join(''); el.value=r[k];}
   const out=r.kn<1.2||r.kn>3;
-  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${spdText(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>설정은 ${spdText(1.2)}~${spdText(3)}라 가장 가까운 값이 돼요</span>`:'');
+  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${spdText(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>범위 밖이라 ${spdText(r.kn<1.2?1.2:3)}로 정해요</span>`:'');
   const on=pref('sinkerSel','0')===rigKey(r)&&speedNumber(Math.min(3,Math.max(1.2,r.kn)))===speedNumber(RED.kn);
   $('#rigUse').textContent=on?'✓ 낚시 기준으로 쓰고 있어요':'낚시 기준으로 쓰기'; $('#rigUse').setAttribute('aria-pressed',String(on));
   $('#rigReset').hidden=!r.own;
@@ -11536,7 +11536,7 @@ recLoad().then(()=>{
     fishDragIdle();
     const undo=sinkerUndo();
     setPref('rig',JSON.stringify(r)); setPref('sinkerRows',JSON.stringify([...sinkerRows().filter(x=>x.k!==k),{k,kn}])); sinkerApply();
-    toastUndo(kn>=1.2&&kn<=3?`${ho}호 기준을\n${spdText(RED.kn)}로 바꿨어요`:`${spdText(kn)}로 적었어요\n지도 기준은 ${spdText(RED.kn)}까지예요`,undo);
+    toastUndo(kn>=1.2&&kn<=3?`${ho}호 기준을\n${spdText(RED.kn)}로 바꿨어요`:`${spdText(kn)}로 적었어요\n지도 기준은 ${spdText(RED.kn)}${kn<1.2?'부터':'까지'}예요`,undo);
   };
   $('#redKn').onchange=()=>{
     const entered=$('#redKn').valueAsNumber;
