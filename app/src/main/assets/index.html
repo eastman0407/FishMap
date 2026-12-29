@@ -7596,7 +7596,7 @@ const COLOR_DEF=['빨강','분홍','주황','흰색','초록'];
 const normGear=s=>{s=String(s==null?'':s).trim().replace(/\s+/g,' ').slice(0,20); if(!s||s==='안 적음'||s==='직접 쓰기')return '';
   if(/에깅|에기/.test(s))return GEAR_DEF[0]; if(/샤브|다단/.test(s))return GEAR_DEF[1]; if(/문어/.test(s))return GEAR_DEF[2];
   if(/찌/.test(s))return GEAR_DEF[3]; if(/루어/.test(s))return GEAR_DEF[4]; return s;};
-const normLure=v=>{if(v==null||v===''||/^\s*[-−]\s*\d|\d[.,]\d+[.,]\d/.test(String(v)))return null; const m=/(\d+(?:[.,]\d+)?)/.exec(String(v)); if(!m)return null;
+const normLure=v=>{if(v==null||v===''||/^\s*[-−]\s*\d|\d[.,]\d+[.,]\d|\d\s*\/\s*\d/.test(String(v)))return null; const m=/(\d+(?:[.,]\d+)?)/.exec(String(v)); if(!m)return null;
   const n=Math.round(parseFloat(m[1].replace(',','.'))*10)/10; return n>0&&n<=15?n:null;};
 const COLOR_ALIAS=[[/빨|적색|레드|red/i,'빨강'],[/분홍|핑크|pink/i,'분홍'],[/주황|오렌지|orange/i,'주황'],[/흰|하양|화이트|white/i,'흰색'],[/초록|녹색|그린|green/i,'초록']];
 const normColor=s=>{s=String(s==null?'':s).trim().replace(/\s+/g,' ').slice(0,12); if(!s||s==='안 적음'||s==='직접 쓰기')return '';
@@ -7841,7 +7841,7 @@ function photoSave(more){const err=$('#photoErr'), fail=m=>{err.textContent=m; e
   { const w=wayOk($('#photoWayV')?.value); if(w)rec.way=w; }
   const g=normGear($('#pG').value), bc=normColor($('#pC').value); if(g)rec.gear=g; if(lure!=null)rec.lure=lure; if(bc)rec.bc=bc;
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
-  PHOTO_ST.last=pv==='gps'?null:{pv,lat,lng,name:($('#photoName').value||'').trim()};   // 같은 날 여러 장: 위치 없는 다음 사진에 미리 골라 둔다
+  PHOTO_ST.last=pv==='gps'?null:{pv,lat,lng,d:new Date(t).toDateString(),name:($('#photoName').value||'').trim()};   // 같은 날 여러 장: 위치 없는 다음 사진에 미리 골라 둔다
   const man=PHOTO_ST.manual, phOk=(man||!PHOTO_ST.bad)&&(!PHOTO_ST.thumb||phSet(rec,PHOTO_ST.thumb)); if(!phOk)PHOTO_ST.noPic=(PHOTO_ST.noPic||0)+1; haptic('tick'); renderLog(); drawLogPins(); if(fishSession)renderFish();
   photoDone(true,phOk?(man?'기록을 넣었어요':'사진 기록을 넣었어요'):'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
 // 먼저 누른 입질에 사진을 붙인다. 이미 적힌 것은 두고 빈 칸만 채운다
@@ -7861,7 +7861,7 @@ $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environmen
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
   photoLoad();};
-function photoLastPlace(){const w=PHOTO_ST.last; if(!w||PHOTO_ST.gps)return; const k=PHOTO_ST.places.findIndex(p=>cmpSame(p,w)), sel=$('#photoPlace');
+function photoLastPlace(at){const w=PHOTO_ST.last; if(!w||PHOTO_ST.gps||!at||new Date(at).toDateString()!==w.d)return;   /* 같은 날 사진만 */ const k=PHOTO_ST.places.findIndex(p=>cmpSame(p,w)), sel=$('#photoPlace');
   if(k<0)sel.add(new Option(w.name||'앞 사진 자리','last'),1);   // 배가 움직였을 수 있어 '내 위치'를 다시 읽지 않고 앞 사진의 자리를 그대로 쓴다
   sel.value=k<0?'last':'p'+k; $('#photoName').value=PHOTO_ST.autoName=k<0?w.name:PHOTO_ST.places[k].name||''; $('#photoTimeMsg').textContent+='\n자리는 앞 사진과 같게 골랐어요.';}
 const photoLock=on=>{for(const x of $('#photoBody').querySelectorAll('input,select,textarea,[data-fish]'))x.inert=on;};   // 다음 장을 읽는 동안 적은 글이 지워지지 않게
@@ -7871,7 +7871,7 @@ async function photoLoad(){const f=PHOTO_ST.queue[PHOTO_ST.n]; let info=null; co
   if(seq!==PHOTO_ST.seq)return;
   if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(x){}} PHOTO_ST.url=URL.createObjectURL(f); $('#photoThumb').src=PHOTO_ST.url;
   const thumb=await Promise.race([makeThumb(f),new Promise(ok=>setTimeout(()=>ok(null),20000))]); if(seq!==PHOTO_ST.seq)return;
-  PHOTO_ST.thumb=thumb; PHOTO_ST.bad=!PHOTO_ST.thumb; PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); photoLastPlace(); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';
+  PHOTO_ST.thumb=thumb; PHOTO_ST.bad=!PHOTO_ST.thumb; PHOTO_ST.gps=info&&info.lat!=null&&info.lng!=null?{lat:info.lat,lng:info.lng}:null; photoBuildBody(info); photoLastPlace(info?.t); $('#photoTime').value=info&&info.t?fmtLocal(info.t):'';
   if(PHOTO_ST.bad){const err=$('#photoErr'); err.textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); err.hidden=false;}
   }catch(x){console.error('사진 읽기 실패',x); if(seq===PHOTO_ST.seq){PHOTO_ST.bad=true; PHOTO_ST.gps=null; photoBuildBody(null); $('#photoTime').value=''; $('#photoThumb').removeAttribute('src'); $('#photoErr').textContent='이 사진은 읽지 못했어요 · '+(PHOTO_ST.queue.length>1?'건너뛰어 주세요':'다른 사진을 골라 주세요'); $('#photoErr').hidden=false;}}
   if(seq!==PHOTO_ST.seq)return;
@@ -8105,7 +8105,7 @@ $('#logList').addEventListener('click',e=>{const mb=e.target.closest('[data-mon]
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); if(!saveLog(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;} renderLog();drawLogPins();
     goneKeep();
     logGone.list.push({i,r});
-    toastUndo('기록을 지웠어요',goneUndo); logGone.btn=$('#toast .undo'); return;}
+    $('#toast').style.display='none'; toastUndo('기록을 지웠어요',goneUndo);   /* 앞의 '자리 되돌리기'가 떠 있으면 이 단추가 안 생겼다 */ logGone.btn=$('#toast .undo'); return;}
   if(e.target.closest('[data-go]')){const r=loadLog()[i]; if(!hasPos(r)){toast('이 기록에는 자리가 남아 있지 않아요');return;} $('#planPanel').classList.remove('show');showMain('map');followAway(r.lat,r.lng); map.flyTo([r.lat,r.lng],14,{duration:1,animate:!RM()});select(r.lat,r.lng,r.name||'기록 지점');return;}
   if(li.classList.contains('editing')||e.target.closest('.edt,.dtl,.cb,.phBtn'))return;
   logToggleOpen(li);});
