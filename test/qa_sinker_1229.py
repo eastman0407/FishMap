@@ -44,11 +44,16 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='2.2'; d.click();
       return [document.querySelector('#redKn').value, d.innerText, localStorage.getItem('fishmap.sinkerRows')];}""")
     check('D2 한 번 누르면 확인만 하고 저장하지 않는다', r[0] == before and '한 번 더' in r[1] and '저장할 예보 유속 1.13' in r[1] and page.locator('#fishDragNo').evaluate('e=>!e.hidden') and '합사 2호' in r[1], r)
+    r = page.evaluate("""()=>{document.querySelector('#fishDrag').click(); return localStorage.getItem('fishmap.sinkerRows');}""")
+    check('D2a 바로 겹쳐 눌리면 저장하지 않는다', '1.13' not in str(r) and '"kn"' not in str(r), r)
+    page.wait_for_timeout(700)
     r = page.evaluate("""()=>{document.querySelector('#fishDrag').click();
       return [document.querySelector('#redKn').value, document.querySelector('#toast').innerText, document.querySelector('#rigOut').textContent];}""")
     check('D2b 두 번째에 내 값이 되고 설정값이 바뀐다', r[0] == '1.13' and '30호' in r[1] and '내 값' in r[2], r)
     page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
-    r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='0.6'; d.click(); d.click(); return document.querySelector('#toast').innerText;}""")
+    page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='0.6'; d.click();}"""); page.wait_for_timeout(700)
+    r = page.evaluate("""()=>{document.querySelector('#fishDrag').click(); return document.querySelector('#toast').innerText;}""")
+    check('D2d 저장 알림은 화면 위에 떠서 히트를 가리지 않는다', page.locator('#toast').evaluate("t=>t.getBoundingClientRect().bottom<innerHeight/2"))
     check('D2c 범위보다 느린 값은 지도 기준이 어디부터인지 말한다', '부터예요' in r and '0.62' in r, r)
     page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
     r = page.evaluate(OUT)

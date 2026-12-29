@@ -11529,14 +11529,15 @@ recLoad().then(()=>{
     if($('#tabLog').style.display!=='none'&&($('#planPanel').classList.contains('show')||document.body.dataset.main==='record'))renderLog();
   };
   $('#fishDragNo').onclick=()=>{haptic('tick'); fishDragIdle();};
-  $('#fishDrag').onclick=()=>{
+  $('#fishDrag').onclick=e=>{
     const d=$('#fishDrag'), r=rigUsed()||rigNow(), kn=+d.dataset.kn, k=rigKey(r), ho=r.ho; if(!(kn>0))return; haptic('tick');
-    if(!d.dataset.arm){d.dataset.arm='1'; $('#fishDragNo').hidden=false;
+    if(!d.dataset.arm){d.dataset.arm='1'; d._armAt=e.timeStamp; $('#fishDragNo').hidden=false;
       d.innerHTML=`<b>한 번 더 누르면 저장해요</b><span class="ts">${ho}호 · 수심 ${r.depth}m · 합사 ${r.line}호</span><span class="ts">저장할 예보 유속 ${spdText(kn)}</span>`; return;}
+    if(e.timeStamp-d._armAt<600)return;   // 젖은 손의 겹누름이 바로 저장하지 않게
     fishDragIdle();
     const undo=sinkerUndo();
     setPref('rig',JSON.stringify(r)); setPref('sinkerRows',JSON.stringify([...sinkerRows().filter(x=>x.k!==k),{k,kn}])); sinkerApply();
-    toastUndo(kn>=1.2&&kn<=3?`${ho}호 기준을\n${spdText(RED.kn)}로 바꿨어요`:`${spdText(kn)}로 적었어요\n지도 기준은 ${spdText(RED.kn)}${kn<1.2?'부터':'까지'}예요`,undo);
+    toastUndo(kn>=1.2&&kn<=3?`${ho}호 기준을\n${spdText(RED.kn)}로 바꿨어요`:`${spdText(kn)}로 적었어요\n지도 기준은 ${spdText(RED.kn)}${kn<1.2?'부터':'까지'}예요`,undo); $('#toast').dataset.top='1';   // 아래의 '히트!'를 가리지 않게
   };
   $('#redKn').onchange=()=>{
     const entered=$('#redKn').valueAsNumber;
