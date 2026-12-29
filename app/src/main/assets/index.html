@@ -8131,6 +8131,7 @@ function rockSubmergeAfter(d,from,tide=TIDE.cur){
     prev=e;}
   return null;
 }
+const tideFull24=(tide,now)=>{for(let h=0;h<=24;h++)if(tideAtMs(tide.ser,now+h*3600e3)==null)return false; return true;};   /* 예보가 끊기면 '없다'고 하지 않는다 */
 function alertRocks(lat,lng){
   return (ROCK.data||[]).filter(r=>r[2]===1&&r[3]!=null&&r[3]<0
     &&Math.abs(r[0]-lat)<=0.004&&Math.abs(r[1]-lng)<=0.005&&distM(lat,lng,r[0],r[1])<=ALERT_R);
@@ -9330,7 +9331,7 @@ function renderCardSafety(summary,zones){
   const text=z?banShorts(zones):banStatusText(z);   // 상세의 첫 줄과 같은 말
   // 2026-12-06: 할 말이 없으면 **줄을 지운다.** 빈 줄을 남기면 카드만 길어진다.
   if(!text){summary.textContent=''; summary.hidden=true; return '';}
-  summary.innerHTML=(z?banIconSvg(z.k):'')+escH(text);
+  summary.innerHTML=(z?banIconSvg(z):'')+escH(text);
   summary.dataset.tone=z&&['해상','어항','해경','통제'].includes(z.k)?'restricted':z?.k==='위험'?'risk':z||!BAN.data?'warning':'neutral';
   summary.hidden=false;
   return text;
@@ -9341,7 +9342,7 @@ function updateBanStatus(){
   const text=renderCardSafety($('#iBan'),zones);
   const detail=$('#detailBan'), key=zones.length?zones.map(banGuide).join('\n'):'t'+text;
   if(detail._key!==key){detail._key=key;   // 같은 내용이면 펼쳐 둔 채로 둔다
-    detail.innerHTML=zones.length?`<details class="banMore"><summary>${banIconSvg(zones[0].k)}<span>${escH(banShorts(zones))}</span><i aria-hidden="true">${uiI('dn')}</i></summary><ul>${zones.map(z=>`<li>${escH(banGuide(z))}</li>`).join('')}</ul></details>`:escH(text);}
+    detail.innerHTML=zones.length?`<details class="banMore"><summary>${banIconSvg(zones[0])}<span>${escH(banShorts(zones))}</span><i aria-hidden="true">${uiI('dn')}</i></summary><ul>${zones.map(z=>`<li>${escH(banGuide(z))}</li>`).join('')}</ul></details>`:escH(text);}
   // 2026-12-06: 걸리는 것이 없으면 상세에서도 줄을 안 만든다.
   detail.style.display=(zones.length||text)?'':'none';
 }
@@ -12852,7 +12853,7 @@ function renderToday(){
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
     todayRockTitle:!rocks.length?(tideOnly?`${tideOnly.ms>=d0+DAY?'내일 ':''}${hhmm(tideOnly.ms)} 만조`:CONF.realData&&!tide?(tideBusy||loading?'만조 시각 확인 중':'만조 시각을 몰라요'):'만조 알림'):!tide&&CONF.realData?(tideBusy||loading?'나올 시각 확인 중':'나올 시각을 몰라요'):rock?`${rock.ms>=d0+DAY?'내일 ':''}${hhmm(rock.ms)} 바위 잠김 예상`:'바위 잠김',
-    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n'+alertWhen(place,now):''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n'+alertWhen(place,now):''):tide?'24시간 안에 확인된 잠김 시각이 없어요.':missing,
+    todayRockInfo:!rocks.length?(tide?`${tide.st.n} 조석 예보 기준`:missing)+(enabled&&tide&&!alertMuted()?'\n'+alertWhen(place,now):''):rock?`거리 ${Math.round(rock.dm)}m · ${tide.st.n} 기준`+(enabled&&!alertMuted()?'\n'+alertWhen(place,now):''):tide?(tideFull24(tide,now)?'24시간 안에 확인된 잠김 시각이 없어요.':'조석 예보가 비어 있어 잠김 시각을 몰라요.'):missing,
     todayRockLeave:rocks.length&&rock?rockLeaveText(rock,now):'',
     todayWinLeave:!rock||!win||!tide?'':win.s<rock.ms&&win.t>safetyTime(rock.ms)?(safetyTime(rock.ms)<=now?'':'바위는 이 시간 중에 잠겨요.'):   // 나올 시각은 위의 바위 카드가 말한다(같은 말을 두 번 하지 않게)
       win.s>=rock.ms&&rockExposed(rock.d,tideAtMs(tide.ser,win.x.ms))===false?'이 시간에는 바위가 잠겨 있어요.':'',
