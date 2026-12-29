@@ -1680,8 +1680,8 @@ body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
 .todayButton:focus-visible,.mainNav button:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
 #todayWeek,#todayOpenMap,#todayPlan{min-height:44px;padding:0 var(--space-2);white-space:nowrap;flex:none}
 #todayWeek{color:var(--text-accent-soft)}
-.todayHero .todayRow.todayTitleRow{flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:var(--space-1);min-height:44px}
-.todayTitleRow #todayTitle{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:min(calc(var(--fs-hero) * var(--fs)),5.6vw)}
+.todayHero .todayRow.todayTitleRow{flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:var(--space-1);min-height:44px}
+.todayTitleRow #todayTitle{flex:1 1 auto;min-width:max-content;white-space:nowrap;font-size:min(calc(var(--fs-hero) * var(--fs)),5.6vw)}
 html[data-fs=l] .todayHero .todayRow.todayTitleRow{flex-wrap:wrap}
 html[data-fs=l] .todayTitleRow #todayTitle{font-size:min(calc(var(--fs-hero) * var(--fs)),5.6vw);flex:1 0 100%}
 @media (max-width:349px){.todayHero .todayRow.todayTitleRow{flex-wrap:wrap}.todayTitleRow #todayTitle{flex:1 0 100%}}
@@ -1929,7 +1929,7 @@ html[data-theme=light] .todayHero :is(#todayWinScoreText){padding:0;background:n
 html[data-theme=light] #todayWinScoreText{color:var(--status-score)}
 html:not([data-fs=l]) .todayHero{container-type:inline-size}
 @container (min-width:300px){
-  html:not([data-fs=l]) .todayWeather:not(.fishConditions){display:flex;align-items:center;min-height:44px;padding:0;border-inline:0;border-radius:0}
+  html:not([data-fs=l]) .todayWeather:not(.fishConditions){display:flex;flex-wrap:wrap;align-items:center;min-height:44px;padding:0;border-inline:0;border-radius:0}
   html:not([data-fs=l]) .todayWeather:not(.fishConditions)>div{display:flex;align-items:baseline;gap:6px;flex:1 1 auto;justify-content:center;padding:0 var(--space-2);white-space:nowrap}
   html:not([data-fs=l]) .todayWeather:not(.fishConditions)>div:first-child{padding-inline-start:0}
   html:not([data-fs=l]) .todayWeather:not(.fishConditions) dt{flex:none;font-size:13px}
@@ -1956,7 +1956,7 @@ html[data-theme=light] #todayPage .todayHero{background:linear-gradient(180deg,#
 #todayMapDetails #nowCard{padding-top:0;gap:0}
 #todayPage{padding-inline:6px!important}
 #todayPage :is(.todayHero,#todayMapDetails,#todayOptions){padding-inline:10px!important}
-#todayPage .todayTitleRow .todayButton{padding-inline:10px}
+#todayPage .todayTitleRow .todayButton{padding-inline:9px}.titleBtns{display:flex;gap:var(--space-1);flex:none;margin-inline-start:auto}
 #todayRecTitle,#todayOptions>h2{display:flex;align-items:center;gap:var(--space-2)}
 #todayRecTitle::before,#todayOptions>h2::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
 #todayOptions li:last-child,#todayMapDetails #nowRec .rr:last-child{border-bottom:0}
@@ -2351,7 +2351,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <button type="button" class="todayButton fishPrimary" id="fishStart" hidden>낚시 시작하기</button>
     </div>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
-      <div class="todayRow todayTitleRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayOpenMap">지도 보기</button><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
+      <div class="todayRow todayTitleRow"><h1 id="todayTitle">오늘의 승부시간</h1><span class="titleBtns"><button type="button" class="todayButton" id="todayOpenMap">지도 보기</button><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></span></div>
       <button type="button" class="todayButton todayTideLine" id="todayTide" aria-haspopup="dialog"><strong>지금 물때:</strong><strong id="todayMul">물때</strong><span class="todayNote" id="todayNext"></span><svg class="ui tideGo" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       <div class="ttlHelp winLbl"><p class="todayNote" id="todayBestLabel" hidden></p><button type="button" class="helpI" data-help="win" aria-haspopup="dialog" aria-label="승부시간 도움말"></button></div>
       <div class="todayWin">
