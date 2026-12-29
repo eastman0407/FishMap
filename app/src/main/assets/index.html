@@ -2114,7 +2114,8 @@ html[data-theme=night] #pointDlg{
 .secH,#infoMore>summary{display:flex;align-items:center;justify-content:flex-start;gap:var(--space-2)}
 .secH::before,#infoMore>summary::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
 #fishLocationCard.noWarn{border:2px solid var(--map-risk)}
-.weekSec{margin-top:var(--space-2)}
+.pbox h3.weekSec{justify-content:flex-start;margin-top:var(--space-2);font-size:calc(var(--fs-body)*var(--fs))}
+#logGuide .btn+.btn{margin-top:var(--space-2)}
 .cmpRow>.cmpScore,.cmpRow:has(>.cmpScore)>*{border-top:2px solid var(--line-control-contrast);padding-top:4px}
 </style>
 </head>
@@ -2231,7 +2232,7 @@ html[data-theme=night] #pointDlg{
         </div>
         <div id="pointTime" class="sec">
           <h3 class="secH">물높이·유속</h3>
-          <canvas id="tide" data-hswipe></canvas><p class="todayNote" id="tideDragTip" hidden>그래프를 옆으로 밀면 시각이 바뀌어요.</p><button type="button" class="btn" id="tideNow" hidden>지금으로</button>
+          <p class="todayNote" id="tideDragTip" hidden>그래프를 옆으로 밀면 시각이 바뀌어요.</p><canvas id="tide" data-hswipe></canvas><button type="button" class="btn" id="tideNow" hidden>지금으로</button>
           <div class="winfo" id="iTide"></div>
         </div>
         <details class="infoMore sec" id="infoMore" open><summary onclick="event.preventDefault()">자리 정보</summary>
@@ -2337,6 +2338,11 @@ html[data-theme=night] #pointDlg{
       <h1 id="fishPlace" tabindex="-1"></h1>
       <button type="button" class="todayButton" id="fishEnd">끝내기</button>
     </header>
+    <section class="todayCard" aria-label="위치와 경고" id="fishLocationCard" hidden>
+      <p id="fishLocation" role="status"></p>
+      <button type="button" class="todayButton" id="fishRetry" hidden>따라가기 켜기</button>
+      <button type="button" class="todayButton fishPrimary" id="fishMove" hidden>지금 위치로 바꾸기</button>
+    </section>
     <p id="fishSummary" role="status"></p>
     <section class="fishTiming" aria-labelledby="fishTimingTitle">
       <div id="fishMini" role="img" aria-label="내 위치 주변 지도와 유속 방향"></div>
@@ -2348,11 +2354,6 @@ html[data-theme=night] #pointDlg{
       <p id="fishSafety" hidden></p>
       <div id="fishTideBar" hidden><svg id="fishTideSvg" viewBox="0 0 366 150" preserveAspectRatio="xMidYMid meet" role="img"></svg></div>
       <p class="todayNote" id="fishAlertStatus" role="status" hidden></p>
-    </section>
-    <section class="todayCard" aria-label="위치와 경고" id="fishLocationCard" hidden>
-      <p id="fishLocation" role="status"></p>
-      <button type="button" class="todayButton" id="fishRetry" hidden>따라가기 켜기</button>
-      <button type="button" class="todayButton fishPrimary" id="fishMove" hidden>지금 위치로 바꾸기</button>
     </section>
     <dl class="todayWeather fishConditions">
       <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd><dd class="todayNote" id="fishSlack" hidden></dd></div>
@@ -2723,8 +2724,8 @@ html[data-theme=night] #pointDlg{
       <section id="logGuide" hidden>
         <h2>첫 기록을 남겨 보세요</h2>
         <p>물고기를 잡으면 ‘히트!’를 눌러요.<br>물때와 유속도 함께 남아요.</p>
-        <button type="button" class="btn btn--primary" id="logToToday">오늘 탭으로</button>
-        <button type="button" class="btn" id="photoAdd2">기록 남기기</button>
+        <button type="button" class="btn btn--primary" id="photoAdd2">기록 남기기</button>
+        <button type="button" class="btn" id="logToToday">오늘 탭으로</button>
       </section>
       <section id="logSumCard" aria-label="잡은 기록 요약">
       <div id="logHead"><div class="lhTop"><strong id="logCount"></strong><button type="button" class="btn btn--primary" id="photoAdd">기록 남기기</button></div><p id="logSum"></p></div>
@@ -12972,7 +12973,7 @@ function weekDraw(place,res){
       +(wxOld(c.wind)&&(wind||wv!=null)?`<p class="todayNote">바람·파도는 ${wxOld(c.wind)}예요</p>`:'')
       +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button></div>';
-  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div>${weekTopHTML(res,days,today,now)}<h3 class="secH weekSec">${label}</h3>${main}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div><h3 class="secH weekSec">${label}</h3>${main}${weekTopHTML(res,days,today,now)}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
 }
 async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=WEEK.day=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;
