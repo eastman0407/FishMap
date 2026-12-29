@@ -7798,7 +7798,7 @@ function photoCountShow(){const q=PHOTO_ST.queue.length, many=q>1; $('#photoCoun
 function photoDone(saved,msg,ms){if(saved)PHOTO_ST.saved++; PHOTO_ST.n++;
   if(PHOTO_ST.n<PHOTO_ST.queue.length){photoLoad(); return;}
   const many=PHOTO_ST.queue.length>1, n=PHOTO_ST.saved, bad=PHOTO_ST.noPic||0; PHOTO_ST.noPic=0; const end=n?endAfterPhoto:0; photoClose();
-  const over=end&&fishSession?.started===end; endAfterPhoto=0; if(over)fishFinish();
+  const over=end&&fishSession?.started===end&&fishFinish(); endAfterPhoto=0;
   toast((many?(n?`사진 ${n}장을 넣었어요`+(bad?`\n${bad}건은 글만 남고 사진은 저장하지 못했어요`:''):'사진을 넣지 않았어요'):msg)+(over?'\n낚시도 끝냈어요':''),many?(bad?4500:2500):ms);}
 function photoBuildBody(info){
   const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:posName(r.name,r.lat,r.lng),lat:r.lat,lng:r.lng});}
@@ -7853,10 +7853,10 @@ $('#photoAttach').onclick=()=>{const a=loadLog(), r=a.find(q=>q.t===PHOTO_ST.nea
   haptic('tick'); renderLog(); drawLogPins(); photoDone(true,`${hhmm(r.t)} 기록에 사진을 붙였어요`);};
 $('#photoMore').onclick=()=>photoSave(true);
 for(const ev of ['input','change'])$('#photoBody').addEventListener(ev,()=>{if(!$('#photoDup').hidden){photoDupHide(); $('#photoErr').hidden=true;}});
-$('#photoAdd').onclick=photoOpen; $('#photoAdd2').onclick=photoOpen; $('#photoClose').onclick=photoClose;
+const photoNew=()=>{if(endAfterPhoto){endAfterPhoto=0; setPref('endAfterPhoto','0');} photoOpen();}; $('#photoAdd').onclick=photoNew; $('#photoAdd2').onclick=photoNew; $('#photoClose').onclick=photoClose;
 $('#photoPanel').addEventListener('click',e=>{if(e.target.id==='photoPanel'&&$('#photoBody').hidden)photoClose();});   // 사진을 고른 뒤에는 바깥을 스쳐도 안 닫는다 (장갑 낀 손)
 $('#photoPick').onclick=()=>{$('#photoFile').removeAttribute('capture'); $('#photoFile').click();};
-$('#fishCamera').onclick=photoOpen;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
+$('#fishCamera').onclick=photoNew;   // 2026-12-17 C1: 카메라·사진으로 넣기를 '사진 남기기' 하나로. 카메라/앨범은 창 안에서 고른다
 $('#photoShoot').onclick=()=>{$('#photoFile').setAttribute('capture','environment'); $('#photoFile').click();};   // r42: 폰 카메라로 찍어 바로 기록에 넣기
 $('#photoFile').onchange=e=>{const all=[...(e.target.files||[])]; if(!all.length)return;
   PHOTO_ST.queue=all.slice(0,PHOTO_BATCH); PHOTO_ST.n=PHOTO_ST.saved=PHOTO_ST.noPic=0; if(all.length>PHOTO_BATCH)toast(`한 번에 ${PHOTO_BATCH}장까지 넣을 수 있어요\n앞의 ${PHOTO_BATCH}장만 가져왔어요`,4000);
@@ -10268,7 +10268,7 @@ function renderFavList(){
     :'<div class="empty">아직 저장한 자리가 없어요.<br>지도에서 자리를 누른 뒤 ☆을 눌러 주세요.<button type="button" class="btn btn--primary" data-favgo>지도에서 고르기</button></div>';
 }
 let favFromPlan=false;
-new MutationObserver(()=>{if(favFromPlan&&!$('#favPanel').classList.contains('show')){favFromPlan=false; $('#planPanel').classList.add('show');}}).observe($('#favPanel'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(favFromPlan&&!$('#favPanel').classList.contains('show')){favFromPlan=false; $('#planPanel').classList.add('show'); const bases=planBases(), cur=$('#planBase').value; $('#planBase').innerHTML=bases.map(b=>`<option value="${b.k}">${escH(b.n)}</option>`).join(''); $('#planBase').value=bases.some(b=>b.k===cur)?cur:bases[0].k; buildPlan();}}).observe($('#favPanel'),{attributes:true,attributeFilter:['class']});
 $('#favList').addEventListener('click',e=>{if(e.target.closest('[data-fav-open]'))favFromPlan=false;},true);
 $('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{favFromPlan=$('#planPanel').classList.contains('show'); favTideLoad();renderFavList();$('#favImportBox').style.display='none';$('#planPanel').classList.remove('show');$('#favPanel').classList.add('show');};
 // 백업: 즐겨찾기를 글(텍스트)로 만들어 카톡·메모 등으로 보내기 → 새 폰/재설치 후 붙여넣어 복원
@@ -11263,7 +11263,7 @@ window.__onBack=()=>{
   if(sel){pointView('none');return true;}
   showMain('today',true);return true;
 };
-function favPanelClose(){$('#favPanel').classList.remove('show'); if($('#planPanel').classList.contains('show')){const bases=planBases(), cur=$('#planBase').value; $('#planBase').innerHTML=bases.map(b=>`<option value="${b.k}">${escH(b.n)}</option>`).join(''); $('#planBase').value=bases.some(b=>b.k===cur)?cur:bases[0].k; buildPlan();}}
+function favPanelClose(){$('#favPanel').classList.remove('show');}
 $('#favClose').onclick=favPanelClose;
 const favGone={list:[],btn:null};
 // 저장한 자리를 지운 뒤 되돌리기. 떠 있는 동안 이어 지운 것은 어디서 지웠든(목록·별) 모아서 함께 되돌린다
@@ -11420,7 +11420,7 @@ const riseFocus=()=>{for(const id of ['#riseOk','#riseFold','#risePill']){const 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return; const f=FOLLOW.fix, now=Date.now();
   if(now-(placeMe.at||0)>60000)placeMe.at=0;   // 기록의 '내 위치'로도 쓰지 않는다
   if(RISE.pos&&now-RISE.at>60000)RISE.pos=null;   // 앞 자리로 새 경고를 켜지 않는다(이미 뜬 경고는 riseKeep이 남긴다)
-  if(f?.at&&now-f.at>60000){FOLLOW.last=f; FOLLOW.fix=null; renderFishLocation();}
+  if(f?.at&&now-f.at>60000){FOLLOW.last={...f,ses:fishSession?.started}; FOLLOW.fix=null; renderFishLocation();}
   if(RISE.ev&&RISE.pos&&RISE.ev.ms<=now)riseCheck(RISE.pos[0],RISE.pos[1],true);   // 옆에 더 늦게 잠기는 바위가 있으면 바로 이어서 알린다
   else if(RISE.ev&&!RISE.pos)riseKeep();});   // 내려 둔 사이 시각이 지난 경고가 뒤로가기를 막지 않게 바로 걷는다
 $('#riseFold').onclick=()=>{RISE.mini=true; riseShow(); riseFocus();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow(); riseFocus();};
@@ -12673,7 +12673,7 @@ function fishLeaveDraw(text){const e=$('#fishLeave'), on=!fishSafeSeen&&$('.fish
 if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).intersectionRatio>=.95||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage'),rootMargin:'0px 0px -190px 0px',threshold:[0,.95,1]}).observe($('#fishSafety'));
 function fishBiteHere(extra){
   const hitAt=Date.now();   // 자리를 고르는 동안 시각이 밀리지 않게
-  const p=fishSession, fix=FOLLOW.fix||(p.way==='b'&&FOLLOW.on?FOLLOW.last:null), old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
+  const p=fishSession, fix=FOLLOW.fix||(p.way==='b'&&FOLLOW.on&&FOLLOW.last?.ses===p.started?FOLLOW.last:null), old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
   const me=fix&&(old<=60000||p.way==='b'&&old<=600000&&!(fix.ac>RISE.ACC))?fix:null, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name,said)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
