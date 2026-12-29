@@ -13251,6 +13251,7 @@ const GUIDE=[
   ['today','#todayRock','바위에서 나올 시각','이 시각 전에 꼭 나오세요.\n알림을 켜면 미리 알려 줘요.',
     ()=>{const t=$('#todayRockTitle').textContent, al=$('#todayAlert').getClientRects().length?'\n알림을 켜면 미리 알려 줘요.':'', hi=/만조/.test(t);
       if(/몰라요|확인 중/.test(t))return [hi?'만조 시각':'나올 시각','조석 예보를 받으면\n여기에 시각이 나와요.'];
+      if(!/\d\d:\d\d/.test(t))return ['나올 시각','시각을 알게 되면\n여기에 나와요.'];   // 시각이 없는데 '이 시각 전에'라고 하지 않는다
       return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','이 시각 전에 꼭 나오세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot>svg','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
