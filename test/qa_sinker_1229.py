@@ -51,6 +51,9 @@ with sync_playwright() as playwright:
       return [document.querySelector('#redKn').value, document.querySelector('#toast').innerText, document.querySelector('#rigOut').textContent];}""")
     check('D2b 두 번째에 내 값이 되고 설정값이 바뀐다', r[0] == '1.13' and '30호' in r[1] and '내 값' in r[2], r)
     page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
+    r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='1.5'; d.click(); const was=!!d.dataset.arm;
+      document.querySelector('[data-main-tab=map]').click(); const after=!!d.dataset.arm; document.querySelector('[data-main-tab=today]').click(); return [was, after, document.querySelector('#fishDragNo').hidden];}""")
+    check('D2e 다른 화면에 갔다 오면 확인 상태가 풀린다', r[0] and not r[1] and r[2], r)
     page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='0.6'; d.click();}"""); page.wait_for_timeout(700)
     r = page.evaluate("""()=>{document.querySelector('#fishDrag').click(); return document.querySelector('#toast').innerText;}""")
     check('D2d 저장 알림은 화면 위에 떠서 히트를 가리지 않는다', page.locator('#toast').evaluate("t=>t.getBoundingClientRect().bottom<innerHeight/2"))

@@ -11529,6 +11529,7 @@ recLoad().then(()=>{
     if($('#tabLog').style.display!=='none'&&($('#planPanel').classList.contains('show')||document.body.dataset.main==='record'))renderLog();
   };
   $('#fishDragNo').onclick=()=>{haptic('tick'); fishDragIdle();};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#fishDrag').dataset.arm)fishDragIdle();});   // 화면을 껐다 켜면 지난 유속을 저장하지 않는다
   $('#fishDrag').onclick=e=>{
     const d=$('#fishDrag'), r=rigUsed()||rigNow(), kn=+d.dataset.kn, k=rigKey(r), ho=r.ho; if(!(kn>0))return; haptic('tick');
     if(!d.dataset.arm){d.dataset.arm='1'; d._armAt=e.timeStamp; $('#fishDragNo').hidden=false;
@@ -11649,7 +11650,7 @@ function showMain(tab,focus=false,swiping=false){
   const previous=document.body.dataset.main, fromMap=previous==='map';
   if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
-  document.body.dataset.main=tab; if(tab!=='record'&&!swiping)noteBack=0;
+  document.body.dataset.main=tab; if($('#fishDrag').dataset.arm)fishDragIdle(); if(tab!=='record'&&!swiping)noteBack=0;
   if(tab==='map'&&!fromMap){setTimeout(simPrefetchPump,1000); setTimeout(eddyPump,1000);}
   mainMap.inert=tab!=='map';
   for(const id of ['today','record']){
