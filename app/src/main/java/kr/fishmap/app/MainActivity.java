@@ -448,6 +448,7 @@ public class MainActivity extends Activity {
             try { return AlarmReceiver.schedule(MainActivity.this, id, Long.parseLong(atMs), title, text, Long.parseLong(untilMs)); } catch (Exception e) { return "err:" + e.getMessage(); }
         }
         @JavascriptInterface public void cancelAlarm(int id) { AlarmReceiver.cancel(MainActivity.this, id); }
+        @JavascriptInterface public void dismissAlarm(int id) { AlarmReceiver.dismiss(MainActivity.this, id); }
         /** 정확한 시각 알람 허용 여부: "yes" / "no"(안드 12+에서 '알람 및 리마인더' 꺼짐) */
         @JavascriptInterface public String exactAlarmOk() {
             if (Build.VERSION.SDK_INT < 31) return "yes";

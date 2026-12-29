@@ -47,6 +47,12 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     /** 예약. 정확한 알람이 허용되면 "exact", 아니면 몇 분 늦을 수 있는 "inexact" */
     static synchronized String schedule(Context c, int id, long at, String title, String text, long until) {
+        String old = store(c).getString("a" + id, null);
+        if (old != null) {   // 아직 못 띄운 앞 알림의 위험 시각이 지났으면, 다음 것으로 덮기 전에 늦게라도 알린다
+            String[] p = old.split("\n", 3); long was = store(c).getLong("u" + id, 0), now = System.currentTimeMillis();
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (p.length == 3 && was > 0 && was < now && now <= was + LATE_MAX && until > was && nm.areNotificationsEnabled()) { ensureChannel(c); post(c, id, p[1], p[2], was); }
+        }
         store(c).edit().putLong("u" + id, until).apply();
         return set(c, id, at, title, text);
     }
@@ -69,6 +75,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         return exact ? "exact" : "inexact";
     }
 
+    static void dismiss(Context c, int id) {
+        ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id);
+    }
+
     static synchronized void cancel(Context c, int id) {
         String v = store(c).getString("a" + id, null);
         store(c).edit().remove("a" + id).remove("u" + id).apply();
@@ -89,7 +99,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 String[] p = String.valueOf(e.getValue()).split("\n", 3);
                 int id = Integer.parseInt(e.getKey().substring(1)); long at = Long.parseLong(p[0]);
                 long until = store(c).getLong("u" + id, at + 60000);
-                if (p.length == 3 && (at > now || until > now)) set(c, id, Math.max(at, Math.min(now + 5000, until - 1000)), p[1], p[2]);   // 위험 시각이 코앞이면 바로 울린다
+                if (p.length == 3 && (at > now || until + LATE_MAX > now)) set(c, id, Math.max(at, Math.min(now + 5000, until - 1000)), p[1], p[2]);   // 위험 시각이 코앞이면 바로 울린다
                 else cancel(c, id);
             } catch (Exception ignore) { }
         }
@@ -140,11 +150,14 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (!nmc.areNotificationsEnabled() || nmc.getNotificationChannel(CH).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
         long until = store(c).getLong("u" + id, 0);   // take가 지우기 전에 읽는다
         if (!take(c, id)) return;
+        post(c, id, in.getStringExtra("title"), in.getStringExtra("text"), until);
+    }
+
+    private static void post(Context c, int id, String title, String text, long until) {
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         boolean late = until > 0 && System.currentTimeMillis() > until;   // 위험 시각이 지난 뒤에 도착
-        String title = in.getStringExtra("title"), text = in.getStringExtra("text");
-        if (late) { title = "지났어요 · " + title; text = "알림이 늦게 왔어요. 바로 확인해 주세요.\n" + text; }
+        if (late) { title = "지났어요 · " + title; text = "알림이 늦게 왔어요. 바로 확인해 주세요.\n원래 안내: " + text; }
         Notification.Builder b = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_fg)
                 .setContentTitle(title)

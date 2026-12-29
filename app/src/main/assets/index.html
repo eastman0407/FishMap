@@ -12636,7 +12636,7 @@ function fishFinish(){
   if($('#biteAsk').style.display==='flex')closeBiteAsk();   // 끝낸 낚시의 '어디에 기록할까요'가 남지 않게
   haptic('done');
   const wasFollowing=fishSession.wasFollowing;
-  for(const id of Object.values(FISH_ALARM_IDS))cancelSafetyAlarm(id);
+  for(const id of Object.values(FISH_ALARM_IDS)){cancelSafetyAlarm(id); try{NATIVE?.dismissAlarm?.(id);}catch(e){}}   /* 끝냈는데 알림창에 '지금 나오세요'가 남지 않게 */
   fishSession=null;
   fishAlertRequest=null;
   setPref(FISH_SESSION_KEY,'null');
