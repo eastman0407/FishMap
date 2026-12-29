@@ -12766,7 +12766,7 @@ function scoreBoxHTML(p){
   const wxLine=p.wxState==='ok'?`<div class="wxLine"><b>${p.wxHave.join('·')}</b><span>양호</span></div>${p.wxLack.length?`<div class="wxLine"><b>${p.wxLack.join('·')}</b><span>자료 없음</span></div>`:''}`:p.wxState==='none'?`<div class="wxLine"><b>날씨 자료 없음</b><span>감점 안 함</span></div>`:'';
   const penLv=p.pen?chip(p.wxCap?0:-p.pen.v>=0.25*SCORE_SCALE*0.5?1:2):'';
   const pbLv=p.pb?(p.pb.v>0?chip(4,'도움'):chip(1)):'';
-  return p.rows.map(x=>row(x,x.na||x.none?`<span class="pt lvl lvlNa">${x.na?'해당 없음':'없음'}</span>`:chip(scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
+  return p.rows.map(x=>row(x,x.na||x.none?`<span class="pt lvl lvlNa">${x.na?'해당 없음':'없음'}</span>`:chip(x.name==='수온'&&x.why==='이 지역 평균과 비슷'?2:scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
     +(p.wxCap?'<p class="scoreNote">위험한 날씨라 점수를 낮췄어요.</p>':'')+(p.still?'<p class="scoreNote">이 시간은 물이 거의 멈춰요.</p>':'')+(p.off?'<p class="scoreNote">암초가 없는 자리라 암초·물골은 뺐어요.</p>':'');
 }
 $('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};
