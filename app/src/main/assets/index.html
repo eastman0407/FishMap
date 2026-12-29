@@ -7483,7 +7483,7 @@ function logCells(r,part){const c=[];
   addH('기압',paCell(r));
   add('잡은 층',r.dz!=null?`줄 ${r.dz}m${r.fl!=null&&r.fl>=r.dz?` · 바닥에서 ${r.fl-r.dz}m`:''}`:null);
   add('파도',r.wav!=null?`${r.wav}m`:null);
-  add('이틀 비',r.rain?`${r.rain}mm`:null);
+  add('이틀 비',r.rain!=null&&r.rain!==''?`${r.rain}mm`:null);
   const MAIN=['물때','들·날물','유속'], pick=part==='main'?c.filter(x=>MAIN.includes(x[0])):part==='more'?c.filter(x=>!MAIN.includes(x[0])):c;
   return pick.map(([k,v])=>`<span class="n"><b>${escH(k)}</b><i>${v}</i></span>`).join('');}
 // 칸이 한 줄에 하나뿐이면(큰글씨) 칸 사이 선이 필요 없다 — 그릴 때 재서 붙인다
@@ -7492,7 +7492,7 @@ function logGridOne(){document.querySelectorAll('#logList .l2.more').forEach(g=>
   const one=k.length<2||Math.abs(k[0].getBoundingClientRect().top-k[1].getBoundingClientRect().top)>1;
   g.classList.toggle('one',one);});}
 // 지도 핀 설명은 글자만 들어가는 알림 띠로 가므로 한 줄 글은 그대로 둔다.
-function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir} ${r.wind}m/s`:'',
+function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir||''} ${r.wind}m/s`.replace('  ',' '):'',
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파도 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 // ── 기록 사진: 원본은 저장하지 않고 작은 썸네일(긴 변 160px, 약 10KB 이하)만 따로 둔다. 파일 저장·백업에는 '사진 있음' 표시만 나간다
 const PHK='fishmap.logph.v1', PH_MAX=200, PH_BYTES=2e6;
@@ -7997,7 +7997,8 @@ function logParse(text){const rows=csvParse(text);
       const v=String(r[j]==null?'':r[j]).trim(); if(v==='')return;
       if(CSVNUM.has(k)){const n=Number(v); if(Number.isFinite(n))o[k]=n;} else o[k]=v;});
     if(spi>=0){const v=String(r[spi]||'').trim(); const n=Number(v);
-      if(v!==''&&Number.isFinite(n))o.sp=n/spf;}
+      if(v!==''&&Number.isFinite(n)&&n>=0)o.sp=n/spf;}
+    if(o.wind<0)delete o.wind; for(const [k,len] of [['fish',30],['name',60]])if(o[k])o[k]=String(o[k]).slice(0,len);
     {const ei=head.indexOf('추정 항목'); if(ei>=0){const v=String(r[ei]||''); if(/들날물|들·날물/.test(v))o.ep=1; if(/조차/.test(v))o.er=1;}
      if(o.ph0!==undefined)o.ph0=1;
      if(o.gear!==undefined){const g=normGear(o.gear); if(g)o.gear=g; else delete o.gear;}
@@ -12614,7 +12615,7 @@ function restDiff(r,near,log){
 function renderRest(){
   const box=$('#restBox'), a=loadRest(); box.hidden=!a.length; if(!a.length){$('#restList').innerHTML='';return;}
   const log=loadLog();
-  const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>restWt(r)==null?'':restWt(r)+'℃'],['기압',r=>r.pa==null?'':Math.round(r.pa)+' hPa'],['바람',r=>r.wind==null?'':`${r.wdir} ${r.wind}m/s`]];
+  const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>restWt(r)==null?'':restWt(r)+'℃'],['기압',r=>r.pa==null?'':Math.round(r.pa)+' hPa'],['바람',r=>r.wind==null?'':`${r.wdir||''} ${r.wind}m/s`]];
   $('#restList').innerHTML=a.map((r,i)=>{
     const same=log.filter(x=>x.src!=='photo'&&distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t)), near=same[0];
     const vals=rows.map(([k,f])=>[k,f(r)||'',near?f(near)||'':'']).filter(([,v,w])=>v||w);
