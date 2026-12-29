@@ -10619,7 +10619,8 @@ function acctSync(how){
           // 다른 폰이 올린 것이 있다. 합치면 화면을 다시 불러오므로, 뒤에서 올릴 때나 낚시 중에는 미룬다
           if(how==='auto'||(how==='open'&&(fishSession||document.querySelector('.panel.show')||document.body.dataset.main==='record')))return;
           const before=acctHash(local);
-          bakApply(bakRead(JSON.stringify(row.data)),'합치기');
+          const got=bakRead(JSON.stringify(row.data)); if(pref('fontScale','')&&got.prefs)delete got.prefs.fontScale;   /* 글씨 크기는 이 폰에서 고른 대로 */
+          bakApply(got,'합치기');
           local=acctData(); merged=acctHash(local)!==before;
         }
         const h=acctHash(local); let rev=row?.rev;
