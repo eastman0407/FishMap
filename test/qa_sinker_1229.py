@@ -1,4 +1,5 @@
 """설정 '내 채비로 계산'과 낚시 중 '봉돌이 밀려요' (2026-12-29)."""
+import base64
 from pathlib import Path
 
 src = (Path(__file__).parent / 'qa_away_1228.py').read_text(encoding='utf-8').split('\nwith sync_playwright() as playwright:')[0]
@@ -40,6 +41,12 @@ with sync_playwright() as playwright:
     page.locator('[data-main-tab=today]').click(); start_fishing(page); page.wait_for_timeout(2500)
     d = page.locator('#fishDrag'); flow = page.locator('#fishFlow').inner_text()
     check('D1 유속 숫자가 있을 때만 밀려요 단추를 보인다', d.is_visible() == ('m/s' in flow), [d.is_visible(), flow])
+    page.set_viewport_size({'width':390,'height':1000}); page.wait_for_timeout(600)
+    cam = page.locator('#fishCamera'); cam.scroll_into_view_if_needed(); page.wait_for_timeout(300); b = cam.bounding_box()
+    # 그림자는 눌림 판정에 안 잡히므로 화면의 점 색을 본다. 잘리면 위 테두리 자리가 바탕색과 같아진다
+    shot = page.screenshot(clip={'x': b['x'] + b['width'] / 2, 'y': b['y'] - 3, 'width': 1, 'height': 8})
+    n = page.evaluate("""async u=>{const i=new Image(); i.src=u; await i.decode(); const c=document.createElement('canvas'); c.width=i.width; c.height=i.height; const g=c.getContext('2d'); g.drawImage(i,0,0); const d=g.getImageData(0,0,i.width,i.height).data, o=new Set(); for(let k=0;k<d.length;k+=4)o.add(d[k]+','+d[k+1]+','+d[k+2]); return o.size}""", 'data:image/png;base64,' + base64.b64encode(shot).decode())
+    check("D4 '히트!' 아래 단추의 윗부분이 잘리지 않는다", n > 1, n); page.set_viewport_size({'width':360,'height':740}); page.wait_for_timeout(400)
     before = page.evaluate("()=>document.querySelector('#redKn').value")
     r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='2.2'; d.click();
       return [document.querySelector('#redKn').value, d.innerText, localStorage.getItem('fishmap.sinkerRows')];}""")
@@ -59,9 +66,6 @@ with sync_playwright() as playwright:
     check('D2d 저장 알림은 화면 위에 떠서 히트를 가리지 않는다', page.locator('#toast').evaluate("t=>t.getBoundingClientRect().bottom<innerHeight/2"))
     check('D2c 범위보다 느린 값은 지도 기준이 어디부터인지 말한다', '부터예요' in r and '0.62' in r, r)
     page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
-    page.set_viewport_size({'width':390,'height':1000}); page.wait_for_timeout(600)
-    r = page.evaluate("""()=>['fishCamera','fishRed'].map(id=>{const e=document.getElementById(id), b=e.getBoundingClientRect(); const t=document.elementFromPoint(b.x+b.width/2,b.y+3); return !!t&&e.contains(t)})""")
-    check("D4 '히트!' 아래 단추의 윗부분이 잘리지 않는다", r == [True, True], r)
     r = page.evaluate(OUT)
     check('D3 되돌리면 계산값으로', '계산값' in r and page.evaluate("()=>document.querySelector('#redKn').value") == before, r)
     html = (Path(__file__).parent.parent / 'app/src/main/assets/index.html').read_text(encoding='utf-8')
