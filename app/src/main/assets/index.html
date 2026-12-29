@@ -7079,7 +7079,7 @@ async function buildPlan(){
   try{
     const td=tideDay(), d0=td-new Date(td).getDay()*DAY, {st,ex}=await tideExAt(b.la,b.lo,d0,PLAN.days); // U-50: 이번 주 일요일부터 3주(주가 바뀌면 저절로 넘어감)
     if(!st){$('#planSub').textContent='조석: '+(TIDE.err||'관측소를 못 찾았어요');return;}
-    if(ex.length<4){$('#planSub').textContent='조석 예보를 받지 못했어요 (인터넷 확인)';return;}
+    if(ex.length<4){$('#planSub').textContent=navigator.onLine===false?'조석 예보를 받지 못했어요 (인터넷 확인)':'조석 예보를 받지 못했어요 · 잠시 뒤 다시 열어 주세요';return;}
     if(PLAN.again)return;
     PLAN.res={base:b,st,days:planDays(ex,d0,PLAN.days,b.la,b.lo),prev:planDays(ex,d0-DAY,1,b.la,b.lo)[0]}; renderPlan();
   }finally{PLAN.busy=false; if(PLAN.again){PLAN.again=false; buildPlan();}}
@@ -9864,6 +9864,7 @@ $('#locBtn').onclick=()=>{
       toast(err.code===1?'위치 없이도 자리를 고를 수 있어요':'위치를 못 찾았어요\n자리를 직접 골라 주세요',4000); return;}
     if(todayPoint)todayMapChoice=null;   // 못 찾았으면 자리 고르기를 끝낸다. 뒤에 누르는 '내 위치'가 오늘 자리를 바꾸지 않게
     const msg={1:`위치 권한이 없어요\n${NATIVE?'폰 설정의 앱 권한':'브라우저 설정'}에서 위치를 허용해 주세요`,2:'위치를 찾을 수 없어요',3:'위치 찾기 시간이 초과됐어요'}[err.code]||'위치를 가져오지 못했어요';
+    if(err.code===1&&NATIVE?.openAppSettings){toastAct(msg,'설정 열기',()=>NATIVE.openAppSettings(),8000); return;}
     toast(msg+(location.protocol==='http:'&&location.hostname!=='localhost'?' (https 주소에서만 동작)':''),4000);
   },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 };
@@ -12066,7 +12067,8 @@ function refreshFishAlerts(){
   renderFish();
 }
 window.__safetyNotificationsChanged=()=>{refreshFishAlerts(); todayQueue();};   // 오늘 화면의 알림 단추도 바로 맞춘다
-window.__safetyPermissionResult=ok=>{const w=alertWaiting; alertWaiting=null; if(!ok&&w){alertBlocked(w);return;}
+let mutedAsk=false;
+window.__safetyPermissionResult=ok=>{const w=alertWaiting; alertWaiting=null; const m=mutedAsk; mutedAsk=false; if(!ok&&(w||m)){alertBlocked(w);return;}
   if(ok&&w&&!alertHere(w.target.lat,w.target.lng)){
     alertAgain(w);}};
 function fishSameGrid(data,place){
@@ -13046,7 +13048,7 @@ $('#todayTide').onclick=()=>{
 $('#todayAlert').onclick=()=>{
   const place=todayLocation(), tide=todayTideAt(place);
   if(!place)return;
-  if(alertHere(place.lat,place.lng)&&alertMuted()){if(NATIVE.notifyPrep?.()!=='asked')alertBlocked(); return;}   // 예약은 그대로 두고 권한만 다시 연다
+  if(alertHere(place.lat,place.lng)&&alertMuted()){if(NATIVE.notifyPrep?.()!=='asked')alertBlocked(); else mutedAsk=true; return;}   // 예약은 그대로 두고 권한만 다시 연다
   return toggleAlert(place,tide,()=>{
     const current=todayLocation();
     return place===current&&tide===todayTideAt(current);
