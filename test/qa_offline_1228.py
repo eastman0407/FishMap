@@ -26,7 +26,7 @@ with sync_playwright() as playwright:
     check('A1 새 발표를 받은 동안에는 발표 시각을 덧붙이지 않는다', not visible(page, '#todayWxOld'), [wind, wave])
     page.locator('#todayPrep').click()
     page.wait_for_selector('#todayPrepOut dl', timeout=60000); t = read(page, '#todayPrepOut')
-    check('B1 미리 받으면 자료마다 언제까지인지 알려 준다', '조석' in t and '모레 밤까지' in t and '유속' in t and '바람·파도' in t and '못 받았어요' not in t, t)
+    check('B1 미리 받으면 자료마다 언제까지인지 알려 준다', '조석' in t and __import__('re').search(r'\d+/\d+\(.\) 밤까지', t) and '모레' not in t and '유속' in t and '바람·파도' in t and '못 받았어요' not in t, t)
     r = page.evaluate("()=>{const e=document.querySelector('#todayPrep').getBoundingClientRect(),p=document.querySelector('#todayPrepOut'); return [e.height>=44,p.scrollWidth<=p.clientWidth+1,document.documentElement.scrollWidth<=innerWidth];}")
     check('B2 320px에서도 넘치지 않는다', r == [True, True, True], r)
     page.locator('[data-help=prep]').click(); page.wait_for_timeout(200)

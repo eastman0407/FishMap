@@ -11928,14 +11928,16 @@ function todayTideAt(place){
 // 통신이 없는 섬·갯바위로 가기 전에 오늘 자리의 자료를 폰에 담는다. 평소 받는 길을 그대로 써서 저장본도 같다
 const PREP={busy:false,key:'',rows:null,at:0,run:0};
 const prepKey=p=>`${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-const prepDay=ms=>{const k=Math.floor((ms-tideDay())/DAY); return k<=0?'오늘':k===1?'내일':k===2?'모레':dstr(ms);};
+const prepDay=ms=>dstr(ms);   // '내일'로 적으면 자정이 지나 하루 더 남은 것처럼 보인다: 날짜로 적는다
 function prepDraw(place){const b=$('#todayPrep'), o=$('#todayPrepOut'), mine=PREP.key===prepKey(place); b.closest('.prepRow').hidden=!CONF.realData;
   b.disabled=PREP.busy; fishText('todayPrep',PREP.busy?(mine?'받는 중…':'이전 자리 받는 중…'):mine&&PREP.rows?'예보 다시 받기':'출조 전 예보 받아 두기');
   const h=mine&&PREP.rows&&!PREP.busy&&CONF.realData?`<b>${hhmm(PREP.at)}에 받았어요</b><dl>${PREP.rows.map(([k,v])=>`<div${v?'':' class="no"'}><dt>${k}</dt><dd>${v?`${v}까지`:'못 받았어요'}</dd></div>`).join('')}</dl>`:'';
   if(o._h!==h){o.innerHTML=h;o._h=h;} o.hidden=!h;}
 async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; prepDraw(place);
   const {lat,lng}=place, d0=tideDay(), wx={rain:{obs:null}}, box={}, late=(p,ms,i)=>{const q=p.catch(()=>''); q.then(v=>{if(v&&run===PREP.run&&PREP.rows&&!PREP.rows[i][1]){PREP.rows[i][1]=v; todayQueue();}}); return Promise.race([q,new Promise(r=>setTimeout(r,ms,''))]);};   // 늦게 온 답도 표시를 고친다
-  const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed()); if(!t)return ''; for(let k=2;k>=0;k--)if(tideAtMs(t.ser,d0+k*DAY+20*3600e3)!=null)return prepDay(d0+k*DAY)+' 밤'; return '';};
+  const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed());
+    tideStations().then(ok=>{const s=ok&&nearestStation(lat,lng,0.2); if(s)return recStationWins(s.c,d0);}).catch(()=>{});   // 추천은 다른 칸의 조석을 쓴다: 바다에서도 승부시간이 나오게 함께 담는다
+    if(!t)return ''; for(let k=2;k>=0;k--)if(tideAtMs(t.ser,d0+k*DAY+20*3600e3)!=null)return prepDay(d0+k*DAY)+' 밤'; return '';};
   const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepDay(e):'';};
   const wind=async()=>{await windLoad(lat,lng,box,wx); const e=box.wind?.times.at(-1)||0; return e>Date.now()?prepDay(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
   try{const [a,b,c]=await Promise.all([late(tide(),60000,0),late(flow(),120000,1),late(wind(),60000,2)]); PREP.rows=[['조석',a],['유속',b],[c&&!wx.wx?.wav?.some((v,i)=>v!=null&&wx.wx.times[i]>Date.now())?'바람':'바람·파도',c]]; PREP.at=Date.now();
