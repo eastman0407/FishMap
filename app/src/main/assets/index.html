@@ -6096,6 +6096,7 @@ async function drawRocks(){
   rockLayer.clearLayers();
   if(!ROCK.on)return;
   await rockEnsure(); if(!ROCK.data||!ROCK.on)return;
+  rockLayer.clearLayers();   // 읽는 동안 쌓인 그리기 요청이 같은 표식을 겹쳐 넣지 않게
   if(map.getZoom()<ROCK_ZOOM)return;
   const b=map.getBounds().pad(0.2); let n=0;
   const style=rootStyle();
@@ -7992,7 +7993,7 @@ function logParse(text){const rows=csvParse(text);
 // 목록 쓰기가 실패하면 사본은 '지금 목록과 같은 것'이므로 되돌려도 해가 없다.
 function logKey(r){return `${r.t}|${(+r.lat).toFixed(5)}|${(+r.lng).toFixed(5)}`;}
 function logReplace(next){const prev=loadLog();
-  if(loadLogBak()&&next.length===prev.length&&next.every((r,i)=>Object.keys(r).every(k=>JSON.stringify(r[k])===JSON.stringify(prev[i][k]))))return prev.length;   // 같은 파일을 또 넣어도 되돌릴 사본은 그대로
+  if(loadLogBak()&&next.length===prev.length&&next.every((r,i)=>Object.keys(r).every(k=>JSON.stringify(r[k])===JSON.stringify(prev[i][k]))&&['name','fish','memo','gear','bc','lure'].every(k=>String(r[k]??'')===String(prev[i][k]??''))))return -1;   // 같은 파일을 또 넣어도 되돌릴 사본은 그대로
   const oldBak=localStorage.getItem(LOGBK);
   localStorage.setItem(LOGBK,JSON.stringify(prev));
   const oldImp=localStorage.getItem(LOGIMP);
@@ -8022,6 +8023,7 @@ function logImportApply(next){
   let prevN; try{prevN=logReplace(next);}
   catch(err){console.error('가져오기 저장 실패',err);
     toast('저장하지 못했어요\n폰 저장 공간이 부족해요\n기록은 그대로예요',6000);return;}
+  if(prevN<0){toast('바뀐 기록이 없어요');return;}
   const box=$('#logPasteBox'); if(box)box.value='';
   haptic('tick'); $('#movePanel').classList.remove('show'); renderLog(); drawLogPins(); logBackfill();
   toastAct(`${next.length}건으로 바꿨어요\n이전 ${prevN}건은 보관해 뒀어요`,'되돌리기',
@@ -9387,9 +9389,9 @@ function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){
 map.on('click',e=>{
   if(map._animatingZoom)return;   // 확대되는 동안에는 화면과 좌표가 어긋나 누른 곳이 아닌 자리가 잡힌다
   if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('여기로 옮겼어요'); return;}
-  shareCancel();   // 늦게 온 공유 링크 결과가 방금 고른 자리를 덮지 않게
   const choice=todayChoice('map');
   if(closeFloats()&&!choice&&comparePoints.length!==1)return;   // 비교할 둘째 자리를 고르는 동안에는 한 번에 그 자리로 간다
+  shareCancel();   // 늦게 온 공유 링크 결과가 방금 고른 자리를 덮지 않게
   locDim();
   select(e.latlng.lat,e.latlng.lng,null,{todayPoint:choice});
   haptic('selection');

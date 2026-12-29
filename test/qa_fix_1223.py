@@ -102,6 +102,8 @@ with sync_playwright() as playwright:
     for _ in range(2):
         page.evaluate("t=>__QA.logImportText(t)", two); page.wait_for_timeout(300)
         page.locator('#toast button').first.click(); page.wait_for_timeout(300)
+    same = page.locator('#toast').inner_text()
+    check('F9b 바뀐 것이 없으면 그렇게 알리고 되돌리기를 내지 않는다', '바뀐 기록이 없어요' in same, same)
     page.evaluate("__QA.logUndoImport()")
     names = page.evaluate("__QA.loadLog().map(r=>r.name)")
     check('F9 같은 파일을 두 번 넣어도 처음 기록으로 되돌릴 수 있다', names == ['옛'], names)
