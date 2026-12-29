@@ -19,6 +19,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     static final String ACT = "kr.fishmap.app.ALARM";
     private static final int SPARE = 1000000;          // 예비 예약 번호 = 원래 번호 + 이 값
     private static final long SPARE_LATE = 60000L;     // 정확한 알람보다 1분 뒤
+    private static final long LATE_MAX = 60 * 60_000L;   // 위험 시각이 지나도 이만큼까지는 늦었다고 밝혀 알린다
 
     private static final String NAME = "fishmap_alarms";
     private static boolean moved = false;
@@ -98,7 +99,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         return store(c).contains("a" + id);
     }
 
-    /** 띄워도 되는 알림이면 저장에서 빼고 true. 취소했거나 앱이 건 것이 아니거나 위험 시각이 지난 알림은 false */
+    /** 띄워도 되는 알림이면 저장에서 빼고 true. 취소했거나 앱이 건 것이 아니거나 위험 시각이 1시간 넘게 지난 알림은 false */
     private static synchronized boolean take(Context c, int id) {
         String v = store(c).getString("a" + id, null);
         if (v == null) return false;
@@ -111,7 +112,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         long until = store(c).getLong("u" + id, 0);
         cancel(c, id);   // 저장과 남은 쪽 예약(정확·예비)을 함께 걷는다
-        return until == 0 || System.currentTimeMillis() <= until;
+        return until == 0 || System.currentTimeMillis() <= until + LATE_MAX;   // 부정확 알람은 늦게 올 수 있다: 조용히 버리면 모르고 지나친다
     }
 
     static void ensureChannel(Context c) {
@@ -141,16 +142,19 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (!take(c, id)) return;
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean late = until > 0 && System.currentTimeMillis() > until;   // 위험 시각이 지난 뒤에 도착
+        String title = in.getStringExtra("title"), text = in.getStringExtra("text");
+        if (late) { title = "지났어요 · " + title; text = "알림이 늦게 왔어요. 바로 확인해 주세요.\n" + text; }
         Notification.Builder b = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_fg)
-                .setContentTitle(in.getStringExtra("title"))
-                .setContentText(in.getStringExtra("text"))
-                .setStyle(new Notification.BigTextStyle().bigText(in.getStringExtra("text")))
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setAutoCancel(true)
                 .setContentIntent(tap);
         // '지금 나오세요'가 몇 시간 뒤까지 남아 있지 않게, 위험 시각이 30분 지나면 저절로 내린다
-        if (until > 0) b.setTimeoutAfter(Math.max(60_000L, until - System.currentTimeMillis() + 30 * 60_000L));
+        if (until > 0) b.setTimeoutAfter(late ? 30 * 60_000L : Math.max(60_000L, until - System.currentTimeMillis() + 30 * 60_000L));
         Notification n = b.build();
         try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id, n); } catch (SecurityException ignore) { }
     }
