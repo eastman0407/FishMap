@@ -46,7 +46,14 @@ with sync_playwright() as playwright:
     # 그림자는 눌림 판정에 안 잡히므로 화면의 점 색을 본다. 잘리면 위 테두리 자리가 바탕색과 같아진다
     shot = page.screenshot(clip={'x': b['x'] + b['width'] / 2, 'y': b['y'] - 3, 'width': 1, 'height': 8})
     n = page.evaluate("""async u=>{const i=new Image(); i.src=u; await i.decode(); const c=document.createElement('canvas'); c.width=i.width; c.height=i.height; const g=c.getContext('2d'); g.drawImage(i,0,0); const d=g.getImageData(0,0,i.width,i.height).data, o=new Set(); for(let k=0;k<d.length;k+=4)o.add(d[k]+','+d[k+1]+','+d[k+2]); return o.size}""", 'data:image/png;base64,' + base64.b64encode(shot).decode())
-    check("D4 '히트!' 아래 단추의 윗부분이 잘리지 않는다", n > 1, n); page.set_viewport_size({'width':360,'height':740}); page.wait_for_timeout(400)
+    check("D4 '히트!' 아래 단추의 윗부분이 잘리지 않는다", n > 1, n)
+    page.set_viewport_size({'width':800,'height':360}); page.wait_for_timeout(600)
+    page.evaluate("()=>{const p=document.querySelector('#fishPage'), b=document.querySelector('#fishBite').getBoundingClientRect(), m=document.querySelector('#fishMini').getBoundingClientRect(); p.scrollTop+=m.top-b.top;}"); page.wait_for_timeout(900)
+    page.evaluate("()=>{const d=document.createElement('div'); d.id='qaPane'; d.style.cssText='position:absolute;inset:0;z-index:400;background:red;pointer-events:none'; const m=document.querySelector('#fishMini'); m.hidden=false; if(getComputedStyle(m).position==='static')m.style.position='relative'; m.append(d);}"); page.wait_for_timeout(300)
+    box = page.locator('#fishBite').bounding_box(); A = page.screenshot(clip=box)
+    page.evaluate("()=>document.querySelector('#fishMini').style.visibility='hidden'"); page.wait_for_timeout(300); B = page.screenshot(clip=box)
+    page.evaluate("()=>{document.querySelector('#qaPane').remove(); document.querySelector('#fishMini').style.visibility=''; document.querySelector('#fishPage').scrollTop=0}")
+    check("D5 '히트!' 위에 작은 지도의 선이 그려지지 않는다", A == B, [len(A), len(B)]); page.set_viewport_size({'width':360,'height':740}); page.wait_for_timeout(400)
     before = page.evaluate("()=>document.querySelector('#redKn').value")
     r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='2.2'; d.click();
       return [document.querySelector('#redKn').value, d.innerText, localStorage.getItem('fishmap.sinkerRows')];}""")
