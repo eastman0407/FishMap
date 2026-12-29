@@ -12633,8 +12633,7 @@ function fishFinish(){
   fishAlertRequest=null;
   setPref(FISH_SESSION_KEY,'null');
   fishData.gpsTide=fishData.tide=fishData.wind=fishData.rockSeries=fishData.pending=null; fishData.gpsAsk=null;
-  if(wasFollowing&&!FOLLOW.on)followStart(true);
-  else if(!wasFollowing)followStop();
+  if(!wasFollowing)followStop();   // 낚시 중에 직접 끈 따라가기는 다시 켜지 않는다
   if(THEME.torch)torchSet(false);
   showMain('today');
   $(coastPlace(todayLocation())?'#fishStart':'#todayChoose').focus();
