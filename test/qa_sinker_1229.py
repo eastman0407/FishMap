@@ -1,4 +1,4 @@
-"""설정 '내 채비로 계산'과 낚시 중 '봉돌이 밀려요' (2026-12-29)."""
+"""설정 '내 채비로 계산'과 낚시 화면 (2026-12-29)."""
 import base64
 from pathlib import Path
 
@@ -27,7 +27,7 @@ with sync_playwright() as playwright:
     num = lambda t: float(__import__('re').search(r'([0-9.]+) m/s', t).group(1))
     check('R2 무거우면 더, 깊거나 줄이 굵으면 덜 버틴다', num(a) > 0.8 > num(b) and num(c) < 0.8 < num(d), [a, b, c, d])
     r = rig(3, 50, 6)
-    check('R3 설정 범위 밖이면 그렇게 알린다', '범위 밖이라 0.62 m/s' in r, r)
+    check('R3 설정 범위 밖이면 그렇게 알린다', '범위 밖이라 0.21 m/s' in r, r)
     rig(100, 20, 2); page.locator('#rigUse').click(); page.wait_for_timeout(300); n = page.evaluate(NOW)
     check('R4 정하면 설정값·지도 색 띠 끝·환산 줄이 함께 바뀐다', n[0] == f'{num(a):.2f}' and (n[0] + '+') in n[1] and n[2].startswith(n[0]) and '쓰고 있어요' in page.locator('#rigUse').inner_text(), [n, a])
     r = rig(100, 30, 2)
@@ -39,8 +39,7 @@ with sync_playwright() as playwright:
     check('R6 단위를 바꾸면 계산값 단위도 바뀐다', '1.6 노트' in page.evaluate(OUT), page.evaluate(OUT))
     page.locator('#currentDisplayUnit').select_option('m/s'); page.locator('#rigUse').click(); page.wait_for_timeout(300); close()
     page.locator('[data-main-tab=today]').click(); start_fishing(page); page.wait_for_timeout(2500)
-    d = page.locator('#fishDrag'); flow = page.locator('#fishFlow').inner_text()
-    check('D1 유속 숫자가 있을 때만 밀려요 단추를 보인다', d.is_visible() == ('m/s' in flow), [d.is_visible(), flow])
+    check('D1 밀려요 단추는 없앴다 (2026-12-29 사용자)', page.locator('#fishDrag, #fishDragNo').count() == 0)
     page.set_viewport_size({'width':390,'height':1000}); page.wait_for_timeout(600)
     cam = page.locator('#fishCamera'); cam.scroll_into_view_if_needed(); page.wait_for_timeout(300); b = cam.bounding_box()
     # 그림자는 눌림 판정에 안 잡히므로 화면의 점 색을 본다. 잘리면 위 테두리 자리가 바탕색과 같아진다
@@ -55,26 +54,6 @@ with sync_playwright() as playwright:
     page.evaluate("()=>{document.querySelector('#qaPane').remove(); document.querySelector('#fishMini').style.visibility=''; document.querySelector('#fishPage').scrollTop=0}")
     check("D5 '히트!' 위에 작은 지도의 선이 그려지지 않는다", A == B, [len(A), len(B)]); page.set_viewport_size({'width':360,'height':740}); page.wait_for_timeout(400)
     before = page.evaluate("()=>document.querySelector('#redKn').value")
-    r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='2.2'; d.click();
-      return [document.querySelector('#redKn').value, d.innerText, localStorage.getItem('fishmap.sinkerRows')];}""")
-    check('D2 한 번 누르면 확인만 하고 저장하지 않는다', r[0] == before and '한 번 더' in r[1] and '저장할 예보 유속 1.13' in r[1] and page.locator('#fishDragNo').evaluate('e=>!e.hidden') and '합사 2호' in r[1], r)
-    r = page.evaluate("""()=>{document.querySelector('#fishDrag').click(); return localStorage.getItem('fishmap.sinkerRows');}""")
-    check('D2a 바로 겹쳐 눌리면 저장하지 않는다', '1.13' not in str(r) and '"kn"' not in str(r), r)
-    page.wait_for_timeout(700)
-    r = page.evaluate("""()=>{document.querySelector('#fishDrag').click();
-      return [document.querySelector('#redKn').value, document.querySelector('#toast').innerText, document.querySelector('#rigOut').textContent];}""")
-    check('D2b 두 번째에 내 값이 되고 설정값이 바뀐다', r[0] == '1.13' and '30호' in r[1] and '내 값' in r[2], r)
-    page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
-    r = page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='1.5'; d.click(); const was=!!d.dataset.arm;
-      document.querySelector('[data-main-tab=map]').click(); const after=!!d.dataset.arm; document.querySelector('[data-main-tab=today]').click(); return [was, after, document.querySelector('#fishDragNo').hidden];}""")
-    check('D2e 다른 화면에 갔다 오면 확인 상태가 풀린다', r[0] and not r[1] and r[2], r)
-    page.evaluate("""()=>{const d=document.querySelector('#fishDrag'); d.hidden=false; d.dataset.kn='0.6'; d.click();}"""); page.wait_for_timeout(700)
-    r = page.evaluate("""()=>{document.querySelector('#fishDrag').click(); return document.querySelector('#toast').innerText;}""")
-    check('D2d 저장 알림은 화면 위에 떠서 히트를 가리지 않는다', page.locator('#toast').evaluate("t=>t.getBoundingClientRect().bottom<innerHeight/2"))
-    check('D2c 범위보다 느린 값은 지도 기준이 어디부터인지 말한다', '부터예요' in r and '0.62' in r, r)
-    page.locator('#toast button.undo').click(); page.wait_for_timeout(400)
-    r = page.evaluate(OUT)
-    check('D3 되돌리면 계산값으로', '계산값' in r and page.evaluate("()=>document.querySelector('#redKn').value") == before, r)
     html = (Path(__file__).parent.parent / 'app/src/main/assets/index.html').read_text(encoding='utf-8')
     check('B1 백업 항목에 들어 있다', "'redKn','sinkerRows','sinkerSel','rig'," in html)
     for width, fs, theme in ((360, 'l', 'light'), (360, 'l', 'dark'), (390, 'm', 'dark'), (390, 'm', 'light')):

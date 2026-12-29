@@ -314,6 +314,10 @@ small{font-size:max(12px,calc(var(--fs-caption)*var(--fs)))} /* C-05-4: 글자 �
 .grip::after{content:'';position:absolute;left:50%;top:50%;width:120px;height:44px;transform:translate(-50%,-50%)}
 label:has(>input[type=checkbox]){min-height:44px}
 input[type=checkbox]:not([role=switch]){width:20px!important;height:20px!important;accent-color:var(--accent)}
+/* 어두운 화면에서 기본 체크칸은 켜나 끄나 흰 네모였다(강조색이 흰색). 모양을 직접 그린다 */
+input[type=checkbox]:not([role=switch]){appearance:none;-webkit-appearance:none;box-sizing:border-box;flex:none;display:inline-grid;place-content:center;margin:0;border:2px solid var(--text-muted);border-radius:5px;background:transparent}
+input[type=checkbox]:not([role=switch]):checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:not([role=switch]):checked::after{content:"";width:5px;height:10px;margin-top:-2px;border:solid var(--on-accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 /* 눌린 모양: 0.1초 안에 살짝 작아지고 밝아짐 */
 button,.fav,.plan li{transition:transform .08s,filter .08s}
 .btn:active:not(:disabled),button:not(.btn):active:not(:disabled),.fav:active{transform:scale(.96);filter:brightness(1.3)}
@@ -372,7 +376,7 @@ html[data-theme=night] #toast[data-over-panel]{background:#5a1f18;color:#ffd9cf;
 /* REQ-71: 지금 카드 재배치 — 머리 줄 = 보기 토글(M3-8) + 상태 배지(M3-1, 점) + ▴. 조석|물때, 바람|경고를 한 줄에 */
 .nowcard .nchead{gap:var(--space-2)}.nowcard .nchead .samplebadge{background:none!important;border:none!important;padding:0;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .nowcard .nchead .samplebadge::before{content:'● '}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden;flex:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;flex:none}
 .seg button{border:none;background:none;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs));padding:var(--space-1) var(--space-2);cursor:pointer;font-family:inherit}
 .seg button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 .ncrow{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)}.ncrow>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1036,6 +1040,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #layerPanel .layCard{margin-top:var(--space-3);padding:0 var(--space-2) var(--space-1);border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);overflow:hidden}
 #layerPanel .layCard>.layHead{margin:0 calc(-1 * var(--space-2));padding:var(--space-1) var(--space-2);background:var(--bg);border-bottom:1px solid var(--line)}
 #layerPanel .layCard>.layHead h4{margin:0}
+#layerPanel .layCard [id$="SpotName"]{white-space:nowrap}   /* 큰 글씨에서 이름이 두 줄로 꺾이지 않게: 옆의 설명이 먼저 줄바꿈 */
 #layerPanel .layCard>div:last-child>:last-child{border-bottom:0}
 #layerPanel .spotSub{display:none;margin-left:var(--space-3);padding-left:var(--space-3);border-left:3px solid var(--line)}#layerPanel .lrows:has(#fishingLayerBtn.on)+.spotSub{display:block}
 /* 지도 오른쪽 단추 이름 */
@@ -2104,6 +2109,7 @@ html[data-theme=night] #pointDlg{
   .side .ibtn,.side.under .ibtn{width:56px;letter-spacing:-.04em;white-space:nowrap}
 }
 #iNear,#detailNear{white-space:pre-line}
+.timeAt{color:var(--text);font-weight:700}
 .keyFree{margin:0 0 var(--space-3);line-height:1.6;color:var(--text)}
 /* 2026-12-29: 자리 창·상세를 촘촘하게 — 글과 항목은 그대로, 빈틈만 줄였다 */
 #pinPop .pointMetric{padding:2px 0;row-gap:0;column-gap:var(--space-2)}
@@ -2163,8 +2169,6 @@ html:not([data-fs=l]) #mapTime #mnSpd:not(.pending)::before{content:'유속 ';fo
 #sinkerBox .rigTip{margin:var(--space-2) 0 var(--space-1);padding-left:var(--space-2);border-left:4px solid var(--accent);font-weight:800;font-size:calc(var(--fs-body)*var(--fs))}
 #sinkerKinds summary{min-height:44px;align-content:center;cursor:pointer}
 .skKind{display:grid;grid-template-columns:auto 1fr;gap:2px var(--space-3);margin:var(--space-1) 0;font-size:calc(var(--fs-body)*var(--fs))}.skKind dt{color:var(--text-muted)}.skKind dd{margin:0;font-weight:700}
-#fishDrag{width:100%;min-height:44px;margin:0 0 8px}#fishDrag[hidden],#fishDragNo[hidden]{display:none}#fishDragNo{width:100%;min-height:44px;margin:0 0 8px}
-#fishDrag[data-arm]{display:flex;flex-direction:column;align-items:center;height:auto;line-height:1.35;padding:var(--space-2);border:2px solid var(--accent)}
 #redAll{color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}   /* 환산값은 곁들임 */
 html[data-fs] #todayPage #todayFindTitle{font-size:min(calc(var(--fs-title)*var(--fs)*1.25),6.9vw);white-space:nowrap}   /* 첫 화면 제목은 한 줄 */
 .todayPlot{max-width:440px;margin-inline:auto}   /* 넓은 화면에서 그래프 속 글자가 덩달아 커지지 않게 */
@@ -2364,7 +2368,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
         <div class="todayHours" id="todayHours" hidden></div>
         <button type="button" class="todayTag" id="todayWinScore" aria-expanded="false" aria-controls="todayScoreBox" hidden><span id="todayWinScoreText"></span></button>
       </div>
-      <div class="scoreBox" id="todayScoreBox" role="region" aria-label="추천 점수 근거" hidden></div>
+      <div class="scoreBox" id="todayScoreBox" role="region" aria-label="점수 근거" hidden></div>
       <p class="todayNote" id="todayWhy" role="status"></p>
       <button type="button" class="todayButton" id="todayTomorrow" aria-haspopup="dialog" hidden>내일 시간 보기</button>
       <p id="todayWinLeave"></p>
@@ -2420,7 +2424,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd><dd class="todayNote" id="fishSlack" hidden></dd></div>
       <div><dt class="todayNote">바람</dt><dd id="fishWind"></dd><dd class="todayNote" id="fishWindOld" hidden></dd></div>
     </dl>
-    <button type="button" class="btn" id="fishDrag" hidden></button><button type="button" class="btn" id="fishDragNo" hidden>취소</button>
+    
     <div class="todayCard todayRow forecastKey" id="fishKey" hidden>
       <p>인증키를 넣어야 예보가 나와요</p>
       <button type="button" class="todayButton" id="fishKeyOpen">키 넣기</button>
@@ -2650,7 +2654,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <button type="button" class="btn" id="rigUse"></button>
       <button type="button" class="btn" id="rigReset" hidden>계산값으로 되돌리기</button>
       <p class="rigTip">밀리면 줄부터 가늘게 해 보세요.</p>
-      <p class="hint">지도 색·낚시 난이도·추천 점수에 반영돼요.<br>낚시 중 '밀려요'를 누르면 내 값이 돼요.</p>
+      <p class="hint">지도 색·낚시 난이도·추천 점수에 반영돼요.</p>
       <details id="sinkerKinds"><summary>낚시별 흔한 봉돌</summary>
         <dl class="skKind"><dt>원투</dt><dd>보통 20호 · 센 곳 30호</dd><dt>광어 다운샷</dt><dd>20~40호</dd><dt>백조기</dt><dd>20~40호</dd><dt>우럭 배낚시</dt><dd>40~100호</dd><dt>주꾸미</dt><dd>8~20호</dd><dt>갑오징어 워킹</dt><dd>3호</dd></dl>
         <p class="hint">배에선 선사가 정한 호수를 써요.</p></details>
@@ -4097,7 +4101,7 @@ function syncSpeedSettings(){
   $('#currentDisplayUnit').value=currentUnit;
   $('#redUnit').textContent=currentUnitLabel();
   input.step=currentUnit==='m/s'?'0.01':'0.1';
-  input.min=speedNumber(1.2);
+  input.min=speedNumber(RED_MIN);
   input.max=speedNumber(3);
   input.value=speedNumber(RED.kn);
   drawSinkers();
@@ -4121,17 +4125,17 @@ function drawSinkers(){
   const r=rigValue();
   for(const [id,k,unit] of [['rigHo','ho','호'],['rigDepth','depth','m'],['rigLine','line','호']]){const el=$('#'+id);
     if(!el.options.length)el.innerHTML=RIG[k].map(v=>`<option value="${v}">${v}${unit}</option>`).join(''); el.value=r[k];}
-  const out=r.kn<1.2||r.kn>3;
-  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${spdText(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>범위 밖이라 ${spdText(r.kn<1.2?1.2:3)}로 정해요</span>`:'');
-  const on=pref('sinkerSel','0')===rigKey(r)&&speedNumber(Math.min(3,Math.max(1.2,r.kn)))===speedNumber(RED.kn);
+  const out=r.kn<RED_MIN||r.kn>3;
+  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${spdText(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>범위 밖이라 ${spdText(r.kn<RED_MIN?RED_MIN:3)}로 정해요</span>`:'');
+  const on=pref('sinkerSel','0')===rigKey(r)&&speedNumber(Math.min(3,Math.max(RED_MIN,r.kn)))===speedNumber(RED.kn);
   $('#rigUse').textContent=on?'✓ 낚시 기준으로 쓰고 있어요':'낚시 기준으로 쓰기'; $('#rigUse').setAttribute('aria-pressed',String(on));
   $('#rigReset').hidden=!r.own;
 }
-function fishDragIdle(){const d=$('#fishDrag'); delete d.dataset.arm; $('#fishDragNo').hidden=true; const t=`${(rigUsed()||rigNow()).ho}호 봉돌이 밀려요 · 기록`; if(d.textContent!==t)d.textContent=t;}
 for(const id of ['rigHo','rigDepth','rigLine'])$('#'+id).onchange=()=>{setPref('rig',JSON.stringify({ho:+$('#rigHo').value,depth:+$('#rigDepth').value,line:+$('#rigLine').value})); drawSinkers();};
 $('#rigUse').onclick=()=>{haptic('tick'); sinkerApply(); toast(`${spdText(RED.kn)}부터\n'낚시 어려움'이에요`,3000);};
 $('#rigReset').onclick=()=>{const undo=sinkerUndo(), k=rigKey(rigNow()); setPref('sinkerRows',JSON.stringify(sinkerRows().filter(x=>x.k!==k))); sinkerApply(); toastUndo('계산값으로 되돌렸어요',undo);};
-function redBreaks(R){return [0.3,0.6,1.0,1.0+(R-1)*0.4,1.0+(R-1)*0.7,R];}
+const RED_MIN=0.4;   /* 노트. 가벼운 채비의 계산값도 그대로 쓴다 */
+function redBreaks(R){if(R<1.2)return redBreaks(1.2).map(v=>v*R/1.2); return [0.3,0.6,1.0,1.0+(R-1)*0.4,1.0+(R-1)*0.7,R];}
 const VIEW={breaks:redBreaks(2.0)};
 const bucket=v=>{const B=VIEW.breaks;for(let k=0;k<B.length;k++)if(v<B[k])return k;return B.length;};
 const speedName=v=>COLOR_NAMES[bucket(v)];
@@ -4139,7 +4143,7 @@ const speedName=v=>COLOR_NAMES[bucket(v)];
 function legendBar(){$('#legendBar').innerHTML=COLORS.map(c=>`<span style="background:${c}"></span>`).join('');}
 legendBar();
 const legendSpeed=kn=>String(+speedNumber(kn));
-function setRed(R){R=Math.min(3,Math.max(1.2,+R||2));RED.kn=R;VIEW.breaks=redBreaks(R);drawLegend();}
+function setRed(R){R=Math.min(3,Math.max(RED_MIN,+R||2));RED.kn=R;VIEW.breaks=redBreaks(R);drawLegend();}
 function drawLegend(){
   const B=VIEW.breaks;
   $('#legendTicks').innerHTML=`<span>0</span><span>${legendSpeed(B[1])}</span><span>${legendSpeed(B[2])}</span><span>${legendSpeed(B[5])}+</span>`;
@@ -8312,9 +8316,9 @@ function recBasisUI(b){if(b)setPref('recBasis',b); b=recBasis(); const km=+pref(
   document.querySelectorAll('#recBasis button').forEach(x=>syncToggle(x,x.dataset.b===b));
   document.querySelectorAll('#recKm button').forEach(x=>syncToggle(x,+x.dataset.km===km));
   $('#recRad').style.display=b==='area'?'none':''; $('#recAreaBox').style.display=b==='area'?'':'none';
-  $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:'자리를 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
+  $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:todayLocation()?.name||'자리를 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
 function recQ(){const b=recBasis(), km=+pref('recKm','5');
-  if(b==='pt'){const f=recFrom(); if(f)return {type:'radius',la:f.la,lo:f.lo,km,b,label:`${f.name} 주변 ${km}km`}; if(!sel)return {err:'📍 지도에서 자리를 먼저 찍어 주세요'}; return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
+  if(b==='pt'){const f=recFrom(); if(f)return {type:'radius',la:f.la,lo:f.lo,km,b,label:`${f.name} 주변 ${km}km`}; if(!sel){const t=todayLocation(); if(t)return {type:'radius',la:t.lat,lo:t.lng,km,b,label:`${t.name} 주변 ${km}km`}; return {err:'📍 지도에서 자리를 먼저 찍어 주세요'};} return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
   if(b==='me'){const me=recMe(); if(!me)return {err:'◎ 현위치를 먼저 켜 주세요'}; return {type:'radius',la:me.lat,lo:me.lng,km,b,label:`내 위치 주변 ${km}km`};}
   const sg=(REC.data||[]).find(r=>r.c===$('#recSgg').value); if(!sg)return {err:'시·군·구를 골라 주세요'}; const dong=+$('#recDong').value;
   return {type:'area',sg,dong:isNaN(dong)?-1:dong,b,label:sg.n+(dong>=0&&sg.d?' '+sg.d[dong]:'')};}
@@ -8363,7 +8367,8 @@ $('#recSgg').onchange=()=>{setPref('recSgg',$('#recSgg').value); recDongOpts();}
 // 풍속: 보퍼트 4급(5.5~7.9m/s)~5급(8.0~10.7m/s) 경계에 맞춰 7m/s 이상 -0.03 · 10m/s 이상 -0.08. 풍속 자료가 없으면(null) 0.
 const wavPen=w=>w==null?0:w>=2.5?0.15:w>=1.5?0.06:0, windPen=v=>v==null?0:v>=10?0.08:v>=7?0.03:0, rainPen=r=>r==null?0:r>=30?0.08:r>=10?0.03:0;
 const wxPen=(wav,wsp,r48)=>Math.min(0.25,wavPen(wav)+windPen(wsp)+rainPen(r48));
-const fitScore=sp=>sp<0.15?0:sp<0.3?(sp-0.15)/0.15:sp<=1.0?1:sp<RED.kn?1-(sp-1)/(RED.kn-1):0;
+const fitTop=()=>RED.kn<1.2?RED.kn*0.8:1.0;
+const fitScore=sp=>sp<0.15?0:sp<0.3?(sp-0.15)/0.15:sp<=fitTop()?1:sp<RED.kn?1-(sp-fitTop())/(RED.kn-fitTop()):0;
 function winAvgSpeed(lat,lon,ms){
   let sum=0,count=0;
   for(const offset of [-45,0,45]){
@@ -8408,7 +8413,9 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(c.dT!=null&&Math.abs(c.dT)>=1){tc=Math.max(0,tc-0.5);c.tnote='급변 '+(c.dT>0?'+':'')+c.dT.toFixed(1)+'℃';}
     const pen=wxPen(c.wav,c.wsp,r48);
     c.tc=tc; c.pen=pen; c.r48=r48;
-    c.pb=c.fav?0:patBias(c,PAT); c.fac=facilityAt(c.la,c.lo); c.rawScore=Math.max(0,(c.fac?(0.35*(c.best?c.best.f:0)+0.15*c.ch+0.2*rule+0.1*tc)/0.8:0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc)-pen+c.pb);
+    c.pb=c.fav?0:patBias(c,PAT); c.fac=facilityAt(c.la,c.lo); c.off=!!c.target&&!c.fac&&!c.rocks&&coast.every(o=>distM(c.la,c.lo,o.la,o.lo)>300);   /* 고른 자리가 앞바다면 바위·물골이 있을 수 없다 */
+    c.rawScore=Math.max(0,(c.fac?(0.35*(c.best?c.best.f:0)+0.15*c.ch+0.2*rule+0.1*tc)/0.8:0.35*(c.best?c.best.f:0)+0.2*Math.min(c.rocks,4)/4+0.15*c.ch+0.2*rule+0.1*tc)-pen+c.pb);
+    if(c.off)c.rawScore=Math.max(0,(0.35*(c.best?c.best.f:0)+0.2*rule+0.1*tc)/0.65-pen+c.pb);
     // 위험 날씨 상한(2026-12-22 사용자 승인): 파고 2.5m 이상·풍속 10m/s 이상(wxWarn 경고 기준과 같음)이면 점수를 WX_CAP(44, '약함') 이하로 제한. 자료가 없으면(null) 제한 안 함. 계산식·가중치는 그대로, 마지막에 한 번만 제한.
     c.wxCap=((c.wav!=null&&c.wav>=2.5)||(c.wsp!=null&&c.wsp>=10))&&c.rawScore*SCORE_SCALE>WX_CAP; c.score=c.wxCap?WX_CAP/SCORE_SCALE:c.rawScore;}
   // target.parts: 점수만이 아니라 그 후보를 통째로 돌려준다(점수 근거 펼치기용, 2026-12-10). 계산은 그대로다.
@@ -9640,7 +9647,8 @@ function updateUI(){
   {const name=escH(sel.name), co='';   // 좌표는 상세의 '자리 정보'에 있다
     const tchip=`<button type="button" class="timeChip" data-timechip="1" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${fmt(tMin)} 기준 값이에요. 누르면 시각을 바꾸는 줄로 가요"><span>${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${fmt(tMin)} 기준 ›</span></button>`;
     const mul=`<span class="timeMul">${mulText(d.getTime(),sel.lat,sel.lng)}</span>`, trow=`<span class="timeRow">${tchip}${mul}</span>`;   // 재생바가 없어진 자리에서도 ‘음 N일 · 물때’는 계속 보인다
-    const hi=name+co+trow, hf=`<span class="fc-title">${name}</span>`+co+trow; for(const [q,h] of [['#iname',hi],['#fcName',hf]]){const e=$(q); if(e._h!==h||!e.firstChild){e.innerHTML=h; e._h=h;}}} // U-16: 이름 + 좌표는 작게
+    const at=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${fmt(tMin)} 기준`;
+    const hi=name+co+`<span class="timeRow"><span class="timeAt">${at}</span>${mul}</span>`, hf=`<span class="fc-title">${name}</span>`+co+trow; for(const [q,h] of [['#iname',hi],['#fcName',hf]]){const e=$(q); if(e._h!==h||!e.firstChild){e.innerHTML=h; e._h=h;}}} // U-16: 이름 + 좌표는 작게
   $('#fcTemp').innerHTML=wtText(sel.lat,sel.lng,tH()); wtEnsure(sel.lat,sel.lng,fcTempRefresh); // U-49
   // 저장·알림 버튼 상태는 유속 자료가 없는 곳에서도 갱신 (11-16: 자료 없는 곳에서 버튼이 안 바뀌던 문제)
   const fav=findFav(sel.lat,sel.lng); $('#starBtn').innerHTML=uiI('star')+'<span class="srOnly">'+(fav?'저장됨':'저장')+'</span>'; $('#starBtn').setAttribute('aria-label',fav?'저장됨':'저장'); $('#starBtn').classList.toggle('on',!!fav); $('#fcStar').classList.toggle('on',!!fav); $('#fcStar').setAttribute('aria-pressed',String(!!fav));
@@ -10331,7 +10339,7 @@ function compareView(rows,at){
   line('파도',...[A,B].map(x=>x.wx?.wav!=null?x.wx.wav.toFixed(1)+' m':'자료 없음'));
   const scored=same&&A.sc&&B.sc;
   if(scored){
-    line('추천 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
+    line('이 자리 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
     A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),...[[a,A],[b,B]].map(([v,x])=>{const q=r.name==='유속이 알맞음'&&x.speed==null?null:v; return cell(q?q.t:'—','cmpV'+(q?' lvl lvl'+q.k:''));}));});
   }
   const nameOf=x=>(x===A?'A ':'B ')+(x.name||'고른 자리');
@@ -10339,7 +10347,7 @@ function compareView(rows,at){
   if(scored){
     const d=B.sc.score-A.sc.score, ahead=d>=5?'B':d<=-5?'A':'';
     const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&!a.na&&!b.na&&a.v!==b.v&&(b.v>a.v)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
-    note.textContent=ahead?`${nameOf(ahead==='A'?A:B)} 쪽 추천 점수가 더 높아요.${why.length?'\n다른 점: '+why.join(' · '):''}`:'두 자리 추천 점수가 비슷해요.';
+    note.textContent=ahead?`${nameOf(ahead==='A'?A:B)} 쪽 점수가 더 높아요.${why.length?'\n다른 점: '+why.join(' · '):''}`:'두 자리 점수가 비슷해요.';
   }else if(!same){
     addRow(lab('물때·물골'),attr(cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'),'aria-colspan','2'));
     note.textContent='두 자리가 멀어 점수로는 견줄 수 없어요.\n아래 값을 비교해 주세요.';
@@ -11565,18 +11573,6 @@ recLoad().then(()=>{
     if($('#favPanel').classList.contains('show'))renderFavList();
     if($('#tabLog').style.display!=='none'&&($('#planPanel').classList.contains('show')||document.body.dataset.main==='record'))renderLog();
   };
-  $('#fishDragNo').onclick=()=>{haptic('tick'); fishDragIdle();};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#fishDrag').dataset.arm)fishDragIdle();});   // 화면을 껐다 켜면 지난 유속을 저장하지 않는다
-  $('#fishDrag').onclick=e=>{
-    const d=$('#fishDrag'), r=rigUsed()||rigNow(), kn=+d.dataset.kn, k=rigKey(r), ho=r.ho; if(!(kn>0))return; haptic('tick');
-    if(!d.dataset.arm){d.dataset.arm='1'; d._armAt=e.timeStamp; $('#fishDragNo').hidden=false;
-      d.innerHTML=`<b>한 번 더 누르면 저장해요</b><span class="ts">${ho}호 · 수심 ${r.depth}m · 합사 ${r.line}호</span><span class="ts">저장할 예보 유속 ${spdText(kn)}</span>`; return;}
-    if(e.timeStamp-d._armAt<600)return;   // 젖은 손의 겹누름이 바로 저장하지 않게
-    fishDragIdle();
-    const undo=sinkerUndo();
-    setPref('rig',JSON.stringify(r)); setPref('sinkerRows',JSON.stringify([...sinkerRows().filter(x=>x.k!==k),{k,kn}])); sinkerApply();
-    toastUndo(kn>=1.2&&kn<=3?`${ho}호 기준을\n${spdText(RED.kn)}로 바꿨어요`:`${spdText(kn)}로 적었어요\n지도 기준은 ${spdText(RED.kn)}${kn<1.2?'부터':'까지'}예요`,undo); $('#toast').dataset.top='1';   // 아래의 '히트!'를 가리지 않게
-  };
   $('#redKn').onchange=()=>{
     const entered=$('#redKn').valueAsNumber;
     if(Number.isFinite(entered)&&entered!==+speedNumber(RED.kn)){
@@ -11687,7 +11683,7 @@ function showMain(tab,focus=false,swiping=false){
   const previous=document.body.dataset.main, fromMap=previous==='map';
   if(fromMap&&tab!=='map'){todayMapChoice=null; SHARE.move=null; if(playing)setPlaying(false);}   // 안 보이는 곳에서 시간이 계속 가지 않게
   todayReturnOn=tab==='map'&&todayReturnNext; todayReturnNext=false; backTodaySync();
-  document.body.dataset.main=tab; if($('#fishDrag').dataset.arm)fishDragIdle(); if(tab!=='record'&&!swiping)noteBack=0;
+  document.body.dataset.main=tab; if(tab!=='record'&&!swiping)noteBack=0;
   if(tab==='map'&&!fromMap){setTimeout(simPrefetchPump,1000); setTimeout(eddyPump,1000);}
   mainMap.inert=tab!=='map';
   for(const id of ['today','record']){
@@ -12414,8 +12410,6 @@ function renderFish(){
   };
   for(const [id,value] of Object.entries(text))fishText(id,value);
   $('#fishWindOld').hidden=!text.fishWindOld;
-  {const d=$('#fishDrag'), ok=rigUsed()&&v&&!v.stuck&&!v.pend&&Math.hypot(v.vE,v.vN)>=0.05; d.hidden=!ok;
-    if(!ok)fishDragIdle(); else if(!d.dataset.arm){d.dataset.kn=Math.hypot(v.vE,v.vN); fishDragIdle();}}
   {const ns=v&&!v.stuck?fishNextSlack(place.lat,place.lng):null; $('#fishSlack').hidden=ns==null; if(ns!=null)fishText('fishSlack',`다음 정조 ${Math.floor(ns/1440)!==Math.floor(nowMin()/1440)?dayTag(ns)+' ':''}${fmt(ns)}`);}
   fishTargetNow.last={place,tide:fresh?tide:null,th,coastal}; fishTargetNow(); depthShow();
   fishMiniUpdate(FOLLOW.fix&&!(FOLLOW.fix.ac>RISE.ACC)?FOLLOW.fix:place,v,th);
@@ -12735,7 +12729,7 @@ function todayPlot(ser,d0,ex,win,rock){
 //   비중은 recScore 안의 0.35·0.2·0.15·0.2·0.1·감점·내 기록 보정과 같다. 여기서 새로 계산하는 것은 없다.
 function scoreParts(c){
   const S=SCORE_SCALE, str={strong:'사리 무렵',weak:'조금 무렵',mid:'사리와 조금 사이'}[c.str]||'';
-  const K=c.fac?1/0.8:1;   // 시설 자리는 암초를 빼고 남은 80%를 100%로 환산(화면엔 환산 방식을 안 보임)
+  const K=c.off?1/0.65:c.fac?1/0.8:1;   // 시설 자리는 암초를 빼고 남은 80%를 100%로 환산(화면엔 환산 방식을 안 보임)
   const rows=[
     ['유속이 알맞음',0.35*(c.best?c.best.f:0)*K,0.35*K,c.best?'예보 '+spdText(c.best.sp):'유속 예보 없음'],
     ['주변 암초',c.fac?0:0.2*Math.min(c.rocks,4)/4,c.fac?0:0.2,c.fac?'방파제·항구 자리예요':!ROCK.data?'바위 자료를 받지 못했어요':`300m 안 ${c.rocks}곳`],   // r30: 이름만 교정(해도 암초 자료 행 수 — 낚시 자리가 아님). 점수 계산은 그대로
@@ -12743,12 +12737,12 @@ function scoreParts(c){
     ['물골',0.15*c.ch*K,0.15*K,c.ch>=0.05?'주변보다 셈':'주변과 비슷'],
     ['수온',0.1*c.tc*K,0.1*K,c.tnote||'이 지역 평균과 비슷']
   ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why,na:c.fac&&name==='주변 암초',
-    none:name==='주변 암초'?!c.rocks:name==='물골'?!(c.ch>=0.05):false}));   // 바위나 물골이 없는 것은 나쁜 자리라는 뜻이 아니다 (2026-12-28)
+    none:name==='주변 암초'?!c.rocks:name==='물골'?!(c.ch>=0.05):false})).filter(r=>!(c.off&&(r.name==='주변 암초'||r.name==='물골')));   // 바위나 물골이 없는 것은 나쁜 자리라는 뜻이 아니다 (2026-12-28)
   const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파도 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:''].filter(Boolean).join(' · ')}:null;
   const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:(WAYS[pref('fishWay','')]?WAYS[pref('fishWay','')]+' 기록에서 ':'')+(c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건')}:null;
   // r28: 감점이 없을 때도 날씨를 봤는지 알 수 있게 — 자료가 있으면 '양호', 없으면 '자료 없음'(자료 없는데 양호라고 하면 거짓)
   const wxGot=[['파도',c.wav],['바람',c.wsp],['비',c.r48]], wxState=c.pen?'pen':(c.wav!=null||c.wsp!=null)?'ok':'none';
-  return {rows,pen,pb,wxState,wxHave:wxGot.filter(x=>x[1]!=null).map(x=>x[0]),wxLack:wxGot.filter(x=>x[1]==null).map(x=>x[0]),raw:c.score*S,capped:c.score*S>100,wxCap:!!c.wxCap};
+  return {rows,pen,pb,wxState,off:!!c.off,still:!!c.best&&c.best.sp<0.15,wxHave:wxGot.filter(x=>x[1]!=null).map(x=>x[0]),wxLack:wxGot.filter(x=>x[1]==null).map(x=>x[0]),raw:c.score*S,capped:c.score*S>100,wxCap:!!c.wxCap};
 }
 function todayRankedWindows(area,place,day,day0,weather){
   if(!area||!day?.wins.length)return [];
@@ -12773,7 +12767,7 @@ function scoreBoxHTML(p){
   const penLv=p.pen?chip(p.wxCap?0:-p.pen.v>=0.25*SCORE_SCALE*0.5?1:2):'';
   const pbLv=p.pb?(p.pb.v>0?chip(4,'도움'):chip(1)):'';
   return p.rows.map(x=>row(x,x.na||x.none?`<span class="pt lvl lvlNa">${x.na?'해당 없음':'없음'}</span>`:chip(scoreLevel(x.v/x.max)))).join('')+(p.pen?row(p.pen,penLv):wxLine)+(p.pb?row(p.pb,pbLv):'')
-    +(p.wxCap?'<p class="scoreNote">위험한 날씨라 점수를 낮췄어요.</p>':'');
+    +(p.wxCap?'<p class="scoreNote">위험한 날씨라 점수를 낮췄어요.</p>':'')+(p.still?'<p class="scoreNote">이 시간은 물이 거의 멈춰요.</p>':'')+(p.off?'<p class="scoreNote">앞바다라 암초·물골은 빼고 계산했어요.</p>':'');
 }
 $('#todayWinScore').onclick=()=>{todayScoreOpen=!todayScoreOpen; haptic('tick'); renderToday();};
 function todayWinTime(win,d0){
@@ -12842,7 +12836,7 @@ function renderToday(){
   const text={
     todayHours:win?todayWinTime(win,d0):'',
     todayBestLabel:win?(win.s<=now?'지금 승부':best&&remaining.some(r=>r.win.s<win.s)?'남은 시간 중 최고 점수':'다음 승부'):'',
-    todayWinScoreText:recommendation!=null?`추천 점수 ${recommendation}점${best.parts?(todayScoreOpen?' '+uiI('up'):' '+uiI('dn')):''}`:forecastMissing('유속 예보',RD.loading,flowNoneAt(place)),
+    todayWinScoreText:recommendation!=null?`이 자리 ${recommendation}점${best.parts?.still?' · 물 멈춤':''}${best.parts?(todayScoreOpen?' '+uiI('up'):' '+uiI('dn')):''}`:forecastMissing('유속 예보',RD.loading,flowNoneAt(place)),
     todayWhy:why,
     todayMul:mulWord(md.name)+(phase?' · '+phase.name:''),
     todayNext:tide?tide.st.n+' 기준':forecastMissing('조석 예보',tideBusy||loading),
@@ -13115,8 +13109,8 @@ function weekDraw(place,res){
     const sc=best.score, parts=sc!=null&&best.parts;
     const why=(k===0&&win.t<now?'오늘 승부시간은 모두 지났어요.\n지난 시간: ':'')+[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · ');
     main=`<div class="todayWin"><div class="todayHours">${todayWinTime(win,day.d)}</div>`
-      +(sc!=null?`<button type="button" class="todayTag" data-wscore aria-expanded="${!!parts&&WEEK.open}" ${parts?'':'disabled'}>추천 점수 ${sc}점${parts?(WEEK.open?' '+uiI('up'):' '+uiI('dn')):''}</button>`:`<span class="todayTag">${mid>fe&&fe?'유속 예보가 아직 없어요':forecastMissing('유속 예보',RD.loading,flowNoneAt(place))}</span>`)+`</div>`
-      +(parts&&WEEK.open?`<div class="scoreBox" role="region" aria-label="추천 점수 근거">${scoreBoxHTML(best.parts)}</div>`:'')
+      +(sc!=null?`<button type="button" class="todayTag" data-wscore aria-expanded="${!!parts&&WEEK.open}" ${parts?'':'disabled'}>이 자리 ${sc}점${parts&&parts.still?' · 물 멈춤':''}${parts?(WEEK.open?' '+uiI('up'):' '+uiI('dn')):''}</button>`:`<span class="todayTag">${mid>fe&&fe?'유속 예보가 아직 없어요':forecastMissing('유속 예보',RD.loading,flowNoneAt(place))}</span>`)+`</div>`
+      +(parts&&WEEK.open?`<div class="scoreBox" role="region" aria-label="점수 근거">${scoreBoxHTML(best.parts)}</div>`:'')
       +`<p class="todayNote" style="white-space:pre-line">${escH(why)}</p>`
       +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
       +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선').replaceAll('todayHatch','weekHatch')

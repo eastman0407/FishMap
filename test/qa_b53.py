@@ -25,7 +25,7 @@ exec(src+r'''
     check('A1 바다를 찍으면 이름이 읍·면·동 + 앞바다/바깥 바다', re.search(r'[가-힣]+(동|면|읍|리)\s*(앞바다|바깥 바다)',nm), nm.replace('\n',' | '))
     check('A2 좌표 숫자는 카드에 적지 않는다(상세 보기의 자리 정보에 있다)', not re.search(r'\d+\.\d{3}, \d+\.\d{3}',E("document.querySelector('#fCard').innerText")))
     nmS=E("[document.querySelector('#iname').textContent, document.querySelector('#fcName').textContent]")
-    check('A3 그래프 시트 이름도 같음', nmS[0]==nmS[1], nmS)
+    check('A3 그래프 시트 이름도 같음', nmS[0]==nmS[1].replace(' ›',''), nmS)   # 시트의 시각은 글자만이라 ›가 없다
     pn=E("[__QA.placeName(34.90,128.07), __QA.placeName(37.5,127.0), __QA.placeName(34.5,128.07)]")
     check('A4 해안에서 15km 넘게 먼 곳(내륙 서울)은 이름 없음 → 좌표 그대로', pn[1] is None and pn[0], pn)
     E("__QA.select(34.92,128.07,'내 포인트')"); pg.wait_for_timeout(500)

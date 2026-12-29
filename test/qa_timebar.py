@@ -82,10 +82,12 @@ def main():
                 settle(page)
                 chk('C 재생바 안 보임', not page.evaluate(BAR_SEEN))
                 chk('C 시간 조작부가 상세 안에 없음', page.evaluate("!document.querySelector('#pointTime #timeControls')"))
-                chk('C 딱지 있음', page.locator('#iname .timeChip').count() == 1)
+                # 상세 시트의 시각은 글자만이다(2026-12-29 사용자). 재생바로 가는 딱지는 상태창에 있다
+                chk('C 시각은 글자만', page.locator('#iname .timeAt').count() == 1 and page.locator('#iname .timeChip').count() == 0)
                 t_before = page.evaluate('__QA.tMin()')
-                # 딱지 → 재생바
-                page.locator('#iname .timeChip').click()
+                page.evaluate("__QA.pointView('card')")
+                settle(page)
+                page.locator('#fcName .timeChip').click()
                 page.wait_for_function("__QA.PV.mode==='time'")
                 settle(page)
                 chk('딱지 → 재생바 보임', page.evaluate(BAR_SEEN))

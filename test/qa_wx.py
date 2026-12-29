@@ -165,12 +165,12 @@ exec(src+'''
         pg.wait_for_timeout(250)
     far = E("document.querySelector('#compareResults').innerText")
     check('W9j 비교창 가까운 두 자리: 추천 점수와 5단계 말이 보이고 숫자 배점(+n/n)은 없음',
-          '추천 점수' in near and any(w in near for w in ('아주 좋음','좋음','보통','아쉬움','나쁨')) and not __import__('re').search(r'[+−]\d+\s*/\s*\d+', near), near[:400])
+          '이 자리 점수' in near and any(w in near for w in ('아주 좋음','좋음','보통','아쉬움','나쁨')) and not __import__('re').search(r'[+−]\d+\s*/\s*\d+', near), near[:400])
     check('W9k 비교창 먼 두 자리(5km 넘음): 점수·5단계 없이 "구역이 달라 견줄 수 없어요"와 실제 값(유속·조석)', '구역이 달라 견줄 수 없어요' in far and '점수로는 견줄 수 없어요' in far and '추천 점수' not in far and '유속' in far, far[:400])
     bd = E("""(()=>{const base={best:{sp:0.4,f:1},rocks:1,rule:0.6,ch:0.1,tc:0.5,tnote:'',kind:'보통',str:'mid',score:0.5,pb:0,pen:0,wav:0.5,wsp:3};
       const mk=(la,lo)=>({lat:la,lng:lo,name:'x',at:Date.now(),speed:0.4,dir:'동',tide:'t',win:null,safety:[],sc:{score:55,parts:__QA.scoreParts(base)}});
       const dl=km=>km/111.32, t=km=>__QA.compareView([mk(34.9,128.0),mk(34.9+dl(km),128.0)],Date.now()).textContent;
-      return [/추천 점수/.test(t(4.9)), /추천 점수/.test(t(5.1)), /구역이 달라/.test(t(5.1))];})()""")
+      return [/이 자리 점수/.test(t(4.9)), /이 자리 점수/.test(t(5.1)), /구역이 달라/.test(t(5.1))];})()""")
     check('W9l 같은 구역 경계 5km: 4.9km는 점수 비교, 5.1km는 견줄 수 없음', bd==[True,False,True], bd)
     # 2026-12-22 시설 자리(다): 항구·방파제 점이 200m 안이면 암초 항목을 '해당 없음'으로 빼고 나머지를 ÷0.8로 환산. 일반 해안 점은 그대로. 점수 버전 3.
     fac = E("""(()=>{const R=__QA.REC.res, c=R.pick.find(c=>!c.fav);
