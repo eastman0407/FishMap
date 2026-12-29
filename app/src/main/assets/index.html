@@ -9381,6 +9381,7 @@ function closeFloats(){let c=false; if($('#pinPop').classList.contains('show')){
 map.on('click',e=>{
   if(map._animatingZoom)return;   // 확대되는 동안에는 화면과 좌표가 어긋나 누른 곳이 아닌 자리가 잡힌다
   if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('여기로 옮겼어요'); return;}
+  shareCancel();   // 늦게 온 공유 링크 결과가 방금 고른 자리를 덮지 않게
   const choice=todayChoice('map');
   if(closeFloats()&&!choice&&comparePoints.length!==1)return;   // 비교할 둘째 자리를 고르는 동안에는 한 번에 그 자리로 간다
   locDim();
@@ -10160,7 +10161,7 @@ pointDlg.querySelector('form').addEventListener('submit',e=>{
   if(index>=0)items[index]=entry;
   else items.unshift(entry);
   if(!savePointFavorites(items))return;
-  if(sel===selection){sel.lat=entry.lat;sel.lng=entry.lng;sel.name=entry.name;}
+  if(sel&&(sel===selection||sel.lat===selection.lat&&sel.lng===selection.lng)){sel.lat=entry.lat;sel.lng=entry.lng;sel.name=entry.name;}
   closePointDialog(); refreshPointFavorites();
   if($('#favPanel').classList.contains('show'))$(`#favList [data-i="${loadFavs().findIndex(p=>p.lat===entry.lat&&p.lng===entry.lng)}"] .favMore`)?.focus({preventScroll:true});
   toast(saved?'고쳤어요':'자리를 저장했어요'); haptic('done');
@@ -10350,7 +10351,7 @@ async function openComparison(retry){
   if(comparePoints.length<2){box.textContent=`비교할 자리 ${comparePoints.length}/2 · 상세 보기에서 비교에 담아 주세요`;return;}
   if(!retry)box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
-    const rows=await Promise.all(comparePoints.map(p=>pointSnapshot(p,at)));
+    const rows=await Promise.all(comparePoints.map(p=>pointSnapshot({...p,name:loadFavs().find(f=>f.lat===p.lat&&f.lng===p.lng)?.name||p.name},at)));
     const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null;});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(wx,rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
@@ -10361,10 +10362,10 @@ async function openComparison(retry){
 }
 // 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
 $('#timeGo').onclick=()=>{haptic('tick'); if(playing)setPlaying(false); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), now10=Math.min(1430,Math.round((tMin-day*1440)/10)*10);
-  $('#timeDay').innerHTML=Array.from({length:8},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
+  $('#timeDay').innerHTML=Array.from({length:Math.max(8,day-k0+1)},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
   const mins=Array.from({length:48},(_,i)=>i*30); if(!mins.includes(now10)){mins.push(now10); mins.sort((a,b)=>a-b);}
   $('#timeHour').innerHTML=mins.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
-  $('#timeDay').selectedIndex=Math.max(0,Math.min(7,day-k0)); $('#timeHour').value=String(now10); $('#timePanel').classList.add('show');};
+  $('#timeDay').selectedIndex=Math.max(0,day-k0); $('#timeHour').value=String(now10); $('#timePanel').classList.add('show');};
 $('#timeClose').onclick=()=>$('#timePanel').classList.remove('show');
 $('#timePanel').onclick=e=>{if(e.target.id==='timePanel')$('#timeClose').click();};
 $('#timeShow').onclick=()=>{const k=mapDayOf(+$('#timeDay').value), m=k*1440+(+$('#timeHour').value); $('#timeClose').click(); haptic('selection'); vdaySet(k<2?0:k,m);};

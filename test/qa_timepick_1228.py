@@ -36,6 +36,15 @@ with sync_playwright() as playwright:
     check('B5 지금으로 돌아온다', abs(page.evaluate(T)[1] - start[1]) <= 10, [start, page.evaluate(T)])
     page.locator('#timeGo').click(); page.wait_for_timeout(200); page.locator('#timeClose').click(); page.wait_for_timeout(200)
     check('B6 닫으면 시각이 그대로다', not visible(page, '#timePanel') and abs(page.evaluate(T)[1] - start[1]) <= 10)
+    far = page.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)); document.querySelector('#planBtn').click(); await w(200); document.querySelector('.ptabs [data-tab=week], .ptabs [data-tab=cal]')?.click(); await w(600);
+      const all=[...document.querySelectorAll('#planPanel button')].filter(b=>/^\\s*\\d{1,2}/.test(b.textContent)&&!b.disabled); const i=all.findIndex(b=>b.getAttribute('aria-pressed')==='true'||b.classList.contains('on')||b.classList.contains('sel'));
+      all[i+9].click(); await w(500); [...document.querySelectorAll('#planPanel button')].find(b=>b.textContent.trim()==='지도 보기').click(); await w(800); return [i, __QA.VDAY.k, __QA.tMin()]}""")
+    page.locator('#timeGo').click(); page.wait_for_timeout(300)
+    lab = page.evaluate("document.querySelector('#timeDay').selectedOptions[0].textContent")
+    page.locator('#timeShow').click(); page.wait_for_timeout(400)
+    after = page.evaluate(T)
+    check('B7 8일보다 뒤 날짜를 보다가 그대로 눌러도 날짜가 안 바뀐다', far[1] >= 8 and after[0] == far[1], [far, lab, after])
+    page.locator('#nowBtn').click(); page.wait_for_timeout(300)
     page.evaluate("()=>document.querySelector('#fontSeg [data-fs=l]').click()"); page.set_viewport_size({'width': 320, 'height': 640}); page.wait_for_timeout(300); shot('bar_l')
     page.locator('#timeGo').click(); page.wait_for_timeout(300); shot('panel_l')
     box = page.evaluate("()=>[...document.querySelectorAll('#timePanel select,#timePanel button')].map(e=>e.getBoundingClientRect()).every(r=>r.left>=0&&r.right<=innerWidth&&r.height>=44)")
