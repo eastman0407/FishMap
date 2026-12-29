@@ -11422,7 +11422,7 @@ const riseFocus=()=>{for(const id of ['#riseOk','#riseFold','#risePill']){const 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return; const f=FOLLOW.fix, now=Date.now();
   if(now-(placeMe.at||0)>60000)placeMe.at=0;   // 기록의 '내 위치'로도 쓰지 않는다
   if(RISE.pos&&now-RISE.at>60000)RISE.pos=null;   // 앞 자리로 새 경고를 켜지 않는다(이미 뜬 경고는 riseKeep이 남긴다)
-  if(f?.at&&now-f.at>60000){FOLLOW.last={...f,ses:fishSession?.started}; FOLLOW.fix=null; renderFishLocation();}
+  if(f?.at&&now-f.at>60000){FOLLOW.bg={...f,ses:fishSession?.started}; FOLLOW.fix=null; renderFishLocation();}
   if(RISE.ev&&RISE.pos&&RISE.ev.ms<=now)riseCheck(RISE.pos[0],RISE.pos[1],true);   // 옆에 더 늦게 잠기는 바위가 있으면 바로 이어서 알린다
   else if(RISE.ev&&!RISE.pos)riseKeep();});   // 내려 둔 사이 시각이 지난 경고가 뒤로가기를 막지 않게 바로 걷는다
 $('#riseFold').onclick=()=>{RISE.mini=true; riseShow(); riseFocus();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow(); riseFocus();};
@@ -12676,7 +12676,7 @@ function fishLeaveDraw(text){const e=$('#fishLeave'), on=!fishSafeSeen&&$('.fish
 if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).intersectionRatio>=.95||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage'),rootMargin:'0px 0px -190px 0px',threshold:[0,.95,1]}).observe($('#fishSafety'));
 function fishBiteHere(extra){
   const hitAt=Date.now();   // 자리를 고르는 동안 시각이 밀리지 않게
-  const p=fishSession, fix=FOLLOW.fix||(p.way==='b'&&FOLLOW.on&&FOLLOW.last?.ses===p.started?FOLLOW.last:null), old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
+  const p=fishSession, fix=FOLLOW.fix||(p.way==='b'&&FOLLOW.on&&FOLLOW.bg?.ses===p.started?FOLLOW.bg:null), old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
   const me=fix&&(old<=60000||p.way==='b'&&old<=600000&&!(fix.ac>RISE.ACC))?fix:null, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name,said)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
@@ -13273,11 +13273,11 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-help]');
 //   [탭, 비출 곳, 제목, 설명, 준비]  화면에 없는 것(예: 바위가 없는 자리의 잠김 카드)은 저절로 건너뛴다
 const GUIDE=[
   ['today','#todayPlace','낚시할 자리','누르면 자리를 바꿔요.'],
-  ['today','#todayRock','바위에서 나올 시각','적힌 시각까지 나오세요.\n알림을 켜면 미리 알려 줘요.',
+  ['today','#todayRock','바위에서 나올 시각','‘나오세요’ 시각을 지키세요.\n알림을 켜면 미리 알려 줘요.',
     ()=>{const t=$('#todayRockTitle').textContent, al=$('#todayAlert').getClientRects().length?'\n알림을 켜면 미리 알려 줘요.':'', hi=/만조/.test(t);
       if(/몰라요|확인 중/.test(t))return [hi?'만조 시각':'나올 시각','조석 예보를 받으면\n여기에 시각이 나와요.'];
       if(!/\d\d:\d\d/.test(t))return ['나올 시각','시각을 알게 되면\n여기에 나와요.'];   // 시각이 없는데 '이 시각 전에'라고 하지 않는다
-      return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','적힌 시각까지 나오세요.'+al];}],
+      return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','‘나오세요’ 시각을 지키세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
   ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
