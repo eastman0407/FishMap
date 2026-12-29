@@ -9945,7 +9945,7 @@ async function searchLocal(q,seq,typing){
   matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
   const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
-  const like=typing&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
+  const like=term&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
   if(like.length)html=`<div class="hd">어종 카드</div>${like.map(c=>`<button type="button" class="btn speciesResult" data-species="${attrH(c.id)}" aria-haspopup="dialog">${escH(c.name)}</button>`).join('')}`+html;
   if(species.length){
     html+='<div class="hd">'+escH(q)+' 낚시터</div>'+species.map(p=>{
@@ -12922,6 +12922,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
     toast('지도에서 자리를 눌러 주세요',4000);
   });
   const choose=(name,lat,lng)=>{
+    if(!todayCoastLoading&&!coastPlace({lat,lng})){toast('해안 근처 자리만 오늘 자리로 고를 수 있어요'); return;}   /* 목록을 닫지 않는다 */
     closeTodayPlaces(false);
     selectTodayPlace({lat,lng,name});
     $(savedTodayPlace?'#todayPlace':'#todayChoose').focus();
@@ -13271,11 +13272,11 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-help]');
 //   [탭, 비출 곳, 제목, 설명, 준비]  화면에 없는 것(예: 바위가 없는 자리의 잠김 카드)은 저절로 건너뛴다
 const GUIDE=[
   ['today','#todayPlace','낚시할 자리','누르면 자리를 바꿔요.'],
-  ['today','#todayRock','바위에서 나올 시각','‘까지 나오세요’ 시각을 지켜 주세요.\n알림을 켜면 미리 알려 줘요.',
+  ['today','#todayRock','바위에서 나올 시각','적힌 시각까지 나오세요.\n알림을 켜면 미리 알려 줘요.',
     ()=>{const t=$('#todayRockTitle').textContent, al=$('#todayAlert').getClientRects().length?'\n알림을 켜면 미리 알려 줘요.':'', hi=/만조/.test(t);
       if(/몰라요|확인 중/.test(t))return [hi?'만조 시각':'나올 시각','조석 예보를 받으면\n여기에 시각이 나와요.'];
       if(!/\d\d:\d\d/.test(t))return ['나올 시각','시각을 알게 되면\n여기에 나와요.'];   // 시각이 없는데 '이 시각 전에'라고 하지 않는다
-      return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','‘까지 나오세요’ 시각을 지켜 주세요.'+al];}],
+      return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','적힌 시각까지 나오세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot>svg','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
   ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
