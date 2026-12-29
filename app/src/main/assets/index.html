@@ -12881,7 +12881,7 @@ function renderToday(){
   if($('#todayCurve')._markup!==curve){$('#todayCurve').innerHTML=curve;$('#todayCurve')._markup=curve;}
   todayBandFit();
   const options=$('#todayOptions');
-  options.hidden=!other.length;
+  options.hidden=!other.some(o=>o.win.t>=now);   /* 모두 지난 밤에는 볼 것이 없다 */
   const markup=other.length?`<h2>다른 시간대</h2><ul>${other.map(({win,score})=>`<li><strong>${todayWinTime(win,d0)}</strong><span class="todayNote">${win.x.hi?'만조':'간조'} 전후${win.t<now?' · 지남':''}</span>${score!=null?`<span class="sc">${score}점</span>`:other.some(r=>r.score!=null)?'<span class="scNo">점수 없음</span>':''}</li>`).join('')}</ul>`:'';
   if(options._markup!==markup){options.innerHTML=markup;options._markup=markup;}
 }
