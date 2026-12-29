@@ -12117,7 +12117,8 @@ async function refreshFishData(place,now){
 function fishWhen(ms){
   const d=new Date(ms), today=new Date();
   if(d.toDateString()===today.toDateString())return hhmm(ms);
-  today.setDate(today.getDate()+1);
+  today.setDate(today.getDate()-1); if(d.toDateString()===today.toDateString())return '어제 '+hhmm(ms);   /* 자정 지난 낚시: 긴 날짜가 그래프 밖으로 밀렸다 */
+  today.setDate(today.getDate()+2);
   return (d.toDateString()===today.toDateString()?'내일 ':d.getMonth()+1+'월 '+d.getDate()+'일 ')+hhmm(ms);
 }
 function rockLeaveText(rock,now,when=fishWhen){
