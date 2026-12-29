@@ -506,6 +506,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 .cbList li{min-height:44px;display:flex;align-items:center;padding:0 var(--space-3);cursor:pointer;border-top:1px solid var(--line);font-size:calc(16px*var(--fs))}
 .cbList li:first-child{border-top:0}
 .cbList li:hover,.cbList li:focus-visible{background:var(--panel2)}
+.cbList li[aria-selected="true"]:hover,.cbList li[aria-selected="true"]:focus-visible{background:var(--accent);outline:2px solid var(--text);outline-offset:-4px}
 .cbList li[data-v="직접 쓰기"]{color:var(--text-muted)}
 .edt .btns,.phForm .btns{display:flex;gap:var(--space-2);margin-top:var(--space-3)}
 .edt .btns .btn,.phForm .btns .btn{min-height:48px;height:auto;flex:1}
@@ -1168,7 +1169,7 @@ html[data-theme=night] #map{filter:var(--nightF)}
 html[data-theme=night] .mapbox>:not(#map):not(.flow-clip):not(.legend),html[data-theme=night] .sheet,html[data-theme=night] .panel,html[data-theme=night] .legend>:not(.bar){filter:var(--nightP)}
 html[data-theme=night] #flow{opacity:.8} html[data-theme=night] .legend{background:var(--night-surface)}
 .torchBtn{position:absolute;right:14px;bottom:92px;z-index:var(--z-map-tool);width:54px;height:54px;border-radius:var(--radius-circle);border:2px solid var(--danger);background:var(--night-control);color:var(--danger-outline);font-size:calc(var(--fs-hero)*var(--fs));display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-.torchBtn.on{background:var(--danger);box-shadow:0 0 18px var(--danger)}.torchBtn[hidden]{display:none}
+.torchBtn.on{background:var(--danger);box-shadow:0 0 18px var(--danger)}.torchBtn[hidden]{display:none}.torchBtn.on{color:var(--panel)}
 /* build-117: 글자 크기 칸이 5개로 늘어 한 줄에 다 안 들어간다 → 줄을 넘긴다 */
 .tseg{display:flex;flex-wrap:wrap;gap:var(--space-1);margin-top:var(--space-2)}.tseg .btn{flex:1 1 30%;min-width:0;padding:0 var(--space-hair)}
 /* C-06-11 (build-118, 사용자 지시로 GPT와 논의해 결정): 화면 모드 칸만 따로 잡는다.
@@ -1234,6 +1235,7 @@ i[style*=tide-spring]{width:24px!important}i[style*=tide-mid]{width:15px!importa
 .pc em{display:flex}.fishmapIcon.sunIcon{width:16px;height:16px}
 .pc.we .dn{color:var(--danger-calendar)}.pc.today{border:2px solid var(--accent)}.pc.on{border:2px solid var(--status-score);background:var(--panel-highlight)}
 .pc.on,.pc.on.today{border:2px solid var(--accent);background:var(--accent)}.pc.on :is(.dn,.ml,em),.pc.we.on .dn{color:var(--on-accent)}
+.pc.on .bar{outline:1px solid var(--on-accent)}
 .pc.nf{opacity:.72}.pc:disabled{opacity:.3;cursor:default}
 .pday{margin-top:var(--space-3);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3)}.pday h4{margin:0;font-size:calc(var(--fs-title)*var(--fs))}.pday h4 small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-left:var(--space-1)}.pday .sub{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-hair)}
 .pday .win{margin-top:var(--space-2);background:var(--panel-forecast);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2)}.pday .win b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.pday .win small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -1360,7 +1362,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .fishingMonths{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;margin:var(--space-3) 0}
 #fishingFlow{width:100%;min-height:48px;margin:var(--space-3) 0}
 .fishingHave{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)}.fishingHave[hidden]{display:none}
-.fishingHave .btn{min-width:48px;min-height:44px;padding:0 var(--space-3)}.fishingHave .btn[aria-pressed=true]{background:var(--accent-fill,var(--panel-sunk));font-weight:700}
+.fishingHave .btn{min-width:48px;min-height:44px;padding:0 var(--space-3)}.fishingHave .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .fishingMonths .btn{width:48px;height:44px;font-size:calc(var(--fs-lg)*var(--fs))}
 .fishingSpecies{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0 var(--space-3);padding:0;list-style:none}
 .fishingSpecies li{padding:var(--space-1) var(--space-2);border:1px solid var(--accent);border-radius:var(--radius-md);color:var(--text)}
@@ -1454,6 +1456,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .side.under{flex-direction:column;gap:0;background:var(--panel);border-radius:var(--radius-md);box-shadow:0 0 0 1px var(--line-control-contrast),var(--shadow-1)}
 .side.under .ibtn{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:0;background:transparent;color:var(--text);transition:none}
 .side.under .ibtn+.ibtn{border-top:1px solid var(--line)}
+.side.under .ibtn.follow{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}   /* 따라가는 중 */
 .side.under .ibtn:first-child{border-top-left-radius:var(--radius-md);border-top-right-radius:var(--radius-md)}
 .side.under .ibtn:last-child{border-bottom-left-radius:var(--radius-md);border-bottom-right-radius:var(--radius-md)}
 .side.under .ibtn:focus-visible{outline-offset:-3px}
@@ -1847,7 +1850,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .fishStick #fishTorch[hidden]{display:none}
 #fishBite{min-height:86px;font-size:calc(var(--fs-hero) * var(--fs));background:var(--text-accent-soft);color:var(--panel)}
 #fishBite .fishmapIcon{width:1em;height:1em;margin-inline-end:var(--space-1)}
-#fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight)}
+#fishRed[aria-pressed=true],#fishTorch[aria-pressed=true]{background:var(--panel-highlight);box-shadow:inset 0 0 0 3px var(--accent)}   /* 바탕색만으로는 켠 것이 안 보였다 */
 #fishSummary{margin:0 0 var(--space-2);text-align:center;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
 #fishSummary b{color:var(--text);font-weight:700}
 .fishTools{display:flex;flex-wrap:wrap;gap:var(--space-2)}
