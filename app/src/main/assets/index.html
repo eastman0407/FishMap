@@ -7286,7 +7286,19 @@ const freeT=(t,...lists)=>{const s=new Set(lists.flat().map(r=>r.t)); if(okT(t))
 const newT=t=>freeT(t,loadLog(),loadLogBak()||[],logGone.list.map(g=>g.r));   // 되돌리기를 기다리는 지운 기록과도 겹치지 않게
 const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of [...a].reverse()){if(!okT(r.t))continue; if(seen.has(r.t)){let t=r.t; while(all.has(t))t++; all.add(t); r.t=t;} seen.add(r.t);} return a;};   // 겹친 것만 옮긴다
 let logStuck=false;   // 깨진 원본을 옮겨 두지 못했으면 그 위에 새로 쓰지 않는다 (저장 실패로 알린다)
-const saveLog=a=>{if(logStuck)return false; try{localStorage.setItem(LOGK,JSON.stringify(a)); return true;}catch(e){return false;}};
+/* 직접 지운 것에 표시를 남긴다. 계정으로 합칠 때 다른 폰의 것이 지운 기록을 되살리지 않게. 값은 [바뀐 시각, 지움 1·살림 0]이고 늦은 쪽이 이긴다 */
+const GONEK='fishmap.gone.v1', GONE_MAX=2000;
+const goneId=(k,r)=>Number.isFinite(r?.lat)&&Number.isFinite(r?.lng)?[k,r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':'):'';
+const goneLoad=()=>{const v=jparse(localStorage.getItem(GONEK),null); return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
+function gonePut(m){const e=Object.entries(m); try{localStorage.setItem(GONEK,JSON.stringify(e.length>GONE_MAX?Object.fromEntries(e.sort((a,b)=>b[1][0]-a[1][0]).slice(0,GONE_MAX)):m));}catch(x){console.error(x);}}
+function goneNote(k,prev,next){   /* 빠진 것은 지움, 지웠다가 다시 생긴 것은 살림 */
+  if(!Array.isArray(prev))return; const have=new Set(next.map(r=>goneId(k,r))), had=new Set(prev.map(r=>goneId(k,r))), m=goneLoad(), now=Date.now(); let ch=false;
+  for(const id of had)if(id&&!have.has(id)){m[id]=[now,1]; ch=true;}
+  for(const id of have)if(id&&m[id]?.[1]){m[id]=[now,0]; ch=true;}
+  if(ch)gonePut(m);
+}
+const goneSave=(k,a)=>{const prev=jparse(localStorage.getItem(k),[]); localStorage.setItem(k,JSON.stringify(a)); goneNote(k,prev,a);};
+const saveLog=a=>{if(logStuck)return false; try{goneSave(LOGK,a); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
 const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
 function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
@@ -8023,13 +8035,13 @@ function logReplace(next){const prev=loadLog();
   const oldBak=localStorage.getItem(LOGBK);
   localStorage.setItem(LOGBK,JSON.stringify(prev));
   const oldImp=localStorage.getItem(LOGIMP);
-  try{localStorage.setItem(LOGK,JSON.stringify(next)); localStorage.removeItem(LOGIMP); localStorage.setItem(LOGIMP,JSON.stringify(next.map(logKey)));}
+  try{localStorage.setItem(LOGK,JSON.stringify(next)); localStorage.removeItem(LOGIMP); localStorage.setItem(LOGIMP,JSON.stringify(next.map(logKey))); goneNote(LOGK,[],next);}
   catch(e){for(const [k,v] of [[LOGK,JSON.stringify(prev)],[LOGBK,oldBak],[LOGIMP,oldImp]])try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){} throw e;}
   logDraftsDrop(); renderLog(); drawLogPins(); return prev.length;}
 function logUndoImport(){const b=loadLogBak(); if(!b)return false;
   const imp=jparse(localStorage.getItem(LOGIMP),null), seen=new Set([...(Array.isArray(imp)?imp:[]),...b.map(logKey)]);
   const added=loadLog().filter(r=>!seen.has(logKey(r))); // 가져온 목록 표시가 없으면 지우지 않고 모두 남긴다
-  localStorage.setItem(LOGK,JSON.stringify(added.length?[...b,...added].sort((x,y)=>y.t-x.t):b));
+  goneSave(LOGK,added.length?[...b,...added].sort((x,y)=>y.t-x.t):b);
   localStorage.removeItem(LOGBK); localStorage.removeItem(LOGIMP);
   logDraftsDrop(); renderLog(); drawLogPins(); return true;}
 function logMngSync(){const btn=$('#logUndoImp'); if(!btn)return; const b=loadLogBak();
@@ -10100,7 +10112,7 @@ $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.tri
 // ================= 즐겨찾기 =================
 const FK='fishmap.favs.v1'; let favLayer=L.layerGroup().addTo(map);
 function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)):[];}catch(e){return [];}}
-function saveFavs(a){try{localStorage.setItem(FK,JSON.stringify(a));}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
+function saveFavs(a){try{goneSave(FK,a);}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{const pin=L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
   .on('click',ev=>{L.DomEvent.stopPropagation(ev);const r=REC.pinSource==='rec'&&REC.pinsVisible!==false&&REC.favRec&&REC.favRec[favKey(f.lat,f.lng)];
@@ -10469,17 +10481,23 @@ function bakRead(txt){
     records.set(k,items);
   }
   const photos=Object.fromEntries(Object.entries(o.ph&&typeof o.ph==='object'?o.ph:{}).filter(([,d])=>typeof d==='string'&&BAK_PHOTO.test(d)));
-  return {prefs:o.prefs,records,photos};
+  const gone=Object.fromEntries(Object.entries(o.gone&&typeof o.gone==='object'&&!Array.isArray(o.gone)?o.gone:{}).filter(([,v])=>Array.isArray(v)&&Number.isFinite(v[0])&&(v[1]===0||v[1]===1)).slice(0,GONE_MAX));
+  return {prefs:o.prefs,records,photos,gone};
 }
-function bakApply(data,mode,keys=false){
-  const changes=new Map();
-  for(const [k,items] of data.records){
+function bakApply(data,mode,keys=false,sync=false){
+  const changes=new Map(), gone=goneLoad(), records=new Map(data.records);
+  if(sync){   /* 계정에서 합칠 때: 지움 표시를 모으고, 어느 폰에서든 지운 것은 뺀다 */
+    for(const [id,v] of Object.entries(data.gone||{}))if(!gone[id]||gone[id][0]<v[0])gone[id]=v;
+    for(const [id,v] of Object.entries(gone)){const k=BAK_LS.find(x=>id.startsWith(x+':')); if(v[1]&&k&&!records.has(k))records.set(k,[]);}
+  }else{const now=Date.now(); for(const [k,items] of records)for(const r of items){const id=goneId(k,r); if(gone[id]?.[1])gone[id]=[now,0];}}   /* 직접 가져온 백업은 지웠던 것도 되살린다 */
+  const alive=(k,r)=>!sync||!gone[goneId(k,r)]?.[1];
+  for(const [k,items] of records){
     if(mode==='교체'){changes.set(k,items);continue;}
     const previous=JSON.parse(localStorage.getItem(k)||'[]');
     const id=r=>[r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':');
-    const unique=new Map(previous.map(r=>[id(r),r]));
+    const unique=new Map(previous.filter(r=>alive(k,r)).map(r=>[id(r),r]));
     for(const r of items){const q=unique.get(id(r)); if(q&&k==='fishmap.log.v1'&&(q.src||'')===(r.src||''))for(const f of ['dz','fl'])if(q[f]==null&&Number.isFinite(r[f]))q[f]=r[f];}
-    for(const r of items)if(!unique.has(id(r))&&!(k==='fishmap.favs.v1'&&[...unique.values()].some(q=>Math.abs(q.lat-r.lat)<1e-4&&Math.abs(q.lng-r.lng)<1e-4)))unique.set(id(r),r);
+    for(const r of items)if(alive(k,r)&&!unique.has(id(r))&&!(k==='fishmap.favs.v1'&&[...unique.values()].some(q=>Math.abs(q.lat-r.lat)<1e-4&&Math.abs(q.lng-r.lng)<1e-4)))unique.set(id(r),r);
     const combined=[...unique.values()];
     if(k!=='fishmap.favs.v1')combined.sort((a,b)=>(b.t??b.saved)-(a.t??a.saved));
     changes.set(k,combined);
@@ -10498,6 +10516,7 @@ function bakApply(data,mode,keys=false){
     throw error;
   }
   if(mode==='교체'&&changes.has(LOGK))for(const k of [LOGBK,LOGIMP])localStorage.removeItem(k);   // 예전 CSV 되돌리기가 방금 복원한 기록을 지우지 않게
+  gonePut(gone);
   return bakPhotos(data.photos,mode);
 }
 // 사진은 기록을 다 넣은 뒤에 자리가 되는 만큼 넣는다. 못 넣은 장수를 돌려준다
@@ -10602,8 +10621,8 @@ async function acctCheck(how='login'){
   if(!owner||owner===s.uid)await acctSync(how);   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
 }
 const acctRecheck=how=>acctCheck(how).catch(()=>{});
-const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; return o;};   // 사진은 이 폰에만
-const acctHash=o=>{const t=JSON.stringify([o.prefs,o.ls]); let h=5381; for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0; return t.length+':'+h;};
+const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; o.gone=goneLoad(); return o;};   // 사진은 이 폰에만
+const acctHash=o=>{const t=JSON.stringify([o.prefs,o.ls,o.gone]); let h=5381; for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0; return t.length+':'+h;};
 let acctBusy=null;
 // how: 'auto'(뒤에서 올리기만) · 'open'(앱을 열 때) · 'login' · 'manual'
 function acctSync(how){
@@ -10623,7 +10642,7 @@ function acctSync(how){
           if(how==='auto'||(how==='open'&&(fishSession||document.querySelector('.panel.show')||document.body.dataset.main==='record')))return;
           const before=acctHash(local);
           const got=bakRead(JSON.stringify(row.data)); if(pref('fontScale','')&&got.prefs)delete got.prefs.fontScale;   /* 글씨 크기는 이 폰에서 고른 대로 */
-          bakApply(got,'합치기');
+          bakApply(got,'합치기',false,true);
           local=acctData(); merged=acctHash(local)!==before;
         }
         const h=acctHash(local); let rev=row?.rev;
@@ -12558,7 +12577,7 @@ $('#fishTorch').onclick=()=>torchSet(!THEME.torch);
 const RESTK='fishmap.rest.v1', REST_MIN_MS=10*60000;   // 10분이 안 되면 낚시로 보지 않고 묻지 않는다
 const REST_WHY=['물이 안 갔어요','바람이 셌어요','미끼 반응 없음','물이 탁했어요','모르겠어요'];
 const loadRest=()=>{const v=jparse(localStorage.getItem(RESTK),[]); return Array.isArray(v)?v.filter(r=>r&&Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&Number.isFinite(r.t)):[];};
-const saveRest=a=>{try{localStorage.setItem(RESTK,JSON.stringify(a)); return true;}catch(e){return false;}};
+const saveRest=a=>{try{goneSave(RESTK,a); return true;}catch(e){return false;}};
 // ses 표식이 없는 옛 낚시(업데이트 중 이어진 것)는 예전처럼 시각으로 센다
 const SES={raw:null,key:'',rows:[]};   // 5초마다 부르므로 기록 글이 그대로면 다시 풀지 않는다
 const sesLog=p=>{const raw=localStorage.getItem(LOGK), key=p.started+'|'+!!p.ses;

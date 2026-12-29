@@ -138,7 +138,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent in) {
         String a = in.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)
-                || AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(a)) {   // 정확한 알람을 다시 허용하면 앱을 열지 않아도 정확한 예약으로 바꾼다
+                || AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(a)   // 정확한 알람을 다시 허용하면 앱을 열지 않아도 정확한 예약으로 바꾼다
+                || "android.app.action.APP_BLOCK_STATE_CHANGED".equals(a) || "android.app.action.NOTIFICATION_CHANNEL_BLOCK_STATE_CHANGED".equals(a)) {   // 껐던 알림을 다시 켜면 꺼진 사이 버려진 예약을 앱을 열지 않아도 다시 건다
             rearm(c);
             return;
         }

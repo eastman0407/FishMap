@@ -112,6 +112,29 @@ with sync_playwright() as p:
     ok('다른 폰 것과 합치고 이 폰 것은 남는다', sorted(names) == ['갯바위', '방파제'])
     ok('합친 것을 다시 올린다', '갯바위' in db['row']['data']['ls']['fishmap.favs.v1'] and db['row']['rev'] == other['rev'] + 1)
 
+    # 직접 지운 것은 다른 폰이 아직 갖고 있어도 되살아나지 않는다
+    favs = lambda: sorted(x['name'] for x in E("JSON.parse(localStorage.getItem('fishmap.favs.v1'))"))
+    srv = lambda: sorted(x['name'] for x in json.loads(db['row']['data']['ls']['fishmap.favs.v1']))
+    stale = json.loads(json.dumps(db['row']))
+    E("__QA.saveFavs(__QA.loadFavs().filter(f=>f.name!=='방파제'))")
+    db['row'] = json.loads(json.dumps(stale)); db['row']['rev'] += 1; db['row']['data'].pop('gone', None)
+    open_acct(); pg.click('#acctSync'); pg.wait_for_timeout(3000)
+    ok('지운 자리는 다른 폰 자료와 합쳐도 안 돌아온다', favs() == ['갯바위'] and srv() == ['갯바위'])
+    # 다른 폰에서 지운 것은 이 폰에서도 빠진다
+    db['row'] = json.loads(json.dumps(db['row'])); db['row']['rev'] += 1
+    db['row']['data']['ls']['fishmap.favs.v1'] = '[]'
+    db['row']['data']['gone'] = {'fishmap.favs.v1:34.90000:128.00000:': [9999999999999, 1]}
+    open_acct(); pg.click('#acctSync'); pg.wait_for_timeout(3000)
+    ok('다른 폰에서 지운 자리는 이 폰에서도 빠진다', favs() == [] and srv() == [])
+    # 지운 뒤 다시 저장하면 산다
+    E("localStorage.removeItem('fishmap.gone.v1'); __QA.saveFavs([{name:'갯바위',lat:34.9,lng:128,at:1},{name:'방파제',lat:35,lng:128.1,at:2}]); __QA.saveFavs(__QA.loadFavs().filter(f=>f.name!=='방파제')); __QA.saveFavs([{name:'방파제',lat:35,lng:128.1,at:3},...__QA.loadFavs()])")
+    db['row'] = json.loads(json.dumps(db['row'])); db['row']['rev'] += 1; db['row']['data']['gone'] = {}
+    open_acct(); pg.click('#acctSync'); pg.wait_for_timeout(3000)
+    ok('지웠다가 다시 저장한 자리는 남는다', favs() == ['갯바위', '방파제'] and srv() == ['갯바위', '방파제'])
+    # 백업을 직접 가져오면 지웠던 것도 돌아온다
+    back = E("(()=>{const t=__QA.bakMake(); __QA.saveFavs(__QA.loadFavs().filter(f=>f.name!=='방파제')); __QA.bakApply(__QA.bakRead(t),'합치기'); return __QA.goneLoad()['fishmap.favs.v1:35.00000:128.10000:'][1];})()")
+    ok('직접 가져온 백업은 지운 표시를 푼다', back == 0 and favs() == ['갯바위', '방파제'])
+
     open_acct()
     ok('로그인 뒤 화면: 이름·자리 수', pg.inner_text('#acctName') == '홍길동' and pg.inner_text('#acctFavs') == '2곳')
     pg.screenshot(path=str(QA_DIR / 'shots' / 'account_in.png'))
