@@ -10116,7 +10116,7 @@ $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.tri
 
 // ================= 즐겨찾기 =================
 const FK='fishmap.favs.v1'; let favLayer=L.layerGroup().addTo(map);
-function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)):[];}catch(e){return [];}}
+function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)).map(f=>f.name==null||typeof f.name==='string'?f:{...f,name:'자리'}):[];}catch(e){return [];}}
 function saveFavs(a){try{goneSave(FK,a);}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{const pin=L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
@@ -10511,6 +10511,7 @@ function bakApply(data,mode,keys=false,sync=false){
   try{
     for(const [k,items] of changes){before.set(k,localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(items));}
     for(const [k,v] of Object.entries(data.prefs))if(BAK_PREFS.includes(k)&&(!BAK_PRIVATE.has(k)||keys)){
+      if(k==='romsUrl'&&v&&!data.prefs.dataKey&&!String(v).startsWith('https://apis.data.go.kr/'))continue;   /* 주소만 든 백업이 이 폰의 인증키를 다른 서버로 보내게 하지 않는다 */
       const was=pref(k,null); if(!setPref(k,String(v)))throw new Error('설정을 저장하지 못했어요. 폰 저장 공간을 확인해 주세요'); prefsWas.push([k,was]);}
   }catch(error){   // 기록이든 설정이든 하나라도 못 쓰면 모두 앞 상태로 되돌린다
     // 저장 공간이 찬 채로 큰 것부터 되돌리면 그 자리에서 또 막힌다 → 지금보다 줄어드는 것부터, 하나가 안 돼도 나머지는 되돌린다
@@ -10753,7 +10754,11 @@ function xferMake(o){const d={v:1,exp:Date.now()+XFER_DAYS*864e5,p:{}};
 function xferParse(txt){const s=bakBare(txt), m=s.match(/#cfg-([A-Za-z0-9_-]+)/); if(!m)return null; let d;
   try{d=JSON.parse(b64u.dec(m[1]));}catch(e){try{d=JSON.parse(b64u.dec(s.slice(m.index+5).replace(/\s+/g,'').match(/^[A-Za-z0-9_-]+/)[0]));}catch(e2){}}   // 긴 링크가 줄이 바뀌어 왔을 때
   if(d===undefined){throw new Error('링크가 깨졌어요. 링크 전체를 다시 복사해 주세요');}
-  if(!d||d.v!==1)throw new Error('설정 옮기기 링크가 아니에요'); if(!(Date.now()<d.exp))throw new Error(`만료된 링크예요(${XFER_DAYS}일). 보낸 사람에게 새 링크를 받아 주세요`); return d;}
+  if(!d||d.v!==1)throw new Error('설정 옮기기 링크가 아니에요'); if(!(Date.now()<d.exp))throw new Error(`만료된 링크예요(${XFER_DAYS}일). 보낸 사람에게 새 링크를 받아 주세요`);
+  /* 남이 만든 링크일 수 있다: 아는 꼴의 값만 남긴다. 화면에 그대로 그려지거나 앱이 안 열리게 되는 값이 없도록 */
+  d.f=Array.isArray(d.f)?d.f.filter(x=>x&&Number.isFinite(x.a)&&Number.isFinite(x.o)&&Math.abs(x.a)<=90&&Math.abs(x.o)<=180).map(x=>({a:x.a,o:x.o,n:typeof x.n==='string'?x.n.slice(0,30):'자리',memo:typeof x.memo==='string'?x.memo:''})):[];
+  d.p=Object.fromEntries(Object.keys(XFER_KEYS).filter(n=>d.p&&typeof d.p[n]==='string').map(n=>[n,d.p[n]]));
+  d.exp=Number(d.exp); return d;}
 function xferApply(d){let k=0,f=0,miss=0; if(d.f&&d.f.length){const a=loadFavs(); for(const x of d.f)if(!a.some(y=>Math.abs(y.lat-x.a)<1e-4&&Math.abs(y.lng-x.o)<1e-4)){a.push(withFavMemo({name:x.n,lat:x.a,lng:x.o},x.memo));f++;} if(f&&!saveFavs(a))return null;}
   for(const n of Object.keys(XFER_KEYS))if(d.p&&d.p[n]){if(setPref(n,String(d.p[n])))k++; else miss++;}
   return miss?{keys:k,favs:f,miss}:{keys:k,favs:f};}
