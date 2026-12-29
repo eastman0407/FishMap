@@ -3894,7 +3894,7 @@ function rainToday(D=WX.data){if(!D)return 0; const d=new Date(); d.setHours(0,0
 function rainMem(){try{const m=JSON.parse(pref('rainMem','{}')); return m&&typeof m==='object'?m:{};}catch(e){return {};}}
 function rainKeep(D){if(!D||!D.grid)return; const d=new Date(); d.setHours(0,0,0,0); const a=d.getTime(), m=rainMem(), k=D.grid.nx+','+D.grid.ny, was=JSON.stringify(m), cur={...m[k]};
   D.times.forEach((t,i)=>{if(t>=a&&t<a+DAY&&D.pcp[i]!=null)cur[t]=D.pcp[i];}); delete m[k]; m[k]=cur;   // 가장 최근 칸을 뒤로
-  for(const g of Object.keys(m)){for(const t in m[g])if(+t<a-DAY)delete m[g][t]; if(!Object.keys(m[g]).length)delete m[g];}
+  for(const g of Object.keys(m)){if(!m[g]||typeof m[g]!=='object'){delete m[g]; continue;} for(const t in m[g])if(+t<a-DAY)delete m[g][t]; if(!Object.keys(m[g]).length)delete m[g];}
   for(const g of Object.keys(m).slice(0,-12))delete m[g]; const now=JSON.stringify(m); if(now!==was)setPref('rainMem',now);}
 function rainYday(lat,lon){const g=kmaGrid(lat,lon), c=rainMem()[g.nx+','+g.ny], d=new Date(); d.setHours(0,0,0,0); const v=c?Object.keys(c).filter(t=>+t<d.getTime()&&+t>=d.getTime()-DAY):[]; return v.length?v.reduce((s,t)=>s+c[t],0):null;}
 function rain48(D=WX.data,obs=RAIN.obs){return obs==null&&!D?null:(obs||0)+rainToday(D);}
@@ -3922,7 +3922,8 @@ async function dtObs(lat,lon,st0,ms){ // st0: 관측소를 정해서 물을 때 
   if(!st)return null;
   const url=`${DT_URL}?serviceKey=${encodeURIComponent(ROMS.key())}&type=json&numOfRows=30&min=60&obsCode=${st.c}`;
   try{const r=await nget(url,20); DTO.calls++; const it=ROMS.findItems(JSON.parse(r.text)); if(!it||!it.length){cacheDrop(url);DTO.last=apiCode(r.text);return null;}
-    DTO.last='00'; const rows=it.filter(x=>x.obsrvnDt).sort((a,b)=>a.obsrvnDt<b.obsrvnDt?-1:1), li=ms==null?rows.length-1:rows.reduce((b,x,i)=>{const d=Math.abs(kstMs(x.obsrvnDt)-ms); return d<=3600e3&&(b<0||d<Math.abs(kstMs(rows[b].obsrvnDt)-ms))?i:b;},-1), L=rows[li], P3=rows[li-3];
+    DTO.last='00'; const rows=it.filter(x=>x.obsrvnDt).sort((a,b)=>a.obsrvnDt<b.obsrvnDt?-1:1), li=ms==null?rows.length-1:rows.reduce((b,x,i)=>{const d=Math.abs(kstMs(x.obsrvnDt)-ms); return d<=3600e3&&(b<0||d<Math.abs(kstMs(rows[b].obsrvnDt)-ms))?i:b;},-1), L=rows[li], P3=L&&rows.slice(0,li).reverse().find(x=>Math.abs(kstMs(L.obsrvnDt)-kstMs(x.obsrvnDt)-3*3600e3)<=1800e3);   /* 관측이 빠진 곳이 있어 '세 줄 앞'이 3시간 전이 아닐 수 있다 */
+    
     if(!L)return null;
     const num=v=>v===''||v==null||!isFinite(+v)?null:+v;
     return {st:st.n,sc:st.c,la:st.la,lo:st.lo,km:+(bd/1000).toFixed(1),at:L.obsrvnDt,wtem:num(L.wtem)>-5&&num(L.wtem)<40?num(L.wtem):null,atmpr:num(L.atmpr)>850&&num(L.atmpr)<1100?num(L.atmpr):null,dp3:P3&&num(L.atmpr)>850&&num(P3.atmpr)>850&&Math.abs(num(L.atmpr)-num(P3.atmpr))<50?+(num(L.atmpr)-num(P3.atmpr)).toFixed(1):null};
@@ -9780,7 +9781,8 @@ function dayRoll(back){
   location.reload(); return true;
 }
 setInterval(()=>dayRoll(false),15000);
-setInterval(()=>{const p=$('#tidePanel'); if(p.classList.contains('show')&&!document.hidden&&+p.dataset.day!==tideDay())openTidePanel(...(p._at||[]));},15000);
+setInterval(()=>{const p=$('#tidePanel'); if(!p.classList.contains('show')||document.hidden)return; const [was,c]=p._at||[], t=c&&tideFor(c.lat,c.lng), fresh=t&&was&&t.st.c===was.st.c&&t.ser.at>was.ser.at;   /* 새로 받은 조석이 있으면 열린 표도 바꾼다 */
+  if(fresh||+p.dataset.day!==tideDay())openTidePanel(fresh?t:was,c);},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dayRoll(true))weekRetry();});
 function setPlaying(on){if(on&&!playing){playAt=performance.now();playLeft=0;} playing=on;const btn=$('#play');btn.innerHTML=uiI(on?'pause':'play');btn.setAttribute('aria-pressed',String(on)); btn.setAttribute('aria-label',on?'재생 멈추기':'예보 시간 재생');}
 $('#play').onclick=()=>{NOWF.on=false;setPlaying(!playing);if(playing&&tMin>=TR()[1])setT(TR()[0]);};
@@ -12129,7 +12131,7 @@ function fishWindAt(place,now){
 async function refreshFishData(place,now){
   if(!CONF.realData||fishData.pending||now<fishData.checkAt)return;
   fishData.checkAt=now+60000;
-  const pending={tide:tideWanted(fishTideAt(place,now),place.lat,place.lng,now),wind:!fishWindAt(place,now)};
+  const had=fishWindAt(place,now), pending={tide:tideWanted(fishTideAt(place,now),place.lat,place.lng,now),wind:!had||now-had.at>3*3600e3+15*60e3};   /* 예보는 3시간마다 새로 나온다 */
   if(!pending.tide&&!pending.wind)return;
   fishData.pending=pending;
   try{
