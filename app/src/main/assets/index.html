@@ -1676,6 +1676,9 @@ html[data-fs=l] .todayTitleRow #todayTitle{font-size:min(calc(var(--fs-hero) * v
 .todayTideLine{display:flex;align-items:center;gap:var(--space-1);width:100%;margin-top:var(--space-1);text-align:left;white-space:nowrap;overflow:hidden}
 .todayTideLine .todayNote{font-weight:400;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .todayTideLine .todayNote::before{content:"· "}
+.todayTideLine .tideGo{margin-left:auto;flex:none;width:1.1em;height:1.1em}
+.todayStart>#todayWay::before{content:'낚시 방법';grid-column:1/-1;text-align:center;padding-top:2px;font-size:calc(var(--fs-caption)*var(--fs));color:var(--text-muted)}
+.todayStart>#todayWay .btn{min-height:44px}
 .todayRecHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:44px}
 #weekPanel .pbox{max-height:92vh;overflow:auto}
 .weekHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-3)}
@@ -1810,7 +1813,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 /* 손전등도 히트! 옆에 늘 남긴다: 밤 갯바위에서 찾아 내려가지 않게 (2026-12-28) */
 #fishSummary b{margin-inline-end:var(--space-1)}
 #toast .endRow{display:flex;justify-content:center;gap:var(--space-2);margin-top:var(--space-1)}#toast .endRow .undo{margin:0}
-.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;flex-wrap:wrap;gap:var(--space-4);background:var(--bg);box-shadow:0 0 0 6px var(--bg)}
+.fishStick{position:sticky;bottom:0;z-index:var(--z-local-control);display:flex;flex-wrap:wrap;gap:var(--space-4);background:var(--bg);box-shadow:0 0 0 6px var(--bg),0 24px 0 6px var(--bg)}
 .fishStick #fishBite{flex:1;min-width:0;margin:0}
 #fishLeave{flex:1 0 100%;margin:0 0 calc(-1*var(--space-2));text-align:center;color:var(--danger-text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs));line-height:1.3}#fishLeave[hidden]{display:none}
 .fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
@@ -2310,7 +2313,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     </div>
     <section class="todayCard todayHero" aria-labelledby="todayTitle">
       <div class="todayRow todayTitleRow"><h1 id="todayTitle">오늘의 승부시간</h1><button type="button" class="todayButton" id="todayOpenMap">지도 보기</button><button type="button" class="todayButton" id="todayWeek" aria-haspopup="dialog">이번 주 보기 <svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
-      <button type="button" class="todayButton todayTideLine" id="todayTide" aria-haspopup="dialog"><strong>지금 물때:</strong><strong id="todayMul">물때</strong><span class="todayNote" id="todayNext"></span></button>
+      <button type="button" class="todayButton todayTideLine" id="todayTide" aria-haspopup="dialog"><strong>지금 물때:</strong><strong id="todayMul">물때</strong><span class="todayNote" id="todayNext"></span><svg class="ui tideGo" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
       <div class="ttlHelp winLbl"><p class="todayNote" id="todayBestLabel" hidden></p><button type="button" class="helpI" data-help="win" aria-haspopup="dialog" aria-label="승부시간 도움말"></button></div>
       <div class="todayWin">
         <div class="todayHours" id="todayHours" hidden></div>
@@ -2589,6 +2592,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))"><br>같은 날도 방식에 따라 이름이 달라요.<br>자동: 서해 7물식, 그 밖 8물식</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="kn">노트(kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">낚시하기 어려운 유속</label><button type="button" class="helpI" data-help="hard" aria-haspopup="dialog" aria-label="낚시하기 어려운 유속 도움말"></button><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
+    <p class="hint">이 유속부터 지도 색 띠의 마지막 색이에요.</p>
     <h4 class="setT">기록과 백업</h4>
     <div class="namebox" style="align-items:center"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 짐작한 들물·날물도 세기</label><button type="button" class="helpI" data-help="est" aria-haspopup="dialog" aria-label="짐작한 들물·날물도 세기 도움말"></button></div>
     <div class="sgroups">
@@ -2736,7 +2740,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <div id="tabLog" style="display:none">
       <section id="logGuide" hidden>
         <h2>첫 기록을 남겨 보세요</h2>
-        <p>물고기를 잡으면 ‘히트!’를 눌러요.<br>물때와 유속도 함께 남아요.</p>
+        <p>낚시 중에는 ‘히트!’를 눌러요.<br>지난 조과는 아래에서 남겨요.</p>
         <button type="button" class="btn btn--primary" id="photoAdd2">기록 남기기</button>
         <button type="button" class="btn" id="logToToday">오늘 탭으로</button>
       </section>
@@ -12967,7 +12971,7 @@ function weekDraw(place,res){
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',d.d+DAY/2>fe?'nf':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win; WEEK.shown=k===0?weekWinKey(win,now):null; WEEK.flow=flowKey();
-  const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차 ${day.rg.toFixed(1)}m`:''}`;
+  const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차\u00a0${day.rg.toFixed(1)}m`:''}`;
   let main='';
   if(win){
     const mid=(win.s+win.t)/2, th=(mid-t0.getTime())/3600e3;
