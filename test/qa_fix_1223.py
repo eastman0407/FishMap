@@ -96,6 +96,24 @@ with sync_playwright() as playwright:
     page.close()
 
     page, errors = open_app(browser)
+    two = '"날짜","시각","위도","경도"\n"2026-12-01","09:00","34.9","128.0"\n'
+    page.evaluate("()=>__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}])")
+    page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
+    for _ in range(2):
+        page.evaluate("t=>__QA.logImportText(t)", two); page.wait_for_timeout(300)
+        page.locator('#toast button').first.click(); page.wait_for_timeout(300)
+    page.evaluate("__QA.logUndoImport()")
+    names = page.evaluate("__QA.loadLog().map(r=>r.name)")
+    check('F9 같은 파일을 두 번 넣어도 처음 기록으로 되돌릴 수 있다', names == ['옛'], names)
+    page.evaluate("()=>{__QA.saveLog([{t:2000,lat:34.9,lng:128,name:'메모',memo:'첫 줄\\n둘째 줄'}]); __QA.renderLog()}")
+    li = page.locator('#logList>li').nth(0)
+    li.locator('[data-more]').click(); li.locator('[data-edit]').click()
+    li.locator('[data-esave]').click(); page.wait_for_timeout(300)
+    memo = page.evaluate("__QA.loadLog()[0].memo")
+    check('F10 메모를 안 고치고 저장하면 줄바꿈이 남는다', memo == '첫 줄\n둘째 줄', repr(memo))
+    page.close()
+
+    page, errors = open_app(browser)
     page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
     page.locator('#photoAdd:visible, #photoAdd2:visible').first.click(); page.wait_for_timeout(300)
     page.set_input_files('#photoFile', files=[{'name': 'x.jpg', 'mimeType': 'image/jpeg', 'buffer': b'broken'}]); page.wait_for_timeout(800)

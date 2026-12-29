@@ -7687,7 +7687,7 @@ function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySe
   const v=k=>(e.querySelector(`[data-e="${k}"]`)||{}).value||'', c=k=>(e.querySelector(`[data-cb="${k}"]`)||{}).value||'';
   const lureRaw=c('lure').trim(), lure=normLure(lureRaw);
   if(lureRaw&&lure==null){err.textContent='호수는 숫자로 써 주세요 (예: 2.5)'; err.hidden=false; e.querySelector('[data-extra]').open=true; e.querySelector('[data-cb="lure"]').focus(); return;}
-  r.fish=v('fish').trim(); r.memo=v('memo').trim(); if(wayOk(v('way')))r.way=v('way'); else delete r.way; const g=normGear(c('gear')), bc=normColor(c('bc'));
+  r.fish=v('fish').trim(); const memo=v('memo').trim(); if(memo!==String(r.memo||'').replace(/[\r\n]/g,'').trim())r.memo=memo; if(wayOk(v('way')))r.way=v('way'); else delete r.way; const g=normGear(c('gear')), bc=normColor(c('bc'));
   if(g)r.gear=g; else delete r.gear; if(lure!=null)r.lure=lure; else delete r.lure; if(bc)r.bc=bc; else delete r.bc;
   const phPrev=phGet(phLoad(),r);
   if(li._ph===null)delete r.ph0;   // 사진을 일부러 지웠으면 '사진이 있었다'는 표시도 지운다
@@ -7986,6 +7986,7 @@ function logParse(text){const rows=csvParse(text);
 // 목록 쓰기가 실패하면 사본은 '지금 목록과 같은 것'이므로 되돌려도 해가 없다.
 function logKey(r){return `${r.t}|${(+r.lat).toFixed(5)}|${(+r.lng).toFixed(5)}`;}
 function logReplace(next){const prev=loadLog();
+  if(loadLogBak()&&next.length===prev.length&&next.every((r,i)=>Object.keys(r).every(k=>JSON.stringify(r[k])===JSON.stringify(prev[i][k]))))return prev.length;   // 같은 파일을 또 넣어도 되돌릴 사본은 그대로
   const oldBak=localStorage.getItem(LOGBK);
   localStorage.setItem(LOGBK,JSON.stringify(prev));
   const oldImp=localStorage.getItem(LOGIMP);
