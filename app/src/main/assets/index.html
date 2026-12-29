@@ -7067,7 +7067,8 @@ const fishThumb=n=>SPECIES.cards?.get(normSpecies(n||''))?.thumb||'';
 const FISH_ICON='<svg viewBox="0 0 48 32" width="40" height="28" aria-hidden="true"><path d="M4 16c8-12 24-12 32 0-8 12-24 12-32 0z" fill="currentColor" opacity=".9"/><path d="M36 16l9-8v16z" fill="currentColor"/><circle cx="13" cy="14" r="2" fill="#fff"/></svg>';
 const FISH_GROUPS=['돔·갯바위','암초·연안','모래·펄','회유·표층','깊은 바다','오징어·문어'];
 let fishPickTarget=null, fishPickTab=0, fishPickMode='one', fishPickSel=new Set(), fltOpener=null, fishPickQ='';
-const fpCountAll=()=>{const c=new Map(); for(const r of loadLog()){const f=fishCanon(r.fish); if(f)c.set(f,(c.get(f)||0)+1);} return c;};
+const fpLog=()=>fishPickMode==='multi'||fishPickMode==='radio'?loadLog().filter(wayIn):loadLog();   // 골라보기 건수는 워킹·선상 고른 것만 센다 (본문과 같게)
+const fpCountAll=()=>{const c=new Map(); for(const r of fpLog()){const f=fishCanon(r.fish); if(f)c.set(f,(c.get(f)||0)+1);} return c;};
 function gearFreqFishAll(n){return [...fpCountAll()].sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]);}
 const fishCards=()=>SPECIES.cards?[...SPECIES.cards.values()]:[];
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -7098,7 +7099,7 @@ function fishPickDraw(){const mode=fishPickMode, filter=fpIsFilter(), cnt=fpCoun
   if(filter){
     const mine=gearFreqFishAll(Infinity); for(const n of fishPickSel)if(!mine.some(m=>fishSame(m,n)))mine.push(n);
     fishPickSel=new Set(mine.filter(m=>[...fishPickSel].some(n=>fishSame(m,n))));
-    if(mode==='radio')h+=`<button type="button" class="fpCard${!fishPickSel.size?' sel':''}" data-fpname="" role="radio" aria-checked="${!fishPickSel.size}"><span class="fpPic fpAll" aria-hidden="true">전체</span><span class="fpTxt"><b>전체</b><small>내 기록 ${loadLog().length}건</small></span><span class="fpRad" aria-hidden="true"><i></i></span></button>`;
+    if(mode==='radio')h+=`<button type="button" class="fpCard${!fishPickSel.size?' sel':''}" data-fpname="" role="radio" aria-checked="${!fishPickSel.size}"><span class="fpPic fpAll" aria-hidden="true">전체</span><span class="fpTxt"><b>전체</b><small>내 기록 ${fpLog().length}건</small></span><span class="fpRad" aria-hidden="true"><i></i></span></button>`;
     h+=mine.map(n=>fpRow(n,n,SPECIES.cards?.get(normSpecies(n)),'내 기록 '+(cnt.get(n)||0)+'건')).join('')||note('어종을 적은 기록이 아직 없어요');
   }else if(!SPECIES.cards){h=SPECIES.request?note('어종 목록을 불러오는 중이에요'):note('어종 목록을 못 불러왔어요')+'<button type="button" class="btn" data-fpretry>다시 불러오기</button>';}
   else if(fishPickQ){
@@ -7121,7 +7122,7 @@ function fishPickDraw(){const mode=fishPickMode, filter=fpIsFilter(), cnt=fpCoun
   $('#fishPick h3').firstChild.textContent=mode==='dex'?'어종 도감 ':'어종 고르기 '; $('#fishPick').setAttribute('aria-label',mode==='dex'?'어종 도감':'어종 고르기');
   $('#fpLead').textContent=mode==='multi'?'여러 종을 함께 고를 수 있어요':mode==='radio'?'어종 하나를 고르면 그 어종 기록만으로 계산해요':'';
   $('#fpLead').hidden=!filter; $('#fpLead2').hidden=mode!=='one';
-  if(filter){let n=0; const set=fishPickSel; for(const r of loadLog())if([...set].some(f=>fishSame(r.fish,f)))n++; const k=set.size;
+  if(filter){let n=0; const set=fishPickSel; for(const r of fpLog())if([...set].some(f=>fishSame(r.fish,f)))n++; const k=set.size;
     const lbl=mode==='radio'?(k?`${[...set][0]} 적용 (${n}건)`:'전체 보기'):(k?`${k}종 적용 (${n}건)`:'전체 보기');
     $('#fpApply').textContent=lbl; $('#fpApply').setAttribute('aria-label',k?[...set].join(', ')+' '+lbl:'어종 필터 없이 전체 보기');}}
 function fishPickOpen(id,mode,opener){fishPickMode=mode||'one'; fishPickTarget=fishPickMode==='one'?id:null; fltOpener=opener||null; fishPickTab=0; fishPickQ=''; $('#fpQ').value='';
@@ -8672,7 +8673,7 @@ function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.rem
   for(const e of mc.querySelectorAll('.recpin'))if(e.textContent.trim()===String(P.i+1)){e.classList.add('sel');}}
 function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; placeBottom(); try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recTimeSet(c){const at=c.best&&c.best.w&&c.best.w.ms, day=ms=>new Date(ms).setHours(0,0,0,0);
-  if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
+  if(at&&day(at)>day(Date.now())){const min=mapMinOf(at); vdaySet(Math.floor(min/1440),min);}
   else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);}   // 오늘 것을 열면 앞날에 남지 않게
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
