@@ -4255,7 +4255,7 @@ function bridgeLoad(){ if(BRIDGE.rows||BRIDGE.loading||BRIDGE.fails>=3)return; B
 // 늘 드러나 있는 갯바위(노출암)는 자리를 비운다. 간출암·수중여는 물에 잠기는 때가 있어 그대로.
 function rockCarve(m,cw,ch,view){
   const {z,f,nw}=view; if(z<14)return;
-  if(!ROCK.data){rockEnsure().then(()=>{if(ROCK.data&&mask)buildMask();}); return;}
+  if(!ROCK.data){if(!ROCK.loading)rockEnsure().then(()=>{if(ROCK.data&&mask)buildMask();}); return;}
   const b=map.getBounds().pad(0.05), mpp=156543.03*Math.cos(map.getCenter().lat*Math.PI/180)/Math.pow(2,z), R=Math.max(1,12/(mpp/f*MS));
   for(const r of ROCK.data){ if(r[2]!==0||r[0]<b.getSouth()||r[0]>b.getNorth()||r[1]<b.getWest()||r[1]>b.getEast())continue;
     const p=map.project([r[0],r[1]],z), x=(p.x-nw.x)*f/MS, y=(p.y-nw.y)*f/MS;
@@ -6081,8 +6081,12 @@ const rockPane=map.createPane('rocks'); rockPane.style.zIndex=430;
 const rockRenderer=L.canvas({padding:0.3,pane:'rocks'});
 const rockLayer=L.layerGroup().addTo(map);
 const ROCK_ZOOM=12;
-async function rockEnsure(){
-  if(ROCK.data||ROCK.loading)return;
+function rockEnsure(){
+  if(ROCK.data)return Promise.resolve();
+  return ROCK.p||(ROCK.p=rockLoad().finally(()=>{ROCK.p=null;}));   // 읽는 중에 또 부르면 그 읽기를 함께 기다린다 (알림에서 바위가 빠지지 않게)
+}
+async function rockLoad(){
+  if(ROCK.data)return;
   ROCK.loading=true;
   try{ROCK.data=await loadAsset('rocks.json');}
   catch(e){if(ROCK.on){toast('바위 자료를 읽지 못했어요\n잠시 뒤 다시 켜 주세요');ROCK.on=false;syncToggle($('#rockBtn'),false);}}   // 켜지 않은 사람에게는 알리지 않는다
@@ -7276,8 +7280,8 @@ function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
   try{ if(Array.isArray(v.bak)&&!localStorage.getItem(LOGBK))localStorage.setItem(LOGBK,JSON.stringify(v.bak));
        localStorage.setItem(LOGK,JSON.stringify(Array.isArray(v.list)?v.list:[])); }catch(e){}})();
 // 지금 이 순간의 상황을 모아 한 줄 기록
-function biteRecord(lat,lng,name,conditions){
-  const now=Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
+function biteRecord(lat,lng,name,conditions,hitAt){
+  const now=hitAt||Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
   const tide=conditions?conditions.tide:tideFor(lat,lng), wind=conditions?conditions.wind:WIND.data;
   const ex=tide?tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3):[], ph=tidePhaseFrom(ex,now);
   let rg=null; for(let j=0;j<ex.length-1;j++)if(ex[j].hi!==ex[j+1].hi){const r=Math.abs(ex[j].h-ex[j+1].h);if(rg==null||r>rg)rg=r;}
@@ -7335,7 +7339,7 @@ function biteAsk(P,me,d,pick){const box=$('#biteAsk'); $('#biteAskMsg').textCont
 }
 $('#biteAsk').addEventListener('click',e=>{if(e.target.id==='biteAsk')closeBiteAsk();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#biteAsk').style.display==='flex'){e.preventDefault();closeBiteAsk();}});
-function biteSave(lat,lng,name,conditions,extra,said='기록했어요'){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,posName(name,lat,lng),conditions),fishSession?{ses:fishSession.started,...(wayOk(fishSession.way)?{way:fishSession.way}:{})}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
+function biteSave(lat,lng,name,conditions,extra,said='기록했어요'){const a=loadLog(), rec=Object.assign(biteRecord(lat,lng,posName(name,lat,lng),conditions,extra?.t),fishSession?{ses:fishSession.started,...(wayOk(fishSession.way)?{way:fishSession.way}:{})}:{},extra); rec.t=newT(rec.t); a.unshift(rec);
   if(!saveLog(a)){toast('기록을 저장하지 못했어요',3000);return null;}
   drawLogPins(); biteObsFill(a[0].t,lat,lng,a[0].t); if(fishSession)renderFish();
   const saved=a[0].t;
@@ -12313,6 +12317,7 @@ function renderFish(){
   if(place.rock&&now-place.rock.ms>30*60000&&water!=null&&rockExposed(place.rock.d,water)===true){
     place.rock=null; place.rockFrom=now; fishData.rockSeries=null;
   }
+  if(place.rock&&water==null&&now-place.rock.ms>12*3600000){place.rock=null; place.rockFrom=now; fishData.rockSeries=null;}   // 예보를 못 받은 채 반나절이 지난 잠김 시각은 보이지 않는다
   if(rocks.length&&fresh&&(!place.rock||place.rock.ms>now)&&fishData.rockSeries!==tide.ser){
     fishData.rockSeries=tide.ser;
     // 예보가 같은 동안 시작 시각에서 얻은 잠김 시각을 고정한다.
