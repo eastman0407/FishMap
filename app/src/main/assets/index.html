@@ -2232,7 +2232,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <button class="biteFab" id="biteFab" title="잡은 기록 남기기 (지금 시각·물때·유속 자동 저장)" aria-label="잡은 기록 남기기"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 2.8 14 9.5 12 16"/><path class="hair" d="M3 16c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3M3 20.3c2.8-2.3 5.6 1.9 8.6.4s5.6-2.2 8 .3"/></svg><small>히트</small></button>
     <div class="riseb" id="riseBand" hidden role="status" aria-live="polite"><span style="font-size:calc(var(--fs-hero)*var(--fs))"><span data-chart-icon="warning"></span></span><div class="t"><b id="riseBandT"></b><small id="riseBandS"></small></div><button class="btn btn--ghost" id="riseFold" aria-label="띠 접기">접기</button></div>
     <button class="risep" id="risePill" hidden aria-label="물 차오름 경고 다시 보기"><span data-chart-icon="warning"></span> <b id="risePillT"></b></button>
-    <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic"><span data-chart-icon="warning"></span></div><h3 id="riseH"><span class="nwi">지금 안전한 곳으로</span> <span class="nwi">나오세요</span></h3><div>물이 차올라요 · 근처 바위가 잠기기까지</div>
+    <div class="risew" id="riseWarn" hidden role="alertdialog" aria-labelledby="riseH"><div class="ic"><span data-chart-icon="warning"></span></div><h3 id="riseH"><span class="nwi">지금 안전한 곳으로</span> <span class="nwi">나오세요</span></h3><div id="riseWhat">물이 차올라요 · 근처 바위가 잠기기까지</div>
       <div class="big"><span id="riseMin"></span><small>분</small></div><div class="row" id="riseTide"></div><div class="row" id="riseShore"></div>
       <div class="est" id="riseEst"></div>
       <div class="btns"><button class="btn btn--lg ok" id="riseOk">확인했어요 · 지금 나갈게요</button><button class="btn btn--lg later" id="riseLater">10분 뒤 다시 알려 주기</button></div></div>
@@ -11367,13 +11367,19 @@ function riseFind(la,lo,now){
   // 지도의 관측소가 바뀌어도 경고는 GPS 위치의 조석 예보를 쓴다.
   const tide=riseTide(la,lo,now);
   if(!tide||!ROCK.data)return null;   // 만조·간조 예보는 천문 계산이라 받은 지 오래돼도 값이 같다. 신호 없는 바다에서 경고를 끄지 않는다
-  const ser=tide.ser; let best=null;
+  const ser=tide.ser; let best=null, late=null;
   for(const r of ROCK.data){if(r[2]!==1||r[3]==null||r[3]>=0)continue; if(Math.abs(r[0]-la)>0.001||Math.abs(r[1]-lo)>0.0013)continue;
-    const dm=distM(la,lo,r[0],r[1]); if(dm>RISE.R)continue; if(rockExposed(r[3],tideAtMs(ser,now))!==true)continue;
-    let ms=null; for(let t=now+60000;t<=now+RISE.LEAD;t+=60000){const e=rockExposed(r[3],tideAtMs(ser,t)); if(e==null)break; if(e===false){ms=t;break;}}
+    const dm=distM(la,lo,r[0],r[1]); if(dm>RISE.R)continue; const up=rockExposed(r[3],tideAtMs(ser,now)); if(up==null)continue;
+    let ms=null;
+    if(up)for(let t=now+60000;t<=now+RISE.LEAD;t+=60000){const e=rockExposed(r[3],tideAtMs(ser,t)); if(e==null)break; if(e===false){ms=t;break;}}
+    else{const key=r[0].toFixed(5)+','+r[1].toFixed(5), was=RISE.seen.get(key);
+      if(was&&!was.late&&Math.abs(was.ms-now)<3*3600e3)continue;   /* 잠기기 전에 경고한 바위는 낚시 화면의 안내가 잇는다 */
+      for(let t=now-60000;t>=now-RISE.LEAD;t-=60000){const e=rockExposed(r[3],tideAtMs(ser,t)); if(e==null)break; if(e===true){ms=t+60000;break;}}
+      if(ms&&(!late||dm<late.dm))late={ms,dm,d:r[3],tide,key,late:true}; continue;}   /* 위치를 늦게 잡아 아무 말도 못 들은 방금 잠긴 바위 */
     if(ms&&(!best||ms<best.ms))best={ms,dm,d:r[3],tide,key:r[0].toFixed(5)+','+r[1].toFixed(5)};}
+  best=best||late;   /* 곧 잠길 바위가 먼저다 */
   if(best){const was=RISE.seen.get(best.key), id=was&&Math.abs(was.ms-best.ms)<3*3600e3?was.id:best.key+'|'+Math.round(best.ms/60000);   // 잠김 추정이 몇 분 흔들려도 같은 경고다
-    RISE.seen.set(best.key,{id,ms:best.ms}); best.key=id;}
+    RISE.seen.set(best.key,best.late?{id,ms:best.ms,late:true}:{id,ms:best.ms}); best.key=id;}
   return best;}
 // 가장 가까운 뭍: 화면 바다 판별로 16방향 10m씩 500m까지
 // '뭍'은 걸어 나갈 수 있는 땅이다. 물 위의 갯바위와 작은 바위섬·떨어진 방파제(1만 ㎡ 미만)는 뭍이라 하지 않는다.
@@ -11409,15 +11415,15 @@ function riseSpace(){const box=document.querySelector('.app .mapbox'); if(!box)r
   const h=el&&el.offsetHeight?el.offsetHeight+8+'px':'0px';
   if(box.style.getPropertyValue('--rise-h')!==h){box.style.setProperty('--rise-h',h); placeSide();}}
 function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
-  const min=Math.max(1,Math.ceil((e.ms-now)/60000)), ser=e.tide.ser, h=tideAtMs(ser,now), h2=tideAtMs(ser,now+600000), hi=tideExtremes(ser,now,now+12*3600e3).find(x=>x.hi);
+  const sunk=e.ms<=now, min=Math.max(1,Math.ceil((e.ms-now)/60000)), ser=e.tide.ser, h=tideAtMs(ser,now), h2=tideAtMs(ser,now+600000), hi=tideExtremes(ser,now,now+12*3600e3).find(x=>x.hi);
   const sh=e.shore?`뭍까지 약 ${e.shore.m}m ${e.shore.dir}쪽`:'', hiT=hi?`만조 ${hhmm(hi.ms)}`:'';
-  $('#riseMin').textContent='약 '+min;
+  $('#riseMin').textContent=sunk?'잠겼어요':'약 '+min; $('#riseMin').nextElementSibling.hidden=sunk; $('#riseWhat').textContent=sunk?'물이 차올라요 · 근처 바위가':'물이 차올라요 · 근처 바위가 잠기기까지';
   $('#riseTide').innerHTML=`<span class="nwi">${chartIcon('waves')} 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m</b>${h2!=null&&h!=null&&h2>h?` ${uiI('arup')} 차는 중`:''}</span>${hiT?'<br>'+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
   $('#riseShore').innerHTML=chartIcon('compass')+' 들어온 길로 바로 나오세요'+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
   const old=Math.floor((now-serGot(ser))/3600e3);
   $('#riseEst').textContent=`${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조석 예보로 계산했어요.\n실제로는 더 빨리 찰 수 있어요.`;
-  $('#riseBandT').textContent=`잠기기 ${min}분 전`; $('#riseBandS').innerHTML=['지금 안전한 곳으로 나오세요',sh].filter(Boolean).map(x=>`<span class="nwi">${x}</span>`).join('<br>');
-  $('#risePillT').textContent=`잠기기 ${min}분 전`; $('#riseLater').hidden=min<=12;   // 다시 알릴 때는 이미 잠겨 있을 수 있으면 미루기를 내지 않는다
+  $('#riseBandT').textContent=sunk?'바위가 잠겼어요':`잠기기 ${min}분 전`; $('#riseBandS').innerHTML=['지금 안전한 곳으로 나오세요',sh].filter(Boolean).map(x=>`<span class="nwi">${x}</span>`).join('<br>');
+  $('#risePillT').textContent=sunk?'바위가 잠겼어요':`잠기기 ${min}분 전`; $('#riseLater').hidden=sunk||min<=12;   // 다시 알릴 때는 이미 잠겨 있을 수 있으면 미루기를 내지 않는다
   const warn=!riseQuiet(e.key,now);
   $('#riseWarn').hidden=!warn; $('#riseBand').hidden=warn||RISE.mini; $('#risePill').hidden=warn||!RISE.mini;
   // 위층에 열린 모달이 화면 전체 안전 경고를 가리지 않게 한다.

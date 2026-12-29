@@ -256,6 +256,13 @@ with sync_playwright() as playwright:
     page.wait_for_function("document.querySelector('#fishTime').textContent==='예상 시각 지남'")
     check('C18 잠김 시각을 지나면 기존 경고는 닫히고 지난 값에 안전 안내 표시',
           not visible(page, '#riseBand') and '나오세요' in read(page, '#fishSafety'))
+    # 경고를 한 번도 못 본 채 방금 잠긴 바위 옆에서 위치를 잡으면 알린다
+    page.evaluate('__QA.RISE.seen.clear(); __QA.RISE.done.clear(); __QA.riseCheck(34.925,128.07,true)')
+    check('C18b 못 본 사이 잠긴 바위를 잠겼다고 알리고 분·미루기를 내지 않음',
+          page.evaluate("document.querySelector('#riseMin').textContent==='잠겼어요'&&document.querySelector('#riseMin').nextElementSibling.hidden&&document.querySelector('#riseLater').hidden&&!document.querySelector('#riseWarn').hidden"))
+    page.screenshot(path=str(QA_DIR / 'shots' / 'rise_sunk.png'))
+    page.evaluate('__QA.riseCheck(34.925,128.07,true)')
+    check('C18c 30초 뒤 다시 살펴도 남아 있음', page.evaluate("!document.querySelector('#riseWarn').hidden"))
     page.reload()
     page.wait_for_selector('#fishPage')
     page.wait_for_function("document.querySelector('#fishTime').textContent==='예상 시각 지남'")
