@@ -7,10 +7,11 @@ src=pathlib.Path('test/qa_realshape.py').read_text(encoding='utf-8').split("    
 exec(src + r'''
     main_tab('map')
     go(15,34.92,128.07)
-    PROBE="""(()=>{const M=document.querySelector('#map'),R=M.getBoundingClientRect();
+    PROBE="""(()=>{const M=document.querySelector('#map');let R=M.getBoundingClientRect();
       const ll=__QA.map.containerPointToLatLng([__PX__,__PY__]);
       __QA.pinPop({la:ll.lat,lo:ll.lng,dong:'시험',best:{sp:0.42,f:1,w:{ms:Date.now()+36e5,s:Date.now(),t:Date.now()+72e5,hi:true}},rocks:0,ch:0},0,{n:'시험'});
       const b=document.querySelector('#pinPop'), br=b.getBoundingClientRect();
+      R=M.getBoundingClientRect();   // 창이 뜨면 아래 시간 줄이 접혀 지도가 넓어진다 — 연 뒤에 다시 잰다
       const sd=document.querySelector('.side').getBoundingClientRect();
       // r31: 번호 팝업은 지도 가운데에 뜨는 창이라 오른쪽 버튼 줄 위에 뜨는 것은 의도다. 대신 지도 영역 밖으로 나가면 안 된다.
       const ov=(br.left<R.left-1||br.right>R.right+1||br.top<R.top-1||br.bottom>R.bottom+1)?1:0;

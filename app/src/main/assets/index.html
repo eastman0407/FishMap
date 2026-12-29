@@ -2081,6 +2081,41 @@ html[data-theme=night] #pointDlg{
 }
 #iNear,#detailNear{white-space:pre-line}
 .keyFree{margin:0 0 var(--space-3);line-height:1.6;color:var(--text)}
+/* 2026-12-29: 자리 창·상세를 촘촘하게 — 글과 항목은 그대로, 빈틈만 줄였다 */
+#pinPop .pointMetric{padding:2px 0;row-gap:0;column-gap:var(--space-2)}
+#pinPop .pointMetric .pointMeta{order:1;flex:0 1 auto;align-items:center}
+#pinPop .pointValue{order:2}
+#pinPop .pp-meta,#pinPop .pp-kind{margin-top:2px;line-height:1.35}
+#pinPop .pp-addr{margin-top:0}
+#pinPop .ppToday{margin-top:4px;min-height:44px}
+:is(#fCard,#pinPop) .pointMetrics{margin-top:4px}
+:is(#fCard,#pinPop) .cardSafety{margin-top:2px;padding-block:2px}
+:is(#fCard,#pinPop) .fc-a{margin-top:4px}
+:is(#fCard,#pinPop) .fc-a .btn{min-height:44px}
+#fCard .pointMetric{padding:2px 0}
+#fcGrip{height:48px}
+#fCard .fc-h button,#fCard #fcSetToday{top:4px}
+#info .ihead{gap:var(--space-1)}
+#info #compareAdd{padding:0 6px}
+#info .timeRow{column-gap:var(--space-1)}
+#info .pointMetrics{margin-top:2px}
+#detailChips{margin-top:4px;gap:4px}
+#pointTime,.infoMore{margin-top:4px}
+#info #tide{margin-top:2px}
+#info .winfo,#info .todayNote{margin-block:2px}
+.infoMore>summary{min-height:44px;margin-block:-8px}   /* 누르는 높이는 44, 늘어난 만큼은 상자 안쪽 여백이 가져간다 */
+#infoRows .irow{padding:4px 0}
+/* 상세의 묶음 상자: 오늘 화면과 같은 모양(회색 바탕 + 흰 상자 + 막대 달린 제목) */
+#info .infoBody{background:var(--bg);margin-inline:calc(-1 * var(--space-3));padding:var(--space-1) 6px}
+#info .sec,#info #detailBan:not([style*="none"]),#info #officialSpot:not([hidden]){background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-2);margin-top:6px}
+#info #officialSpot:not([hidden]){border:0;padding:0;margin-top:0}
+#info .sec:first-of-type{margin-top:0}
+.secH,.infoMore>summary{margin:0;font-size:calc(var(--fs-body)*var(--fs));font-weight:800}
+.secH,#infoMore>summary{display:flex;align-items:center;justify-content:flex-start;gap:var(--space-2)}
+.secH::before,#infoMore>summary::before{content:"";flex:none;width:4px;height:1.1em;border-radius:2px;background:var(--accent)}
+#fishLocationCard.noWarn{border:2px solid var(--map-risk)}
+.weekSec{margin-top:var(--space-2)}
+.cmpRow>.cmpScore,.cmpRow:has(>.cmpScore)>*{border-top:2px solid var(--line-control-contrast);padding-top:4px}
 </style>
 </head>
 <body data-main="today">
@@ -2186,17 +2221,20 @@ html[data-theme=night] #pointDlg{
       </div>
       <div class="infoBody">
         <div id="detailBan" class="fishmapStatus" style="display:none"></div>
+        <div class="sec" id="secNow">
         <div class="pointMetrics" id="iSum">
           <div class="pointMetric"><span class="lb">유속</span><b class="pointValue" id="detailSpeed">—</b><div class="fc-near" id="detailNear" hidden></div></div>
           <button type="button" class="pointMetric" id="slackGo" aria-label="다음 정조 시각으로 가기"><span class="lb">다음 정조</span><b class="pointValue" id="detailSlack">—</b><span class="goI" aria-hidden="true">›</span></button>
         </div>
         <div class="fishmapStatus" id="pointDataStatus"></div>
         <div id="detailChips"></div>
-        <div id="pointTime">
+        </div>
+        <div id="pointTime" class="sec">
+          <h3 class="secH">물높이·유속</h3>
           <canvas id="tide" data-hswipe></canvas><p class="todayNote" id="tideDragTip" hidden>그래프를 옆으로 밀면 시각이 바뀌어요.</p><button type="button" class="btn" id="tideNow" hidden>지금으로</button>
           <div class="winfo" id="iTide"></div>
         </div>
-        <details class="infoMore" id="infoMore" open><summary onclick="event.preventDefault()">자리 정보</summary>
+        <details class="infoMore sec" id="infoMore" open><summary onclick="event.preventDefault()">자리 정보</summary>
           <div class="fishmapStatus officialSpot" id="officialSpot" hidden></div>
           <div class="igrid" id="iMore" style="display:none"></div>
           <div id="infoRows"></div>
@@ -8504,7 +8542,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   const popup=box._c={c,i,sg,source,nm,dest,addr:''};
   renderCardSafety(box.querySelector('.cardSafety'),banMatches(c.la,c.lo));
   if(!BAN.data)banEnsure();
-  updatePinStar(); box.classList.add('show'); fcPlace();
+  updatePinStar(); box.classList.add('show'); placeBottom(); fcPlace();
   const fb=`${c.dong||sg.n} 해안 근처 (${c.la.toFixed(4)},\u00a0${c.lo.toFixed(4)})`;
   addrOf(c.la,c.lo).then(a=>{if(box._c!==popup)return; const t=a?(a.road||a.parcel):''; popup.addr=t||fb; const el=$('#ppAddr');
     el.innerHTML=chartIcon('mail')+' '+escH(t?t+(a.road&&a.parcel?' ('+a.parcel.replace(/^.*?(\S+\s\S+)$/,'$1')+')':''):fb); if(!t)el.innerHTML=el.innerHTML.replace(/ \([^)]*\)$/,'<span class="ppCo">$&</span>'); el.classList.toggle('q',!t); fcPlace();});}
@@ -8526,7 +8564,7 @@ function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.rem
   mc.classList.add('pinFocus');
   mc.querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));
   for(const e of mc.querySelectorAll('.recpin'))if(e.textContent.trim()===String(P.i+1)){e.classList.add('sel');}}
-function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
+function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; placeBottom(); try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recTimeSet(c){const at=c.best&&c.best.w&&c.best.w.ms, day=ms=>new Date(ms).setHours(0,0,0,0);
   if(at&&day(at)>day(Date.now())){const min=Math.round((at-t0.getTime())/600000)*10; vdaySet(Math.floor(min/1440),min);}
   else if(VDAY.k||day(t0.getTime()+tMin*60000)!==day(Date.now()))vdaySet(0);}   // 오늘 것을 열면 앞날에 남지 않게
@@ -9023,12 +9061,12 @@ map.on('moveend',()=>fcPlace(true));
 function placeBottom(){
   const mbEl=$('.mapbox'), card=$('#fCard');
   const legend=$('.legend'), bite=$('#biteFab'), zoom=$('.zoomb');
-  const open=PV.mode==='card';
+  const open=PV.mode==='card', pop=$('#pinPop').classList.contains('show');   // 추천 번호 핀 창도 아래 시간 줄을 접는다
   let lift=0, toolOffset=10;   // r36: 출처 줄이 없어져 36→10 (아래 시간 줄 바로 위)
   // r38: 자리 카드(상태창)가 뜨면 아래 재생 줄은 아래로 숨고, 그 칸까지 지도가 이어지며 범례·입질 단추가 카드 아래(그 칸 바닥)에 놓인다.
   //   지도 상자를 줄 높이만큼 아래로 늘리되 invalidateSize({pan:false})로 그림은 그 자리에 둔다(핀·길이 안 움직임). 카드도 같은 자리(그 높이만큼 위)에 남는다.
   const strip=$('#mapTime'), stripH=strip?strip.offsetHeight:0,   // offset 높이는 옮겨 놓은 transform의 영향을 받지 않는다
-    stripMode=open&&stripH>=64&&!$('#info').classList.contains('show');
+    stripMode=(open||pop)&&stripH>=64&&!$('#info').classList.contains('show');
   if(strip)strip.classList.toggle('slideOut',stripMode);
   if((stripMode||(strip&&strip.classList.contains('sheetHide')))&&typeof playing!=='undefined'&&playing)setPlaying(false);   // 안 보이는 재생바 뒤로 시간이 계속 가지 않게
   // 늘릴 때는 현재 높이를 먼저 재서 '높이+줄 높이'로 못박는다(flex 계산에 맡기면 부족하게 늘었다). 창 크기가 바뀌면 다시 잰다.
@@ -9120,7 +9158,7 @@ function headHold(){const e=$('.mapTimeHead'); if(!e)return; const key=innerWidt
 map.on('movestart',()=>{HEAD_HOLD.free=true;});
 map.on('moveend',()=>{if(HEAD_HOLD.free)requestAnimationFrame(()=>{headHold(); mapFit();});});
 try{const bottomObserver=new ResizeObserver(()=>{headHold(); placeBottom(); mapFit(); fcPlace(true);});
-  for(const id of ['.app','#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard'])bottomObserver.observe($(id));}catch(e){}
+  for(const id of ['.app','#info','.legend','#biteFab','.zoomb','#torchBtn','.mapbox','.side','.top','#mapCredits','#fCard','#pinPop'])bottomObserver.observe($(id));}catch(e){}
 {const _u=updateUI; updateUI=function(){const r=_u.apply(this,arguments); try{const el=$('#info'); if(el.classList.contains('fold')&&!el.classList.contains('snap')&&!el.classList.contains('dragging'))el.style.height=infoMiniH()+'px';}catch(e){} return r;};}
 // M3 지금 카드: 위로 끌면 접힘(머리 줄 + 손잡이 M3-7), 아래로 끌면 펴짐. ▴·손잡이 톡 = 바꾸기
 // U-48: 접기 없앰 (NOW_DRAG·nowApply·nowFullH 삭제)
@@ -12058,7 +12096,7 @@ function renderFishLocation(){
     me.ac>RISE.ACC&&!RISE.pos?`내 위치 오차가 약 ${Math.round(me.ac/10)*10}m로 커요.\n위치가 정확해져야 물 차오름 경고가 떠요.`:
     [basis,noTide?'조석 예보를 확인할 수 없어요.\n물 차오름 경고가 안 떠요.':''].filter(Boolean).join('\n');
   fishText('fishLocation',msg); $('#fishMove').hidden=!away||!coastPlace(me);
-  $('#fishLocationCard').hidden=!msg;
+  $('#fishLocationCard').hidden=!msg; $('#fishLocationCard').classList.toggle('noWarn',/경고[^\n]*(안 떠|떠요)/.test(msg));
   $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable'; $('#fishRetry').textContent=locSetOpen()?'위치 권한 설정':'따라가기 켜기';
 }
 // 낚시 중 물때 그래프와 물돌이 전후표의 조위 표본 및 SVG 좌표.
@@ -12934,7 +12972,7 @@ function weekDraw(place,res){
       +(wxOld(c.wind)&&(wind||wv!=null)?`<p class="todayNote">바람·파도는 ${wxOld(c.wind)}예요</p>`:'')
       +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button></div>';
-  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div>${weekTopHTML(res,days,today,now)}<p class="todayNote">${label}</p>${main}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 유속 예보가 없어요.</span></div>${weekTopHTML(res,days,today,now)}<h3 class="secH weekSec">${label}</h3>${main}<p class="todayNote">${res.st.n} 기준<br>예보는 유속 7일, 바람 3일까지예요.</p>`;
 }
 async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=WEEK.day=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;
