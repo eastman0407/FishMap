@@ -75,7 +75,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         return exact ? "exact" : "inexact";
     }
 
-    static void dismiss(Context c, int id) {
+    static synchronized void dismiss(Context c, int id) {
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id);
     }
 
@@ -148,9 +148,11 @@ public class AlarmReceiver extends BroadcastReceiver {
         NotificationManager nmc = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         // 알림이 꺼져 있으면 예약을 남겨 둔다 → 위험 시각 전에 켜고 앱에 돌아오면 다시 건다
         if (!nmc.areNotificationsEnabled() || nmc.getNotificationChannel(CH).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+        synchronized (AlarmReceiver.class) {   // 띄우는 사이에 '끝내기'의 내리기가 끼어들지 않게
         long until = store(c).getLong("u" + id, 0);   // take가 지우기 전에 읽는다
         if (!take(c, id)) return;
         post(c, id, in.getStringExtra("title"), in.getStringExtra("text"), until);
+        }
     }
 
     private static void post(Context c, int id, String title, String text, long until) {
