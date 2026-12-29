@@ -6999,7 +6999,7 @@ function planBases(){
   const today=todayLocation();
   if(today)a.push({k:'today',n:'오늘 낚시 자리 · '+today.name,la:today.lat,lo:today.lng});
   if(sel)a.push({k:'sel',n:'고른 자리 · '+sel.name,la:sel.lat,lo:sel.lng});
-  loadFavs().forEach((f,i)=>a.push({k:'f'+i,n:'★ '+f.name,la:f.lat,lo:f.lng})); return a;
+  loadFavs().forEach((f,i)=>a.push({k:'f'+f.lat.toFixed(5)+','+f.lng.toFixed(5),n:'★ '+f.name,la:f.lat,lo:f.lng})); return a;
 }
 // 하루 계획 만들기: 순수 계산 (시험용으로 따로 둠)
 function planDays(ex,d0,n,lat,lon){
@@ -7058,7 +7058,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const same=w=>top&&w.s===top.win.s, W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(same(y)?1:0)-(same(x)?1:0)||(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=top?d.wins.find(same)||bestWin(d):bestWin(d);
   const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
-  const ch=[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`,
+  const ch=[...(bw?[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`]:[]),   /* 승부시간이 없으면 유속을 안 본 것이라 '없음'이라 하지 않는다 */
     ...(wd!=null?[`${WIND_ICON} ${numHtml(`승부시간 바람 최대 ${wd.toFixed(0)}m/s`)}`]:bw?[`${WIND_ICON} ${wc.wind?.times?.length?'바람 예보 기간 밖':'바람 예보 아직 없음'}`]:[])];   /* 못 받은 것과 기간 밖을 가른다 */
   if(T!=null)ch.push(`${TEMP_VALUE_ICON} ${numHtml(`${T.toFixed(1)}℃`)}`);
   ch.push(...[bw?planSky(((bw.s+bw.t)/2-t0.getTime())/3600000,wc.wx):'',
@@ -7259,7 +7259,7 @@ function renderCatchStats(records){
 }
 function openPlan(tab='rec', basis, recommendation){
   const bases=planBases(), cur=$('#planBase').value;
-  $('#planBase').innerHTML=bases.map(b=>`<option value="${b.k}">${b.n}</option>`).join('');
+  $('#planBase').innerHTML=bases.map(b=>`<option value="${b.k}">${escH(b.n)}</option>`).join('');
   $('#planBase').value=basis||(bases.find(b=>b.k===cur)?cur:(sel?'sel':'center'));
   $('#planPanel').classList.add('show'); showTab(tab); buildPlan();
   const result=recommendation||(REC.res?.pick?.length?REC.res:REC.today);
@@ -10276,6 +10276,7 @@ $('#mapFavBtn').onclick=$('#favBtn').onclick=()=>{favFromPlan=$('#planPanel').cl
 const TRIP_KEY='fishmap.trips.v1';   // 출조 요약 기능은 없앴다(2026-12-17). 예전 백업에 든 값만 그대로 지나가게 키는 남김
 const comparePoints=[];
 let compareRun=0;
+const cmpNames=(A,B)=>{const a=A.sc.parts.rows.map(r=>r.name), b=B.sc.parts.rows.map(r=>r.name), base=a.length>=b.length?a:b; return [...new Set([...base,...a,...b])];};
 const pointId=p=>p.lat.toFixed(5)+':'+p.lng.toFixed(5);
 const timeText=ms=>dstr(ms)+' '+hhmm(ms);
 async function pointSnapshot(p,at){
@@ -10333,7 +10334,7 @@ function compareView(rows,at){
   const attr=(e,k,v)=>{e.setAttribute(k,v);return e;};
   const lab=t=>cell(t,'cmpL','rowheader');
   const line=(label,a,b,cls)=>{addRow(lab(label),cell(a,'cmpV '+(cls||'')),cell(b,'cmpV '+(cls||'')));};
-  const lvl=(x,i)=>{const r=x.sc&&x.sc.parts.rows[i]; if(!r)return null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
+  const lvl=(x,name)=>{const r=x.sc&&x.sc.parts.rows.find(r=>r.name===name); if(!r)return x.sc?{k:'Na',t:'해당 없음',na:true}:null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
   const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
@@ -10344,13 +10345,13 @@ function compareView(rows,at){
   const scored=same&&A.sc&&B.sc;
   if(scored){
     line('이 자리 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
-    A.sc.parts.rows.forEach((r,i)=>{const a=lvl(A,i),b=lvl(B,i); addRow(lab(r.name),...[[a,A],[b,B]].map(([v,x])=>{const q=r.name==='유속이 알맞음'&&x.speed==null?null:v; return cell(q?q.t:'—','cmpV'+(q?' lvl lvl'+q.k:''));}));});
+    cmpNames(A,B).forEach(name=>{const r={name}, a=lvl(A,name),b=lvl(B,name); addRow(lab(r.name),...[[a,A],[b,B]].map(([v,x])=>{const q=r.name==='유속이 알맞음'&&x.speed==null?null:v; return cell(q?q.t:'—','cmpV'+(q?' lvl lvl'+q.k:''));}));});
   }
   const nameOf=x=>(x===A?'A ':'B ')+(x.name||'고른 자리');
   const note=document.createElement('p');note.className='cmpNote cmpTop';
   if(scored){
     const d=B.sc.score-A.sc.score, ahead=d>=5?'B':d<=-5?'A':'';
-    const why=[...new Set(A.sc.parts.rows.map((r,i)=>{const a=lvl(A,i),b=lvl(B,i);return a&&b&&!a.na&&!b.na&&a.v!==b.v&&(b.v>a.v)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
+    const why=[...new Set(cmpNames(A,B).map(name=>{const r={name}, a=lvl(A,name),b=lvl(B,name);return a&&b&&!a.na&&!b.na&&a.v!==b.v&&(b.v>a.v)===(ahead==='B')?cmpShort(r.name):null;}).filter(Boolean))];
     note.textContent=ahead?`${nameOf(ahead==='A'?A:B)} 쪽 점수가 더 높아요.${why.length?'\n다른 점: '+why.join(' · '):''}`:'두 자리 점수가 비슷해요.';
   }else if(!same){
     addRow(lab('물때·물골'),attr(cell('구역이 달라 견줄 수 없어요','cmpV cmpNa'),'aria-colspan','2'));
@@ -11261,7 +11262,8 @@ window.__onBack=()=>{
   if(sel){pointView('none');return true;}
   showMain('today',true);return true;
 };
-$('#favClose').onclick=()=>$('#favPanel').classList.remove('show');
+function favPanelClose(){$('#favPanel').classList.remove('show'); if($('#planPanel').classList.contains('show')){const bases=planBases(), cur=$('#planBase').value; $('#planBase').innerHTML=bases.map(b=>`<option value="${b.k}">${escH(b.n)}</option>`).join(''); $('#planBase').value=bases.some(b=>b.k===cur)?cur:bases[0].k; buildPlan();}}
+$('#favClose').onclick=favPanelClose;
 const favGone={list:[],btn:null};
 // 저장한 자리를 지운 뒤 되돌리기. 떠 있는 동안 이어 지운 것은 어디서 지웠든(목록·별) 모아서 함께 되돌린다
 function favGoneAdd(f,i,next,word,back){
@@ -11279,7 +11281,7 @@ function favGoneAdd(f,i,next,word,back){
   },true);
   favGone.btn=$('#toast .undo');}
 $('#favPanel').addEventListener('click',e=>{
-  if(e.target.id==='favPanel'){$('#favPanel').classList.remove('show');return;}
+  if(e.target.id==='favPanel'){favPanelClose();return;}
   if(e.target.closest('[data-favgo]')){favFromPlan=false; $('#favPanel').classList.remove('show'); showMain('map'); return;}
   const row=e.target.closest('#favList .fav'); if(!row)return;
   const more=row.querySelector('.favMore');
