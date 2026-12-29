@@ -10028,7 +10028,8 @@ function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bak
 async function shareIn(text,choice=null){
   const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
   if(isBak(text)){bakOpenWith(text); return;}
-  if(file){toast(text?'바다흐름지도 백업 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
+  if(file&&/^\uFEFF?"?날짜"?,"?시각"?,/.test(text)){logImportText(text); return;}   // '기록만 표로 내보내기'로 만든 파일을 공유로 받음
+  if(file){toast(text?'바다흐름지도에서 만든 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
   let x=null; try{x=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(x){xferAsk(x); return;}   // 설정·자리 옮기기 링크
   toast('받은 위치를 찾는 중…',15000);
   const seq=++SHARE.seq; SHARE.move=SHARE.hold=null; SHARE.busy=true;

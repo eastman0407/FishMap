@@ -69,6 +69,9 @@ with sync_playwright() as playwright:
     check('B4 지도 앱의 공유 글을 백업으로 보지 않는다', r['isBak'] == [True, True, False, False], r['isBak'])
     r = page.evaluate(r"""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)), raw=__QA.bakMake(); localStorage.setItem('fishmap.favs.v1','[]'); await __QA.shareIn('\u0001file\n'+raw); await w(400);
       const a=[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#bakPreview').textContent.slice(0,10),document.querySelector('#bakChoices').hidden,localStorage.getItem('fishmap.favs.v1')]; window.__onBack(); await __QA.shareIn('\u0001file\n그냥 글'); a.push(document.querySelector('#toast').textContent); return a;}""")
-    check('B5 백업 파일을 앱으로 공유하면 가져오기가 열리고, 고르기 전에는 저장하지 않는다', r[:4] == [True, '저장한 자리 2곳 ', False, '[]'] and '백업 파일이 아니에요' in r[4], r)
+    check('B5 백업 파일을 앱으로 공유하면 가져오기가 열리고, 고르기 전에는 저장하지 않는다', r[:4] == [True, '저장한 자리 2곳 ', False, '[]'] and '만든 파일이 아니에요' in r[4], r)
+    r = page.evaluate(r"""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)); window.__onBack(); window.__onBack(); __QA.saveLog([]);
+      await __QA.shareIn('\u0001file\n\ufeff"날짜","시각","장소","위도","경도","어종"\n"2026-12-20","07:30","삼천포","34.93","128.05","볼락"'); await w(500); return JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').map(x=>x.fish);}""")
+    check('B7 앱에서 내보낸 표 파일을 공유로 받으면 기록이 들어온다', r == ['볼락'], r)
     check('Z 화면 오류 없음', not errors, errors)
     browser.close()
