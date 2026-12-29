@@ -7790,7 +7790,7 @@ const fmtLocal=ms=>{const d=new Date(ms); return `${d.getFullYear()}-${pad2(d.ge
 function photoReset(){if(PHOTO_ST.lost){PHOTO_ST.lost=lostCam=false; try{NATIVE.lostPhotoDone?.();}catch(e){}} PHOTO_ST.seq=(PHOTO_ST.seq||0)+1; PHOTO_ST.thumb=null; PHOTO_ST.manual=false; $('#photoChoose').hidden=false; if(PHOTO_ST.url){try{URL.revokeObjectURL(PHOTO_ST.url);}catch(e){}PHOTO_ST.url=null;} PHOTO_ST.gps=null; PHOTO_ST.places=[]; PHOTO_ST.queue=[]; PHOTO_ST.n=PHOTO_ST.saved=0; PHOTO_ST.last=null; photoDupHide(); photoCountShow();
   $('#photoBody').hidden=true; $('#photoErr').hidden=true; $('#photoFile').value=''; $('#photoThumb').removeAttribute('src');}
 function photoOpen(){localStorage.removeItem(PICK_FOR); photoReset(); $('#photoWay').innerHTML=wayField(fishSession?.way,'id="photoWayV"'); $('#photoPanel').classList.add('show');}
-function photoClose(){endAfterPhoto=0; const left=PHOTO_ST.queue.length-PHOTO_ST.n, done=PHOTO_ST.saved, many=PHOTO_ST.queue.length>1; $('#photoPanel').classList.remove('show'); photoReset();
+function photoClose(){if(endAfterPhoto){endAfterPhoto=0; setPref('endAfterPhoto','0');} const left=PHOTO_ST.queue.length-PHOTO_ST.n, done=PHOTO_ST.saved, many=PHOTO_ST.queue.length>1; $('#photoPanel').classList.remove('show'); photoReset();
   if(many&&left>0)toast(done?`${done}장을 넣었어요\n남은 ${left}장은 넣지 않았어요`:'사진을 넣지 않았어요',3500);}
 const photoDupHide=()=>{$('#photoDup').hidden=true; PHOTO_ST.near=null;};
 function photoCountShow(){const q=PHOTO_ST.queue.length, many=q>1; $('#photoCount').hidden=!many; $('#photoCount').textContent=many?`사진 ${q}장 중 ${Math.min(q,PHOTO_ST.n+1)}번째`:''; $('#photoBack').textContent=many?'건너뛰기':'다시 고르기';}
@@ -11420,7 +11420,7 @@ const riseFocus=()=>{for(const id of ['#riseOk','#riseFold','#risePill']){const 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return; const f=FOLLOW.fix, now=Date.now();
   if(now-(placeMe.at||0)>60000)placeMe.at=0;   // 기록의 '내 위치'로도 쓰지 않는다
   if(RISE.pos&&now-RISE.at>60000)RISE.pos=null;   // 앞 자리로 새 경고를 켜지 않는다(이미 뜬 경고는 riseKeep이 남긴다)
-  if(f?.at&&now-f.at>60000){FOLLOW.fix=null; renderFishLocation();}
+  if(f?.at&&now-f.at>60000){FOLLOW.last=f; FOLLOW.fix=null; renderFishLocation();}
   if(RISE.ev&&RISE.pos&&RISE.ev.ms<=now)riseCheck(RISE.pos[0],RISE.pos[1],true);   // 옆에 더 늦게 잠기는 바위가 있으면 바로 이어서 알린다
   else if(RISE.ev&&!RISE.pos)riseKeep();});   // 내려 둔 사이 시각이 지난 경고가 뒤로가기를 막지 않게 바로 걷는다
 $('#riseFold').onclick=()=>{RISE.mini=true; riseShow(); riseFocus();}; $('#risePill').onclick=()=>{RISE.mini=false; riseShow(); riseFocus();};
@@ -12595,13 +12595,13 @@ $('#restSave').onclick=()=>{
   Object.assign(r,{rest:1,why:on('#restWhy'),fish:on('#restFish')[0]||'',start:p.started});
   if(!saveRest([r,...loadRest()])){toast('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');return;}
   restObsFill(r.t,r.lat,r.lng,r.t);
-  restClose(); fishFinish(); toast('쉬어간 날로 남겼어요');
+  restClose(); if(fishFinish())toast('쉬어간 날로 남겼어요');
 };
 // 관측 수온·기압은 늦게 오므로 먼저 저장하고 채운다(입질 기록과 같은 방식)
 async function restObsFill(t,lat,lng,ms){ if(!CONF.realData)return; const o=await dtObs(lat,lng,null,ms).catch(()=>null); if(!o)return;
   const a=loadRest(), r=a.find(x=>x.t===t); if(!r)return; Object.assign(r,{obsSt:o.st,obsWt:o.wtem,pa:o.atmpr,dpa:o.dp3}); if(saveRest(a)&&document.body.dataset.main==='record')renderRest();}
-let endAfterPhoto=0;   // 끝내다가 '잡은 게 있어요'를 고르면, 기록을 넣은 뒤 마저 끝낸다
-$('#restBite').onclick=()=>{restClose(); photoOpen(); endAfterPhoto=fishSession?.started||0;};
+let endAfterPhoto=+pref('endAfterPhoto','0')||0;   // 끝내다가 '잡은 게 있어요'를 고르면, 기록을 넣은 뒤 마저 끝낸다
+$('#restBite').onclick=()=>{restClose(); photoOpen(); endAfterPhoto=fishSession?.started||0; setPref('endAfterPhoto',String(endAfterPhoto));};
 const restWt=r=>r.wt??r.obsWt;
 // 두 날의 수치 차이만 적는다. 원인이나 '이 자리가 안 맞는다' 같은 결론은 쓰지 않는다
 function restDiff(r,near,log){
@@ -12643,7 +12643,7 @@ $('#fishEnd').onclick=()=>{
   fishEndUndo();
 };
 function fishEndUndo(){
-  const was={...fishSession}, live=alarmsWaiting(was.alarms), off=(was.alarms||[]).some(x=>x.kind!=='hi'&&live.has(x.id)), got=restBites(was); fishFinish();
+  const was={...fishSession}, live=alarmsWaiting(was.alarms), off=(was.alarms||[]).some(x=>x.kind!=='hi'&&live.has(x.id)), got=restBites(was); if(!fishFinish())return;
   toastUndo(off?'낚시를 끝냈어요\n바위 잠김 알림도 꺼졌어요':'낚시를 끝냈어요',()=>{if(fishSession)return false; const now=Date.now();
     const mine=alertHere(was.lat,was.lng)?.items||[];
     was.alarms=(was.alarms||[]).filter(x=>live.has(x.id)&&x.ms>now&&!mine.some(m=>m.kind===x.kind&&m.ms===x.ms&&m.deadline===x.deadline)).map(x=>{const y=scheduleSafetyAlarm(x,x.id,now,Math.max(x.at,now+1000)); return y&&x.from?{...y,from:x.from}:y;}).filter(Boolean);   // 예보를 다시 못 받아도 걸어 두었던 알림은 되살린다
@@ -12652,18 +12652,19 @@ function fishEndUndo(){
   const row=document.createElement('span'); row.className='endRow'; undo.before(row); row.append(b,undo);}
 }
 function fishFinish(){
+  if(!setPref(FISH_SESSION_KEY,'null'))return false;   /* 저장 공간이 차면 다음에 열 때 낚시가 되살아난다 */
   if($('#biteAsk').style.display==='flex')closeBiteAsk();   // 끝낸 낚시의 '어디에 기록할까요'가 남지 않게
   haptic('done');
   const wasFollowing=fishSession.wasFollowing;
   for(const id of Object.values(FISH_ALARM_IDS)){cancelSafetyAlarm(id); try{NATIVE?.dismissAlarm?.(id);}catch(e){}}   /* 끝냈는데 알림창에 '지금 나오세요'가 남지 않게 */
   fishSession=null;
   fishAlertRequest=null;
-  setPref(FISH_SESSION_KEY,'null');
   fishData.gpsTide=fishData.tide=fishData.wind=fishData.rockSeries=fishData.pending=null; fishData.gpsAsk=null;
   if(!wasFollowing)followStop();   // 낚시 중에 직접 끈 따라가기는 다시 켜지 않는다
   if(THEME.torch)torchSet(false);
   showMain('today');
   $(coastPlace(todayLocation())?'#fishStart':'#todayChoose').focus();
+  return true;
 }
 $('#fishBite').onclick=tapOnce(()=>fishBiteHere());
 // 화면을 내려 위의 '몇 시까지 나오세요'가 안 보일 때만 히트 단추 위에 그대로 보인다 (2026-12-28)
@@ -12672,7 +12673,7 @@ function fishLeaveDraw(text){const e=$('#fishLeave'), on=!fishSafeSeen&&$('.fish
 if(window.IntersectionObserver)new IntersectionObserver(l=>{fishSafeSeen=l.at(-1).intersectionRatio>=.95||$('#fishPage').hidden; fishLeaveDraw();},{root:$('#fishPage'),rootMargin:'0px 0px -190px 0px',threshold:[0,.95,1]}).observe($('#fishSafety'));
 function fishBiteHere(extra){
   const hitAt=Date.now();   // 자리를 고르는 동안 시각이 밀리지 않게
-  const p=fishSession, fix=FOLLOW.fix, old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
+  const p=fishSession, fix=FOLLOW.fix||(p.way==='b'&&FOLLOW.on?FOLLOW.last:null), old=fix?Date.now()-(fix.at||0):0;   // 1분 넘게 새 위치가 없으면 '지금 위치'가 아니다. 선상은 10분까지 몇 분 전 위치인지 밝히고 쓴다
   const me=fix&&(old<=60000||p.way==='b'&&old<=600000&&!(fix.ac>RISE.ACC))?fix:null, d=me?distM(p.lat,p.lng,me.lat,me.lng):0;
   const save=(lat,lng,name,said)=>{
     const now=Date.now(), at={lat,lng}, tide=fishTideAt(at,now);
