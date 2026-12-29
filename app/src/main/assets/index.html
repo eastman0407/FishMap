@@ -7225,7 +7225,7 @@ function fltSet(arr){try{localStorage.setItem(FLT_KEY,JSON.stringify(arr));}catc
 function sfSet(v){try{localStorage.setItem(SF_KEY,JSON.stringify(v||''));}catch(e){} renderLog();}
 const FLT_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 function fltLabel(fl){return fl.length?fl[0]+(fl.length>1?` 외 ${fl.length-1}`:''):'';}
-function fltBtn(attr,fl,what,all=''){const on=fl.length>0; return `<button type="button" class="btn fltBtn${on?' on':''}" ${attr} aria-haspopup="dialog" aria-label="${attrH(what+' 필터'+(on?' · '+fl.join(', ')+' 적용 중':' · 전체'))}">${FLT_ICON}<span>${all?(on?escH(fltLabel(fl)):all):`필터${on?' · '+escH(fltLabel(fl)):''}`}</span></button>`;}
+function fltBtn(attr,fl,what,all=''){const on=fl.length>0; return `<button type="button" class="btn fltBtn${on?' on':''}" ${attr} aria-haspopup="dialog" aria-label="${attrH((on?fl.join(', '):all||'필터')+' · '+what+(on?' 필터 적용 중':' 필터'))}">${FLT_ICON}<span>${all?(on?escH(fltLabel(fl)):all):`필터${on?' · '+escH(fltLabel(fl)):''}`}</span></button>`;}
 function mapFltDraw(){const el=$('#mapFishFlt'); if(!el)return; const on=pref('logPins','0')==='1'&&loadLog().length>0; el.hidden=!on; if(on)el.innerHTML=fltBtn('data-fishflt',fltGet(),'지도 기록')+`<div class="fpWB wayPick" role="group" aria-label="지도 기록 낚시 방법">${wayBtns(wayFlt(),WAY_FLT,'data-wayflt')}</div>`;}
 function renderCatchStats(records){
   const dest=$('#catchStats');
@@ -10733,7 +10733,7 @@ function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
   $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 저장한 자리는 더해져요 · 링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); if(box.parentElement!==document.body)document.body.append(box);   // 지도 상자 안에 있으면 다른 탭·창 뒤에 숨는다
-  box.style.display='flex'; window.__xferD=d;
+  box.style.display='flex'; window.__xferD=d; $('#xferNo').focus();
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요','안내');};
   $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인해 주세요\n그 뒤 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferAsk').addEventListener('click',e=>{if(e.target.id==='xferAsk')$('#xferNo').click();});
