@@ -1068,7 +1068,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #favList .fav:active{transform:none;filter:none}
 #favList .fn{display:block;border:0;background:none;color:var(--text);font:inherit;text-align:start;padding:var(--space-1) 0;min-height:44px;cursor:pointer}
 .favDot{width:8px;height:8px;flex:none;border-radius:var(--radius-circle);background:var(--text-muted)}
-.favMore{min-width:44px;font-size:calc(var(--fs-lg)*var(--fs))}
+.favMore{min-width:52px;font-size:calc(var(--fs-lg)*var(--fs));flex-direction:column;gap:2px}.favMoreT{display:block;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));line-height:1.1}
 .favActions:not([hidden]){flex-basis:100%;display:flex;gap:var(--space-2);margin-top:var(--space-1)}.favActions{flex-wrap:wrap}.favActions .btn,#favPanel .namebox .btn{flex:1 0 auto}#favPanel .namebox{flex-wrap:wrap}
 #favList .fn small:not(.favMemo){display:block}
 .favActions .btn{min-width:44px;min-height:44px}
@@ -1212,6 +1212,7 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
 i[style*=tide-spring]{width:24px!important}i[style*=tide-mid]{width:15px!important}i[style*=tide-neap]{width:7px!important}
 .pc em{display:flex}.fishmapIcon.sunIcon{width:16px;height:16px}
 .pc.we .dn{color:var(--danger-calendar)}.pc.today{border:2px solid var(--accent)}.pc.on{border:2px solid var(--status-score);background:var(--panel-highlight)}
+.pc.on,.pc.on.today{border:2px solid var(--accent);background:var(--accent)}.pc.on :is(.dn,.ml,em),.pc.we.on .dn{color:var(--on-accent)}
 .pc.nf{opacity:.72}.pc:disabled{opacity:.3;cursor:default}
 .pday{margin-top:var(--space-3);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-3)}.pday h4{margin:0;font-size:calc(var(--fs-title)*var(--fs))}.pday h4 small{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-left:var(--space-1)}.pday .sub{font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-top:var(--space-hair)}
 .pday .win{margin-top:var(--space-2);background:var(--panel-forecast);border-radius:var(--radius-md);padding:var(--space-2) var(--space-2)}.pday .win b{font-size:calc(var(--fs-lg)*var(--fs));font-variant-numeric:tabular-nums}.pday .win small{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -1626,7 +1627,7 @@ html[data-fs=l] #fCard .fc-h .co{line-height:1.42;white-space:normal;overflow-wr
 #fishQuick{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}#fishQuick[hidden]{display:none}#fishQuick small{flex:1 0 100%;font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)}#fishQuick .todayButton{flex:1 1 0;min-width:max-content;min-height:48px;padding:0 var(--space-3);margin:0}
 #fishSlack{white-space:nowrap}
 .cmpNote{margin:var(--space-2) 0 0;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--panel-highlight);font-weight:650}
-.cmpSafe{white-space:pre-line;margin:var(--space-2) 0 0;padding-inline-start:var(--space-3);border-inline-start:3px solid var(--danger);color:var(--text);font-size:calc(var(--fs-body)*var(--fs))}
+.cmpSafe{white-space:pre-line;margin:var(--space-2) 0 0;padding:var(--space-1) var(--space-3);border:1px solid var(--danger);border-inline-start-width:6px;border-radius:var(--radius-md);color:var(--text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs))}
 /* 오늘과 기록은 같은 아래 탭을 쓰고, 지도는 기존 화면을 유지한다. */
 body{--main-nav-h:calc(61px + env(safe-area-inset-bottom))}
 /* 문구는 단어 중간에서 꺾지 않는다. 띄어쓰기 없는 긴 글(주소·키)만 잘라 넘긴다. */
@@ -1698,6 +1699,7 @@ button,input,select,textarea{font-family:inherit}   /* 단추만 다른 글꼴�
 .recChip[hidden]{display:none}.mapbox.sheeton .recChip{visibility:hidden}
 .recChip .btn{min-height:44px;border:0;border-radius:0;background:none;padding:0 var(--space-3);white-space:nowrap}
 .recChip .btn+.btn{border-left:1px solid var(--line);color:var(--text-muted)}
+.recChip #recChipList{background:var(--accent);color:var(--on-accent);border-radius:inherit;font-weight:700}
 @media(prefers-reduced-motion:reduce){.mapBackToday{transition:none}}
 .todayHero{border-color:var(--line-control-contrast)}
 .todayHero .todayRow{flex-wrap:wrap;align-items:baseline}
@@ -2127,6 +2129,15 @@ html:not([data-fs=l]) #mapTime #mnSpd:not(.pending)::before{content:'유속 ';fo
 /* 이번 주: 달력(고르기)과 고른 날(읽기)을 상자로 나눈다 */
 #weekBody .weekDay{border:1px solid var(--line-control-contrast);border-radius:var(--radius-lg);padding:var(--space-2);margin-top:var(--space-2);background:var(--panel)}
 #weekBody .weekDay .weekSec{margin-top:0}
+#sinkerBox{margin-top:var(--space-2);border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);padding:0 var(--space-2)}
+#sinkerBox[open]{padding-bottom:var(--space-2)}
+#sinkerBox summary{min-height:44px;align-content:center;font-weight:700;cursor:pointer}#sinkerBox summary small{margin-left:var(--space-2);color:var(--text-muted);font-weight:400}
+#sinkerList{list-style:none;margin:0;padding:0}
+#sinkerList li{display:grid;grid-template-columns:1fr auto 5.6em auto;align-items:center;gap:var(--space-1);border-top:1px solid var(--line);padding:var(--space-1) 0}
+#sinkerList small{margin-left:var(--space-1);color:var(--text-muted)}#sinkerList .btn{min-height:44px;padding-inline:var(--space-2)}
+.sinkerAdd{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.sinkerAdd label{display:flex;align-items:center;gap:var(--space-1)}.sinkerAdd input{width:4.6em;min-height:44px}.sinkerAdd .btn{min-height:44px;margin-left:auto}
+#redAll{font-weight:700}
 .taxL{stroke:var(--line-control-contrast);stroke-width:1;opacity:.4}
 svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weight:600;stroke:none}
 #pinPop .fc-a [data-a=sel]{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
@@ -2592,7 +2603,13 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><span style="font-size:calc(var(--fs-title)*var(--fs))"><span data-chart-icon="waves"></span> 물때 이름 <small style="color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))"><br>같은 날도 방식에 따라 이름이 달라요.<br>자동: 서해 7물식, 그 밖 8물식</small></span><div class="tseg" id="mulSeg" role="group" aria-label="물때 이름"><button class="btn btn--secondary" data-m="auto">자동</button><button class="btn btn--secondary" data-m="7">7물식</button><button class="btn btn--secondary" data-m="8">8물식</button></div></div>
     <div class="namebox" style="align-items:center"><label for="currentDisplayUnit" style="flex:1">유속 단위</label><select id="currentDisplayUnit"><option value="m/s">m/s</option><option value="km/h">km/h</option><option value="kn">노트(kn)</option></select></div>
     <div class="namebox" style="margin-top:var(--space-3);align-items:center"><label for="redKn" style="font-size:calc(var(--fs-title)*var(--fs));flex:1">낚시하기 어려운 유속</label><button type="button" class="helpI" data-help="hard" aria-haspopup="dialog" aria-label="낚시하기 어려운 유속 도움말"></button><!-- C-05-2: 색 이름을 박지 않는다 — 띠 끝 색이 모드마다 다르다(어둡게·밝게는 진빨강, 밤낚시는 연노랑). 어느 색인지는 지도 범례가 그때그때 알려 준다 --><input id="redKn" type="number" step="0.01" style="width:80px;flex:none"> <span id="redUnit" style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">m/s</span></div>
+    <p class="hint" id="redAll"></p>
     <p class="hint">이 유속부터 지도 색 띠의 마지막 색이에요.</p>
+    <details class="sinker" id="sinkerBox"><summary>내 봉돌 기준<small id="sinkerCount"></small></summary>
+      <p class="hint">봉돌이 밀리기 시작한 유속을 적어 두세요.<br>줄 굵기·수심에 따라 달라요.</p>
+      <ul id="sinkerList"></ul>
+      <div class="sinkerAdd"><label>봉돌<input type="number" id="sinkerHo" min="1" max="200" step="1" inputmode="numeric">호</label><label>유속<input type="number" id="sinkerSp" min="0" step="0.01" inputmode="decimal"><span id="sinkerUnit"></span></label><button type="button" class="btn" id="sinkerSave">적기</button></div>
+    </details>
     <h4 class="setT">기록과 백업</h4>
     <div class="namebox" style="align-items:center"><label class="zoomSetting"><input type="checkbox" id="patEstChk"> 짐작한 들물·날물도 세기</label><button type="button" class="helpI" data-help="est" aria-haspopup="dialog" aria-label="짐작한 들물·날물도 세기 도움말"></button></div>
     <div class="sgroups">
@@ -4033,7 +4050,30 @@ function syncSpeedSettings(){
   input.min=speedNumber(1.2);
   input.max=speedNumber(3);
   input.value=speedNumber(RED.kn);
+  drawSinkers();
 }
+// 내 봉돌 기준 (2026-12-29 사용자 요청): 앱은 값을 지어내지 않고, 낚시꾼이 적은 것을 고른 단위로 보여 준다. 속도는 노트로 저장. 1호 = 3.75g.
+const sinkerRows=()=>{try{const a=JSON.parse(pref('sinkerRows','[]')); return Array.isArray(a)?a.filter(r=>r&&r.ho>0&&r.kn>0):[];}catch(e){return [];}};
+function drawSinkers(){
+  const all=Object.values(currentUnits).map(u=>(RED.kn*u.factor).toFixed(u.digits)+' '+u.label).join(' = ');
+  $('#redAll').textContent=all;
+  $('#sinkerUnit').textContent=currentUnitLabel();
+  const rows=sinkerRows();
+  $('#sinkerCount').textContent=rows.length?`${rows.length}개`:'';
+  $('#sinkerList').innerHTML=rows.map(r=>`<li><span><b>${r.ho}호</b><small>${+(r.ho*3.75).toFixed(2)}g</small></span><b>${spdText(r.kn)}</b>${r.kn>=1.2&&r.kn<=3?`<button type="button" class="btn" data-sk-use="${r.ho}" aria-label="${r.ho}호 값을 어려운 유속으로">기준으로</button>`:'<i></i>'}<button type="button" class="btn" data-sk-del="${r.ho}" aria-label="${r.ho}호 지우기">지우기</button></li>`).join('');
+}
+$('#sinkerSave').onclick=()=>{
+  const ho=Math.round($('#sinkerHo').valueAsNumber), sp=$('#sinkerSp').valueAsNumber;
+  if(!(ho>0&&ho<=200&&sp>0)){toast('봉돌 호수와 유속을 적어 주세요',2500);return;}
+  setPref('sinkerRows',JSON.stringify([...sinkerRows().filter(r=>r.ho!==ho),{ho,kn:sp/currentFactor()}].sort((a,b)=>a.ho-b.ho)));
+  $('#sinkerHo').value=$('#sinkerSp').value=''; drawSinkers();
+};
+$('#sinkerList').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.skDel){setPref('sinkerRows',JSON.stringify(sinkerRows().filter(r=>r.ho!==+b.dataset.skDel))); drawSinkers(); return;}
+  const r=sinkerRows().find(x=>x.ho===+b.dataset.skUse); if(!r)return;
+  $('#redKn').value=speedNumber(r.kn); $('#redKn').onchange();
+};
 function redBreaks(R){return [0.3,0.6,1.0,1.0+(R-1)*0.4,1.0+(R-1)*0.7,R];}
 const VIEW={breaks:redBreaks(2.0)};
 const bucket=v=>{const B=VIEW.breaks;for(let k=0;k<B.length;k++)if(v<B[k])return k;return B.length;};
@@ -10140,7 +10180,7 @@ function renderFavList(){
   const a=loadFavs(), cx=favCtx();
   $('#favList').innerHTML=a.length?a.map((f,i)=>{
     const r=favRow(f,cx), name=r.name;
-    return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${r.dot}></span><button type="button" class="fn" data-fav-open>${r.text}</button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">${uiI('dots')}</button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn" data-fav-edit>이름·메모 고치기</button><button type="button" class="btn" data-del="${i}">지우기</button></div></div>`;}).join('')
+    return `<div class="fav" data-i="${i}"><span class="favDot" aria-hidden="true"${r.dot}></span><button type="button" class="fn" data-fav-open>${r.text}</button><button type="button" class="btn btn--ghost favMore" aria-label="${name.replace(/"/g,'&quot;')} 더보기" aria-expanded="false" aria-controls="favActions${i}">${uiI('dots')}<span class="favMoreT">관리</span></button><div class="favActions" id="favActions${i}" hidden><button type="button" class="btn" data-fav-edit>이름·메모 고치기</button><button type="button" class="btn" data-del="${i}">지우기</button></div></div>`;}).join('')
     :'<div class="empty">아직 저장한 자리가 없어요.<br>지도에서 자리를 누른 뒤 ☆을 눌러 주세요.<button type="button" class="btn btn--primary" data-favgo>지도에서 고르기</button></div>';
 }
 let favFromPlan=false;
@@ -10290,7 +10330,7 @@ $('#compareClear').onclick=()=>{const was=comparePoints.splice(0); compareRun++;
   toastUndo('비교를 비웠어요',()=>{const now=comparePoints.splice(0); comparePoints.push(...[...was,...now.filter(p=>!was.some(w=>cmpSame(w,p)))].slice(-2)); compareLabel();});};
 $('#comparePanel').onclick=e=>{if(e.target.id==='comparePanel')$('#compareClose').click();};
 const BAK_PRIVATE=new Set(['dataKey','romsUrl','vworldKey','nifsKey']);
-const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn','fishTarget','fishWay','todayPlaceV1','recKm','recBasis','fishWB','fishingSpotsOn','rockSpotsOn','bwSpotsOn','portSpotsOn','banRiskOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY,'fishmap.rest.v1','fishmap.floors.v1'];
+const BAK_PREFIX='바다흐름지도-백업:', BAK_PREFS=['theme','fontScale','nightOn','mulSys','dataKey','romsUrl','vworldKey','nifsKey','dirIsFrom','field_dir','field_speed','redKn','sinkerRows','rockOn','simMode','tidalOn','windOn','logPins','alertLead','recSgg','todaySgg','todayRecentPlacesV1','speedUnit','currentDisplayUnit','tideMode','cfOn','depthOn','preCalcOn','divfOn','banOn','tideSt2','cfSt1','recKinds','islOv','recSort','sstOn','zoomButtons','haptic','patEst','patOn','fishTarget','fishWay','todayPlaceV1','recKm','recBasis','fishWB','fishingSpotsOn','rockSpotsOn','bwSpotsOn','portSpotsOn','banRiskOn'], BAK_LS=['fishmap.favs.v1','fishmap.log.v1',TRIP_KEY,'fishmap.rest.v1','fishmap.floors.v1'];
 function bakMake(){const P={},S={};for(const k of BAK_PREFS){if(BAK_PRIVATE.has(k))continue;const v=pref(k,null);if(v!=null&&v!=='')P[k]=v;}for(const k of BAK_LS){try{const v=localStorage.getItem(k);if(v)S[k]=v;}catch(e){}}
   const ph={}, m=phLoad(); for(const r of loadLog()){const d=phGet(m,r); if(BAK_PHOTO.test(d))ph[logKey(r)]=d;}
   return BAK_PREFIX+JSON.stringify({v:1,at:new Date().toISOString(),from:NATIVE?'app':'web',prefs:P,ls:S,ph});}
