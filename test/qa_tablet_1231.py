@@ -26,6 +26,10 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{const mid=e=>{const q=document.createRange(); q.selectNodeContents(e); const b=q.getBoundingClientRect(); return b.top+b.height/2;}, rows={};
       for(const c of document.querySelectorAll('#planDay .chip')){const k=Math.round(c.getBoundingClientRect().top/12); (rows[k]||=[]).push(mid(c));} return Object.values(rows).map(a=>Math.round((Math.max(...a)-Math.min(...a))*10)/10);}""")
     check('날짜별 칩의 글 높이가 나란함', r and max(r) <= 1.5, r)
+    # 이번 주 보기 카드 제목: 물때 이름과 세기가 같은 말이면 한 번만
+    page.evaluate("()=>{document.querySelector('#planPanel').classList.remove('show'); document.querySelector('[data-main-tab=today]').click(); document.querySelector('#todayWeek').click();}"); page.wait_for_function("()=>document.querySelector('#weekBody [data-wi]')", timeout=9000)
+    r = page.evaluate("""()=>{const W=__QA.WEEK, d=W.cur.days[W.sel], keep=[d.md.name,d.str], out=[]; for(const [n,t] of [['조금','조금 쪽 · 물살 약함'],['7물','사리 쪽 · 물살 셈']]){d.md.name=n; d.str=t; document.querySelector(`#weekBody [data-wi="${W.sel}"]`).click(); out.push(document.querySelector('.weekSec').textContent);} [d.md.name,d.str]=keep; return out;}""")
+    check('이번 주 카드 제목에 같은 말이 겹치지 않음', '조금 · 조금' not in r[0] and '· 조금' in r[0] and '7물 · 사리 쪽' in r[1], r)
     check('오류 없음', not errors, errors[:3])
     print(f'결과 {ok}/{ok + fail}'); browser.close()
 raise SystemExit(1 if fail else 0)

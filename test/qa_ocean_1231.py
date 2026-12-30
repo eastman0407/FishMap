@@ -90,7 +90,8 @@ with sync_playwright() as playwright:
       return [...e.querySelectorAll('.weekTop button')].map(b=>[b.querySelector('.sc').textContent,b.querySelector('.ocC')?.className,b.querySelector('.ocC')?.textContent]);}""")
     check('점수 높은 날에 바람·파도', len(r) == 2 and r[0][0] == '62점' and all(x[1] and x[2].startswith('앞바다 바람 ') and '파도 ' in x[2] for x in r), r)
     r = page.evaluate("""async()=>{const t=__QA.tideDay(), W=__QA.WEEK, out=[]; for(const b of [...document.querySelectorAll('#weekBody [data-wi]:not([disabled])')]){const i=+b.dataset.wi; document.querySelector(`#weekBody [data-wi="${i}"]`).click(); await new Promise(r=>setTimeout(r,120));
-      out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>x.textContent));} return out;}""")
+      out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>x.textContent).concat(document.querySelector('#weekBody .weekDay>.wv')?.textContent||''));} return out;}""")
+    check('기상청 값이 있는 날은 앞바다 값을 칩으로 함께, 없는 날은 한 번만', all(('앞바다' in x[0]) != x[2].startswith('앞바다 바람') for x in r) and any(x[2] for x in r) and any(not x[2] for x in r), r)
     check('예보 기간 밖이라고 하지 않고 앞바다 값', r and all(x and '기간 밖' not in x[0] and '못 받음' not in x[0] and '기간 밖' not in x[1] and '못 받음' not in x[1] for x in r), r)
     # 표 모양: 제목이 칸 가운데에 서고, 글자 크기 설정을 따라 커지며, 좁은 폭에서도 넘치지 않는다
     size = {}
@@ -131,6 +132,26 @@ with sync_playwright() as playwright:
       __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
       await new Promise(r=>setTimeout(r,6000)); const b=document.querySelector('#weekBody'); AndroidBridge.httpGet=real; return [!!b.querySelector('[data-wi]'),b.querySelectorAll('.ocBox').length,b.querySelectorAll('.ocR').length,b.innerText.slice(0,60)];}""")
     check('조석을 못 받아도 바람·파도 표', r[0] is False and r[1] == 1 and r[2] > 5, r)
+    # 상의 162: 늦게 온 응답, 먼저 받은 표 남기기, 통신이 돌아왔을 때, 자정, 너울 간격
+    r = page.evaluate("""async()=>{const real=window.fetch, q=[]; window.fetch=(u,o)=>String(u).includes('/ocean/point')?new Promise(r=>q.push({u:String(u),done:d=>r(new Response(JSON.stringify(d),{status:200}))})):real(u,o);
+      const O=__QA.OCEAN, A={lat:35.1,lng:129.1}, B={lat:35.2,lng:129.2}, hours=[0,3,6], cyc=new Date(Date.now()-36e5).toISOString(), pt=v=>({cycle:cyc,hours,wind:{u:[v,v,v],v:[0,0,0],gust:[v,v,v]},wave:null}), w=()=>new Promise(r=>setTimeout(r,30)), out={}; let drawn=[];
+      O.at=0; O.key=''; const n0=q.length; __QA.oceanLoad(A,()=>drawn.push('A1'),false); __QA.oceanLoad(B,()=>drawn.push('B')); __QA.oceanLoad(A,()=>drawn.push('A2'),false); await w();
+      q[n0].done(pt(1)); await w(); out.early=[drawn.slice(),O.data&&O.data.wind.u[0]]; q[n0+2].done(pt(3)); await w(); q[n0+1].done(pt(2)); await w(); out.late=[drawn.slice(),O.data.wind.u[0]];
+      localStorage.removeItem('oceanLast'); __QA.oceanLoad(A,()=>{},false); out.notKept=localStorage.getItem('oceanLast'); __QA.oceanLoad(A,()=>{}); out.kept=JSON.parse(localStorage.getItem('oceanLast')||'{}').key;
+      localStorage.removeItem('oceanLast'); O.at=0; O.key=''; const n1=q.length; __QA.oceanLoad(A,()=>{},false); __QA.oceanLoad(A,()=>{}); await w(); q[n1].done(pt(4)); await w(); out.joined=JSON.parse(localStorage.getItem('oceanLast')||'{}').data?.wind.u[0];
+      window.fetch=real; return out;}""")
+    check('자리를 옮겼다 돌아오면 늦은 응답은 버림', r['early'] == [[], None] and r['late'] == [['A2'], 3], r)
+    check('출조 도우미가 먼저 받은 표도 이번 주 보기에서 쓰면 남김', r['notKept'] is None and r['kept'] and r['joined'] == 4, r)
+    r = page.evaluate("""async()=>{const real=window.fetch, O=__QA.OCEAN; let bad=true, n=0; window.fetch=(u,o)=>String(u).includes('/ocean/point')?(n++,bad?Promise.reject(new Error('끊김')):real(u,o)):real(u,o);
+      localStorage.removeItem('oceanLast'); O.at=0; O.key=''; document.querySelector('#weekClose').click(); __QA.saveTodayPlace({lat:34.927,lng:128.071,name:'삼천포항'}); __QA.WEEK.cache.clear(); document.querySelector('#todayWeek').click(); await new Promise(r=>setTimeout(r,2500));
+      const b=document.querySelector('#weekBody'), out=[b.querySelector('.ocBox')?.innerText||'']; __QA.oceanAgain(); out.push(n); bad=false; window.dispatchEvent(new Event('online')); await new Promise(r=>setTimeout(r,2500)); out.push(b.querySelectorAll('.ocR').length,n); __QA.oceanAgain(true); out.push(n); window.fetch=real; return out;}""")
+    check('통신이 돌아오면 열린 화면의 표를 다시 받음', '받지 못했어요' in r[0] and r[1] == 1 and r[2] > 5 and r[3] == 2 and r[4] == 2, r)
+    r = page.evaluate("""([d,p])=>{const O=__QA.OCEAN, k=[O.key,O.data], b=Date.parse(d.cycle); O.key=`${p.lat.toFixed(2)},${p.lng.toFixed(2)}`; const i=d.hours.indexOf(3); O.data={...d,wave:{...d.wave,swell:d.hours.map(h=>h>=3?2:1),swellT:d.hours.map(h=>h>=3?12:6)}};
+      const x=__QA.oceanWin(p,{s:b,t:b+36e5}); [O.key,O.data]=k; return x&&[x.swell,x.swellT];}""", [point, place])
+    check('너울 간격도 승부시간 안의 값', r and 1.2 < r[0] < 1.5 and 7 <= r[1] <= 9, r)
+    r = page.evaluate("""async()=>{document.querySelector('#weekClose').click(); document.querySelector('[data-main-tab=map]').click(); document.querySelector('#planBtn').click(); await new Promise(r=>setTimeout(r,1500)); document.querySelector('.ptabs [data-tab=plan]').click(); await new Promise(r=>setTimeout(r,300));
+      const cal=document.querySelector('#planCal'); cal.dataset.old='1'; cal.firstElementChild.dataset.old='1'; __QA.renderPlanDay(); const same=!!cal.querySelector('[data-old]'); __QA.PLAN.drawn-=864e5; __QA.renderPlanDay(); return [same,!!cal.querySelector('[data-old]'),!!document.querySelector('#planDay .pday')];}""")
+    check('자정을 넘기면 날짜 카드와 달력을 함께 다시 그림', r == [True, False, True], r)
     check('오류 없음', not errors, str(errors[:3]))
     print(f'결과 {ok}/{ok+fail}')
     browser.close()

@@ -1804,7 +1804,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .weekTop button+button{margin-top:var(--space-2)}
 .weekTop button b{font-size:calc(var(--fs-body)*var(--fs))}
 .weekTop button .sc{margin-left:auto;font-weight:800;color:var(--accent)}
-.weekTop button .wv{flex:0 0 100%;display:flex}.weekTop button .wv .ocC{display:inline-block;padding:3px 8px;font-size:calc(14px*var(--fs))}
+.wv{display:flex}.wv .ocC{display:inline-block;padding:3px 8px;font-size:calc(14px*var(--fs))}.weekTop button .wv{flex:0 0 100%}#weekBody .weekDay>.wv{margin-top:var(--space-2)}#weekBody .weekDay>.wv+.todayNote{margin-top:var(--space-1)}
 .fishPrimary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 #todayFind .todayButton,.forecastKey .todayButton{margin-top:8px}
 #todayFind .todayButton{display:block;width:100%}
@@ -7149,7 +7149,7 @@ function planWx(b){
 }
 function renderPlan(){
   const R=PLAN.res, C=$('#planCal'); if(!R){C.innerHTML='';$('#planDay').innerHTML='';return;}
-  const today=tideDay(), b=R.base, fe=RD.times.length?RD.times[RD.times.length-1]:0; PLAN.face=seaDir(b.la,b.lo);
+  const today=PLAN.drawn=tideDay(), b=R.base, fe=RD.times.length?RD.times[RD.times.length-1]:0; PLAN.face=seaDir(b.la,b.lo);
   $('#planSub').innerHTML=[`${R.st.bed?`기준항 ${R.st.n} 값을 이 자리에 맞게 보정`:`${R.st.n} 관측소 기준${R.st.km>=1?` (약 ${R.st.km.toFixed(0)}km)`:''}`}`,isWestSea(b.la,b.lo)?'7물때식':'8물때식'].map(x=>`<span class="nwi">${escH(x)}</span>`).join(' · ');
   if(PLAN.sel==null||!R.days[PLAN.sel]||R.days[PLAN.sel].d<today)PLAN.sel=Math.max(0,R.days.findIndex(d=>d.d===today));
   C.innerHTML=R.days.map((d,i)=>{const k=Math.round((d.d-today)/DAY), dt=new Date(d.d), we=dt.getDay()===0||dt.getDay()===6, gold=planStar(d);
@@ -7162,6 +7162,7 @@ function renderPlan(){
 const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Math.abs(x.ms-d.sun.set)<=30*60000);
 const recLast=()=>{const d=new Date(tideDay()+6*DAY+DAY/2); return `${d.getMonth()+1}/${d.getDate()}`;};   // 자리 추천을 볼 수 있는 마지막 날
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
+  if(PLAN.drawn&&PLAN.drawn!==tideDay()){renderPlan();return;}   // 날짜가 바뀌었으면 달력부터 다시. 카드만 그리면 달력이 어제에 머문다
   daySpill(R.days,d,R.prev); PLAN.sig=planSig(d);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
   // 대표 승부시간은 '이번 주 보기'와 같은 함수로 고른다. 따로 고르면 같은 날에 두 화면이 다른 시간을 권한다
@@ -13305,31 +13306,37 @@ function weekTopHTML(res,days,today,now){
   return `<section class="weekTop" aria-label="점수 높은 날"><h4>점수 높은 날</h4>${top.map(r=>`<button type="button" data-wi="${res.days.indexOf(r.d)}"><b>${r.d.d===today?'오늘':dstr(r.d.d)}</b><span>${todayWinTime(r.b.win,r.d.d)}</span><span class="sc">${r.b.score}점</span>${oceanWinHTML(res.place,r.b.win)}</button>`).join('')}</section>`;
 }
 /* 바람·파도 10일 (NOAA 예보를 우리 서버에서 받는다). 빨강은 풍랑주의보 기준값(바람 14m/s·파도 3m), 노랑은 그 아래 거친 바다. 값이 빠진 칸은 색을 칠하지 않는다 */
-const OCEAN={key:'',at:0,data:null,busy:false,wait:[]};
+const OCEAN={key:'',at:0,data:null,busy:false,wait:[],keep:false,req:0,old:false,again:null};
+function oceanSave(){try{localStorage.setItem('oceanLast',JSON.stringify({key:OCEAN.key,data:OCEAN.data}));}catch(e){}}
 const oceanAge=d=>(Date.now()-Date.parse(d.cycle))/3600e3;   // 예보 기준 시각에서 지난 시간
 const oceanKey=p=>`${p.lat.toFixed(2)},${p.lng.toFixed(2)}`;
 async function oceanLoad(place,redraw,keep=true){   // keep: 통신이 끊겼을 때 보일 마지막 표로 남길지(출조 도우미는 다른 자리라 남기지 않는다)
-  const key=oceanKey(place);
-  if(OCEAN.key===key&&OCEAN.busy){OCEAN.wait.push(redraw); return;}   // 받는 중이면 끝날 때 함께 다시 그린다
-  if(OCEAN.key===key&&(Date.now()-OCEAN.at<(OCEAN.data?1800e3:60e3)))return;
-  Object.assign(OCEAN,{key,busy:true,data:null,wait:[redraw]});
+  const key=oceanKey(place); OCEAN.again=()=>oceanLoad(place,redraw,keep);
+  if(OCEAN.key===key&&OCEAN.busy){OCEAN.wait.push(redraw); OCEAN.keep||=keep; return;}   // 받는 중이면 끝날 때 함께 다시 그린다
+  if(OCEAN.key===key&&(Date.now()-OCEAN.at<(OCEAN.data?1800e3:60e3))){if(keep&&!OCEAN.keep&&OCEAN.data){OCEAN.keep=true; oceanSave();} return;}   // 출조 도우미가 먼저 받은 표도 이번 주 보기에서 쓰면 남긴다
+  const req=++OCEAN.req; Object.assign(OCEAN,{key,busy:true,data:null,wait:[redraw],keep});
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
   let data=null;
   if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/point?lat=${place.lat.toFixed(2)}&lon=${place.lng.toFixed(2)}`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
   clearTimeout(tm);
-  if(OCEAN.key!==key)return;
-  let at=Date.now();
-  if(data){if(keep)try{localStorage.setItem('oceanLast',JSON.stringify({key,data}));}catch(e){}}
-  else{const old=jparse(localStorage.getItem('oceanLast'),null); if(old&&old.key===key&&Array.isArray(old.data?.hours)&&oceanAge(old.data)<72){data=old.data; at-=1740e3;}}   // 통신이 끊겨도 마지막 표를 보인다. 1분 뒤 다시 받아 본다
+  if(OCEAN.req!==req)return;   // 자리를 옮겼다 돌아온 사이의 늦은 응답은 버린다
+  let at=Date.now(), old=null; const fresh=!!data;
+  if(!data){old=jparse(localStorage.getItem('oceanLast'),null); if(old&&old.key===key&&Array.isArray(old.data?.hours)&&oceanAge(old.data)<72){data=old.data; at-=1740e3;}}   // 통신이 끊겨도 마지막 표를 보인다. 1분 뒤 다시 받아 본다
   if(data&&!(oceanAge(data)<72))data=null;   // 사흘 넘은 예보는 보이지 않는다
-  const wait=OCEAN.wait; Object.assign(OCEAN,{busy:false,at,data,wait:[]});
+  const wait=OCEAN.wait; Object.assign(OCEAN,{busy:false,at,data,old:!fresh,wait:[]}); if(fresh&&data&&OCEAN.keep)oceanSave();
   for(const f of wait)f();
+}
+// 못 받았거나 지난 표를 보이는 동안, 그 화면이 열려 있으면 다시 받는다. now: 통신이 막 돌아왔을 때는 1분을 기다리지 않는다
+function oceanAgain(now){
+  if(!OCEAN.old||OCEAN.busy||!OCEAN.again||document.hidden||!['#weekPanel','#planPanel'].some(q=>$(q).classList.contains('show')))return;
+  if(!now&&(navigator.onLine===false||Date.now()-OCEAN.at<(OCEAN.data?1800e3:60e3)))return;
+  OCEAN.at=0; OCEAN.again();
 }
 // d0(그날 0시)부터 from~to시 사이의 가장 센 바람·돌풍·파도
 function oceanSpan(d,d0,from,to){
   const base=Date.parse(d.cycle), a=d0+from*3600e3, b=d0+to*3600e3, out={wind:null,gust:null,hs:null,swell:null,swellT:null};
   const max=(k,v)=>{if(v!=null&&(out[k]==null||v>out[k]))out[k]=v;};
-  d.hours.forEach((h,i)=>{const t=base+h*3600e3; if(t<a||t>b||t===b&&(to===12||to===18))return;   // 정오는 오후에만, 18시는 밤에만
+  d.hours.forEach((h,i)=>{const t=base+h*3600e3; if(t<a||t>b||t===b&&(to===12||to===18))return;   // 정오는 오후에만, 18시는 밤에만. 자정 값은 보일 다른 칸이 없어 그날 밤에 넣는다
     if(d.wind){const u=d.wind.u[i], v=d.wind.v[i]; if(u!=null&&v!=null)max('wind',Math.hypot(u,v)); max('gust',d.wind.gust[i]);}
     if(d.wave){max('hs',d.wave.hs[i]); const sw=d.wave.swell?.[i]; if(sw!=null&&(out.swell==null||sw>out.swell)){out.swell=sw; out.swellT=d.wave.swellT?.[i]??null;}}});
   return out;
@@ -13355,7 +13362,7 @@ function oceanWin(place,win){
   const a=(win.s-base)/3600e3, b=(win.t-base)/3600e3;
   for(const h of [a,...H.filter(x=>x>a&&x<b),b]){
     for(const [k,f] of [['wind',wind],['gust',gust],['hs',hs]]){const v=mix(f,h); if(v!=null&&(out[k]==null||v>out[k]))out[k]=v;}
-    const v=mix(sw,h); if(v!=null&&(out.swell==null||v>out.swell)){out.swell=v; const i=H.findIndex(x=>x>=h); out.swellT=d.wave.swellT?.[i]??null;}}
+    const v=mix(sw,h); if(v!=null&&(out.swell==null||v>out.swell)){out.swell=v; out.swellT=mix(i=>d.wave.swellT?.[i]??null,h);}}
   return out;
 }
 function oceanWinHTML(place,win){
@@ -13382,7 +13389,7 @@ function weekDraw(place,res){
     const cls=['pc',d.str.startsWith('사리')?'s':d.str.startsWith('조금')?'w':d.str?'m':'',k===0?'today':'',base+j===i?'on':'',we?'we':'',(d.wins?.length?!d.wins.some(w=>(w.s+w.t)/2<=fe):d.d+DAY/2>fe)?'nf':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-wi="${base+j}" ${k<0?'disabled':''} aria-label="${dstr(d.d)} ${d.md.name}${d.str&&!d.str.startsWith(d.md.name)?' '+d.str:''}${gold&&k>=0?' 해뜰녘·해질녘 겹침':''}" aria-pressed="${base+j===i}"><span class="dn">${dt.getDate()}</span><span class="ml">${k<0?'':d.md.name}</span>${gold&&k>=0?`<em>${SUN_ICON}</em>`:''}${k<0?'':'<i class="bar"></i>'}</button>`;}).join('');
   const k=Math.round((day.d-today)/DAY), best=weekBest(res,day,now), win=best?.win; WEEK.shown=k===0?weekWinKey(win,now):null; WEEK.flow=flowKey();
-  const label=`${dstr(day.d)} · ${day.md.name}${day.str?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차\u00a0${day.rg.toFixed(1)}m`:''}`;
+  const label=`${dstr(day.d)} · ${day.md.name}${day.str&&!day.str.startsWith(day.md.name)?` · ${day.str.split(' · ')[0]}`:''}${day.rg!=null?` · 조차\u00a0${day.rg.toFixed(1)}m`:''}`;
   let main='';
   if(win){
     const mid=(win.s+win.t)/2, th=(mid-t0.getTime())/3600e3;
@@ -13390,6 +13397,7 @@ function weekDraw(place,res){
     const wv=weekInRange(c.wx,mid)?wxAt(th,c.wx)?.wav:null;
     const tp=weekInRange({times:RD.times},mid)?wtV(place.lat,place.lng,th):null;
     const warn=weekWarn(c,place,win), sea=oceanWin(place,win);   // sea: 기상청 예보 기간 밖이면 이 값을 '앞바다'로 보인다
+    const seaChip=wind||wv!=null?oceanWinHTML(place,win):'';   // 기상청 값은 항구 쪽이라 앞바다 값을 색으로 함께 보인다. 기상청 값이 없는 날은 바람·파도 칸이 앞바다 값이다
     const sc=best.score, parts=sc!=null&&best.parts;
     const why=(k===0&&win.t<now?'오늘 승부시간은 모두 지났어요.\n지난 시간: ':'')+[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · ');
     main=`<div class="todayWin"><div class="todayHours">${todayWinTime(win,day.d)}</div>`
@@ -13398,7 +13406,8 @@ function weekDraw(place,res){
       +`<p class="todayNote" style="white-space:pre-line">${escH(why)}</p>`
       +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
       +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선').replaceAll('todayHatch','weekHatch')
-      +((o=>o&&(o.gust!=null||o.swell>=.05)?`<p class="todayNote">${[o.gust!=null?`앞바다 돌풍 ${Math.round(o.gust)}m/s`:'',o.swell>=.05?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(sea))
+      +seaChip
+      +((o=>o&&(o.gust!=null||o.swell>=.05)?`<p class="todayNote">${[o.gust!=null?`${seaChip?'':'앞바다 '}돌풍 ${Math.round(o.gust)}m/s`:'',o.swell>=.05?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(sea))
       +`<dl class="todayWeather" aria-label="이날 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):sea?.wind!=null?`앞바다 ${Math.round(sea.wind)}m/s`:c.wind?'기간 밖':'못 받음'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':sea?.hs!=null?`앞바다 ${hsText(sea.hs)}`:c.wx?'기간 밖':'못 받음'}</dd></div>
@@ -13476,12 +13485,12 @@ $('#mapWxWarning').onclick=()=>{
   notice.focus();
 };
 syncZoomButtons();
-setInterval(()=>{if(!document.hidden){tideEnsure();weekRetry();}},60000);   // 화면을 가만히 두어도 못 받은 조석을 다시 받는다(받을 때가 아니면 아무것도 묻지 않는다)
+setInterval(()=>{if(!document.hidden){tideEnsure();weekRetry();oceanAgain();}},60000);   // 화면을 가만히 두어도 못 받은 조석을 다시 받는다(받을 때가 아니면 아무것도 묻지 않는다)
 window.addEventListener('online',()=>{
   NET.back=(NET.back||0)+1;   // 이보다 먼저 보낸 요청의 실패로 정밀 조위를 30분 쉬지 않는다
   tideAgain=tideBusy; setTimeout(obsResume,3000);
   TIDE.fail.clear(); TB.bad=0; setPref('tideScanFailAt2','0');   // 끊겨서 실패한 것이면 쉬는 시간을 기다리지 않는다
-  tideEnsure();windRequest();todayQueue(); weekRetry(true);
+  tideEnsure();windRequest();todayQueue(); weekRetry(true); oceanAgain(true);
   NET.estAt=Date.now(); setTimeout(logBackfill,4000);   // 섬에서 남긴 기록의 들물·날물을 여섯 시간 기다리지 않고 채운다
   if(SST.on&&SST.err)sstLoad(true);
   cfRetry();
