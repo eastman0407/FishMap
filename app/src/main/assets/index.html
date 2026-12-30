@@ -1387,6 +1387,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #speciesLines>div{display:grid;grid-template-columns:3em minmax(0,1fr);gap:var(--space-2);border-top:1px solid var(--line);padding:var(--space-2) 0}
 #speciesLines.stacked>div{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
 #speciesLines dt{padding-top:var(--space-hair);color:var(--accent);font-weight:700}
+#speciesLines>div.warn dt,#speciesLines>div.warn p{color:var(--danger)}
 #speciesLines.stacked dt{padding-top:0}
 #speciesLines dd{margin:0;color:var(--text-muted)}
 #speciesLines p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
@@ -10850,7 +10851,7 @@ if(!NATIVE){try{history.pushState({fm:1},'');window.addEventListener('popstate',
 // 낚시 자리와 월별 과거 조과
 const FISHING={on:pref('fishingSpotsOn','0')==='1',rock:pref('rockSpotsOn','1')==='1',bw:pref('bwSpotsOn','1')==='1',port:pref('portSpotsOn','1')==='1',safe:pref('safeSpotsOn','1')==='1',all:null,data:null,request:null,layer:L.layerGroup().addTo(map),point:null,month:1,returnFocus:null};
 const SPECIES={request:null,cards:null,names:null,updated:'',returnFocus:null};
-const SPECIES_LINES=[['season','제철'],['tide','입질'],['spot','자리'],['gear','채비']];
+const SPECIES_LINES=[['warn','주의'],['season','제철'],['tide','입질'],['spot','자리'],['gear','채비'],['reg','규정']];   // 주의(독가시)는 있는 어종만. 규정=금어기·금지체장
 const speciesPhoto=$('#speciesPhoto'), speciesPhotoInfo=$('#speciesPhotoInfo');
 const speciesPhotoCredit=$('#speciesPhotoCredit'), speciesAttribution=$('#speciesAttribution');
 let speciesPhotoPress=null, speciesCreditTimer;
@@ -10968,7 +10969,7 @@ function speciesOpen(id,trigger){
   $('#speciesName').textContent=card.name;
   $('#speciesAliases').textContent=card.aliases.length?'다른 이름 · '+card.aliases.join(', '):'';
   $('#speciesAliases').hidden=!card.aliases.length;
-  $('#speciesLines').replaceChildren(...SPECIES_LINES.map(([key,label])=>{
+  $('#speciesLines').replaceChildren(...SPECIES_LINES.filter(([key])=>card.lines[key]?.length).map(([key,label])=>{
     const row=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
     dt.textContent=label;
     for(const sentence of card.lines[key]){
@@ -10976,7 +10977,7 @@ function speciesOpen(id,trigger){
       p.textContent=sentence;
       dd.append(p);
     }
-    row.append(dt,dd);
+    row.append(dt,dd); if(key==='warn')row.className='warn';
     return row;
   }));
   $('#speciesSources').replaceChildren(...card.sources.map(source=>{
@@ -10989,7 +10990,7 @@ function speciesOpen(id,trigger){
   }));
   $('#speciesSources').hidden=true;
   $('#speciesSourcesToggle').setAttribute('aria-expanded','false');
-  $('#speciesUpdated').textContent='자료 갱신 '+SPECIES.updated+' · 오프라인에서도 열려요';
+  $('#speciesUpdated').textContent='금어기·금지체장은 2026년 7월 시행 법령 기준이에요.'; $('#speciesUpdated').hidden=false;
   $('#speciesAim').dataset.id=id; speciesAimShow();
   speciesLayout();
   $('#fishingPanel').inert=true;

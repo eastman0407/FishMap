@@ -11,7 +11,7 @@ from qa_paths import APP_URL, QA_DIR, ROOT
 
 CATALOG = json.loads((QA_DIR / 'species.json').read_text(encoding='utf-8'))
 GALCHI = next(card for card in CATALOG['species'] if card['id'] == 'galchi')
-LABELS = dict(season='제철', tide='입질', spot='자리', gear='채비')
+LABELS = dict(season='제철', tide='입질', spot='자리', gear='채비', reg='규정')
 SHOTS = QA_DIR / 'shots'
 SHOTS.mkdir(exist_ok=True)
 RESULTS = []
@@ -278,19 +278,19 @@ def main():
         check('갈치 칩으로 시트 열기', sheet.is_visible() and sheet.locator('#speciesName').inner_text() == '갈치')
         rows = sheet.locator('#speciesLines > div').evaluate_all(
             "rows=>rows.map(r=>[r.querySelector('dt').textContent,[...r.querySelectorAll('dd p')].map(p=>p.textContent)])")
-        check('제철·입질·자리·채비 네 라벨과 문장이 자료와 일치',
+        check('제철·입질·자리·채비 규정 라벨과 문장이 자료와 일치',
               rows == [[label, GALCHI['lines'][key]] for key, label in LABELS.items()])
         check('별칭에 다른 이름과 가운뎃점 표시', sheet.locator('#speciesAliases').inner_text() == '다른 이름 · 칼치, 풀치')
-        check('규제 문장과 근거 단추·목록·자료 갱신 줄은 그려지지 않음',
-              all(sentence not in sheet.inner_text() for sentence in GALCHI['lines']['reg'])
-              and toggle.is_hidden() and sources.is_hidden() and sheet.locator('#speciesUpdated').is_hidden())
+        check('금어기·금지체장과 기준 줄이 보이고 근거 단추·목록은 안 보임',
+              all(sentence in sheet.inner_text() for sentence in GALCHI['lines']['reg'])
+              and toggle.is_hidden() and sources.is_hidden() and '법령 기준' in sheet.locator('#speciesUpdated').inner_text())
         sizes = sheet.locator('#speciesLines dd').evaluate_all("""blocks => blocks.map(dd =>
           [...dd.querySelectorAll('p')].map(p => {
             const style = getComputedStyle(p);
             return [parseFloat(style.fontSize), Number(style.fontWeight), parseFloat(style.marginTop)];
           }))""")
         check('첫 문장 16px 이상·굵게, 둘째 문장 12~14px·간격 4px',
-              len(sizes) == 4 and all(lead[0] >= 16 and lead[1] >= 700 and 12 <= note[0] <= 14
+              len(sizes) == 5 and all(lead[0] >= 16 and lead[1] >= 700 and 12 <= note[0] <= 14
                                       and note[2] == 4 for lead, note in sizes), sizes)
         for scale, stacked in ((0.9, False), (1.29, False), (1.3, True)):
             sheet.locator('#speciesClose').click()
@@ -300,7 +300,7 @@ def main():
             sizes = sheet.locator('#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p').evaluate_all(
                 "nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize))")
             check(f'{scale:.0%}에서 설명 글자 12px 이상과 라벨 배치',
-                  len(layout) == 4 and all(row['stacked' if stacked else 'columns'] for row in layout)
+                  len(layout) == 5 and all(row['stacked' if stacked else 'columns'] for row in layout)
                   and min(sizes) >= 12, f'최소 {min(sizes):g}px')
         sheet.locator('#speciesClose').click()
         page.evaluate("document.documentElement.style.removeProperty('--fs')")
@@ -395,8 +395,8 @@ def main():
             detail = f'한 줄 {len(lines)-wraps}/{len(lines)}, 터치 {touch}px, 가로 넘침 {overflow}px'
             layout = [row for sample in samples for row in sample['layout']]
             check(f'{width}px / {scale:.0%} 라벨 배치·문장 줄 수·잘림 없음·터치',
-                  len(layout) == len(CATALOG['species']) * 4 and all(row['stacked' if scale == 1.6 else 'columns'] for row in layout)
-                  and len(lines) == sum(len(c['lines'][k]) for c in CATALOG['species'] for k in LABELS) and touch >= 44 and overflow == 0 and all(
+                  len(layout) == sum(len(c['lines']) for c in CATALOG['species']) and all(row['stacked' if scale == 1.6 else 'columns'] for row in layout)
+                  and len(lines) == sum(len(c['lines'][k]) for c in CATALOG['species'] for k in c['lines']) and touch >= 44 and overflow == 0 and all(
                       not line['clipped'] and (line['rows'] == 1 or
                                               (scale == 1.6 and line['rows'] == 2 and not line['fits']))
                       for line in lines), detail)
