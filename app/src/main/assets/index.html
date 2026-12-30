@@ -6727,7 +6727,7 @@ function renderTideCast(ser,value){
   // 시간대별 목록: 캐스팅 시각부터 이어지는 만조·간조와 물높이(예보값). 준비·좋음 같은 판정은 어종별 근거가 없어 넣지 않는다.
   const day=ms=>new Date(ms).toDateString()===new Date(at).toDateString()?'':`${new Date(ms).getMonth()+1}/${new Date(ms).getDate()} `;
   const ph=tidePhaseFrom(ex,at), castRow=(ms,name,h)=>`<li><b>${day(ms)}${hhmm(ms)}</b><span>${name}</span><small>물높이 ${h.toFixed(1)} m</small></li>`;
-  const later=tideExtremes(ser,at+60000,at+26*3600e3).filter(e=>e.ms<=ser.t.at(-1)), seq=[];
+  const later=tideExtremes(ser,at+1,at+26*3600e3).filter(e=>e.ms<=ser.t.at(-1)), seq=[];
   for(const e of later){const q=seq.at(-1)||next; if(e.ms-q.ms>11*3600e3)break; seq.push(e); if(seq.length===3)break;}
   $('#tideCastRows').innerHTML=castRow(at,`고른 시간${ph?` · ${ph.name}`:''}`,tideAtMs(ser,at))+seq.map(e=>castRow(e.ms,e.hi?'만조':'간조',e.h)).join('');
   $('#tideCastRows').hidden=false;
@@ -7066,10 +7066,10 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   // 대표 승부시간은 '이번 주 보기'와 같은 함수로 고른다. 따로 고르면 같은 날에 두 화면이 다른 시간을 권한다
   const place={lat:b.la,lng:b.lo}, wc=planWx(b); d.rankedKey=null; const top=weekBest({days:R.days,prev:R.prev,area:sggOf(b.la,b.lo),place,c:{...weekCtx(place),wx:wc.wx,wind:wc.wind}},d,now);
   const same=w=>top&&w.s===top.win.s, W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(same(y)?1:0)-(same(x)?1:0)||(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=top?d.wins.find(same)||bestWin(d):bestWin(d);
-  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
+  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${w.s<d.d+DAY&&w.t>d.d+DAY?'내일 ':''}${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw,wc.wind):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
-  const ch=[...(bw?[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`]:[]),   /* 승부시간이 없으면 유속을 안 본 것이라 '없음'이라 하지 않는다 */
-    ...(wd!=null?[`${WIND_ICON} ${numHtml(`승부시간 바람 최대 ${wd.toFixed(0)}m/s`)}`]:bw?[`${WIND_ICON} ${wc.wind?.times?.length?'바람 예보 기간 밖':'바람 예보 아직 없음'}`]:[])];   /* 못 받은 것과 기간 밖을 가른다 */
+    const ch=[...(bw&&(k>0||W.length)?[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`]:[]),   /* 승부시간이 없으면 유속을 안 본 것이라 '없음'이라 하지 않는다 */
+    ...(wd!=null&&(k>0||W.length)?[`${WIND_ICON} ${numHtml(`승부시간 바람 최대 ${wd.toFixed(0)}m/s`)}`]:bw&&(k>0||W.length)?[`${WIND_ICON} ${wc.wind?.times?.length?'바람 예보 기간 밖':'바람 예보 아직 없음'}`]:[])];   /* 못 받은 것과 기간 밖을 가른다 */
   if(T!=null)ch.push(`${TEMP_VALUE_ICON} ${numHtml(`${T.toFixed(1)}℃`)}`);
   ch.push(...[bw?planSky(((bw.s+bw.t)/2-t0.getTime())/3600000,wc.wx):'',
     d.sun?chartIcon('sun')+' 해 뜸 '+numHtml(hhmm(d.sun.rise))+' · 짐 '+numHtml(hhmm(d.sun.set)):'',
@@ -13287,6 +13287,7 @@ $('#todayOpenMap').onclick=()=>{
   const {lat,lng}=place;
   haptic('tick');
   openMapFromToday(); showMain('map',true);
+  if(!NOWF.on||VDAY.k)$('#nowBtn').click();   // 다른 날짜를 보던 지도라도 오늘 탭에서 열면 지금
   followAway(lat,lng); map.setView([lat,lng],Math.max(12,map.getZoom()),{animate:false});
 };
 $('#mapWxWarning').onclick=()=>{
