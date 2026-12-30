@@ -8354,11 +8354,12 @@ function recSggOpts(a,b){a=a||'#recSido';b=b||'#recSgg';const s=$(a).value;$(b).
 // 어떤 점이 속한 해안 시·군·구: 해안선 점 가운데 가장 가까운 곳 (15km 안)
 // 해안에서 15km 넘게 떨어진 '바다'(선상): 바다·뭍 자료로 물 위인지 보고, 가장 가까운 해안 지역을 쓴다. 뭍은 그대로 null. 100km 넘으면 우리 바다로 치지 않는다.
 const SEA_FAR=new Map();
-function seaFar(la,lo){if(!LOWC.d||!REC.data||!Number.isFinite(la)||!Number.isFinite(lo))return null; const q=map.project([la,lo],17), X=Math.floor(q.x/LOWC.PX)-LOWC.x0, Y=Math.floor(q.y/LOWC.PX)-LOWC.y0;
+function seaFar(la,lo){if(!LOWC.d||!REC.data||!Number.isFinite(la)||!Number.isFinite(lo))return null; if(la>33.95&&la<34.75&&lo>129.1&&lo<129.6)return null;   /* 대마도 */
+  const q=map.project([la,lo],17), X=Math.floor(q.x/LOWC.PX)-LOWC.x0, Y=Math.floor(q.y/LOWC.PX)-LOWC.y0;
   if(X<0||Y<0||X>=LOWC.w||Y>=LOWC.h||!((LOWC.d[(Y*LOWC.w+X)>>3]>>(7-(X&7)))&1))return null;
   const k=la.toFixed(3)+','+lo.toFixed(3); if(SEA_FAR.has(k))return SEA_FAR.get(k);
-  let best=null,bd=1e9; for(const r of REC.data){const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;}}}
-  const v=best&&Math.sqrt(bd)*111<100?{best,km:Math.sqrt(bd)*111}:null; if(SEA_FAR.size>200)SEA_FAR.clear(); SEA_FAR.set(k,v); return v;}
+  let best=null,bd=1e9,bi=0; for(const r of REC.data){const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;bi=i;}}}
+  const v=best&&Math.sqrt(bd)*111<100?{best,km:Math.sqrt(bd)*111,la:best.p[bi],lo:best.p[bi+1]}:null; if(SEA_FAR.size>200)SEA_FAR.clear(); SEA_FAR.set(k,v); return v;}
 function sggOf(la,lo){let best=null,bd=1e9;for(const r of REC.data||[]){if(la<r.b[0]-0.15||la>r.b[2]+0.15||lo<r.b[1]-0.15||lo>r.b[3]+0.15)continue;const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;}}}return best&&Math.sqrt(bd)*111<15?best:seaFar(la,lo)?.best||null;}
 // U-16: 찍은 자리 이름 = 가장 가까운 해안 점의 읍·면·동 (sgg.json). '사천 향촌동 앞바다'. 15km 안에 해안 점이 없으면 null
 // U-43: 가장 가까운 해안 점 (U-16 이름과 F28 길 안내가 같은 점을 씀)
@@ -8548,7 +8549,7 @@ function recParts(Q){const out=[];
 function recBounds(Q,parts){if(Q.type==='radius'){const dla=Q.km/111, dlo=Q.km/(111*Math.cos(Q.la*Math.PI/180)); return [[Q.la-dla,Q.lo-dlo],[Q.la+dla,Q.lo+dlo]];}
   let a=90,b=180,c=-90,d=-180; for(const [sg,idx] of parts)for(const i of idx){const la=sg.p[2*i],lo=sg.p[2*i+1]; a=Math.min(a,la);b=Math.min(b,lo);c=Math.max(c,la);d=Math.max(d,lo);} return [[a-0.01,b-0.01],[c+0.01,d+0.01]];}
 async function recArea(Q,day0,say,keepMap=false){await recLoad(); const parts=recParts(Q);
-  if(!parts.length)return {err:Q.type==='radius'?`반경 ${Q.km}km 안에 해안이 없어요. 반경을 넓혀 보세요`:'고른 곳에 해안 자료가 없어요',Q};
+  if(!parts.length)return {err:Q.type==='radius'&&seaFar(Q.la,Q.lo)?.km>=Q.km?'먼바다는 주변 추천 자리가 없어요':Q.type==='radius'?`반경 ${Q.km}km 안에 해안이 없어요. 반경을 넓혀 보세요`:'고른 곳에 해안 자료가 없어요',Q};
   const B=recBounds(Q,parts), allFav=loadFavs(), R0=[];
   const weather=keepMap?{wx:null,rain:{obs:null}}:null; let first=true;
   const jobs=[];
@@ -9419,6 +9420,7 @@ let navSeq=0;
 async function fcNavGo(k,la,lo,nm){const seq=++navSeq, at=sel, r=await destOnLand(la,lo);
   if(seq!==navSeq||sel!==at)return;
   if(r){toast('바다 위예요\n가까운 육지로 안내해요',3500); return navOpen(k,r.la,r.lo,nm);}
+  const f=seaFar(la,lo); if(f&&f.km>=5){toast('먼바다예요\n가까운 해안으로 안내해요',3500); return navOpen(k,f.la,f.lo,nm);}
   return navOpen(k,la,lo,nm);}
 // r31: 길 안내는 카드 안에서 펼치던 줄 대신 작은 선택창(<dialog>)으로. 카드(#fcNav)와 추천 핀 창(#pinPop)이 함께 쓴다.
 const navDlg=$('#navDlg'); let navTarget=null;

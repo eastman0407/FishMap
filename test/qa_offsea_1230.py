@@ -11,7 +11,7 @@ with sync_playwright() as playwright:
         ok += bool(v); fail += not v; print(('PASS' if v else 'FAIL'), n, extra)
     far = page.evaluate("""()=>{const o=[];for(let la=33.6;la<37.6;la+=0.1)for(let lo=124.6;lo<130.4;lo+=0.1){const n=__QA.placeName(la,lo); if(n&&n.endsWith('먼바다'))o.push([+la.toFixed(2),+lo.toFixed(2),n]);} return o}""")
     check('먼바다 자리가 있음', len(far) > 20, f'{len(far)} {far[:3]}')
-    for n, la, lo, want in (('내륙', 36.30, 127.90, False), ('연안', 34.90, 128.10, True), ('일본 쪽 먼 곳', 33.0, 130.5, False)):
+    for n, la, lo, want in (('내륙', 36.30, 127.90, False), ('연안', 34.90, 128.10, True), ('일본 쪽 먼 곳', 33.0, 130.5, False), ('대마도', 34.20316, 129.28960, False)):
         name = page.evaluate(f"()=>__QA.placeName({la},{lo})")
         check(n, bool(name) == want, name)
     la, lo, nm = far[len(far)//2]
