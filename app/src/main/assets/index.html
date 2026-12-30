@@ -7617,6 +7617,7 @@ const normLure=v=>{if(v==null||v===''||/^\s*[-−]\s*\d|\d[.,]\d+[.,]\d|\d\s*\/\
   const n=Math.round(parseFloat(m[1].replace(',','.'))*10)/10; return n>0&&n<=15?n:null;};
 const COLOR_ALIAS=[[/빨|적색|레드|red/i,'빨강'],[/분홍|핑크|pink/i,'분홍'],[/주황|오렌지|orange/i,'주황'],[/흰|하양|화이트|white/i,'흰색'],[/초록|녹색|그린|green/i,'초록']];
 const normColor=s=>{s=String(s==null?'':s).trim().replace(/\s+/g,' ').slice(0,12); if(!s||s==='안 적음'||s==='직접 쓰기')return '';
+  if(/[\/+,·&]/.test(s))return s;   /* 두 색을 적은 것은 그대로 */
   for(const [re,v] of COLOR_ALIAS)if(re.test(s))return v; return s;};
 const lureTxt=n=>n==null||n===''?'':`${n}호`;
 const GEAR_FIELDS=[['gear','낚시 방식',v=>v],['lure','에기 호수',lureTxt],['bc','에기·미끼 색',v=>v]];
@@ -12347,7 +12348,8 @@ function fishRecentRender(place){
   const list=$('#fishRecentList'); if(list.innerHTML!==html){const k=list.contains(document.activeElement)?document.activeElement.dataset.frdel:''; list.innerHTML=html; if(k)list.querySelector(`[data-frdel="${k}"]`)?.focus({preventScroll:true});}
 }
 // 잘못 누른 히트는 기록 탭에 가지 않고 여기서 지운다. 되돌리기는 기록 탭과 같은 것을 쓴다 (2026-12-28)
-$('#fishRecentList').addEventListener('click',e=>{const b=e.target.closest('[data-frdel]'); if(!b)return; const a=loadLog(), i=a.findIndex(r=>String(r.t)===b.dataset.frdel); if(i<0){renderFish();return;}
+let frDelAt=-1e9;   /* 지우면 아랫줄이 올라온다: 겹쳐 누른 것이 그 줄까지 지우지 않게 */
+$('#fishRecentList').addEventListener('click',e=>{const b=e.target.closest('[data-frdel]'); if(!b||e.timeStamp-frDelAt<350)return; frDelAt=e.timeStamp; const a=loadLog(), i=a.findIndex(r=>String(r.t)===b.dataset.frdel); if(i<0){renderFish();return;}
   const [r]=a.splice(i,1); if(!saveLog(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;}
   haptic('tick'); renderLog(); drawLogPins(); goneKeep(); logGone.list.push({i,r}); toastUndo(`${hhmm(r.t)} 기록을 지웠어요`,()=>{const ok=goneUndo(); if(fishSession)renderFish(); return ok;}); logGone.btn=$('#toast .undo'); renderFish();
   ($('#fishRecentList .frDel')||$('#fishBite')).focus({preventScroll:true});});
