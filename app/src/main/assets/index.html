@@ -6655,6 +6655,9 @@ const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMin
 function tideDay(){const d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 // 지금 물 상태: 직전·다음 만조/간조 사이를 셋으로 나눠 초·중·끝 들물/날물, 전후 20분은 만조·간조 무렵
 // 다음 만조·간조. 그사이 자료가 비면 건너뛴 극치를 '다음'이라 하지 않는다
+function tideJoined(ser,a,b){   // a부터 b까지 예보가 끊기지 않았나
+  if(ser.ex){const i=ser.ex.filter(e=>e.ms<=a).length-1, L=ser.ex.filter((e,k)=>k>=Math.max(0,i)&&e.ms<=b); return L.every((e,k)=>!k||e.ms-L[k-1].ms<=TIDE_HALF)&&(i>=0||!L.length||L[0].ms-a<=TIDE_HALF);}
+  let last=a; for(const t of ser.t){if(t<=a)continue; if(t-last>TIDE_GAP)return false; if(t>=b)return true; last=t;} return b-last<=TIDE_GAP;}
 function tideNext(ser,now){
   const n=tideExtremes(ser,now+1,now+DAY)[0]; if(!n)return null;
   if(ser.ex){const p=ser.ex.filter(e=>e.ms<=now).at(-1); return p&&(p.hi===n.hi||n.ms-p.ms>TIDE_HALF)?null:n;}
@@ -7077,6 +7080,7 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 setInterval(()=>{if(document.hidden||!PLAN.res||!$('#planPanel').classList.contains('show'))return; const d=PLAN.res.days[PLAN.sel], n=Date.now();
+  const td=tideDay(); if(!PLAN.busy&&PLAN.res.days[0]?.d!==td-new Date(td).getDay()*DAY){buildPlan();return;}
   if(PLAN.sig&&PLAN.sig!==planSig(d,n))renderPlan();},15000);
 const planSig=(d,n=Date.now())=>[tideDay(),d?.d,d?.wins.filter(w=>w.t>n).length,d?.wins.filter(w=>w.s-3600e3>n).length].join();
 async function buildPlan(){
@@ -8197,7 +8201,7 @@ function alertRock(rocks,lat,lng,now,tide){
 async function alertEvents(lat,lng,tide=TIDE.cur,fixed,minAhead=0,name=''){
   const now=Date.now(), out=[], nm=name?name+' · ':'';   // 잠금화면에서는 첫 줄만 보일 수 있다: 제목은 할 일부터, 글은 어느 자리인지부터 (2026-12-28)
   if(tide){const hi=tideExtremes(tide.ser,now,now+24*3600e3).find(e=>e.hi&&e.ms>now+minAhead);
-    if(hi)out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${nm}${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
+    if(hi&&tideJoined(tide.ser,now,hi.ms))out.push({kind:'hi',ms:hi.ms,title:`🌊 만조 ${hhmm(hi.ms)} — 나오는 길 확인`,text:`${nm}${tide.st.n} 기준 만조 ${hhmm(hi.ms)} (${hi.h.toFixed(1)}m). 물이 차기 전에 안전한 곳으로 나오세요.`});}
   await rockEnsure();
   const best=fixed?fixed.rock:tide&&alertRock(alertRocks(lat,lng),lat,lng,now,tide);
   if(best)out.push({kind:'rock',ms:best.ms,title:`🪨 지금 나오세요 · 바위 잠김 ${hhmm(best.ms)}`,text:`${nm}${Math.round(best.dm)}m 옆 바위(높이 약 ${(-best.d).toFixed(1)}m)가 ${hhmm(best.ms)}쯤 물에 잠겨요.`});
@@ -8234,6 +8238,15 @@ function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
   const waiting=x=>NATIVE?.alarmPending?NATIVE.alarmPending(x.id):x.at>now; // 이미 울린 알림은 다시 잡지 않는다
   let kept=0; a.items=a.items.map(x=>{if(!(x.ms>now+60000&&x.text&&waiting(x)))return x; const y=scheduleSafetyAlarm(x,x.id,now); if(!y)kept++; return y||x;});
   setPref('alertSet',JSON.stringify(a)); if(kept)toast('알림 시각을 바꾸지 못했어요\n먼저 켠 알림은 전 시각에 울려요',6000);}
+// 새 조석을 받아 만조·잠김 시각이 10분 넘게 달라지면 켜 둔 알림도 옮긴다(지우지는 않는다)
+let alertSeen='';
+async function alertResync(){const a=loadAlert(); if(!a||alertBusy||!CONF.realData)return; const tide=tideFor(a.lat,a.lng); if(!tide||!tideFull24(tide,Date.now()))return;
+  const key=[a.lat,a.lng,tide.st.n,tide.ser.at].join(); if(key===alertSeen)return; alertSeen=key;
+  const ev=await alertEvents(a.lat,a.lng,tide,undefined,0,a.name), b=loadAlert(), now=Date.now(); if(!b||b.lat!==a.lat||b.lng!==a.lng)return;
+  let moved=0; b.items=b.items.map(x=>{const m=ev.find(e=>e.kind===x.kind&&Math.abs(e.ms-x.ms)>=600000&&Math.abs(e.ms-x.ms)<=3*3600e3);
+    if(!m||!(x.at>now)||!(m.ms>now+60000))return x; const y=scheduleSafetyAlarm(m,x.id,now); if(!y)return x; moved++; return y;});
+  if(moved){setPref('alertSet',JSON.stringify(b)); updateUI(); todayQueue(); toastBg('예보가 바뀌어 알림 시각을 옮겼어요',4000);}}
+setInterval(()=>alertResync().catch(e=>console.warn(e)),60000);
 let setWait=null;   // 휴대폰 설정(알림 허용, 알람 및 리마인더)을 실제로 연 뒤, 돌아오면 이어서 예약할 자리
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!setWait)return; const w=setWait; setWait=null;
   if(alertMuted()||alertHere(w.target.lat,w.target.lng))return;   // 허용하지 않고 돌아왔으면 조용히 둔다
@@ -12072,7 +12085,7 @@ function fishAlertStatus(reason='',warning=true){
 }
 // 휴대폰에 예약할 다음 바위. 화면의 '지난 잠김'과 따로, 지금부터 잠길 것을 찾는다
 function fishNextRock(place,tide,now){
-  if(!ROCK.data||!place.rock||place.rock.ms>now)return place.rock; const n=fishData.nextRock;   // 바위 자료를 읽기 전의 '없음'은 기억하지 않는다
+  if(!ROCK.data||place.rock?.ms>now)return place.rock; const n=fishData.nextRock;   // 바위 자료를 읽기 전의 '없음'은 기억하지 않는다
   if(n?.ser===tide.ser&&n.place===place&&!(n.rock?.ms<=now))return n.rock;
   const rock=alertRock(alertRocks(place.lat,place.lng),place.lat,place.lng,now,tide); fishData.nextRock={ser:tide.ser,place,rock}; return rock;
 }
@@ -12105,7 +12118,7 @@ async function syncFishAlerts(place,tide,tideReason){
     const events=all.filter(e=>!manual?.items.some(m=>m.kind===e.kind&&m.ms===e.ms&&m.deadline===safetyTime(e.ms)));
     const previous=place.alarms||[], items=[]; let failed=false;
     for(const event of events){
-      const item=previous.find(x=>!x.from&&x.kind===event.kind&&x.ms===event.ms&&x.deadline===safetyTime(event.ms))
+      const item=previous.find(x=>!x.from&&x.kind===event.kind&&x.ms===event.ms&&(x.deadline===safetyTime(event.ms)||x.at<=Date.now()))
         ||scheduleSafetyAlarm(event,FISH_ALARM_IDS[event.kind],Date.now());   // 같은 번호라 성공하면 앞 예약을 갈아 끼운다
       if(item)items.push(item);
       else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
