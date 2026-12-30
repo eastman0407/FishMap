@@ -8368,7 +8368,7 @@ function recBasisUI(b){if(b)setPref('recBasis',b); b=recBasis(); const km=+pref(
   $('#recCenter').textContent=b==='pt'?(recFrom()?recFrom().name:sel?sel.name:todayLocation()?.name||'자리를 찍어 주세요'):b==='me'?(recMe()?'내 위치':'◎ 현위치를 켜 주세요'):'';}
 function recQ(){const b=recBasis(), km=+pref('recKm','5');
   if(b==='pt'){const f=recFrom(); if(f)return {type:'radius',la:f.la,lo:f.lo,km,b,label:`${f.name} 주변 ${km}km`}; if(!sel){const t=todayLocation(); if(t)return {type:'radius',la:t.lat,lo:t.lng,km,b,label:`${t.name} 주변 ${km}km`}; return {err:'📍 지도에서 자리를 먼저 찍어 주세요'};} return {type:'radius',la:sel.lat,lo:sel.lng,km,b,label:`찍은 자리 주변 ${km}km`};}
-  if(b==='me'){const me=recMe(); if(!me)return {err:'◎ 현위치를 먼저 켜 주세요'}; return {type:'radius',la:me.lat,lo:me.lng,km,b,label:`내 위치 주변 ${km}km`};}
+  if(b==='me'){const me=recMe(); if(!me)return {err:'◎ 현위치를 먼저 켜 주세요'}; return {type:'radius',la:me.lat,lo:me.lng,km,b,label:`${meNow()?'내 위치':'마지막으로 확인한 위치'} 주변 ${km}km`};}
   const sg=(REC.data||[]).find(r=>r.c===$('#recSgg').value); if(!sg)return {err:'시·군·구를 골라 주세요'}; const dong=+$('#recDong').value;
   return {type:'area',sg,dong:isNaN(dong)?-1:dong,b,label:sg.n+(dong>=0&&sg.d?' '+sg.d[dong]:'')};}
 $('#recBasis').addEventListener('click',e=>{const x=e.target.closest('button'); if(x){REC.from=null; recBasisUI(x.dataset.b);}});
