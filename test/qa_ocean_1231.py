@@ -1,0 +1,55 @@
+# 바람·파도 10일 표와 바람 지도: 가짜 서버로 색 경계, 받지 못함, 지도 켜고 끄기
+import json
+import math
+from pathlib import Path
+src = (Path(__file__).parent / 'qa_away_1228.py').read_text(encoding='utf-8').split('\nwith sync_playwright() as playwright:')[0]
+exec(src)
+with sync_playwright() as playwright:
+    browser = launch_chromium(playwright); errors = []
+    page = open_page(browser, [], errors); page.wait_for_timeout(1500)
+    ok = fail = 0
+    def check(n, v, extra=''):
+        global ok, fail
+        ok += bool(v); fail += not v; print(('PASS' if v else 'FAIL'), n, extra)
+    hours = list(range(0, 121, 3)) + list(range(126, 241, 6))
+    base = page.evaluate("()=>__QA.tideDay()")          # 오늘 0시
+    cycle = page.evaluate("ms=>new Date(ms).toISOString().slice(0,16)+'Z'", base)
+    def row(fn): return [fn(h) for h in hours]
+    wind = lambda h: 15 if 30 <= h <= 36 else 10 if 54 <= h <= 60 else 3   # 내일 오전 빨강, 모레 오전 노랑
+    point = dict(cycle=cycle, made=cycle, hours=hours, source='t', wind=dict(km=1, u=row(wind), v=row(lambda h: 0), gust=row(lambda h: wind(h) + 5)),
+                 wave=dict(km=1, hs=row(lambda h: 3.2 if 78 <= h <= 84 else 0.5), swell=row(lambda h: 0.4), swellT=row(lambda h: 8)))
+    r = page.evaluate("""([d,t])=>{const e=document.createElement('div'); e.innerHTML=__QA.oceanHTML(d,t);
+      return [...e.querySelectorAll('.ocR:not(.ocH)')].map(x=>[...x.querySelectorAll('.ocC')].map(c=>c.className.replace('ocC ','')+' '+c.textContent));}""", [point, base])
+    check('열흘', len(r) == 10, len(r))
+    check('오늘 잔잔', r[0][0].startswith('ok 3'), r[0])
+    check('바람 15 빨강', r[1][0].startswith('bad 15'), r[1])
+    check('바람 10 노랑', r[2][0].startswith('mid 10'), r[2])
+    check('파도 3.2 빨강', r[3][0].startswith('bad') and '3.2m' in r[3][0], r[3])
+    r = page.evaluate("([d,t])=>__QA.oceanSpan({...d,wave:null},t,6,12)", [point, base])
+    check('파도 칸이 없어도 바람은 나옴', r['wind'] == 3 and r['hs'] is None, r)
+    # 받기: 서버 오류 → 못 받았다고 말함, 정상 → 표
+    state = {'code': 503}
+    grid = dict(cycle=cycle, made=cycle, hours=hours, source='t', scale=10, grid=dict(lat0=32, lon0=123, dlat=1, dlon=1, ny=8, nx=10),
+                u=[[0] * 80 for _ in hours], v=[[-120] * 80 for _ in hours])
+    calls = []
+    def serve(route):
+        calls.append(route.request.url)
+        route.fulfill(status=state['code'], content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(grid if '/wind' in route.request.url else point))
+    page.route('**/ocean/**', serve)
+    page.evaluate("()=>localStorage.setItem('qa:serverUrl','http://ocean.test')")
+    page.evaluate("()=>__QA.setPref('serverUrl','http://ocean.test')")
+    place = {'lat': 34.927123, 'lng': 128.071234}
+    got = lambda: page.evaluate("p=>new Promise(r=>{__QA.oceanLoad(p,()=>r(__QA.oceanSection(p,__QA.tideDay())));setTimeout(()=>r('늦음'),4000)})", place)
+    check('서버 오류면 받지 못했다고', '받지 못했어요' in got())
+    page.evaluate("()=>{__QA.OCEAN.at=0;}"); state['code'] = 200
+    check('다시 받으면 표', 'ocR' in got())
+    check('자리는 소수 둘째까지만 보냄', calls and 'lat=34.93&lon=128.07' in calls[-1], calls[-1:])
+    w = page.evaluate("d=>__QA.windMapAt(d,34.5,128.5,0,0)", grid)
+    check('격자 사이 바람', abs(w['v'] + 12) < 1e-6 and w['u'] == 0, w)
+    check('격자 밖은 없음', page.evaluate("d=>__QA.windMapAt(d,20,100,0,0)", grid) is None)
+    c = page.evaluate("()=>[3,9,14].map(v=>__QA.windColor(v))")
+    check('센 바람은 붉게', c[2][0] > c[2][2] and c[0][2] > c[0][0], c)
+    check('오류 없음', not errors, str(errors[:3]))
+    print(f'결과 {ok}/{ok+fail}')
+    browser.close()
+    if fail: raise SystemExit(1)

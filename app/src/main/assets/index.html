@@ -4055,9 +4055,9 @@ async function windMapLoad(){
   if(WINDMAP.busy||Date.now()-WINDMAP.at<(WINDMAP.data?1800e3:30e3))return;
   WINDMAP.busy=true;
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000); let data=null;
-  try{const r=await fetch(`${serverUrl()}/ocean/wind`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
+  if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/wind`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
   clearTimeout(tm); Object.assign(WINDMAP,{busy:false,at:Date.now(),data:data||WINDMAP.data,key:''});
-  if(!WINDMAP.data&&WINDMAP.on)toast('바람 지도를 받지 못했어요',2500);
+  if(!WINDMAP.data&&WINDMAP.on&&WINDMAP.tell){WINDMAP.tell=false; toast('바람 지도를 받지 못했어요\n연결되면 다시 받아요',3000);}   // 켠 직후 한 번만
   windMapDraw();
 }
 // 바람 세기(m/s) 색: 잔잔 파랑 → 초록 → 노랑 → 빨강 (출조 표와 같은 9·14 경계)
@@ -4105,10 +4105,11 @@ function windMapDraw(){
 }
 function windMapSet(on){
   WINDMAP.on=on; setPref('windMapOn',on?'1':'0'); syncToggle($('#windMapBtn'),on); WINDMAP.key=''; WINDMAP.at=WINDMAP.data?WINDMAP.at:0;
-  windMapDraw(); if(on)toast('바람 지도를 켰어요\n숫자는 m/s예요',2500);
+  WINDMAP.tell=on; if(on)toast('바람 지도를 켰어요\n숫자는 m/s예요',2500); windMapDraw();
 }
 $('#windMapBtn').onclick=()=>windMapSet(!WINDMAP.on);
 map.on('moveend resize',()=>windMapDraw());
+addEventListener('online',()=>{if(WINDMAP.on&&!WINDMAP.data){WINDMAP.at=0; windMapDraw();}});
 syncToggle($('#windMapBtn'),WINDMAP.on);
 setTimeout(windMapDraw,1500);
 
@@ -13286,7 +13287,7 @@ async function oceanLoad(place,redraw){
   Object.assign(OCEAN,{key,busy:true,data:null});
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
   let data=null;
-  try{const r=await fetch(`${serverUrl()}/ocean/point?lat=${place.lat.toFixed(2)}&lon=${place.lng.toFixed(2)}`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
+  if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/point?lat=${place.lat.toFixed(2)}&lon=${place.lng.toFixed(2)}`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
   clearTimeout(tm);
   if(OCEAN.key!==key)return;
   Object.assign(OCEAN,{busy:false,at:Date.now(),data});
@@ -13462,10 +13463,10 @@ const HELP={
   rig:['채비 계산',['줄이 45° 누우면 밀린 걸로 봐요.','봉돌은 공 모양 납이에요.','줄 길이는 수심만큼으로 봐요.','줄 힘의 절반이 봉돌에 걸린다고 봐요.','합사가 가늘면 덜 밀려요.','물살에는 줄이 많이 밀려요.','!배가 떠밀리는 건 뺐어요.','!실제와 다를 수 있어요.']],
   badge:['유속 표시 뜻',[['','항내 추정','섬·항구 모양까지 따진 값이에요'],['','정밀 계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
   win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 참고값이에요.','유속·물때·날씨·자리로 계산해요.','점수를 누르면 항목이 보여요.']],
-  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조']]],
+  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조'],['','바람·파도 10일','오전 6–12시, 오후 12–18시 중 가장 센 값']]],
   prep:['출조 전 예보 받아 두기',['섬·갯바위에 가기 전에 눌러요.','통신이 없어도 볼 수 있어요.','조석·유속·바람·파도를 담아요.','유속은 주변 약 10km까지예요.','!지도 그림은 안 보일 수 있어요.']],
   slack:['다음 정조',['물살이 약해지는 때예요.','고른 시각 다음 것이에요.','완전히 멈추지 않을 수도 있어요.']],
-  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽에 바람을 반영해요'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
+  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽에 바람을 반영해요'],['','바람 지도','바람이 부는 방향과 세기(m/s)'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
   spots:['낚시 자리',['갯바위·방파제·어항 핀이에요.','핀을 누르면 자세히 보여요.','‘2곳’은 여러 자리 묶음이에요.','누르면 확대돼요.']],
   safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','붉은 ! 핀 · 해경이 구조 장비를 둔 곳'],'!표시 없는 곳도 안내판을 보세요.']],
   shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
