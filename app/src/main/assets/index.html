@@ -7056,7 +7056,7 @@ function renderPlan(){
 const planStar=d=>!!d.sun&&d.ex.some(x=>Math.abs(x.ms-d.sun.rise)<=30*60000||Math.abs(x.ms-d.sun.set)<=30*60000);
 const recLast=()=>{const d=new Date(tideDay()+6*DAY+DAY/2); return `${d.getMonth()+1}/${d.getDate()}`;};   // 자리 추천을 볼 수 있는 마지막 날
 function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDay'); if(!d){box.innerHTML='';return;}
-  daySpill(R.days,d,R.prev);
+  daySpill(R.days,d,R.prev); PLAN.sig=planSig(d);
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
   // 대표 승부시간은 '이번 주 보기'와 같은 함수로 고른다. 따로 고르면 같은 날에 두 화면이 다른 시간을 권한다
   const place={lat:b.la,lng:b.lo}, wc=planWx(b); d.rankedKey=null; const top=weekBest({days:R.days,prev:R.prev,area:sggOf(b.la,b.lo),place,c:{...weekCtx(place),wx:wc.wx,wind:wc.wind}},d,now);
@@ -7077,7 +7077,8 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
 setInterval(()=>{if(document.hidden||!PLAN.res||!$('#planPanel').classList.contains('show'))return; const d=PLAN.res.days[PLAN.sel], n=Date.now();
-  const sig=[tideDay(),d?.d,d?.wins.filter(w=>w.t>n).length,d?.wins.filter(w=>w.s-3600e3>n).length].join(); if(PLAN.sig&&PLAN.sig!==sig)renderPlan(); PLAN.sig=sig;},15000);
+  if(PLAN.sig&&PLAN.sig!==planSig(d,n))renderPlan();},15000);
+const planSig=(d,n=Date.now())=>[tideDay(),d?.d,d?.wins.filter(w=>w.t>n).length,d?.wins.filter(w=>w.s-3600e3>n).length].join();
 async function buildPlan(){
   if(PLAN.busy){PLAN.again=true; $('#planCal').innerHTML=''; $('#planDay').innerHTML=''; return;} const bases=planBases(), k=$('#planBase').value||'center', b=bases.find(x=>x.k===k)||bases[0];
   if(!CONF.realData){$('#planSub').textContent='설정에 공공데이터 키를 넣으면 물때가 나와요';$('#planCal').innerHTML='';$('#planDay').innerHTML='';return;}
@@ -8653,7 +8654,7 @@ function renderRecCards(ul,R,P){
       c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small>점</small><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
       +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
-      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.ms>=R.day0+DAY?'내일 ':''}${hhmm(w.s)}–${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
+      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.s>=R.day0+DAY?'내일 ':''}${hhmm(w.s)}–${!R.later&&w.s<R.day0+DAY&&w.t>R.day0+DAY?'내일 ':''}${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
       +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
 }
 function recRender(ul,R){
@@ -10074,7 +10075,7 @@ async function placeToXY(name){const k=vwApiKey(); if(!k||!name)return null;
 // 공유 글 → 자리. log 를 주면 단계별 기록(⚙️ 시험용)
 async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.push(m);};
   L(`글 읽기: 앱=${P.app||'-'} · 이름=${P.name||'-'} · 주소=${P.addr||'-'} · 링크=${P.url||'-'}`);
-  const typed=()=>{L('글 속 좌표'); return Object.assign(P,xy0,{src:'글 속 좌표'});}, plain=String(text||'').replace(/https?:\/\/\S+/g,' ');
+  const typed=()=>{L('글 속 좌표'); return Object.assign(P,xy0,{src:'글 속 좌표'});}, plain=String(text||'').replace(/https?:\/\/\S+/g,' ').split('\n').filter(x=>!(P.url&&/주차|출발|참고/.test(x))).join('\n');
   let xy0=coordsIn(plain,true); if(!xy0&&(xy0=typedCoords(plain)))P.name=''; if(xy0)return typed();   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다. 링크에 붙은 지도 가운데 좌표는 맨 나중이다
   if(P.url){const r=await linkResolve(P.url);
     if(!r)L('링크: '+(NATIVE?'응답 없음':'웹판은 링크를 따라갈 수 없어 건너뜀'));
@@ -10090,7 +10091,7 @@ function shareCancel(){SHARE.seq++; if(!SHARE.busy)return; SHARE.busy=false;
   const t=$('#toast'); if(t.textContent.startsWith('받은 위치를 찾는 중')){clearTimeout(t._h); t.style.display='none';}}
 // 백업을 앱으로 바로 공유받으면 설정의 가져오기를 열고, 저장은 사람이 고른 뒤에 한다
 const SHARE_FILE='\u0001file\n';
-function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bakBox').style.display='block'; $('#bakRestoreKeys').checked=false; $('#bakText').value=text; $('#bakApply').click(); $('#bakApply').scrollIntoView({block:'center'});}
+function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bakBox').style.display='block'; $('#bakRestoreKeys').checked=false; bakSeq++; bakReading=0; $('#bakText').value=text; $('#bakApply').click(); $('#bakApply').scrollIntoView({block:'center'});}
 async function shareIn(text,choice=null){
   const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
   if(isBak(text)){bakOpenWith(text); return;}
@@ -12117,8 +12118,7 @@ async function syncFishAlerts(place,tide,tideReason){
     request.failed=failed;
     request.until=failed?Math.min(all[0]?.ms??Infinity,Date.now()+60000):all[0]?.ms??Infinity;   // 못 걸었으면 1분 뒤 다시
     if(!all.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
-    else if(request.failed)fishAlertStatus(items.length
-      ?'안전 알림 일부만 예약했어요.':'안전 알림을 예약하지 못했어요.',!items.length);
+    else if(request.failed){const here=items.some(x=>!x.from&&all.some(e=>e.kind===x.kind&&e.ms===x.ms)); fishAlertStatus(here?'안전 알림 일부만 예약했어요.':'안전 알림을 예약하지 못했어요.',!here);}
     else fishAlertStatus(items.some(x=>x.mode==='inexact')?'폰 알림이 1시간까지 늦을 수 있어요.':'',false);
   }catch(e){
     if(fishSession!==place||fishAlertRequest!==request)return;
@@ -12313,7 +12313,7 @@ function renderFishLocation(){
     !FOLLOW.on?'따라가기가 꺼져 있어요.\n물 차오름 경고가 안 떠요.':
     !me&&FOLLOW.weak?'물 차오름 경고가 아직 안 떠요.\n하늘이 트인 곳에서 기다려 주세요.':
     !me?'내 위치를 찾고 있어요.\n물 차오름 경고는 찾은 뒤에 떠요.':
-    locCoarse()&&!RISE.pos?'대략적인 위치만 잡혀요.\n‘정확한 위치’를 켜야 물 차오름 경고가 떠요.':
+    locCoarse()&&!RISE.pos?'내 위치가 넓게만 잡혀 물 차오름 경고가 안 떠요.\n‘정확한 위치’ 권한이 켜져 있는지 확인해 주세요.':
     me.ac>RISE.ACC&&!RISE.pos?`내 위치 오차가 약 ${Math.round(me.ac/10)*10}m로 커요.\n위치가 정확해져야 물 차오름 경고가 떠요.`:
     [basis,noTide?'조석 예보를 확인할 수 없어요.\n물 차오름 경고가 안 떠요.':''].filter(Boolean).join('\n');
   fishText('fishLocation',msg.split('\n').sort((a,b)=>/안 떠요/.test(b)-/안 떠요/.test(a)).join('\n')); $('#fishMove').hidden=!away||!coastPlace(me);
