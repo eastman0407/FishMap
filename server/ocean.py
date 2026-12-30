@@ -241,9 +241,13 @@ class Ocean:
         if not d:
             return None
         out = {"cycle": d["cycle"], "made": d["made"], "hours": d["hours"], "source": d["source"]}
-        for kind, var, limit in (("wind", "u", 30), ("wave", "hs", 25)):
+        at = (lat, lon)
+        for kind, var, limit in (("wave", "hs", 25), ("wind", "u", 40)):
             table = d[kind]
-            hit = self._nearest(table, lat, lon, var, limit)
+            hit = self._nearest(table, at[0], at[1], var, limit)
+            if kind == "wave" and hit:   # 육지 칸의 바람은 약하게 나온다: 바람도 가까운 바다 칸 자리에서 읽는다
+                g = table["grid"]
+                at = (g["lat0"] + hit[0] // g["nx"] * g["dlat"], g["lon0"] + hit[0] % g["nx"] * g["dlon"])
             if not hit:
                 out[kind] = None
                 continue
