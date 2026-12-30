@@ -3320,7 +3320,7 @@ const ROMS={
   },
   read(js,r,url){   // 받은 한 쪽을 풀어 본다
     const code=ROMS.findNum(js,/^resultCode$/i);
-    if(code==null&&r.status!==200)throw new Error('응답 오류 '+r.status);   // 서버가 바쁘거나 하루 한도에 닿은 답을 '자료 없음'으로 기억하지 않게
+    if(code==null&&(r.status!==200||js?.error)){cacheDrop(url);throw new Error('응답 오류 '+r.status);}   // 서버가 바쁘거나 하루 한도에 닿은 답을 '자료 없음'으로 기억하지 않게
     if(code===3)return {items:[],total:0,raw:js,cached:r.cached,ageMin:r.ageMin,url}; // 자료 없음(육지 구역 등)은 오류가 아님
     if(code!=null&&code!==0){cacheDrop(url);throw new Error('공공데이터포털 오류 '+code+' ('+({20:'권한 없음',22:'호출 한도 초과',30:'등록 안 된 키',31:'기한 만료 키'}[code]||'')+')');}
     return {items:ROMS.findItems(js)||[],total:ROMS.findNum(js,/^totalCount$/i),raw:js,cached:r.cached,ageMin:r.ageMin,url};
@@ -9824,7 +9824,7 @@ function rollSave(){
 function dayRoll(back){
   if(tideDay()<=new Date(t0).setHours(0,0,0,0)||document.hidden)return false;
   const busy=playing||THEME.torch||REC.busy||(!NATIVE&&navigator.onLine===false)||$('#biteAsk').style.display==='flex'||$('#xferAsk').style.display==='flex'
-    ||!!document.querySelector('.panel.show')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
+    ||!!document.querySelector('.panel.show,dialog[open]')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
   if(busy||(!back&&(performance.now()-lastTouch<30000||VDAY.k||!NOWF.on)))return false;
   rollSave();
   location.reload(); return true;
@@ -10095,7 +10095,8 @@ function linkResolve(url){if(!NATIVE||!NATIVE.resolveUrl)return Promise.resolve(
 async function addrToXY(addr){const k=vwApiKey();
   if(k)for(const ty of ['road','parcel']){try{const r=await nget(`https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type=${ty}&address=${encodeURIComponent(addr)}&key=${encodeURIComponent(k)}`,43200);
       const R=JSON.parse(r.text).response; if(R&&R.status==='OK'&&R.result&&R.result.point)return {la:+R.result.point.y,lo:+R.result.point.x,how:'브이월드 '+(ty==='road'?'도로명':'지번')};}catch(e){}}
-  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=1&q='+encodeURIComponent(addr.replace(/\s산\s?(\d)/,' $1'))); const j=await r.json(); if(j&&j[0])return {la:+j[0].lat,lo:+j[0].lon,how:'OSM'};}catch(e){}
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),10000);
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&accept-language=ko&limit=1&q='+encodeURIComponent(addr.replace(/\s산\s?(\d)/,' $1')),{signal:ac.signal}); const j=await r.json(); clearTimeout(tm); if(j&&j[0])return {la:+j[0].lat,lo:+j[0].lon,how:'OSM'};}catch(e){}
   return null;}
 async function placeToXY(name){const k=vwApiKey(); if(!k||!name)return null;
   try{const r=await nget(`https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=EPSG:4326&size=1&page=1&type=place&format=json&query=${encodeURIComponent(name)}&key=${encodeURIComponent(k)}`,43200);
@@ -10866,7 +10867,9 @@ function rebuildLayers(){
   clearBase();
   CONF.vworldKey=pref('vworldKey',''); mode='sat'; $('#layerName').innerHTML='위성 '+uiI('rt'); setupLayers();
 }
+const fcSig=()=>['dataKey','romsUrl','field_dir','field_speed','dirIsFrom'].map(k=>pref(k,'')).join('\n');   // 예보를 다시 받아야 하는 설정
 function saveSettings(){
+  const sig0=fcSig();
   let bad=false; const put=(k,v)=>{if(!setPref(k,v))bad=true;};
   const vw0=pref('vworldKey',''); put('vworldKey',$('#vwIn').value.trim());
   if(vw0!==$('#vwIn').value.trim())rebuildLayers();
@@ -10874,7 +10877,7 @@ function saveSettings(){
   const dk0=pref('dataKey',''); put('dataKey',$('#keyIn').value.trim()); put('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
   if(dk0!==pref('dataKey',''))tideRenew();   // 앞 키로 받던 조석과 실패 기록을 이어 쓰지 않는다
   setPref('field_dir',$('#f_dir').value.trim()); setPref('field_speed',$('#f_speed').value.trim()); setPref('dirIsFrom',$('#dirFrom').checked?'true':'false');
-  ROMS.mem.clear(); ROMS.memRev++; if(NATIVE)NATIVE.clearCache(); else WEBCACHE.clear(); setPref('tideScanFailAt2','0'); setPref('tideSt2',''); TIDE.st=null; TIDE.err='';
+  if(fcSig()!==sig0){ROMS.mem.clear(); ROMS.memRev++; if(NATIVE)NATIVE.clearCache(); else WEBCACHE.clear(); setPref('tideScanFailAt2','0'); setPref('tideSt2',''); TIDE.st=null; TIDE.err='';}   // 통신이 끊긴 갯바위에서 '저장'만 눌러도 받아 둔 예보가 사라지지 않게
   CONF.realData=!!ROMS.key(); RD.box=null; RD.have=null; RD.pts=[]; RD.times=[];
   tideEnsure(); windRequest(); todayQueue();
   if(fishSession){fishData.checkAt=0;renderFish();}
