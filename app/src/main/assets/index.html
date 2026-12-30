@@ -1846,6 +1846,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishMini{isolation:isolate}   /* 작은 지도의 유속선이 '히트!' 위에 그려지지 않게 */
 .fishStick #fishBite{flex:1;min-width:0;margin:0}
 #fishLeave{flex:1 0 100%;margin:0 0 calc(-1*var(--space-2));text-align:center;color:var(--danger-text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs));line-height:1.3}#fishLeave[hidden]{display:none}
+#riseBandS .nwi{white-space:normal;overflow:visible;text-overflow:clip}
 .fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
 .fishStick #fishTorch .fishmapIcon{width:26px;height:26px;margin:0}
 .fishStick #fishTorch[hidden]{display:none}
@@ -7192,12 +7193,14 @@ function fishStatsBlock(records){const by=new Map(); for(const r of records){con
   const h=document.createElement('p'); h.className=arr.length?'secT':'csNote'; h.innerHTML=arr.length?`어종별 기록<small>${records.length-none}건</small>`:'어종을 적은 기록이 아직 없어요.<br>기록의 ‘편집’에서 적을 수 있어요.'; box.append(h);
   if(!arr.length)return box; const mx=records.length-none;
   const top=(rs,key,skip)=>{const c=new Map(); for(const r of rs){const v=key(r); if(v&&v!==skip)c.set(v,(c.get(v)||0)+1);} const a=[...c].sort((x,y)=>y[1]-x[1]); return a.length&&a[0][1]>=2?`${a[0][0]} ${a[0][1]}건`:null;};
+  const rest=arr.slice(6); 
   for(const [f,rs] of arr.slice(0,6)){const n=rs.length, row=document.createElement('div'); row.className='fsRow';
     const hd=document.createElement('div'); hd.className='fsHd'; const src=fishThumb(f); if(src){const im=document.createElement('img'); im.src=src; im.alt=''; im.width=64; im.height=32; hd.append(im);} else {const im=document.createElement('span'); im.className='fsNo'; im.setAttribute('aria-hidden','true'); im.innerHTML=FISH_ICON; hd.append(im);}   // 사진 없는 어종도 줄이 맞게
     const nm=document.createElement('b'); nm.textContent=f; const ct=document.createElement('em'); ct.textContent=n+'건'; hd.append(nm,ct);
     const bar=document.createElement('i'); bar.style.width=Math.max(3,Math.round(n/mx*100))+'%'; bar.setAttribute('aria-hidden','true'); const bw=document.createElement('div'); bw.className='fsBar'; bw.append(bar);
     const note=document.createElement('small'); if(n>=3){const m=top(rs,r=>r.mul,''), p=top(rs,r=>{const g=phaseUse(r); return g==="들물"||g==="날물"?g:null}); const bits=[m,p].filter(Boolean); note.textContent=bits.length?bits.join(' · '):'물때는 아직 고르지 않아요';} else note.textContent='3건부터 자주 나온 물때를 보여 줘요.';
     row.append(hd,bw,note); box.append(row);}
+  if(rest.length){const q=document.createElement('p'); q.className='csNote'; q.textContent=`그 밖 ${rest.length}종 ${rest.reduce((u,x)=>u+x[1].length,0)}건`; box.append(q);}
   if(none){const q=document.createElement('p'); q.className='csNote'; q.textContent=`어종을 안 적은 기록 ${none}건은 세지 않았어요.`; box.append(q);}
   return box;}
 // ── 어종 필터: 지도·기록 목록은 여러 종(fishmap.fishflt.v1), 통계·패턴은 한 종(fishmap.fishstat.v1). 둘 다 마지막에 고른 것을 기억한다
@@ -8122,7 +8125,7 @@ $('#logList').addEventListener('click',e=>{const mb=e.target.closest('[data-mon]
   if(e.target.closest('[data-esave]')){logEditSave(li); if(!li.isConnected||!li.classList.contains('editing'))noteDone(li); return;}
   if(e.target.closest('[data-ecancel]')){logEditClose(li); if(!li.classList.contains('editing'))noteDone(li); return;}
   if(e.target.closest('[data-addfish]')){logEditOpen(li); return;}
-  if(e.target.closest('[data-edit]')){if(li.classList.contains('editing')){logEditClose(li); if(!li.classList.contains('editing'))noteDone(li);} else logEditOpen(li); return;}
+  if(e.target.closest('[data-edit]')){if(li.classList.contains('editing')&&logEditDirty(li)){toast('고친 내용이 있어요\n저장이나 취소를 눌러 주세요'); li.querySelector('[data-esave]').scrollIntoView({block:'nearest'}); return;} if(li.classList.contains('editing')){logEditClose(li); if(!li.classList.contains('editing'))noteDone(li);} else logEditOpen(li); return;}
   if(e.target.closest('[data-del]')){const a=loadLog(), [r]=a.splice(i,1); if(!saveLog(a)){toast('지우지 못했어요 · 폰 저장 공간을 확인해 주세요',4000);return;} renderLog();drawLogPins();
     goneKeep();
     logGone.list.push({i,r});
@@ -10549,6 +10552,7 @@ function bakPhotos(ph,mode){
     if(Object.keys(m).length>PH_MAX||JSON.stringify(m).length>PH_BYTES){if(was==null)delete m[k]; else m[k]=was; miss++;}}
   try{localStorage.setItem(PHK,JSON.stringify(m)); return miss;}catch(e){return got.length;}
 }
+const bakChanged=data=>{const next=data.records.get(LOGK); if(!next)return 0; const m=new Map(next.map(r=>[logKey(r),r])), f=r=>['fish','memo','gear','lure','bc','way','name'].map(k=>String(r[k]??'')).join('\u0001'); return loadLog().filter(r=>{const b=m.get(logKey(r)); return b&&f(b)!==f(r);}).length;};
 const bakLose=data=>{const next=data.records.get(LOGK); if(!next)return 0; const have=new Set(next.map(logKey)); return loadLog().filter(r=>!have.has(logKey(r))).length;};
 let pendingBackup=null, bakSeq=0;   // 늦게 읽힌 파일이 그 뒤에 붙여넣은 글을 덮지 않게
 // 백업을 읽다 난 이유는 우리가 쓴 우리말 그대로 보여 준다(뭉뚱그린 '문제가 생겼어요' 대신)
@@ -10561,11 +10565,13 @@ $('#bakOut').onclick=async()=>{const t=bakMake(), name=`바다흐름지도_백�
 const dayName=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};   // 파일 이름의 날짜(세계시로 적으면 아침 9시 전에는 하루 앞선다)
 function markBackup(){const d=new Date(); setPref('lastBak',`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`); setSums();}
 $('#bakIn').onclick=()=>{resetBakPreview();const b=$('#bakBox');$('#bakRestoreKeys').checked=false;b.style.display=b.style.display==='none'?'block':'none';};
-$('#bakFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value=''; if(!f)return; resetBakPreview(); $('#bakText').value=''; const no=++bakSeq;
-  try{const t=await f.text(); if(no===bakSeq)$('#bakText').value=t;}catch(err){if(no===bakSeq)$('#bakPreview').textContent='파일을 읽지 못했어요. 다시 고르거나 백업 글을 붙여넣어 주세요.';}};
+$('#bakFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value=''; if(!f)return; resetBakPreview(); $('#bakText').value=''; const no=++bakSeq; bakReading=no;
+  try{const t=await f.text(); if(bakReading===no)bakReading=0; if(no===bakSeq)$('#bakText').value=t;}catch(err){if(bakReading===no)bakReading=0; if(no===bakSeq)$('#bakPreview').textContent='파일을 읽지 못했어요. 다시 고르거나 백업 글을 붙여넣어 주세요.';}};
 $('#bakText').addEventListener('input',()=>{bakSeq++; resetBakPreview();});
 $('#bakCancel').onclick=resetBakPreview;
+let bakReading=0;
 $('#bakApply').onclick=async()=>{
+  if(bakReading===bakSeq&&bakReading){toast('백업을 읽고 있어요'); return;}
   resetBakPreview(); const no=++bakSeq;
   try{
     const txt=await bakUnpack($('#bakText').value); if(no!==bakSeq)return;
@@ -10574,7 +10580,8 @@ $('#bakApply').onclick=async()=>{
     pendingBackup=bakRead(txt);
     const n=k=>pendingBackup.records.get(k)?.length||0;
     $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 잡은 기록 ${n('fishmap.log.v1')}건 · 쉬어간 날 ${n('fishmap.rest.v1')}건 · 바닥 수심 ${n('fishmap.floors.v1')}곳 · 사진 ${Object.keys(pendingBackup.photos).length}장. 합치기는 지금 기록을 보존해요. 교체는 백업에 들어 있는 기록 종류를 덮어써요.`;
-    const lose=bakLose(pendingBackup); if(lose)$('#bakPreview').textContent+=` 교체하면 지금 잡은 기록 ${lose}건이 없어져요.`;
+    const lose=bakLose(pendingBackup); if(lose)$('#bakPreview').textContent+=`\n교체하면 지금 잡은 기록 ${lose}건이 없어져요.`;
+    const ch=bakChanged(pendingBackup); if(ch)$('#bakPreview').textContent+=`\n교체하면 고친 기록 ${ch}건이 백업 때 내용으로 돌아가요.`;
     $('#bakChoices').hidden=false;
   }catch(e){toast(bakErr(e),'실패');}
 };
@@ -12110,7 +12117,7 @@ async function syncFishAlerts(place,tide,tideReason){
     request.until=failed?Math.min(all[0]?.ms??Infinity,Date.now()+60000):all[0]?.ms??Infinity;   // 못 걸었으면 1분 뒤 다시
     if(!all.length)fishAlertStatus('만조·바위 잠김 시각을 확인할 수 없어요.');
     else if(request.failed)fishAlertStatus(items.length
-      ?'일부 시각의 안전 알림을 예약하지 못했어요.':'안전 알림을 예약하지 못했어요.');
+      ?'안전 알림 일부만 예약했어요.':'안전 알림을 예약하지 못했어요.',!items.length);
     else fishAlertStatus(items.some(x=>x.mode==='inexact')?'폰 알림이 1시간까지 늦을 수 있어요.':'',false);
   }catch(e){
     if(fishSession!==place||fishAlertRequest!==request)return;
