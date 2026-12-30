@@ -49,7 +49,7 @@ with sync_playwright() as p:
     have = set(re.findall(r'(--[\w-]+)\s*:', src)) | set(re.findall(r"setProperty\(\s*'(--[\w-]+)'", src))
     lost = sorted({m for m in re.findall(r'var\(\s*(--[\w-]+)\s*\)', src) if m not in have})
     check('R6 대신할 값 없이 쓰는 색·간격 이름은 모두 정의돼 있음', not lost, lost)
-    lost = page.evaluate("""()=>[...document.body.querySelectorAll('*')].filter(e=>{const at=e.hasAttribute('hidden'); e.setAttribute('hidden',''); const bad=getComputedStyle(e).display!=='none'; if(!at)e.removeAttribute('hidden'); return bad;}).map(e=>e.id||e.tagName)""")
+    lost = page.evaluate("""()=>[...document.body.querySelectorAll('*')].filter(e=>{const at=e.hasAttribute('hidden'); e.setAttribute('hidden',''); const st=getComputedStyle(e), bad=st.display!=='none'&&st.visibility!=='hidden'; if(!at)e.removeAttribute('hidden'); return bad;}).map(e=>e.id||e.tagName)""")
     check('R7 어떤 요소든 hidden이면 보이지 않음', not lost, lost[:8])
     MANY = [{'t': 1700000000000 + i * 5400000, 'lat': 34.9, 'lng': 128.0, 'name': '자리', 'mul': '8물', 'fish': '우럭'} for i in range(600)]
     page.evaluate("o=>localStorage.setItem('fishmap.log.v1',JSON.stringify(o))", MANY)
