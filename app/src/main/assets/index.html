@@ -12129,7 +12129,7 @@ function prepDraw(place){const b=$('#todayPrep'), o=$('#todayPrepOut'), mine=PRE
   b.disabled=PREP.busy; fishText('todayPrep',PREP.busy?(mine?'받는 중…':'이전 자리 받는 중…'):mine&&PREP.rows?'예보 다시 받기':'출조 전 예보 받아 두기');
   const h=mine&&PREP.rows&&!PREP.busy&&CONF.realData?`<b>${hhmm(PREP.at)}에 받았어요</b><dl>${PREP.rows.map(([k,v])=>`<div${v?'':' class="no"'}><dt>${k}</dt><dd>${v?`${v}까지`:k==='유속'&&PREP.part?'일부만 받았어요':'못 받았어요'}</dd></div>`).join('')}</dl>`:'';
   if(o._h!==h){o.innerHTML=h;o._h=h;} o.hidden=!h;}
-async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; PREP.part=false; prepDraw(place);
+async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; PREP.part=false; oceanLoad(place,()=>{}); prepDraw(place);
   const {lat,lng}=place, d0=tideDay(), wx={rain:{obs:null}}, box={}, got=[], late=(p,ms,i)=>{const q=p.catch(()=>''); q.then(v=>{if(!v||run!==PREP.run)return; got[i]=v; if(PREP.rows&&!PREP.rows[i][1]){PREP.rows[i][1]=v; todayQueue();}}); return Promise.race([q,new Promise(r=>setTimeout(r,ms,''))]);};   // 늦게 온 답도 표시를 고친다
   const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed());
     tideStations().then(ok=>{const s=ok&&nearestStation(lat,lng,0.2); if(s)return recStationWins(s.c,d0);}).catch(()=>{});   // 추천은 다른 칸의 조석을 쓴다: 바다에서도 승부시간이 나오게 함께 담는다
@@ -13290,7 +13290,10 @@ async function oceanLoad(place,redraw){
   if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/point?lat=${place.lat.toFixed(2)}&lon=${place.lng.toFixed(2)}`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
   clearTimeout(tm);
   if(OCEAN.key!==key)return;
-  Object.assign(OCEAN,{busy:false,at:Date.now(),data});
+  let at=Date.now();
+  if(data)try{localStorage.setItem('oceanLast',JSON.stringify({key,data}));}catch(e){}
+  else{const old=jparse(localStorage.getItem('oceanLast'),null); if(old&&old.key===key&&Array.isArray(old.data?.hours)&&at-Date.parse(old.data.cycle)<9*DAY){data=old.data; at-=1740e3;}}   // 통신이 끊겨도 마지막 표를 보인다. 1분 뒤 다시 받아 본다
+  Object.assign(OCEAN,{busy:false,at,data});
   redraw();
 }
 // d0(그날 0시)부터 from~to시 사이의 가장 센 바람·돌풍·파도
@@ -13302,7 +13305,7 @@ function oceanSpan(d,d0,from,to){
     if(d.wave){max('hs',d.wave.hs[i]); const sw=d.wave.swell?.[i]; if(sw!=null&&(out.swell==null||sw>out.swell)){out.swell=sw; out.swellT=d.wave.swellT?.[i]??null;}}});
   return out;
 }
-const oceanLevel=x=>x.wind>=14||x.hs>=3?'bad':x.wind>=9||x.hs>=1.5?'mid':'ok';
+const oceanLevel=x=>{const w=Math.round(x.wind||0), h=Math.round((x.hs||0)*10)/10; return w>=14||h>=3?'bad':w>=9||h>=1.5?'mid':'ok';};   // 보이는 숫자로 색을 정한다
 function oceanHTML(d,today){
   const cell=x=>x.wind==null&&x.hs==null?'<span class="ocC none">–</span>'
     :`<span class="ocC ${oceanLevel(x)}"><b>${x.wind==null?'–':Math.round(x.wind)}<small>m/s</small></b><em>${x.hs==null?'–':x.hs.toFixed(1)+'m'}</em></span>`;

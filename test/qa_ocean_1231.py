@@ -25,6 +25,8 @@ with sync_playwright() as playwright:
     check('바람 15 빨강', r[1][0].startswith('bad 15'), r[1])
     check('바람 10 노랑', r[2][0].startswith('mid 10'), r[2])
     check('파도 3.2 빨강', r[3][0].startswith('bad') and '3.2m' in r[3][0], r[3])
+    r = page.evaluate("()=>[[13.6,.5],[13.4,.5],[8.6,.5],[3,2.96],[3,1.44]].map(([wind,hs])=>__QA.oceanLevel({wind,hs}))")
+    check('색은 보이는 숫자대로', r == ['bad', 'mid', 'mid', 'bad', 'ok'], r)
     r = page.evaluate("([d,t])=>__QA.oceanSpan({...d,wave:null},t,6,12)", [point, base])
     check('파도 칸이 없어도 바람은 나옴', r['wind'] == 3 and r['hs'] is None, r)
     # 받기: 서버 오류 → 못 받았다고 말함, 정상 → 표
@@ -44,6 +46,10 @@ with sync_playwright() as playwright:
     page.evaluate("()=>{__QA.OCEAN.at=0;}"); state['code'] = 200
     check('다시 받으면 표', 'ocR' in got())
     check('자리는 소수 둘째까지만 보냄', calls and 'lat=34.93&lon=128.07' in calls[-1], calls[-1:])
+    page.evaluate("()=>{__QA.OCEAN.key='';__QA.OCEAN.data=null;}"); state['code'] = 503
+    check('끊겨도 마지막으로 받은 표', 'ocR' in got())
+    page.evaluate("()=>{__QA.OCEAN.key='';}"); place['lat'] = 35.5
+    check('다른 자리의 옛 표는 쓰지 않음', '받지 못했어요' in got())
     w = page.evaluate("d=>__QA.windMapAt(d,34.5,128.5,0,0)", grid)
     check('격자 사이 바람', abs(w['v'] + 12) < 1e-6 and w['u'] == 0, w)
     check('격자 밖은 없음', page.evaluate("d=>__QA.windMapAt(d,20,100,0,0)", grid) is None)
