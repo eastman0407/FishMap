@@ -13397,6 +13397,7 @@ function weekDraw(place,res){
     const wv=weekInRange(c.wx,mid)?wxAt(th,c.wx)?.wav:null;
     const tp=weekInRange({times:RD.times},mid)?wtV(place.lat,place.lng,th):null;
     const warn=weekWarn(c,place,win), sea=oceanWin(place,win);   // sea: 기상청 예보 기간 밖이면 이 값을 '앞바다'로 보인다
+    const seaGust=sea?.gust!=null&&Math.round(sea.gust)>Math.round(sea.wind||0)?Math.round(sea.gust):0;   // 예보 자료의 돌풍은 바람보다 작을 때가 있다. 그대로 적으면 틀린 값처럼 보인다
     const seaChip=wind||wv!=null?oceanWinHTML(place,win):'';   // 기상청 값은 항구 쪽이라 앞바다 값을 색으로 함께 보인다. 기상청 값이 없는 날은 바람·파도 칸이 앞바다 값이다
     const sc=best.score, parts=sc!=null&&best.parts;
     const why=(k===0&&win.t<now?'오늘 승부시간은 모두 지났어요.\n지난 시간: ':'')+[win.x.hi?'만조 무렵':'간조 무렵',win.gold].filter(Boolean).join(' · ');
@@ -13407,7 +13408,7 @@ function weekDraw(place,res){
       +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
       +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선').replaceAll('todayHatch','weekHatch')
       +seaChip
-      +((o=>o&&(o.gust!=null||o.swell>=.05)?`<p class="todayNote">${[o.gust!=null?`${seaChip?'':'앞바다 '}돌풍 ${Math.round(o.gust)}m/s`:'',o.swell>=.05?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(sea))
+      +((o=>o&&(seaGust||o.swell>=.05)?`<p class="todayNote">${[seaGust?`${seaChip?'':'앞바다 '}돌풍 ${seaGust}m/s`:'',o.swell>=.05?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(sea))
       +`<dl class="todayWeather" aria-label="이날 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):sea?.wind!=null?`앞바다 ${Math.round(sea.wind)}m/s`:c.wind?'기간 밖':'못 받음'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':sea?.hs!=null?`앞바다 ${hsText(sea.hs)}`:c.wx?'기간 밖':'못 받음'}</dd></div>

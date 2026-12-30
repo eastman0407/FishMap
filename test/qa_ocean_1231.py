@@ -114,6 +114,8 @@ with sync_playwright() as playwright:
       const n=[...document.querySelectorAll('#weekBody .ocBox .todayNote span')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent); document.documentElement.dataset.theme=keep; return [out,n];}""")
     v = r[0]; check('밤 화면: 거칠수록 밝고 글자가 읽힘', (v['mid'][0]+.05) > (v['ok'][0]+.05)*1.4 and (v['bad'][0]+.05) > (v['mid'][0]+.05)*1.4 and min(x[1] for x in v.values()) >= 4.5, v)
     check('밤 화면 설명은 색 이름을 쓰지 않음', r[1] == ['칸이 밝을수록 거칠어요.'], r[1])
+    r = page.evaluate("""()=>{const d=__QA.OCEAN.data, keep=d.wind.gust, out=[]; for(const v of [2,8]){d.wind.gust=keep.map(()=>v); document.querySelector('#weekBody [data-wi]:not([disabled])').click(); out.push([...document.querySelectorAll('#weekBody .weekDay .todayNote')].map(e=>e.textContent).filter(t=>/돌풍|너울/.test(t)).join('|'));} d.wind.gust=keep; return out;}""")
+    check('바람보다 작은 돌풍은 적지 않음', '돌풍' not in r[0] and '너울' in r[0] and '돌풍 8m/s' in r[1], r)
     page.set_viewport_size(dict(width=360, height=800))
     # 출조 도우미의 날짜별 카드도 기상청 예보 밖이면 10일 예보로 바람·파도를 보인다
     page.evaluate("()=>{document.querySelector('[data-main-tab=map]').click(); __QA.map.setView([34.7,128.4],12,{animate:false}); document.querySelector('#planBtn').click();}")
