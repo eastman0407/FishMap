@@ -9348,7 +9348,7 @@ function renderCardSafety(summary,zones){
   const text=z?banShorts(zones):banStatusText(z);   // 상세의 첫 줄과 같은 말
   // 2026-12-06: 할 말이 없으면 **줄을 지운다.** 빈 줄을 남기면 카드만 길어진다.
   if(!text){summary.textContent=''; summary.hidden=true; return '';}
-  summary.innerHTML=(z?banIconSvg(z):'')+escH(text);
+  summary.innerHTML=(z?banIconSvg(z):'')+escH(text).split(' · ').map(t=>`<span style="display:inline-block">${t}</span>`).join(' · ');   /* 이름 중간에서 꺾이지 않게 */
   summary.dataset.tone=z&&['해상','어항','해경','통제'].includes(z.k)?'restricted':z?.k==='위험'?'risk':z||!BAN.data?'warning':'neutral';
   summary.hidden=false;
   return text;
