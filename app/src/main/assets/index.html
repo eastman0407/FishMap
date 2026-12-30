@@ -9348,6 +9348,7 @@ function select(lat,lng,name,opts){
   if(selMarker)map.removeLayer(selMarker);
   if(!opts.noPin) selMarker=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
   if($('#pinPop').classList.contains('show'))pinPopClose();
+  recCardClose();
   simFocusChanged();
   computeEvents(); pointView(opts.sheet?'sheet':'card'); updateUI(); fcPlace();
   if(!BAN.data)banEnsure();
@@ -9415,8 +9416,8 @@ async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.l
     if(best&&r>=2)break;}   // 한 겹 더 보고 가장 가까운 칸을 고른다
   return best;}catch(e){return null;}}
 let navSeq=0;
-async function fcNavGo(k,la,lo,nm){const seq=++navSeq, r=await destOnLand(la,lo);
-  if(seq!==navSeq)return;
+async function fcNavGo(k,la,lo,nm){const seq=++navSeq, at=sel, r=await destOnLand(la,lo);
+  if(seq!==navSeq||sel!==at)return;
   if(r){toast('바다 위예요\n가까운 육지로 안내해요',3500); return navOpen(k,r.la,r.lo,nm);}
   return navOpen(k,la,lo,nm);}
 // r31: 길 안내는 카드 안에서 펼치던 줄 대신 작은 선택창(<dialog>)으로. 카드(#fcNav)와 추천 핀 창(#pinPop)이 함께 쓴다.
@@ -9602,7 +9603,7 @@ function updatePointDataStatus(v){
   row('유속 예보',v?escH(pointSource(v)+age):'');
   row('물높이 기준 관측소',escH(selTide()?.st?.n||''));
   row('수온 출처',wt?(wt.src==='섞음'?`${escH(wt.st)} 관측 보정`:'예보'):'');
-  row('좌표',escH(sel.co||''));
+  row('좌표',`${sel.lat.toFixed(5)}, ${sel.lng.toFixed(5)}`);
   $('#infoRows').innerHTML=rows.join('');
 }
 // 상세 그래프를 누르거나 옆으로 밀면 그 시각으로 간다. 하루가 화면 폭이라 이틀짜리 막대보다 세밀하다 (2026-12-28)
@@ -9923,7 +9924,7 @@ res.addEventListener('click',e=>{
   const card=e.target.closest('button[data-species]');
   if(card){speciesOpen(card.dataset.species,card);return;}
   const d=e.target.closest('div[data-lat]');if(!d)return;
-  const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; showResults(''); $('#q').blur();
+  const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; shareCancel(); showResults(''); $('#q').blur();
   $('#q').value=d.dataset.name||''; applyQHint(); // 고른 곳 이름을 검색줄에 남긴다 (M1 합치기, build-114)
   const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
   if(spot){
@@ -10067,14 +10068,14 @@ async function placeToXY(name){const k=vwApiKey(); if(!k||!name)return null;
 // 공유 글 → 자리. log 를 주면 단계별 기록(⚙️ 시험용)
 async function shareLocate(text,log){const P=shareParse(text), L=m=>{if(log)log.push(m);};
   L(`글 읽기: 앱=${P.app||'-'} · 이름=${P.name||'-'} · 주소=${P.addr||'-'} · 링크=${P.url||'-'}`);
+  const typed=()=>{L('글 속 좌표'); return Object.assign(P,xy0,{src:'글 속 좌표'});}, plain=String(text||'').replace(/https?:\/\/\S+/g,' ');
+  let xy0=coordsIn(plain,true); if(!xy0&&(xy0=typedCoords(plain)))P.name=''; if(xy0)return typed();   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다. 링크에 붙은 지도 가운데 좌표는 맨 나중이다
   if(P.url){const r=await linkResolve(P.url);
     if(!r)L('링크: '+(NATIVE?'응답 없음':'웹판은 링크를 따라갈 수 없어 건너뜀'));
     else if(r.err)L('링크 오류: '+String(r.err).slice(0,120));
     else{L('링크 따라감: '+(r.chain||[]).join(' → ').slice(0,400)); const xy=coordsIn((r.chain||[]).join(' '))||coordsIn(r.body);
       L('링크 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음'));
       if(xy)return Object.assign(P,xy,{src:'링크 좌표'});}}
-  const typed=()=>{L('글 속 좌표'); return Object.assign(P,xy0,{src:'글 속 좌표'});}, plain=String(text||'').replace(/https?:\/\/\S+/g,' ');
-  let xy0=coordsIn(plain,true); if(!xy0&&(xy0=typedCoords(plain)))P.name=''; if(xy0)return typed();   // 적어 보낸 좌표가 주소·이름 검색보다 정확하다. 링크에 붙은 지도 가운데 좌표는 맨 나중이다
   if(P.addr){const xy=await addrToXY(P.addr); L('주소 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)} (${xy.how})`:'못 찾음')+(vwApiKey()?'':' · 브이월드 키 없음')); if(xy)return Object.assign(P,xy,{src:'주소'});}
   if(P.name){const xy=await placeToXY(P.name); L('장소 이름 → 좌표: '+(xy?`${xy.la.toFixed(5)}, ${xy.lo.toFixed(5)}`:'못 찾음')); if(xy)return Object.assign(P,xy,{src:'장소 이름'});}
   if(xy0=coordsIn(text,true))return typed();
@@ -11217,7 +11218,7 @@ function fishingSet(on,showHint=true,save=true){
 }
 // r37: 지도 보기 스위치 이름 앞 그림 = 지도에 찍히는 실제 물방울 핀(같은 모양·색·그림)
 for(const el of document.querySelectorAll('.lchecks .spotKey[data-k]'))el.innerHTML=`<svg class="kp" viewBox="0 0 30 39" aria-hidden="true"><path class="pinBody" d="M15 37C15 37 3 24.5 3 14.5a12 12 0 0 1 24 0C27 24.5 15 37 15 37Z"/><g class="pinGlyph" transform="translate(7.5 7) scale(.625)">${SPOT_GLYPH[el.dataset.k]}</g></svg>`;
-for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw','bwSpotsOn'],['portSpotChk','port','portSpotsOn'],['safeSpotChk','safe','safeSpotsOn']]){const el=$('#'+id); el.checked=FISHING[key]; el.onchange=()=>{FISHING[key]=el.checked; setPref(pk,el.checked?'1':'0'); fishingDraw();};}
+for(const [id,key,pk] of [['rockSpotChk','rock','rockSpotsOn'],['bwSpotChk','bw','bwSpotsOn'],['portSpotChk','port','portSpotsOn'],['safeSpotChk','safe','safeSpotsOn']]){const el=$('#'+id); el.checked=FISHING[key]; el.onchange=()=>{FISHING[key]=el.checked; setPref(pk,el.checked?'1':'0'); if(!el.checked&&FISHING.keep?.k===key)FISHING.keep=null; fishingDraw();};}
 $('#fishingLayerBtn').onclick=()=>{fishingSet(!FISHING.on);};   // 2026-12-17: 켤 때 지도 보기 창을 닫던 동작 제거 — 다른 켜고 끄기 항목처럼 창은 그대로(켜고 끌 때 같은 동작)
 $('#fishingClose').onclick=fishingClose;
 $('#fishingHave').onclick=e=>{const b=e.target.closest('[data-month]'); if(!b)return; FISHING.month=+b.dataset.month; haptic('selection'); fishingRenderMonth(); $(`#fishingHave [data-month="${FISHING.month}"]`)?.focus({preventScroll:true});};
