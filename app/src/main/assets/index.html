@@ -8351,7 +8351,14 @@ $('#recBasis').addEventListener('click',e=>{const x=e.target.closest('button'); 
 $('#recKm').addEventListener('click',e=>{const x=e.target.closest('button'); if(x){setPref('recKm',x.dataset.km); recBasisUI();}});
 function recSggOpts(a,b){a=a||'#recSido';b=b||'#recSgg';const s=$(a).value;$(b).innerHTML=REC.data.filter(r=>r.s===s).map(r=>`<option value="${r.c}">${r.n} (해안선 ${r.km}km)</option>`).join('');}
 // 어떤 점이 속한 해안 시·군·구: 해안선 점 가운데 가장 가까운 곳 (15km 안)
-function sggOf(la,lo){let best=null,bd=1e9;for(const r of REC.data||[]){if(la<r.b[0]-0.15||la>r.b[2]+0.15||lo<r.b[1]-0.15||lo>r.b[3]+0.15)continue;const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;}}}return best&&Math.sqrt(bd)*111<15?best:null;}
+// 해안에서 15km 넘게 떨어진 '바다'(선상): 바다·뭍 자료로 물 위인지 보고, 가장 가까운 해안 지역을 쓴다. 뭍은 그대로 null. 100km 넘으면 우리 바다로 치지 않는다.
+const SEA_FAR=new Map();
+function seaFar(la,lo){if(!LOWC.d||!REC.data||!Number.isFinite(la)||!Number.isFinite(lo))return null; const q=map.project([la,lo],17), X=Math.floor(q.x/LOWC.PX)-LOWC.x0, Y=Math.floor(q.y/LOWC.PX)-LOWC.y0;
+  if(X<0||Y<0||X>=LOWC.w||Y>=LOWC.h||!((LOWC.d[(Y*LOWC.w+X)>>3]>>(7-(X&7)))&1))return null;
+  const k=la.toFixed(3)+','+lo.toFixed(3); if(SEA_FAR.has(k))return SEA_FAR.get(k);
+  let best=null,bd=1e9; for(const r of REC.data){const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;}}}
+  const v=best&&Math.sqrt(bd)*111<100?{best,km:Math.sqrt(bd)*111}:null; if(SEA_FAR.size>200)SEA_FAR.clear(); SEA_FAR.set(k,v); return v;}
+function sggOf(la,lo){let best=null,bd=1e9;for(const r of REC.data||[]){if(la<r.b[0]-0.15||la>r.b[2]+0.15||lo<r.b[1]-0.15||lo>r.b[3]+0.15)continue;const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;}}}return best&&Math.sqrt(bd)*111<15?best:seaFar(la,lo)?.best||null;}
 // U-16: 찍은 자리 이름 = 가장 가까운 해안 점의 읍·면·동 (sgg.json). '사천 향촌동 앞바다'. 15km 안에 해안 점이 없으면 null
 // U-43: 가장 가까운 해안 점 (U-16 이름과 F28 길 안내가 같은 점을 씀)
 function coastPt(la,lo){let best=null,bi=-1,bd=1e9;for(const r of REC.data||[]){if(la<r.b[0]-0.15||la>r.b[2]+0.15||lo<r.b[1]-0.15||lo>r.b[3]+0.15)continue;const P=r.p;for(let i=0;i<P.length;i+=2){const d=(P[i]-la)**2+((P[i+1]-lo)*0.82)**2;if(d<bd){bd=d;best=r;bi=i/2;}}}
@@ -8380,7 +8387,7 @@ function updateCenterName(){
   $('#centerName').textContent=text; centerLabel=text; applyQHint();
   todayQueue();
 }
-function placeName(la,lo){const cp=coastPt(la,lo); if(!cp)return null; const best=cp.best, bi=cp.bi, km=cp.km; if(km>=15)return null;
+function placeName(la,lo){let cp=coastPt(la,lo); if(!cp||cp.km>=15){const f=seaFar(la,lo); if(!f||f.km<15)return null; const n=f.best.n; return `${/[시군]$/.test(n)&&n.length>2?n.slice(0,-1):n} 먼바다`;} const best=cp.best, bi=cp.bi, km=cp.km;
   const g=/[시군]$/.test(best.n)&&best.n.length>2?best.n.slice(0,-1):(/^.+시 .+구$/.test(best.n)?best.n.replace(/시 /,' '):(/구$/.test(best.n)?best.s+' '+best.n:best.n)), dg=best.d&&best.di?best.d[best.di[bi]]:'';
   return `${g}${dg?' '+dg:''} ${km<3?'앞바다':'바깥 바다'}`;}
 // 저장하는 이름은 나중에 봐도 어디인지 알 수 있게: '내 위치' 대신 '사천 향촌동 앞바다' (2026-12-28)
@@ -11598,7 +11605,7 @@ function loop(now=performance.now()){frame++; const playMs=Math.max(0,Math.min(1
 window.addEventListener('resize',()=>map.invalidateSize());
 resizeFlow(); drawFavPins(); updateUI(); loop();
 map.on('moveend',updateCenterName);
-recLoad().then(()=>{
+Promise.all([recLoad(),lowReady()]).then(()=>{
   todayCoastLoading=false;
   if(pendingTodayPlace){const {place,choice}=pendingTodayPlace; pendingTodayPlace=null; saveTodayPlace(place,choice);}
   updateCenterName();
@@ -13053,6 +13060,7 @@ async function autoTodayPlace(){
 }
 // 바다 위면 그 자리, 뭍이면 가장 가까운 해안. 해안이 멀면(15 km 넘음) 가장 가까운 주요 항구
 async function nearSea(la,lo){
+  await lowReady(); const f=seaFar(la,lo); if(f&&f.km>=15)return {lat:la,lng:lo,name:placeName(la,lo)};
   const c=coastPt(la,lo); let land=true;
   try{const G=await depthGridReady(); if(G){const J=Math.round((lo-G.glon0)/G.dlon-0.5), I=Math.round((la-G.glat0)/G.dlat-0.5); await blkEnsure(G,blkKeyOf(G,I,J)); const v=cellAt(G,I,J); land=v===undefined||v===G.land;}}catch(e){}
   if(c&&c.km<15){const lat=land&&c.km>0.3?c.la:la, lng=land&&c.km>0.3?c.lo:lo, name=placeName(lat,lng); if(name&&coastPlace({lat,lng}))return {lat,lng,name};}
