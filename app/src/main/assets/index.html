@@ -7240,10 +7240,11 @@ function renderCatchStats(records){
   const bars=(box,arr,mx)=>{for(const [v,n] of arr){const row=document.createElement('div'); row.className='csBar';
     const s=document.createElement('span'); s.textContent=v; const bar=document.createElement('i'), fill=document.createElement('u'); fill.style.width=Math.max(3,Math.round(n/mx*100))+'%'; bar.append(fill); bar.setAttribute('aria-hidden','true');
     const em=document.createElement('em'); em.textContent=n+'건'; row.append(s,bar,em); box.append(row);}};
-  const groups=[['물때',r=>r.mul||'자료 없음'],['유속 (m/s)',r=>{
+  const u=currentUnit==='m/s', sv=m=>speedNumber(m/.514444,2), sN=[u?'0.30 미만':sv(.3)+' 미만',u?'0.30~0.69':sv(.3)+'~'+sv(.69),u?'0.70 이상':sv(.7)+' 이상'];
+  const groups=[['물때',r=>r.mul||'자료 없음'],['유속 ('+currentUnitLabel()+')',r=>{
     if(r.sp==null||!Number.isFinite(r.sp))return '자료 없음';
     const m=+(r.sp*.514444).toFixed(2);   // 카드에 보이는 값으로 나눈다
-    return m<.3?'0.30 미만':m<.7?'0.30~0.69':'0.70 이상';
+    return m<.3?sN[0]:m<.7?sN[1]:sN[2];
   }]];
   for(const [label,key] of groups){
     const counts=new Map();
@@ -8844,7 +8845,7 @@ function rockNextChange(d){
   if(cur==null)return null;
   for(let ms=now+600000;ms<=now+36*3600e3;ms+=600000){
     const e=rockExposed(d,tideAtMs(ser,ms)); if(e==null)break;
-    if(e!==cur)return {ms,toExposed:e};
+    if(e!==cur){let m=ms-540000; while(m<ms&&rockExposed(d,tideAtMs(ser,m))===cur)m+=60000; return {ms:m,toExposed:e};}   /* 오늘 화면과 같이 분까지 */
   }
   return null;
 }
@@ -10313,7 +10314,7 @@ async function pointSnapshot(p,at){
   const phase=tide?tidePhaseFrom(tide.ex,at):null;
   const safety=banMatches(p.lat,p.lng);
   // 승부 시간: 비교 시각에 가장 가까운 만조·간조 앞뒤 1시간 반 (추천과 같은 창). 조석 자료가 없으면 null
-  const ex=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at))[0]:null;
+  const near=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at)):[], now=Date.now(), ex=near.find(e=>e.ms+90*60000>=now)||near[0]||null;
   const win=ex?{ms:ex.ms,hi:ex.hi,s:ex.ms-90*60000,t:ex.ms+90*60000}:null;
   return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,win,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
     tide:phase&&tide.st?`${phase.name}\n${tide.st.n} 기준`:'이 자리 조석 자료 없음',
@@ -10357,7 +10358,7 @@ function compareView(rows,at){
   const lvl=(x,name)=>{const r=x.sc&&x.sc.parts.rows.find(r=>r.name===name); if(!r)return x.sc?{k:'Na',t:'해당 없음',na:true}:null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed,displaySpeed(x.speed)<1?2:undefined)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
   line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':'자료 없음'));
@@ -10413,7 +10414,7 @@ async function openComparison(retry){
   if(!retry)box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot({...p,name:loadFavs().find(f=>f.lat===p.lat&&f.lng===p.lng)?.name||p.name},at)));
-    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null;});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
+    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null; const T=wx[i].wx?.times, W=wx[i].wx?.wsp, j=T?T.findIndex(t=>t>=at):-1; if(r.wx&&j>0&&W?.[j]!=null&&W[j-1]!=null)r.wx={...r.wx,wsp:W[j-1]+(W[j]-W[j-1])*(at-T[j-1])/(T[j]-T[j-1])};});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(wx,rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
       for(const [i,r] of rows.entries())r.sc=await compareScore(r,both||w[i].rain?.obs!=null?w[i]:null);}
