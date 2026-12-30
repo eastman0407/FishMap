@@ -3742,7 +3742,7 @@ function requestReal(){
       apply(items);
       if(sel){computeEvents();updateUI();}
     }catch(e){ if(id===RD.reqId){RD.failed=cells.map(c=>c.key); toast('조류 예보를 받지 못했어요 · '+errText(e),5000);} }   // 못 받았는데 딱지가 초록 '실제'로 남던 것
-    finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';realRetry();if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();favRefresh();weekRetry();} }
+    finally{ if(id===RD.reqId){RD.loading=false;RD.prog='';if(sel)updateUI();if(offShow._was)offText();realRetry();if(SIM.view.length)simTimeChanged(true);updateBadge();todayQueue();favRefresh();weekRetry();} }
   },350);
 }
 const staleText=m=>m<60?`${m}분 전`:m<1440?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`;
@@ -9532,7 +9532,7 @@ function splash(){if(RM())return; const fab=$('#biteFab'), mb=$('.mapbox'), src=
   s.innerHTML=h; mb.appendChild(s); window.__splash=(window.__splash||0)+1; setTimeout(()=>s.remove(),520);}
 function offShow(off){$('#offBar').classList.toggle('show',!!off); offText(); if(!off&&offShow._was)toast('인터넷이 다시 연결됐어요 · 새 예보를 받을게요',2500); offShow._was=!!off;}
 // 언제 받은 예보인지 함께 적는다 (2026-12-29)
-function offText(){const at=RD.receivedAt, el=$('#offBar small'); if(!el)return; if(!at){el.textContent='저장된 예보만 보여요';return;}
+function offText(){const at=RD.receivedAt, el=$('#offBar small'); if(!el)return; if(!at){el.textContent=RD.pts?.length?'저장된 예보만 보여요':'저장된 유속 예보가 없어요';return;}
   const d=new Date(at), hm=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   el.textContent=`${d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'/'+d.getDate()+' '}${hm}까지 받은 예보예요`;}
 window.addEventListener('offline',()=>offShow(true)); window.addEventListener('online',()=>{todayData.retryAt=0; todayQueue(); offShow(false); for(const l of [sat,satLabel,street,esriSat,esriLbl])if(l?.getContainer?.()?.querySelector('img:not(.leaflet-tile-loaded)'))l.redraw();   /* 끊겨서 비어 있는 지도 조각만 다시 받는다 */ for(const c of ROMS.mem.values())if(c.old)c.at=0;   // 끊긴 동안 쓴 옛 저장본은 다시 받는다
@@ -11935,7 +11935,7 @@ function saveTodayPlace(place,choice=null){
   if(choice&&choice!==todayMapChoice)return;
   const {lat,lng}=place, name=posName(place.name,lat,lng);
   if(todayCoastLoading){pendingTodayPlace={place:{lat,lng,name},choice};return;}
-  if(!coastPlace(place)){toast('해안 근처 자리를 골라 주세요');return;}
+  if(!coastPlace(place)){toast('해안 근처 자리를 골라 주세요'); if(choice?.kind==='location'&&choice.returnToToday){todayMapChoice=null; showMain('today',true); $('#todayChoose').click();} return;}   /* 뭍에서 잡힌 위치: 지도에 두지 않고 다시 고르게 */
   const same=savedTodayPlace?.lat===lat&&savedTodayPlace.lng===lng&&savedTodayPlace.name===name;
   if(!same){
     TIDE.fail.clear();   // 직접 고른 장소는 쉬는 시간을 기다리지 않고 바로 물어본다
@@ -12020,8 +12020,8 @@ function refreshTodayData(place){
   todayData=data;
   Promise.allSettled([
     (async()=>{
-      if(!tideWanted(data.tide,lat,lng,now))return;
-      const gen=TIDE.gen, t=await tideGet(lat,lng,tideDay(),0,tideNeed()); if(t&&gen===TIDE.gen)data.tide=t;
+      if(!tideWanted(data.tide,lat,lng,now)){data.tideDone=true; return;}
+      const gen=TIDE.gen; try{const t=await tideGet(lat,lng,tideDay(),0,tideNeed()); if(t&&gen===TIDE.gen)data.tide=t;}finally{data.tideDone=true; todayQueue();}   /* 비 응답이 늦어도 조석 결과는 바로 */
     })(),
     (async()=>{
       const tile={};
@@ -12852,7 +12852,7 @@ function renderToday(){
   const loading=todayData.place===place&&todayData.pending;
   const offline=!navigator.onLine;
   const keyNeeded='설정의 공공데이터 키를 연결해 주세요.';
-  const missing=!CONF.realData?keyNeeded:tideBusy||loading?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 자리의 조석 예보를 받지 못했어요.\n자리나 연결을 확인해 주세요.';
+  const missing=!CONF.realData?keyNeeded:tideBusy||loading&&!todayData.tideDone?'조석 예보를 받고 있어요.':offline?'인터넷이 끊겨 조석 예보를 받지 못했어요.':TIDE.err||'이 자리의 조석 예보를 받지 못했어요.\n자리나 연결을 확인해 주세요.';
   const ex=tide?tideExtremes(tide.ser,d0-DAY,d0+2*DAY):[];
   const day=ex.length?planDays(ex,d0,1,place.lat,place.lng)[0]:null;
   if(day&&now<d0+PLAN.win*60000)day.wins.unshift(...planDays(ex,d0-DAY,1,place.lat,place.lng)[0].wins.filter(w=>w.t>now));   // 자정을 넘겨 이어지는 어젯밤 승부시간
