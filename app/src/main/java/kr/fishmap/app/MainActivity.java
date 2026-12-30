@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
         try {
             Object o = send ? (Object) it.<android.os.Parcelable>getParcelableExtra(Intent.EXTRA_STREAM) : it.getData();
             if (o instanceof Uri) file = (Uri) o;
+            android.content.ClipData clip = send && file == null ? it.getClipData() : null;   // 파일 주소를 여기에만 담는 앱도 있다
+            if (clip != null && clip.getItemCount() > 0) file = clip.getItemAt(0).getUri();
         } catch (RuntimeException e) { return; }   // 다른 앱이 이상한 값을 넣어 보낸 경우
         if (file != null) { readShareFile(file, no); return; }
         if (!send) return;
@@ -221,7 +223,7 @@ public class MainActivity extends Activity {
                 try {
                     Intent it = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     it.addCategory(Intent.CATEGORY_OPENABLE);
-                    it.setType("*/*");   // 폰마다 CSV의 종류 이름이 달라(text/csv·ms-excel…) 다 보여 준다
+                    it.setType(acc.contains("image") ? "image/*" : "*/*");   // 폰마다 CSV의 종류 이름이 달라(text/csv·ms-excel…) 다 보여 준다
                     if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) it.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);   // 사진 여러 장
                     startActivityForResult(it, REQ_FILE);
                 } catch (Exception e) {
