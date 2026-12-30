@@ -1813,7 +1813,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 /* r42: 카운트다운 왼쪽에 정사각형 현위치 지도 — 손으로는 못 움직이고 내 위치를 따라서만 움직인다 */
 .fishTiming{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:var(--space-3);align-items:center}
 .fishTiming>:not(#fishMini){grid-column:2}
-.fishTiming>#fishTideBar:not([hidden])~#fishAlertStatus{grid-column:1/-1}
+.fishTiming>#fishTideBar:not([hidden])~#fishAlertStatus,.fishTiming>#fishAlertOpen{grid-column:1/-1}
 #fishTimeInfo{text-wrap:balance}
 #fishMini{grid-column:1;grid-row:1/span 8;width:112px;height:112px;border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--line);pointer-events:none;background:var(--panel-sunk)}
 #fishMini .leaflet-control-container{display:none}
@@ -2424,6 +2424,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
       <p id="fishSafety" hidden></p>
       <div id="fishTideBar" hidden><svg id="fishTideSvg" viewBox="0 0 366 150" preserveAspectRatio="xMidYMid meet" role="img"></svg></div>
       <p class="todayNote" id="fishAlertStatus" role="status" hidden></p>
+      <button type="button" class="btn" id="fishAlertOpen" data-hap="selection" hidden>알림 설정 열기</button>
     </section>
     <dl class="todayWeather fishConditions">
       <div><dt class="todayNote" id="fishFlowLbl">지금 유속</dt><dd id="fishFlow"></dd><dd class="todayNote" id="fishSlack" hidden></dd></div>
@@ -12083,7 +12084,7 @@ function fishAlertPlace(place,now=Date.now()){
 function fishAlertStatus(reason='',warning=true){
   const text=reason&&warning?'폰 알림이 안 울려요. '+reason:reason;
   fishText('fishAlertStatus',text);
-  $('#fishAlertStatus').hidden=!text;
+  $('#fishAlertStatus').hidden=!text; $('#fishAlertOpen').hidden=true;
 }
 // 휴대폰에 예약할 다음 바위. 화면의 '지난 잠김'과 따로, 지금부터 잠길 것을 찾는다
 function fishNextRock(place,tide,now){
@@ -12091,6 +12092,7 @@ function fishNextRock(place,tide,now){
   if(n?.ser===tide.ser&&n.place===place&&!(n.rock?.ms<=now))return n.rock;
   const rock=alertRock(alertRocks(place.lat,place.lng),place.lat,place.lng,now,tide); fishData.nextRock={ser:tide.ser,place,rock}; return rock;
 }
+$('#fishAlertOpen').onclick=()=>{haptic('tick'); try{NATIVE.openNotifySettings();}catch(e){toast('폰 설정을 열지 못했어요');}};
 async function syncFishAlerts(place,tide,tideReason){
   if(!NATIVE){fishAlertStatus('웹에서는 폰 안전 알림을 예약할 수 없어요.',false);return;}
   if(!NATIVE.scheduleAlarm||!NATIVE.notifyStatus){
@@ -12099,7 +12101,7 @@ async function syncFishAlerts(place,tide,tideReason){
   const perm=NATIVE.notifyStatus();
   if(perm!=='ok'){
     fishAlertRequest=null;
-    fishAlertStatus('폰 설정에서 알림을 허용하세요.');return;
+    fishAlertStatus('폰 설정에서 알림을 허용하세요.'); $('#fishAlertOpen').hidden=!NATIVE.openNotifySettings; return;
   }
   if(!tide){
     fishAlertRequest=null;
