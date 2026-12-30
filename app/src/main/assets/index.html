@@ -6600,7 +6600,7 @@ async function tideFetch(code,d0,DAYS){
     for(const it of items){const ms=kstMs(it.predcDt),h=numOr(it.predcTdlvVl),se=+it.extrSe;
       if(ms!=null&&isFinite(h)&&se>=1&&se<=4)ex.push({ms,h,hi:se===1||se===3});}
   }
-  ex.sort((a,b)=>a.ms-b.ms); const E=ex.filter((e,i)=>!i||e.ms-ex[i-1].ms>60000);
+  ex.sort((a,b)=>a.ms-b.ms); const E=tideNoJitter(ex.filter((e,i)=>!i||e.ms-ex[i-1].ms>60000),10);
   if(E.length<2)return null;
   const out={at:Date.now(),got:Date.now()-age*60000,t:[],h:[],unit:0.01,ex:E};
   for(let i=0;i<E.length-1;i++){const a=E[i],b=E[i+1]; if(b.ms-a.ms>TIDE_HALF){out.part=true; out.t.push(a.ms); out.h.push(a.h); continue;}
@@ -6641,6 +6641,11 @@ async function tideEnsure(){
   }
 }
 // ── 만조·간조 시각 (11-14 요청): 10분 간격 조위에서 꼭대기·바닥을 찾고 앞뒤 3점 포물선으로 분 단위까지 다듬음 ──
+// 물이 거의 멈춘 때 몇 cm 출렁임이 '간조 19:50 · 만조 20:05'처럼 잡힌다(삼천포, 2026-12-30). 2시간 안·10cm 미만으로 붙은 만조·간조는 진짜 하나만 남긴다
+function tideNoJitter(list,tol){const out=[]; for(const e of list){const a=out.at(-1);
+    if(a&&e.ms-a.ms<2*3600e3&&Math.abs(e.h-a.h)<tol){const p=out.at(-2); if(p&&a.hi===p.hi&&e.hi!==p.hi)out[out.length-1]=e; continue;}   // 앞앞과 번갈아 되는 쪽이 진짜
+    out.push(e);}
+  return out;}
 function tideExtremes(ser,from,to){
   if(ser.ex)return ser.ex.filter(e=>e.ms>=from&&e.ms<to).map(e=>({ms:e.ms,h:e.h*ser.unit,hi:e.hi})); // 고·저조 API 값 그대로
   const T=ser.t,Hh=ser.h,out=[];
@@ -6649,7 +6654,7 @@ function tideExtremes(ser,from,to){
     const den=a-2*b+c, off=den?0.5*(a-c)/den:0, dt=(T[i+1]-T[i-1])/2, ms=T[i]+off*dt, h=(b-0.25*(a-c)*off)*ser.unit;
     if(ms>=from&&ms<to)out.push({ms,h,hi});}
   // 같은 종류가 붙어 나오면(평평한 꼭대기) 하나만
-  return out.filter((e,i)=>!(i>0&&out[i-1].hi===e.hi&&e.ms-out[i-1].ms<3*3600e3));}
+  return tideNoJitter(out.filter((e,i)=>!(i>0&&out[i-1].hi===e.hi&&e.ms-out[i-1].ms<3*3600e3)),0.1);}
 const MUL_WORD=['한','두','세','네','다섯','여섯','일곱','여덟','아홉','열','열한','열두','열셋','열넷'];
 const mulWord=n=>{const m=/^(\d+)물$/.exec(n);return m?MUL_WORD[+m[1]-1]+'물':n;};
 const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMinutes());};
@@ -6999,7 +7004,7 @@ async function tideExDays(code,d0,n){
     }catch(e){cacheDrop(url);}
     PLAN.prog++; if(PLAN.prog%4===0&&PLAN.busy)$('#planSub').textContent=`조석 예보 받는 중 ${PLAN.prog}/${days.length}`;}}
   await Promise.all([w(),w(),w(),w()]);
-  out.sort((a,b)=>a.ms-b.ms); return out.filter((e,i)=>!i||e.ms-out[i-1].ms>60000);
+  out.sort((a,b)=>a.ms-b.ms); return tideNoJitter(out.filter((e,i)=>!i||e.ms-out[i-1].ms>60000),0.1);
 }
 const PLAN={days:21,win:90,prog:0,busy:false,base:null,res:null};
 const dstrY=ms=>{const y=new Date(ms).getFullYear(); return (y===new Date().getFullYear()?'':y+'/')+dstr(ms);};   // 올해가 아닌 기록에는 연도를 붙인다
