@@ -53,7 +53,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (p.length == 3 && was > 0 && was < now && now <= was + LATE_MAX && until > was && nm.areNotificationsEnabled()) { ensureChannel(c); post(c, id, p[1], p[2], was); }
         }
-        store(c).edit().putLong("u" + id, until).apply();
+        store(c).edit().putLong("u" + id, until).commit();
         return set(c, id, at, title, text);
     }
 
@@ -71,7 +71,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         PendingIntent spare = pi(c, id, title, text, true);
         if (exact) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + SPARE_LATE, spare);
         else am.cancel(spare);   // 앞서 걸어 둔 예비가 남아 새 시각보다 먼저 울리지 않게
-        store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).apply();
+        store(c).edit().putString("a" + id, at + "\n" + title + "\n" + text).commit();
         return exact ? "exact" : "inexact";
     }
 
@@ -81,7 +81,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     static synchronized void cancel(Context c, int id) {
         String v = store(c).getString("a" + id, null);
-        store(c).edit().remove("a" + id).remove("u" + id).apply();
+        store(c).edit().remove("a" + id).remove("u" + id).commit();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         String title = "", text = "";
         if (v != null) { String[] p = v.split("\n", 3); if (p.length == 3) { title = p[1]; text = p[2]; } }
