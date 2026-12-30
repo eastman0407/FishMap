@@ -7240,11 +7240,11 @@ function renderCatchStats(records){
   const bars=(box,arr,mx)=>{for(const [v,n] of arr){const row=document.createElement('div'); row.className='csBar';
     const s=document.createElement('span'); s.textContent=v; const bar=document.createElement('i'), fill=document.createElement('u'); fill.style.width=Math.max(3,Math.round(n/mx*100))+'%'; bar.append(fill); bar.setAttribute('aria-hidden','true');
     const em=document.createElement('em'); em.textContent=n+'건'; row.append(s,bar,em); box.append(row);}};
-  const u=currentUnit==='m/s', sv=m=>speedNumber(m/.514444,2), sN=[u?'0.30 미만':sv(.3)+' 미만',u?'0.30~0.69':sv(.3)+'~'+sv(.69),u?'0.70 이상':sv(.7)+' 이상'];
+  const u=currentUnit==='m/s', sv=m=>speedNumber(m/.514444,2), sN=[u?'0.30 미만':sv(.3)+' 미만',u?'0.30~0.69':sv(.3)+'~'+(+sv(.7)-.01).toFixed(2),u?'0.70 이상':sv(.7)+' 이상'];
   const groups=[['물때',r=>r.mul||'자료 없음'],['유속 ('+currentUnitLabel()+')',r=>{
     if(r.sp==null||!Number.isFinite(r.sp))return '자료 없음';
     const m=+(r.sp*.514444).toFixed(2);   // 카드에 보이는 값으로 나눈다
-    return m<.3?sN[0]:m<.7?sN[1]:sN[2];
+    const v=u?m:+speedNumber(r.sp,2), lo=u?.3:+sv(.3), hi=u?.7:+sv(.7); return v<lo?sN[0]:v<hi?sN[1]:sN[2];
   }]];
   for(const [label,key] of groups){
     const counts=new Map();
@@ -10314,7 +10314,7 @@ async function pointSnapshot(p,at){
   const phase=tide?tidePhaseFrom(tide.ex,at):null;
   const safety=banMatches(p.lat,p.lng);
   // 승부 시간: 비교 시각에 가장 가까운 만조·간조 앞뒤 1시간 반 (추천과 같은 창). 조석 자료가 없으면 null
-  const near=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at)):[], now=Date.now(), ex=near.find(e=>e.ms+90*60000>=now)||near[0]||null;
+  const near=tide?tide.ex.filter(e=>Math.abs(e.ms-at)<=6*3600e3).sort((a,b)=>Math.abs(a.ms-at)-Math.abs(b.ms-at)):[], ex=near.find(e=>e.ms+90*60000>=at)||near[0]||null;   /* 고른 시각에 이미 끝난 시간대는 뒤로 */
   const win=ex?{ms:ex.ms,hi:ex.hi,s:ex.ms-90*60000,t:ex.ms+90*60000}:null;
   return {lat:p.lat,lng:p.lng,name:p.name,at,source,speed,win,dir:speed!=null?dirName(bearing(v.vE,v.vN)):'',
     tide:phase&&tide.st?`${phase.name}\n${tide.st.n} 기준`:'이 자리 조석 자료 없음',
@@ -10645,13 +10645,13 @@ function acctSync(how){
         let s=await acctToken();
         const row=(await acctFetch('/rest/v1/backups?select=data,rev',{token:s.at}))?.[0];
         if(acctGet()?.uid!==s.uid)return;
+        if(other)gonePut({});   /* 다른 계정에서 지운 표시는 넘기지 않는다(처음 올릴 때도) */
         let merged=false, local=acctData();
         if(row&&(row.rev!==s.rev||pref('acctOwner','').trim()!==s.uid)){
           // 다른 폰이 올린 것이 있다. 합치면 화면을 다시 불러오므로, 뒤에서 올릴 때나 낚시 중에는 미룬다
           if(how==='auto'||(how==='open'&&(fishSession||document.querySelector('.panel.show')||document.body.dataset.main==='record')))return;
           const before=acctHash(local);
           const got=bakRead(JSON.stringify(row.data)); if(pref('fontScale','')&&got.prefs)delete got.prefs.fontScale;   /* 글씨 크기는 이 폰에서 고른 대로 */
-          if(other)gonePut({});   /* 다른 계정에서 지운 표시로 이 계정의 자료를 지우지 않는다 */
           bakApply(got,'합치기',false,true);
           local=acctData(); merged=acctHash(local)!==before;
         }
@@ -11433,7 +11433,7 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   const sh=e.shore?`뭍까지 약 ${e.shore.m}m ${e.shore.dir}쪽`:'', hiT=hi?`만조 ${hhmm(hi.ms)}`:'';
   $('#riseMin').textContent=sunk?'잠겼어요':'약 '+min; $('#riseMin').nextElementSibling.hidden=sunk; $('#riseWhat').textContent=sunk?'물이 차올라요 · 근처 바위가':'물이 차올라요 · 근처 바위가 잠기기까지';
   $('#riseTide').innerHTML=`<span class="nwi">${chartIcon('waves')} 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m</b>${h2!=null&&h!=null&&h2>h?` ${uiI('arup')} 차는 중`:''}</span>${hiT?'<br>'+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
-  $('#riseShore').innerHTML=chartIcon('compass')+' 들어온 길로 바로 나오세요'+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
+  $('#riseShore').innerHTML=chartIcon('compass')+(sunk?' 안전한 곳으로 바로 나오세요':' 들어온 길로 바로 나오세요')+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
   const old=Math.floor((now-serGot(ser))/3600e3);
   $('#riseEst').textContent=`${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조석 예보로 계산했어요.\n실제로는 더 빨리 찰 수 있어요.`;
   $('#riseBandT').textContent=sunk?'바위가 잠겼어요':`잠기기 ${min}분 전`; $('#riseBandS').innerHTML=['지금 안전한 곳으로 나오세요',sh].filter(Boolean).map(x=>`<span class="nwi">${x}</span>`).join('<br>');
@@ -12087,7 +12087,7 @@ async function syncFishAlerts(place,tide,tideReason){
       else{failed=true; const kept=previous.find(x=>x.kind===event.kind&&x.at>Date.now()); if(kept)items.push(kept);}   // 새 예약이 안 되면 앞 예약이라도 남긴다
     }
     if(early)items.push(...previous.filter(x=>x.kind==='rock'&&x.at>Date.now()&&!items.some(y=>y.id===x.id)));
-    if(!tideFull24(tide,now))items.push(...previous.filter(x=>x.ms>Date.now()&&x.at>Date.now()&&!items.some(y=>y.id===x.id||y.kind===x.kind)));   /* 새 예보에 빈 곳이 있으면 '없다'고 판단하지 않고 걸어 둔 알림을 둔다 */   // 바위 자료를 읽기 전에는 걸어 둔 바위 알림을 지우지 않는다
+    if(!tideFull24(tide,now))items.push(...previous.filter(x=>!x.from&&x.ms>Date.now()&&x.at>Date.now()&&!items.some(y=>y.id===x.id||y.kind===x.kind)));   /* 새 예보에 빈 곳이 있으면 '없다'고 판단하지 않고 걸어 둔 알림을 둔다 */   // 바위 자료를 읽기 전에는 걸어 둔 바위 알림을 지우지 않는다
     for(const item of previous)if(!items.some(x=>x.id===item.id))cancelSafetyAlarm(item.id);
     place.alarms=items;
     setPref(FISH_SESSION_KEY,JSON.stringify(place));
@@ -12131,8 +12131,8 @@ async function fishGpsTide(la,lo){
 }
 function fishTideFresh(tide,now){return !!tide&&now-tide.ser.at<=FISH_TIDE_AGE;}
 function fishWindAt(place,now){
-  return [WIND.data,fishData.wind].find(data=>fishSameGrid(data,place)&&data.times.length
-    &&now>=data.times[0]-3*3600e3&&now<=data.times.at(-1)+3*3600e3)||null;
+  return [WIND.data,fishData.wind].filter(data=>fishSameGrid(data,place)&&data.times.length
+    &&now>=data.times[0]-3*3600e3&&now<=data.times.at(-1)+3*3600e3).sort((a,b)=>(b.at||0)-(a.at||0))[0]||null;   /* 나중에 받은 것 */
 }
 async function refreshFishData(place,now){
   if(!CONF.realData||fishData.pending||now<fishData.checkAt)return;
