@@ -34,7 +34,8 @@ exec(src+r'''
     #   그래서 고정선은 '상태창이 닫혀 있을 때의 지도 바닥'이고, 아래 도구와 겹치지 않아야 한다.
     BASE=[0]
     def bottom_anchor():
-        return min(BASE[0],min(rect(q)[1] for q in ('.legend','#biteFab')))
+        b=E("(()=>{const t=document.querySelector('#mapTime'), m=document.querySelector('.mapbox').getBoundingClientRect().bottom; return getComputedStyle(t).visibility==='hidden'?m-t.offsetHeight:m;})()")   # 카드가 뜨면 숨은 시간 줄만큼 지도가 늘어난다
+        return min(b,min(rect(q)[1] for q in ('.legend','#biteFab')))
     W=411
     # ── U-10 상태창 ──
     def tapn(x,y):  # U-27(build-52): 떠 있는 창이 있으면 지도 누르기 = 닫기 → 이 시험은 '새 자리 찍기'를 보므로 먼저 닫고 누름

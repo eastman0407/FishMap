@@ -4072,11 +4072,20 @@ function windMapAt(d,lat,lon,i,f){
   const g=d.grid, y=(lat-g.lat0)/g.dlat, x=(lon-g.lon0)/g.dlon;
   if(y<0||x<0||y>g.ny-1||x>g.nx-1)return null;
   const j0=Math.min(g.ny-2,y|0), i0=Math.min(g.nx-2,x|0), fy=y-j0, fx=x-i0, k=j0*g.nx+i0;
-  if([k,k+1,k+g.nx,k+g.nx+1].some(q=>d.u[i][q]==null||d.v[i][q]==null))return null;
-  const at=rows=>{const one=r=>(r[k]*(1-fx)+r[k+1]*fx)*(1-fy)+(r[k+g.nx]*(1-fx)+r[k+g.nx+1]*fx)*fy; return (one(rows[i])*(1-f)+one(rows[Math.min(i+1,rows.length-1)])*f)/d.scale;};
-  return {u:at(d.u), v:at(d.v)};
+  const i1=Math.min(i+1,d.u.length-1), u=windMix(d.u[i],d.u[i1],k,g.nx,fx,fy,f), v=windMix(d.v[i],d.v[i1],k,g.nx,fx,fy,f);
+  return u==null||v==null?null:{u:u/d.scale, v:v/d.scale};
 }
-function windMapDraw(){
+// 네 칸과 두 시각 사이 값. 하나라도 비면 null (0으로 섞지 않는다)
+function windMix(a,b,k,n,fx,fy,f){
+  const a0=a[k],a1=a[k+1],a2=a[k+n],a3=a[k+n+1],b0=b[k],b1=b[k+1],b2=b[k+n],b3=b[k+n+1];
+  if(a0==null||a1==null||a2==null||a3==null||b0==null||b1==null||b2==null||b3==null)return null;
+  return ((a0*(1-fx)+a1*fx)*(1-fy)+(a2*(1-fx)+a3*fx)*fy)*(1-f)+((b0*(1-fx)+b1*fx)*(1-fy)+(b2*(1-fx)+b3*fx)*fy)*f;
+}
+function windMapDraw(){   // 막대를 끄는 동안에도 한 화면에 한 번만 그린다
+  if(!WINDMAP.on&&!WINDMAP.cv||WINDMAP.raf)return;
+  WINDMAP.raf=requestAnimationFrame(()=>{WINDMAP.raf=0; windMapPaint();});
+}
+function windMapPaint(){
   let cv=WINDMAP.cv;
   if(!WINDMAP.on){if(cv){cv.remove(); WINDMAP.cv=null;} WINDMAP.key=''; return;}
   if(!WINDMAP.data){windMapLoad(); return;}
@@ -4087,15 +4096,16 @@ function windMapDraw(){
   const size=map.getSize(), o=map.containerPointToLayerPoint([0,0]), key=[o.x,o.y,size.x,size.y,map.getZoom(),h.toFixed(1),d.cycle].join();
   if(key===WINDMAP.key)return; WINDMAP.key=key;
   L.DomUtil.setPosition(cv,o);
-  const dpr=Math.min(2,window.devicePixelRatio||1); cv.width=size.x*dpr; cv.height=size.y*dpr; cv.style.width=size.x+'px'; cv.style.height=size.y+'px';
-  const c=cv.getContext('2d'); c.scale(dpr,dpr);
+  const dpr=Math.min(2,window.devicePixelRatio||1); const cw=Math.round(size.x*dpr), ch=Math.round(size.y*dpr); if(cv.width!==cw||cv.height!==ch){cv.width=cw; cv.height=ch; cv.style.width=size.x+'px'; cv.style.height=size.y+'px';}
+  const c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cw,ch); c.setTransform(dpr,0,0,dpr,0,0);
   if(h<d.hours[0]||h>d.hours[d.hours.length-1]||oceanAge(d)>36)return;   // 하루 반 넘은 예보는 그리지 않는다
   let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
   const f=Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])));
-  const STEP=8, sm=document.createElement('canvas'); sm.width=Math.ceil(size.x/STEP)+1; sm.height=Math.ceil(size.y/STEP)+1;
+  const STEP=12, sm=WINDMAP.sm||(WINDMAP.sm=document.createElement('canvas')); sm.width=Math.ceil(size.x/STEP)+1; sm.height=Math.ceil(size.y/STEP)+1;
   const sc=sm.getContext('2d'), img=sc.createImageData(sm.width,sm.height);
-  for(let y=0;y<sm.height;y++)for(let x=0;x<sm.width;x++){const ll=map.containerPointToLatLng([x*STEP,y*STEP]), w=windMapAt(d,ll.lat,ll.lng,i,f); if(!w)continue;
-    const rgb=windColor(Math.hypot(w.u,w.v)); img.data.set([rgb[0],rgb[1],rgb[2],115],(y*sm.width+x)*4);}
+  const lons=Array.from({length:sm.width},(_,x)=>map.containerPointToLatLng([x*STEP,0]).lng), lats=Array.from({length:sm.height},(_,y)=>map.containerPointToLatLng([0,y*STEP]).lat);   // 지도 그림은 가로=경도, 세로=위도라 줄마다 한 번이면 된다
+  for(let y=0;y<sm.height;y++)for(let x=0;x<sm.width;x++){const w=windMapAt(d,lats[y],lons[x],i,f); if(!w)continue;
+    const rgb=windColor(Math.hypot(w.u,w.v)); const q=(y*sm.width+x)*4; img.data[q]=rgb[0]; img.data[q+1]=rgb[1]; img.data[q+2]=rgb[2]; img.data[q+3]=115;}
   sc.putImageData(img,0,0); c.imageSmoothingEnabled=true; c.drawImage(sm,-STEP/2,-STEP/2,sm.width*STEP,sm.height*STEP);
   c.font='700 12px sans-serif'; c.textAlign='center'; c.lineCap='round'; c.lineJoin='round';
   for(let y=80;y<size.y;y+=128)for(let x=56;x<size.x;x+=128){const ll=map.containerPointToLatLng([x,y]), w=windMapAt(d,ll.lat,ll.lng,i,f); if(!w)continue;
@@ -13318,7 +13328,7 @@ function oceanHTML(d,today){
     rows.push(`<div class="ocR"><span class="ocD">${k===0?'오늘':dstr(d0)}</span>${cell(am)}${cell(pm)}</div>`);}
   if(!rows.length)return '';
   const t=new Date(Date.parse(d.cycle));
-  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span></div>${rows.join('')}<p class="todayNote">그사이 가장 센 바람(m/s)과 가장 높은 파도예요.<br>노랑은 거칠고, 빨강은 아주 거칠어요.<br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
+  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span></div>${rows.join('')}<p class="todayNote">앞바다에서 가장 센 바람(m/s)과 가장 높은 파도예요.<br>노랑은 거칠고, 빨강은 아주 거칠어요.<br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
 }
 function oceanSection(place,today){
   const body=OCEAN.key===oceanKey(place)&&OCEAN.data?oceanHTML(OCEAN.data,today):'';
@@ -13356,7 +13366,7 @@ function weekDraw(place,res){
       +`<p class="todayNote" style="white-space:pre-line">${escH(why)}</p>`
       +(warn.length?`<div class="todayWxWarning todayCard">${warn.map(x=>`<div class="wl">${x}</div>`).join('')}</div>`:'')
       +todayPlot(res.ser,day.d,day.ex,win,null).replace('오늘 물높이 곡선','이날 물높이 곡선').replaceAll('todayHatch','weekHatch')
-      +((o=>o&&(o.gust!=null||o.swell!=null)?`<p class="todayNote">${[o.gust!=null?`돌풍 ${Math.round(o.gust)}m/s`:'',o.swell!=null?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(OCEAN.key===oceanKey(place)&&OCEAN.data?oceanSpan(OCEAN.data,day.d,(win.s-day.d)/3600e3-1.5,(win.t-day.d)/3600e3+1.5):null))
+      +((o=>o&&(o.gust!=null||o.swell!=null)?`<p class="todayNote">${[o.gust!=null?`앞바다 돌풍 ${Math.round(o.gust)}m/s`:'',o.swell!=null?`너울 ${o.swell.toFixed(1)}m${o.swellT!=null?` · ${Math.round(o.swellT)}초 간격`:''}`:''].filter(Boolean).join(' · ')}</p>`:'')(OCEAN.key===oceanKey(place)&&OCEAN.data?oceanSpan(OCEAN.data,day.d,(win.s-day.d)/3600e3-1.5,(win.t-day.d)/3600e3+1.5):null))
       +`<dl class="todayWeather" aria-label="이날 바다 날씨">
         <div><dt class="todayNote"><span data-chart-icon="wind" aria-hidden="true"></span>바람</dt><dd>${wind?escH(wind):c.wind?'기간 밖':'못 받음'}</dd></div>
         <div><dt class="todayNote"><span data-chart-icon="waves" aria-hidden="true"></span>파도</dt><dd>${wv!=null?wv.toFixed(1)+' m':c.wx?'기간 밖':'못 받음'}</dd></div>
