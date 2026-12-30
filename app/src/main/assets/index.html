@@ -7591,7 +7591,7 @@ function renderLog(){
   const drafts=[...logDrafts(),...keptDrafts]; keptDrafts=[];
   logMngSync(); const PHM=phLoad(); renderPat(); const rawLog=loadLog(), wf=wayFlt(), all=rawLog.filter(wayIn), fl=fltGet(), sf=sfGet(), a=sf?all.filter(r=>fishSame(r.fish,sf)):all, blank=all.filter(r=>!r.fish).length; if(noFish&&(!blank||fl.length))noFish=false;
   const lst=noFish?all.filter(r=>!r.fish):fl.length?all.filter(r=>fltIn(r,fl)):all; renderCatchStats(a); const L=$('#logList'), none=!rawLog.length;
-  { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]&&(!fl.length||fltIn(r,fl))).length:0;
+  { const skip=wf&&wf!=='n'?rawLog.filter(r=>!WAYS[r.way]&&(!noFish||!r.fish)&&(!fl.length||fltIn(r,fl))).length:0;
     $('#wayFlt').innerHTML=none?'':`<div class="sfRow"><span class="sfL" aria-hidden="true">방법</span><div class="fpWB wayPick" role="group" aria-label="기록 낚시 방법">${wayBtns(wf,WAY_FLT,'data-wayflt')}</div></div>${skip?`<button type="button" class="btn wayNone" data-way="n" data-wayflt>방법을 안 적은 기록 ${skip}건 보기 ${uiI('rt')}</button>`:wf==='n'?'<p class="todayNote wayNote">워킹·선상을 안 적은 기록이에요.<br>펼쳐서 ‘편집’에서 골라 주세요.</p>':''}`; }
   const g={};for(const r of all){const k=phaseUse(r);if(k)g[k]=(g[k]||0)+1;}   /* 위의 '잡은 기록 N건'과 같은 기록으로: 통계에서 고른 어종이 목록 요약에 섞이지 않게 */
   const mc={};for(const r of all)if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1; const topm=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -7754,7 +7754,7 @@ function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySe
   if(li._ph===null)delete r.ph0;   // 사진을 일부러 지웠으면 '사진이 있었다'는 표시도 지운다
   if(li._ph!==undefined&&!phSet(r,li._ph)){err.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
   if(!saveLog(a)){if(li._ph!==undefined)phSet(r,phPrev); err.textContent='저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
-  li._ph=undefined; li.classList.remove('editing'); drawLogPins(); haptic('tick'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toast('저장했어요');}
+  li._ph=undefined; li.classList.remove('editing'); drawLogPins(); haptic('tick'); if(loadLogBak())setPref('logImpEdit','1'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toastBg('저장했어요');}
 const satTiles=(lat,lng,z)=>{const n=2**z, x=(lng+180)/360*n, s=Math.sin(lat*Math.PI/180), y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n, tx=Math.floor(x), ty=Math.floor(y), ox=80-(x-tx)*256-256, oy=80-(y-ty)*256-256; let h='';
   for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)h+=`<img alt="" decoding="async" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy-1}/${tx+dx-1}" style="position:absolute;left:${(ox+dx*256).toFixed(1)}px;top:${(oy+dy*256).toFixed(1)}px;width:256px;height:256px">`; return h;};
 // 그때 유속: 기록에 남은 값만 그린다(없는 값을 지어내지 않음). 위성 사진은 인터넷이 있을 때만 깔린다
@@ -8055,14 +8055,14 @@ function logReplace(next){const prev=loadLog();
   const oldBak=localStorage.getItem(LOGBK);
   localStorage.setItem(LOGBK,JSON.stringify(prev));
   const oldImp=localStorage.getItem(LOGIMP);
-  try{localStorage.setItem(LOGK,JSON.stringify(next)); localStorage.removeItem(LOGIMP); localStorage.setItem(LOGIMP,JSON.stringify(next.map(logKey))); goneNote(LOGK,[],next);}
+  try{localStorage.setItem(LOGK,JSON.stringify(next)); localStorage.removeItem(LOGIMP); localStorage.setItem(LOGIMP,JSON.stringify(next.map(logKey))); goneNote(LOGK,[],next); setPref('logImpEdit','');}
   catch(e){for(const [k,v] of [[LOGK,JSON.stringify(prev)],[LOGBK,oldBak],[LOGIMP,oldImp]])try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(_){} throw e;}
   logDraftsDrop(); renderLog(); drawLogPins(); return prev.length;}
 function logUndoImport(){const b=loadLogBak(); if(!b)return false;
   const imp=jparse(localStorage.getItem(LOGIMP),null), seen=new Set([...(Array.isArray(imp)?imp:[]),...b.map(logKey)]);
   const added=loadLog().filter(r=>!seen.has(logKey(r))); // 가져온 목록 표시가 없으면 지우지 않고 모두 남긴다
   localStorage.setItem(LOGK,JSON.stringify(added.length?[...b,...added].sort((x,y)=>y.t-x.t):b));   /* 가져오기를 되돌리는 것은 지움 표시를 남기지 않는다. 계정에 원래 있던 기록까지 지워지지 않게 */
-  localStorage.removeItem(LOGBK); localStorage.removeItem(LOGIMP);
+  localStorage.removeItem(LOGBK); localStorage.removeItem(LOGIMP); setPref('logImpEdit','');
   logDraftsDrop(); renderLog(); drawLogPins(); return true;}
 function logMngSync(){const btn=$('#logUndoImp'); if(!btn)return; const b=loadLogBak();
   btn.style.display=b?'':'none';
@@ -8097,7 +8097,8 @@ $('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.v
 $('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
 // 웹판에서는 파일을 고를 수 있으니 붙여넣기는 '또 다른 길'이라고 적는다
 {const sm=$('#logPasteSum'); if(sm)sm.textContent='파일 대신 붙여넣기';}
-$('#logUndoImp').onclick=()=>{const n=(loadLogBak()||[]).length;
+$('#logUndoImp').onclick=function undoImp(ok){const n=(loadLogBak()||[]).length;
+  if(ok!==true&&pref('logImpEdit','')==='1'){toastAct('가져온 뒤 고친 내용은 사라져요\n그래도 되돌릴까요?','되돌리기',()=>undoImp(true),8000); return;}
   try{ if(logUndoImport()){haptic('tick'); toast(`이전 ${n}건으로 돌아왔어요`);} else toast('되돌릴 기록이 없어요'); }
   catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}};
 logMngSync();
@@ -10111,6 +10112,7 @@ function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bak
 async function shareIn(text,choice=null){
   const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
   if(isBak(text)){bakOpenWith(text); return;}
+  if([FAV_PREFIX,FAV_PREFIX_OLD].some(P=>text.includes(P))){$('#favBtn').click(); $('#favImportBox').style.display='block'; $('#favImportText').value=text.trim(); $('#favImport').scrollIntoView({block:'center'}); toast('가져오기를 누르면 자리를 넣어요',4000); return;}
   if(file&&/^\uFEFF?"?날짜"?,"?시각"?,/.test(text)){logImportText(text); return;}   // '기록만 표로 내보내기'로 만든 파일을 공유로 받음
   if(file){let y=null; try{y=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(y){xferAsk(y); return;}   /* 옮기기 글이 길어 파일로 온 것 */
     toast(text?'바다흐름지도에서 만든 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
@@ -10202,7 +10204,7 @@ function countPointMemo(){pointCount.textContent=`${pointMemo.value.length} / ${
 function openPointDialog(opener,at){   // at: 저장한 자리 목록에서 바로 고칠 때
   const cur=at||sel;
   if(!cur||pointDlg.open||!$('#riseWarn').hidden)return;
-  const saved=findFav(cur.lat,cur.lng), {lat,lng}=saved||cur, now=new Date();
+  const saved=at&&loadFavs().find(f=>f.lat===at.lat&&f.lng===at.lng)||findFav(cur.lat,cur.lng), {lat,lng}=saved||cur, now=new Date();
   const name=saved?.name??(sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name);
   pointDraft={opener,selection:cur,saved,lat,lng,name:String(name).slice(0,pointName.maxLength)};
   pointBackdropDown=false;
@@ -10853,10 +10855,11 @@ function rebuildLayers(){
   CONF.vworldKey=pref('vworldKey',''); mode='sat'; $('#layerName').innerHTML='위성 '+uiI('rt'); setupLayers();
 }
 function saveSettings(){
-  const vw0=pref('vworldKey',''); setPref('vworldKey',$('#vwIn').value.trim());
+  let bad=false; const put=(k,v)=>{if(!setPref(k,v))bad=true;};
+  const vw0=pref('vworldKey',''); put('vworldKey',$('#vwIn').value.trim());
   if(vw0!==$('#vwIn').value.trim())rebuildLayers();
-  const nk0=pref('nifsKey',''); setPref('nifsKey',$('#nifsIn').value.trim()); if(nk0!==pref('nifsKey','')&&typeof nifsReset==='function')nifsReset();
-  const dk0=pref('dataKey',''); setPref('dataKey',$('#keyIn').value.trim()); setPref('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
+  const nk0=pref('nifsKey',''); put('nifsKey',$('#nifsIn').value.trim()); if(nk0!==pref('nifsKey','')&&typeof nifsReset==='function')nifsReset();
+  const dk0=pref('dataKey',''); put('dataKey',$('#keyIn').value.trim()); put('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
   if(dk0!==pref('dataKey',''))tideRenew();   // 앞 키로 받던 조석과 실패 기록을 이어 쓰지 않는다
   setPref('field_dir',$('#f_dir').value.trim()); setPref('field_speed',$('#f_speed').value.trim()); setPref('dirIsFrom',$('#dirFrom').checked?'true':'false');
   ROMS.mem.clear(); ROMS.memRev++; if(NATIVE)NATIVE.clearCache(); else WEBCACHE.clear(); setPref('tideScanFailAt2','0'); setPref('tideSt2',''); TIDE.st=null; TIDE.err='';
@@ -10864,8 +10867,9 @@ function saveSettings(){
   tideEnsure(); windRequest(); todayQueue();
   if(fishSession){fishData.checkAt=0;renderFish();}
   $('#slackLbl').textContent='다음 정조'; updateBadge(); requestReal(); if(sel){computeEvents();updateUI();}
+  return !bad;
 }
-$('#keySave').onclick=()=>{saveSettings();$('#setPanel').classList.remove('show');toast(CONF.realData?'저장했어요\n지도를 확대하면 유속이 보여요':'키를 비워서 샘플 모드로 바꿨어요',3500);};
+$('#keySave').onclick=()=>{if(!saveSettings()){toast('저장하지 못했어요\n폰 저장 공간을 확인해 주세요','실패'); return;}$('#setPanel').classList.remove('show');toast(CONF.realData?'저장했어요\n지도를 확대하면 유속이 보여요':'키를 비워서 샘플 모드로 바꿨어요',3500);};
 let keyTestSeq=0;
 for(const id of ['#keyIn','#urlIn'])$(id).addEventListener('input',()=>{keyTestSeq++; $('#testOut').textContent='';});   // 고친 키·주소 옆에 앞 것의 시험 결과를 남기지 않는다
 $('#keyTest').onclick=async()=>{const o=$('#testOut'), no=++keyTestSeq, mine=!!$('#keyIn').value.trim();o.textContent=`${mine||!serverUrl()?'내 키':'서버'}로 시험 중… (사천·삼천포 앞바다)`;
