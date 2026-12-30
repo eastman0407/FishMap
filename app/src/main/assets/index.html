@@ -8224,8 +8224,8 @@ function alertCancelAll(){const a=loadAlert(); if(a)for(const x of a.items)cance
 // '몇 시간 전'을 바꾸면 이미 켠 알림도 새 시각으로 다시 잡는다(같은 번호라 덮어쓴다).
 function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
   const waiting=x=>NATIVE?.alarmPending?NATIVE.alarmPending(x.id):x.at>now; // 이미 울린 알림은 다시 잡지 않는다
-  a.items=a.items.map(x=>x.ms>now+60000&&x.text&&waiting(x)?scheduleSafetyAlarm(x,x.id,now)||x:x);
-  setPref('alertSet',JSON.stringify(a));}
+  let kept=0; a.items=a.items.map(x=>{if(!(x.ms>now+60000&&x.text&&waiting(x)))return x; const y=scheduleSafetyAlarm(x,x.id,now); if(!y)kept++; return y||x;});
+  setPref('alertSet',JSON.stringify(a)); if(kept)toast('알림 시각을 바꾸지 못했어요\n먼저 켠 알림은 전 시각에 울려요',6000);}
 let setWait=null;   // 휴대폰 설정(알림 허용, 알람 및 리마인더)을 실제로 연 뒤, 돌아오면 이어서 예약할 자리
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!setWait)return; const w=setWait; setWait=null;
   if(alertMuted()||alertHere(w.target.lat,w.target.lng))return;   // 허용하지 않고 돌아왔으면 조용히 둔다
@@ -11996,15 +11996,15 @@ const prepKey=p=>`${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
 const prepDay=ms=>dstr(ms);   // '내일'로 적으면 자정이 지나 하루 더 남은 것처럼 보인다: 날짜로 적는다
 function prepDraw(place){const b=$('#todayPrep'), o=$('#todayPrepOut'), mine=PREP.key===prepKey(place); b.closest('.prepRow').hidden=!CONF.realData;
   b.disabled=PREP.busy; fishText('todayPrep',PREP.busy?(mine?'받는 중…':'이전 자리 받는 중…'):mine&&PREP.rows?'예보 다시 받기':'출조 전 예보 받아 두기');
-  const h=mine&&PREP.rows&&!PREP.busy&&CONF.realData?`<b>${hhmm(PREP.at)}에 받았어요</b><dl>${PREP.rows.map(([k,v])=>`<div${v?'':' class="no"'}><dt>${k}</dt><dd>${v?`${v}까지`:'못 받았어요'}</dd></div>`).join('')}</dl>`:'';
+  const h=mine&&PREP.rows&&!PREP.busy&&CONF.realData?`<b>${hhmm(PREP.at)}에 받았어요</b><dl>${PREP.rows.map(([k,v])=>`<div${v?'':' class="no"'}><dt>${k}</dt><dd>${v?`${v}까지`:k==='유속'&&PREP.part?'일부만 받았어요':'못 받았어요'}</dd></div>`).join('')}</dl>`:'';
   if(o._h!==h){o.innerHTML=h;o._h=h;} o.hidden=!h;}
-async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; prepDraw(place);
+async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run; PREP.busy=true; PREP.key=prepKey(place); PREP.rows=null; PREP.part=false; prepDraw(place);
   const {lat,lng}=place, d0=tideDay(), wx={rain:{obs:null}}, box={}, got=[], late=(p,ms,i)=>{const q=p.catch(()=>''); q.then(v=>{if(!v||run!==PREP.run)return; got[i]=v; if(PREP.rows&&!PREP.rows[i][1]){PREP.rows[i][1]=v; todayQueue();}}); return Promise.race([q,new Promise(r=>setTimeout(r,ms,''))]);};   // 늦게 온 답도 표시를 고친다
   const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed());
     tideStations().then(ok=>{const s=ok&&nearestStation(lat,lng,0.2); if(s)return recStationWins(s.c,d0);}).catch(()=>{});   // 추천은 다른 칸의 조석을 쓴다: 바다에서도 승부시간이 나오게 함께 담는다
     if(!t)return ''; for(let k=2;k>=0;k--)if(tideAtMs(t.ser,d0+k*DAY+20*3600e3)!=null)return prepDay(d0+k*DAY)+' 밤'; return '';};
-  const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepDay(e):'';};
-  const wind=async()=>{await windLoad(lat,lng,box,wx); const e=box.wind?.times.at(-1)||0; return e>Date.now()?prepDay(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
+  const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(run===PREP.run)PREP.part=!!(r.failed.length&&r.items.length); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepDay(e):'';};
+  const wind=async()=>{await windLoad(lat,lng,box,wx); let e=box.wind?.times.at(-1)||0; const w=wx.wx, i=w?.wav?w.wav.reduce((m,v,j)=>v!=null?j:m,-1):-1; if(i>=0&&w.times[i]>Date.now())e=Math.min(e,w.times[i]); return e>Date.now()?prepDay(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
   try{const [a,b,c]=await Promise.all([late(tide(),60000,0),late(flow(),120000,1),late(wind(),60000,2)]); const d=c||got[2]||''; PREP.rows=[['조석',a||got[0]||''],['유속',b||got[1]||''],[d&&!wx.wx?.wav?.some((v,i)=>v!=null&&wx.wx.times[i]>Date.now())?'바람':'바람·파도',d]]; PREP.at=Date.now();
     const bad=PREP.rows.filter(r=>!r[1]).length, here=todayLocation();
     if(here&&prepKey(here)===PREP.key&&document.body.dataset.main==='today')toastBg(bad===3?'받지 못했어요\n인터넷 연결을 확인해 주세요':bad?'일부만 받았어요':'폰에 받아 뒀어요',bad?'실패':2500);   // 다른 화면의 되돌리기를 덮지 않는다
