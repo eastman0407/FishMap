@@ -7817,7 +7817,8 @@ function exifTiff(v,b,end){const le=v.getUint16(b)===0x4949, u16=o=>v.getUint16(
   const rat3=e=>{const o=u32(e.vo), r=k=>u32(o+k*8)/(u32(o+k*8+4)||1); return r(0)+r(1)/60+r(2)/3600;};
   const i0=ifd(u32(4)); let t=null,lat=null,lng=null;
   if(i0[0x8769]){const ex=ifd(u32(i0[0x8769].vo)), e=ex[0x9003]||ex[0x9004];
-    if(e){const m=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(ascii(e)); if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]); if(d.getMonth()===m[2]-1&&d.getDate()===+m[3]&&+m[4]<24&&+m[5]<60)t=d.getTime();}}}   // 2월 30일 같은 없는 날짜는 비워 둔다
+    const z=e&&ex[e===ex[0x9003]?0x9011:0x9012], tz=z&&/^([+-])(\d\d):(\d\d)/.exec(ascii(z));
+    if(e){const m=/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(ascii(e)); if(m){const d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6]); if(d.getMonth()===m[2]-1&&d.getDate()===+m[3]&&+m[4]<24&&+m[5]<60)t=tz?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+m[6])-(tz[1]==='-'?-1:1)*(tz[2]*60+ +tz[3])*60000:d.getTime();}}}   // 2월 30일 같은 없는 날짜는 비워 둔다
   if(i0[0x8825]){const g=ifd(u32(i0[0x8825].vo)); if(g[2]&&g[4]){lat=rat3(g[2]); lng=rat3(g[4]); if(g[1]&&ascii(g[1])==='S')lat=-lat; if(g[3]&&ascii(g[3])==='W')lng=-lng;}}
   const ok=isFinite(lat)&&isFinite(lng)&&lat!=null&&lng!=null&&(lat||lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180;   // 깨진 위치·시각(0000년)은 없는 것으로 본다
   return {t:t>=Date.UTC(2000,0,1)?t:null,lat:ok?lat:null,lng:ok?lng:null};}
@@ -8348,10 +8349,10 @@ function showRecommendationSource(source){
 // U-44: 읽을 때 한 곳에서 '창원시성산구' → '창원시 성산구' (시 아래 구가 붙은 이름만)
 const sggFixName=n=>n.replace(/^(.{1,6}시)(.{1,6}구)$/,'$1 $2');
 async function recLoad(){if(REC.data)return REC.data;try{REC.data=await loadAsset('sgg.json');for(const r of REC.data)r.n=sggFixName(r.n);}catch(e){REC.data=null;}return REC.data;}
-function recDayOpts(){const cur=$('#recDay').value, d0=tideDay(); // 오늘부터 7일 (유속 예보가 있는 기간)
-  $('#recDay').innerHTML=[...Array(7)].map((_,i)=>`<option value="${i}" data-d="${d0+i*DAY}">${dstr(d0+i*DAY)}${i===0?' 오늘':i===1?' 내일':''}</option>`).join(''); $('#recDay').value=cur||'0';}
+function recDayOpts(){const was=+$('#recDay').selectedOptions[0]?.dataset.d, d0=tideDay(); // 오늘부터 7일 (유속 예보가 있는 기간). 다시 만들어도 고른 '날짜'는 그대로
+  $('#recDay').innerHTML=[...Array(7)].map((_,i)=>`<option value="${i}" data-d="${d0+i*DAY}">${dstr(d0+i*DAY)}${i===0?' 오늘':i===1?' 내일':''}</option>`).join(''); $('#recDay').value=String(was?Math.max(0,Math.min(6,Math.round((was-d0)/DAY))):0);}
 // 창을 연 채 자정을 넘기면 고른 '날짜'를 지키며 목록을 새 오늘부터 다시 만든다(지난 날이면 오늘)
-function recDaySync(){const s=$('#recDay'), was=+s.options[0]?.dataset.d, now=tideDay(); if(!was||was===now)return; const day=+s.selectedOptions[0]?.dataset.d; recDayOpts(); s.value=String(Math.max(0,Math.min(6,Math.round((day-now)/DAY))));}
+function recDaySync(){const d=+$('#recDay').options[0]?.dataset.d; if(d&&d!==tideDay())recDayOpts();}
 setInterval(recDaySync,15000);
 async function recInit(){
   const d=await recLoad(); if(!d){$('#recSub').textContent='행정구역 자료를 못 읽었어요';return;}
@@ -8505,7 +8506,7 @@ function recKinds(){return pref('recKinds','lb');}
 function kindBoxes(){document.querySelectorAll('.kindbox input').forEach(cb=>{cb.checked=recKinds().includes(cb.dataset.k);
   cb.onchange=()=>{const box=cb.closest('.kindbox'),k=[...box.querySelectorAll('input')].filter(x=>x.checked).map(x=>x.dataset.k).join('');
     if(!k){cb.checked=true;toast('하나는 골라야 해요',2000);return;} setPref('recKinds',k); kindBoxes();
-    const Q=$('#recList')._R?.Q; if(Q&&!REC.busy)recRun(Q,tideDay()+(+$('#recDay').value||0)*DAY);};});}
+    const Q=$('#recList')._R?.Q; if(Q&&!REC.busy)recRun(Q.type==='radius'?Q:undefined,tideDay()+(+$('#recDay').value||0)*DAY);};});}   // 지역을 바꿔 놓고 눌렀으면 그 지역으로
 function islOv(){try{return JSON.parse(pref('islOv','{}'))||{};}catch(e){return {};}}
 // 육지에서 다리(터널 포함)로 닿는 섬 고리 번호 → Set. 실패하면 null
 async function islandBridges(sg,all){
