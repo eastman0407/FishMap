@@ -25,6 +25,8 @@ with sync_playwright() as playwright:
     check('바람 15 빨강', r[1][0].startswith('bad 15'), r[1])
     check('바람 10 노랑', r[2][0].startswith('mid 10'), r[2])
     check('파도 3.2 빨강', r[3][0].startswith('bad') and '3.2m' in r[3][0], r[3])
+    z = page.evaluate("""([d,t])=>{const e=document.createElement('div'); e.innerHTML=__QA.oceanHTML({...d,wave:{...d.wave,hs:d.wave.hs.map(()=>0.02)}},t); return e.querySelector('.ocC em').textContent;}""", [point, base])
+    check('파도가 거의 없으면 0.0m 대신 잔잔', z == '잔잔', z)
     check('오전·오후·밤 세 칸', all(len(x) == 3 for x in r), [len(x) for x in r])
     n = page.evaluate("([d,t])=>[__QA.oceanSpan(d,t+864e5,12,18).wind,__QA.oceanSpan(d,t+864e5,18,24).wind]", [dict(point, wind=dict(point['wind'], u=[12 if h in (42, 48) else 3 for h in hours])), base])
     check('18시와 자정 값은 밤에만', n == [3, 12], n)
@@ -111,6 +113,20 @@ with sync_playwright() as playwright:
       const n=[...document.querySelectorAll('#weekBody .ocBox .todayNote span')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent); document.documentElement.dataset.theme=keep; return [out,n];}""")
     v = r[0]; check('밤 화면: 거칠수록 밝고 글자가 읽힘', (v['mid'][0]+.05) > (v['ok'][0]+.05)*1.4 and (v['bad'][0]+.05) > (v['mid'][0]+.05)*1.4 and min(x[1] for x in v.values()) >= 4.5, v)
     check('밤 화면 설명은 색 이름을 쓰지 않음', r[1] == ['칸이 밝을수록 거칠어요.'], r[1])
+    page.set_viewport_size(dict(width=360, height=800))
+    # 출조 도우미의 날짜별 카드도 기상청 예보 밖이면 10일 예보로 바람·파도를 보인다
+    page.evaluate("()=>{document.querySelector('[data-main-tab=map]').click(); __QA.map.setView([34.7,128.4],12,{animate:false}); document.querySelector('#planBtn').click();}")
+    page.wait_for_function("()=>__QA.PLAN.res", timeout=9000); page.evaluate("()=>document.querySelector('.ptabs [data-tab=plan]').click()"); page.wait_for_timeout(300)
+    last = page.evaluate("()=>JSON.parse(localStorage.getItem('oceanLast')||'{}').key")
+    r = page.evaluate("""async()=>{const out={}, i0=[...document.querySelectorAll('#planCal .pc')].findIndex(e=>e.classList.contains('today'));
+      for(const k of [1,4,8,13]){const e=document.querySelectorAll('#planCal .pc')[i0+k]; if(!e)continue; e.click(); await new Promise(r=>setTimeout(r,500)); out[k]=[...document.querySelectorAll('#planDay .chip')].map(c=>c.textContent.trim()).filter(t=>t.includes('바람')||t.includes('파도')).join('|');} return out;}""")
+    check('출조 도우미: 열흘 안은 바람이 나옴', all('바람 최대' in r[k] and 'm/s' in r[k] for k in ('1', '4', '8') if k in r) and any('앞바다' in r[k] and '파도' in r[k] for k in ('4', '8') if k in r), r)
+    f = page.evaluate("""async()=>{const h=document.documentElement, keep=h.dataset.fs, w=[...document.querySelectorAll('#planCal .pc')]; w[w.findIndex(e=>e.classList.contains('today'))+8].click(); h.style.setProperty('--fs',1.3); h.dataset.fs='l'; await new Promise(r=>setTimeout(r,300));
+      const b=document.querySelector('#planDay .pday').getBoundingClientRect(), bad=[...document.querySelectorAll('#planDay .chip')].filter(c=>c.getBoundingClientRect().right>b.right+.5).map(c=>c.textContent); h.style.removeProperty('--fs'); h.dataset.fs=keep||'m'; return [innerWidth,bad];}""")
+    check('출조 도우미: 큰 글씨에서도 칩이 카드 안', not f[1], f)
+    check('출조 도우미: 열흘 뒤는 기간 밖', '기간 밖' in r['13'] or '아직 없음' in r['13'], r['13'])
+    check('다른 자리를 봐도 마지막 표는 그대로', page.evaluate("()=>JSON.parse(localStorage.getItem('oceanLast')||'{}').key") == last, last)
+    page.evaluate("()=>document.querySelector('#planPanel').classList.remove('show')")
     r = page.evaluate("""async()=>{const real=AndroidBridge.httpGet; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,500,'x'),5);
       __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
       await new Promise(r=>setTimeout(r,6000)); const b=document.querySelector('#weekBody'); AndroidBridge.httpGet=real; return [!!b.querySelector('[data-wi]'),b.querySelectorAll('.ocBox').length,b.querySelectorAll('.ocR').length,b.innerText.slice(0,60)];}""")

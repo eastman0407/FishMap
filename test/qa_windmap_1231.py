@@ -18,6 +18,14 @@ with sync_playwright() as playwright:
     check('W1 켜면 그 자리 바람과 단위', r['west'] == ['바람 5m/s'], r['west'])
     check('W2 같은 배율로 먼 곳에 바로 가도 새 자리 바람', r['east'] == ['바람 15m/s'], r['east'])
     check('W3 조금 밀어도 다시 그림', r['pan'] > 0, r['pan'])
+    for w, fs in ((360, 1), (360, 1.3)):
+        page.set_viewport_size(dict(width=w, height=740)); page.evaluate("f=>{document.documentElement.style.setProperty('--fs',f);__QA.windMapSet(true);}", fs); page.wait_for_timeout(500)
+        g = page.evaluate("""()=>{const q=s=>document.querySelector(s).getBoundingClientRect(), L=q('.legend'), W=q('#windLeg'), F=q('#biteFab'), T=q('#mapTime'), S=q('.mapTools,#layersBtn');
+          const cut=[...document.querySelectorAll('.legend span')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline').map(e=>e.id||e.className);
+          return {show:W.height>10, text:document.querySelector('#windLeg').innerText.replace(/\\s+/g,' ').trim(), n:document.querySelectorAll('#windBar span').length, fab:L.right<=F.left, time:L.bottom<=T.top+1, h:Math.round(L.height), top:L.top, tools:S.bottom, cut};}""")
+        check(f'W6 {w}px 글자 {fs}배: 바람 색 설명이 보이고 다른 것과 안 겹침', g['show'] and g['text'].startswith('바람 m/s') and g['n'] == 5 and g['fab'] and g['time'] and not g['cut'], g)
+    page.evaluate("()=>{document.documentElement.style.removeProperty('--fs');__QA.windMapSet(false);}"); page.wait_for_timeout(200)
+    check('W7 끄면 바람 색 설명도 사라짐', page.evaluate("()=>document.querySelector('#windLeg').getBoundingClientRect().height") == 0)
     check('W4 끄면 그림이 사라짐', r['off'] is True, r)
     check('W5 오류 없음', not errors, errors[:3])
     browser.close()
