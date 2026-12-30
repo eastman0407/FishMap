@@ -7070,9 +7070,11 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
     +`<div class="sub">${d.rg!=null?`조차 ${d.rg.toFixed(1)}m · `:''}음력 ${d.md.ld}일</div>${wins}`
     +`<div class="chips">${ch.map(x=>`<span class="chip">${x}</span>`).join('')}</div>`
     +`<div class="acts"><button class="btn btn--primary btn--lg" id="pdMap">지도 보기</button><button class="btn btn--lg" id="pdRec" ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div></div>`;
-  $('#pdMap').onclick=()=>{if(d.d<tideDay()){buildPlan(); toast('날짜가 바뀌어 새로 보여 드려요'); return;} const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); followAway(b.la,b.lo); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); haptic('tick');};
+  $('#pdMap').onclick=()=>{if(d.d<tideDay()){buildPlan(); toast('날짜가 바뀌어 새로 보여 드려요'); return;} const s=bw&&Math.max(bw.s,d.d), mk=bw?mapDayOf(s):mapDayK(k), at=bw?mapMinOf(s):mk*1440+360; $('#planPanel').classList.remove('show'); showMain('map'); followAway(b.la,b.lo); map.flyTo([b.la,b.lo],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); vdaySet(mk,at); if(sel)select(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,'')); haptic('tick');};
   $('#pdRec').onclick=()=>{const k=Math.round((d.d-tideDay())/DAY); if(k<0){buildPlan();return;} if(k>6)return; showTab('rec'); recDayAt(b.la,b.lo,b.n.replace(/^(오늘 낚시 자리|고른 자리) · |^★ /,''),k); haptic('tick');};
 }
+setInterval(()=>{if(document.hidden||!PLAN.res||!$('#planPanel').classList.contains('show'))return; const d=PLAN.res.days[PLAN.sel], n=Date.now();
+  const sig=[tideDay(),d?.d,d?.wins.filter(w=>w.t>n).length,d?.wins.filter(w=>w.s-3600e3>n).length].join(); if(PLAN.sig&&PLAN.sig!==sig)renderPlan(); PLAN.sig=sig;},15000);
 async function buildPlan(){
   if(PLAN.busy){PLAN.again=true; $('#planCal').innerHTML=''; $('#planDay').innerHTML=''; return;} const bases=planBases(), k=$('#planBase').value||'center', b=bases.find(x=>x.k===k)||bases[0];
   if(!CONF.realData){$('#planSub').textContent='설정에 공공데이터 키를 넣으면 물때가 나와요';$('#planCal').innerHTML='';$('#planDay').innerHTML='';return;}
@@ -8557,7 +8559,7 @@ async function recArea(Q,day0,say,keepMap=false){await recLoad(); const parts=re
   const coast=all.filter(c=>!c.fav).sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)), top=[]; for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const main=ok.slice().sort((a,b)=>b.pick.length-a.pick.length)[0], favC=all.filter(c=>c.fav);
   return {pick:top.concat(favC).sort((a,b)=>(a.noflow?1:0)-(b.noflow?1:0)||(b.score-a.score)||(b.rawScore-a.rawScore)),sg:Object.assign({},main.sgO,{n:Q.type==='radius'?Q.label:main.sgO.n}),str:main.str,kinds:main.kinds,kindSrc:main.kindSrc,day0,
-    Tmed:main.Tmed,r48:main.r48,n:ok.reduce((a,R)=>a+R.n,0),cov:ok.reduce((a,R)=>a+R.cov,0),nfav:favC.length,favs:favC.length,Q,parts:parts.map(p=>p[0].n),noTide:ok.some(R=>R.noTide),later:ok.some(R=>R.later)};}
+    Tmed:main.Tmed,r48:main.r48,n:ok.reduce((a,R)=>a+R.n,0),cov:ok.reduce((a,R)=>a+R.cov,0),nfav:favC.length,favs:favC.length,Q,parts:parts.map(p=>p[0].n),noTide:ok.some(R=>R.noTide),later:ok.every(R=>R.later)};}
 // 추천 계산 (📍 추천·⭐ 오늘 공통): 지도를 그 지역으로 옮겨 유속 예보를 받고, 해안 점 + 그 지역 즐겨찾기를 같은 점수로
 async function recCompute(sg,day0,say,o){o=o||{}; if(o.prepare!==false)REC.flowBad=0; const B=o.bounds||[[sg.b[0],sg.b[1]],[sg.b[2],sg.b[3]]];
   if(o.prepare!==false){
@@ -8583,9 +8585,9 @@ async function recCompute(sg,day0,say,o){o=o||{}; if(o.prepare!==false)REC.flowB
   for(let pass=0;pass<2;pass++){sts.clear();SW.clear();
     if(await tideStations())for(const [la,lo] of pts){const st=nearestStation(la,lo,0.2);if(st)sts.set(st.c,st);}
     say(`${dstr(day0)} 조석 예보 받는 중 (${tbUse()?'기준 칸':'관측소'} ${sts.size}곳)…`);
-    let later=false;
-    for(const [c] of sts){let w=await recStationWins(c,day0); if(day0===tideDay()&&w.ok&&!w.length){const n=await recStationWins(c,day0+DAY); if(n.ok&&n.length){w=n; later=true;}} SW.set(c,w);}   /* 오늘 승부시간이 다 지난 밤에는 내일 시간으로 고른다 */
-    REC.later=later;
+    let later=false, stay=false;
+    for(const [c] of sts){let w=await recStationWins(c,day0); if(day0===tideDay()&&w.ok&&!w.length){const n=await recStationWins(c,day0+DAY); if(n.ok&&n.length){w=n; later=true;}else if(w.length)stay=true;}else if(w.ok)stay=true; SW.set(c,w);}   /* 오늘 승부시간이 다 지난 밤에는 내일 시간으로 고른다 */
+    REC.later=later&&!stay;
     if(![...sts.values()].some(s=>s.bed&&(!tbUse()||tbNone(s.c))))break;} // TideBED가 방금 실패 → 예전 방식으로 다시
   const T=RD.times; if(!o.keepMap&&T.length&&day0>T[T.length-1])return {err:`${dstr(day0)}은 아직 유속 예보가 없어요 (예보는 약 7일)`};
   const winsOf=(la,lo)=>{const st=nearestStation(la,lo,0.2); let w=st?SW.get(st.c):null;
@@ -8638,7 +8640,7 @@ function renderRecCards(ul,R,P){
       c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small>점</small><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
       +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
-      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${hhmm(w.s)}–${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
+      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.ms>=R.day0+DAY?'내일 ':''}${hhmm(w.s)}–${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
       +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
 }
 function recRender(ul,R){
@@ -10424,7 +10426,7 @@ async function openComparison(retry){
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
 // 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
-$('#timeGo').onclick=()=>{haptic('tick'); if(playing)setPlaying(false); const k0=mapDayOf(Date.now()), day=Math.floor(tMin/1440), now10=Math.min(1430,Math.round((tMin-day*1440)/10)*10);
+$('#timeGo').onclick=()=>{haptic('tick'); if(playing)setPlaying(false); const k0=mapDayOf(Date.now()), past=Math.floor(tMin/1440)<k0, m0=past?(Date.now()-t0.getTime())/60000:tMin, day=Math.floor(m0/1440), now10=Math.min(1430,Math.round((m0-day*1440)/10)*10);
   $('#timeDay').innerHTML=Array.from({length:Math.max(8,day-k0+1)},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
   const mins=Array.from({length:48},(_,i)=>i*30); if(!mins.includes(now10)){mins.push(now10); mins.sort((a,b)=>a-b);}
   $('#timeHour').innerHTML=mins.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
@@ -13122,7 +13124,7 @@ async function weekLoad(place){
   const td=tideDay(), d0=td-new Date(td).getDay()*DAY, key=`${place.lat.toFixed(4)},${place.lng.toFixed(4)},${d0}`; // 출조 도우미 달력과 같이 이번 주 일요일부터 3주
   const hit=WEEK.cache.get(key); if(hit&&Date.now()-hit.at<6*3600e3){const c=weekCtx(place);   // 조석만 기억하고 날씨는 그사이 받은 것으로 바꾼다
     hit.c={wx:c.wx||hit.c.wx,rain:c.rain||hit.c.rain,wind:c.wind||hit.c.wind}; hit.days.forEach(d=>{d.rankedKey=null;}); return hit;}
-  const {st,ex}=await tideExAt(place.lat,place.lng,d0,PLAN.days); if(!st||ex.length<6)return null;
+  const {st,ex}=await tideExAt(place.lat,place.lng,d0,PLAN.days); if(!st||ex.length<4)return null;
   const days=planDays(ex,d0,PLAN.days,place.lat,place.lng);
   const res={at:Date.now(),d0,st,ser:exSeries(ex),days,prev:planDays(ex,d0-DAY,1,place.lat,place.lng)[0],c:weekCtx(place),area:sggOf(place.lat,place.lng),place};
   if(ex.every((e,i)=>!i||e.ms-ex[i-1].ms<=TIDE_HALF)&&ex[0].ms-d0<=TIDE_HALF&&d0+PLAN.days*DAY-ex.at(-1).ms<=TIDE_HALF)WEEK.cache.set(key,res); else res.part=true; return res;   // 다시 받을지는 보이는 주만 보고 정한다(weekGap)   // 빠진 날이 있으면 다음에 열 때 다시 받는다
