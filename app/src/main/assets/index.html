@@ -2095,8 +2095,9 @@ html[data-theme=night] #pointDlg{
   #mapTime .vday{display:none}   /* 날짜는 시각 글자에 이미 있다 — 겹치지 않게 */
   #mapTime .trow>:is(.play,.slw,#nowBtn){grid-area:1/2/3/3}
   #mapTime .trow>.play{justify-self:start}#mapTime .trow>.slw{margin-left:60px;width:auto;min-width:0;justify-self:stretch}#mapTime .trow>#nowBtn{justify-self:end}
-  #mapTime:has(#nowBtn:not([hidden])) .trow>.slw{margin-right:96px}
+  #mapTime .trow>.slw{margin-right:96px}
 }
+#mapTime .trow>#nowBtn[hidden]{display:block!important;visibility:hidden}   /* 자리를 비워 둬야 막대를 끄는 동안 길이가 안 변한다 */
 /* 가로로 든 채 검색 키보드까지 올라온 때: 검색칸과 결과만 남긴다(카드는 키보드를 내리면 그대로 돌아온다) */
 @media (orientation:landscape) and (max-height:260px){.mapbox:has(.top input:focus) :is(#fCard,.legend,#biteFab,.zoomb,#torchBtn){visibility:hidden}}
 #todayWeek,#todayOpenMap,#todayPlan{min-height:48px}
@@ -4170,7 +4171,7 @@ const sT=()=>Math.round(tMin/10)*10;
 const NOWF={on:true};
 // U-50(11-22): 보는 날 — 0이면 오늘·내일 이틀(예전 그대로), k(2~20)면 그날 0~24시 하루. 시각(tMin)은 언제나 오늘 0시부터의 분
 const VDAY={k:0};
-const TR=()=>VDAY.k?[VDAY.k*1440,VDAY.k*1440+1440]:[0,2880];
+const TR=()=>VDAY.k?[VDAY.k*1440,VDAY.k*1440+1430]:[0,2870];   /* 맨 끝은 그날 23:50 — 다음 날 0시는 그래프에 없다 */
 const vNow=()=>t0.getTime()+tMin*60000; // 화면 카드가 기준으로 삼는 '그때' // 지금 따라가기: [지금]을 누르면 켜짐, 시간 막대·재생을 손대면 꺼짐
 function numOr(v){return v==null||String(v).trim()===''?NaN:+v;}   // 빈 칸을 0으로 읽지 않는다(+''는 0이다)
 const fmt=m=>{const d=new Date(t0.getTime()+m*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
@@ -8843,7 +8844,7 @@ $('#recClear').onclick=()=>showRecPins(REC.pinsVisible===false);
 // 추천 번호가 지도에 남아 있는 동안에는 목록과 지우기를 지도에 둔다 (2026-12-29)
 var recChipT=0;
 function recChipSync(){recChipT=0; const el=$('#recChip'), today=REC.pinSource==='today', n=today?(map.hasLayer&&!map.hasLayer(todayPins)?0:todayPins.getLayers().length):REC.pinSource==='rec'&&REC.pinsVisible!==false?REC.layer.getLayers().filter(l=>l.getLatLng&&!l.getRadius).length:0;
-  el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${n}곳 ›`;
+  el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${today?n:REC.res?.pick?.length||n}곳 ›`;
   const box=$('.mapbox').getBoundingClientRect(), f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=Math.round(under.getBoundingClientRect().bottom-box.top+8)+'px';}
 map.on('layeradd layerremove',()=>{if(!recChipT)recChipT=setTimeout(recChipSync,60);});
 $('#recChipList').onclick=()=>{haptic('tick'); if(REC.pinSource==='today'){showMain('today',true);return;} openPlan();
@@ -9457,7 +9458,7 @@ $('#fcNav').onclick=e=>{e.stopPropagation(); if(!sel)return; const d=fcDest(); n
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천을 받으려면 키가 필요해요\n설정 › 예보 연결에서 넣어 주세요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
-  const R=await recRun(Q); if(!R)return; if(R.err){toast(R.err,3500);return;}
+  const k=VDAY.k||Math.max(0,Math.floor(tMin/1440)); const R=await recRun(Q,k?tideDay()+k*DAY:undefined); if(!R)return;   /* 지도에서 보던 날짜로 */ if(R.err){toast(R.err,3500);return;}
   if(!R.pick.length){toast('주변에서 추천할 자리를 찾지 못했어요',3500);return;}
   showRecPins(true);
   const bounds=L.latLngBounds(R.pick.map(c=>[c.la,c.lo]));
@@ -11242,7 +11243,7 @@ function fishingSet(on,showHint=true,save=true){
     if(!FISHING.on)return;
     fishingBuild();fishingCount();fishingDraw();
     if(showHint&&!FISHING.all.some(p=>({rock:FISHING.rock,bw:FISHING.bw,port:FISHING.port,safe:FISHING.safe,etc:true})[p.k]&&inB(map.getBounds(),p.lat,p.lng))){
-      toast('이 화면에 등록된 낚시 자리가 없어요 · 지도를 넓혀 보세요',3500);
+      toast(FISHING.all.some(p=>inB(map.getBounds(),p.lat,p.lng))?'꺼 둔 종류의 자리만 있어요\n지도 표시에서 켜 주세요':'이 화면에 등록된 낚시 자리가 없어요 · 지도를 넓혀 보세요',3500);
     }
   }).catch(()=>{if(FISHING.on){fishingSet(false);toast('낚시 자리 자료를 읽지 못했어요 · 잠시 뒤 다시 켜 주세요');}});
   else fishingDraw();
