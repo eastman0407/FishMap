@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 install -d /opt/fishmap /etc/fishmap
-install -m 644 fishmap_server.py /opt/fishmap/
+install -m 644 fishmap_server.py ocean.py /opt/fishmap/
 [ -f /etc/fishmap/keys.env ] || install -m 600 keys.env.example /etc/fishmap/keys.env
 [ -f /etc/fishmap/prefetch.json ] || install -m 644 prefetch.json /etc/fishmap/
 install -m 644 fishmap.service /etc/systemd/system/

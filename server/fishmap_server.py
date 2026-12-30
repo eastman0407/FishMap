@@ -25,6 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
+import ocean
+
 log = logging.getLogger("fishmap")
 MIN, HOUR, DAY = 60, 3600, 86400
 ROMS = "/data/1192136/roms/GetRomsApiService"
@@ -691,6 +693,8 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
                 if not bucket.ok(who):
                     raise Refused(429, "요청이 너무 잦음")
                 ask, allow = parse_qsl(u.query), lambda: miss.ok(who)
+                if u.path.startswith("/ocean/"):
+                    return self.send_ocean(u.path, dict(ask))
                 status, body, how, age = core.bundle(ask, allow) if u.path == "/bundle/roms/cell" else core.get(u.path, ask, allow)
                 self.send(status, body, (("X-Cache", how), ("Age", str(int(age)))))
             except Refused as e:
@@ -700,6 +704,24 @@ def make_server(core, host="127.0.0.1", port=8080, bucket=None):
             except Exception as e:
                 log.error("%s: %s", u.path, core.mask(repr(e)))
                 self.send(500, b'{"error":"server"}')
+
+        def send_ocean(self, path, ask):
+            data = getattr(core, "ocean", None)
+            if path == "/ocean/wind":
+                body = data and data.wind_grid()
+            elif path == "/ocean/point":
+                try:
+                    lat, lon = float(ask["lat"]), float(ask["lon"])
+                except (KeyError, ValueError):
+                    raise Refused(400, "lat·lon이 필요함")
+                if not (30 <= lat <= 41 and 121 <= lon <= 134):
+                    raise Refused(400, "다루는 바다 밖")
+                body = data and data.point(lat, lon)
+            else:
+                raise Refused(404, "없는 길")
+            if not body:
+                raise Refused(503, "예보를 아직 받는 중")
+            self.send(200, json.dumps(body, separators=(",", ":")).encode(), (("Cache-Control", "public, max-age=1800"),))
 
         def log_message(self, *a):  # 요청 주소(좌표·검색어)는 남기지 않는다
             pass
@@ -801,6 +823,8 @@ def main():
     cfg = os.environ.get("PREFETCH", "prefetch.json")
     if os.path.exists(cfg):
         threading.Thread(target=prefetch_loop, args=(core, cfg), daemon=True).start()
+    core.ocean = ocean.Ocean(os.path.join(os.path.dirname(os.path.abspath(os.environ.get("CACHE_DB", "cache.sqlite"))), "ocean.json"))
+    threading.Thread(target=core.ocean.run_forever, daemon=True).start()
     srv = make_server(core, port=int(os.environ.get("PORT", "8080")))
     log.info("listening %s:%d", *srv.server_address[:2])
     srv.serve_forever()
