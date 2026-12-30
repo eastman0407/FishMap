@@ -63,7 +63,7 @@ with sync_playwright() as playwright:
     page.locator('#layersBtn').click(); page.wait_for_timeout(400)
     r = page.evaluate("""()=>{const l=[...document.querySelectorAll('#layerPanel .lsw')], b=document.querySelector('#fishingLayerBtn'), sub=()=>document.querySelector('#layerPanel .spotSub').getClientRects().length>0; const a=[b.classList.contains('on'),sub()]; b.click(); const c=[b.classList.contains('on'),sub()]; b.click();
       return [l.length,Math.min(...l.map(x=>x.getBoundingClientRect().height)),l.every(x=>x.querySelector('.sw')),a,c]}""")
-    check('M2 켜고 끄기는 모두 같은 스위치 줄(44px 이상), 자리 종류는 낚시 자리를 켰을 때만 보인다', r[0] == 8 and r[1] >= 44 and r[2] and r[3][0] == r[3][1] and r[4][0] == r[4][1] and r[3][0] != r[4][0], r)
+    check('M2 켜고 끄기는 모두 같은 스위치 줄(44px 이상), 자리 종류는 낚시 자리를 켰을 때만 보인다', r[0] == 9 and r[1] >= 44 and r[2] and r[3][0] == r[3][1] and r[4][0] == r[4][1] and r[3][0] != r[4][0], r)
     page.locator('#layerClose').click(); page.wait_for_timeout(300)
     page.locator('#q').click(); page.locator('#q').fill('문어'); page.wait_for_timeout(900)
     r = page.evaluate("[document.querySelectorAll('#results [data-species]').length,!!document.querySelector('#results .searchMore'),document.querySelector('#results').innerText.includes('검색 중')]")

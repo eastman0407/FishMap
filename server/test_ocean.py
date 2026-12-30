@@ -56,6 +56,17 @@ class Test(unittest.TestCase):
         self.assertEqual(len(p["wave"]["hs"]), len(ocean.HOURS))
         self.assertFalse(o.update(NOW, self.get, lambda s: None))   # 같은 회차는 다시 안 받는다
 
+    def test_land_wind_uses_nearby_sea(self):
+        g = dict(lat0=34.0, lon0=127.0, dlat=0.25, dlon=0.25, ny=5, nx=5)
+        o = ocean.Ocean(self.path)
+        wind = [[30 if k // 5 >= 2 else 120 for k in range(25)]]        # 위쪽 세 줄은 육지(3m/s), 아래 두 줄은 바다(12m/s)
+        wave = [[None if k // 5 >= 2 else 5 for k in range(25)]]
+        o.data = {"cycle": "c", "made": "m", "hours": [0], "source": "s", "scale": ocean.SCALE,
+                  "wind": {"grid": g, "vars": {"u": wind, "v": [[0] * 25], "gust": wind}}, "wave": {"grid": g, "vars": {"hs": wave}}}
+        self.assertEqual(o.point(34.5, 127.5)["wind"]["u"], [12.0])     # 해안 육지 칸 → 바다 칸
+        self.assertEqual(o.point(35.0, 127.5)["wind"]["u"], [3.0])      # 바다에서 먼 내륙은 그대로
+        self.assertEqual(o.wind_grid()["u"][0][12], 120)                # 지도도 같은 값
+
     def test_failed_cycle_keeps_old_table(self):
         o = ocean.Ocean(self.path)
         o.update(NOW, self.get, lambda s: None)

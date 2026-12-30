@@ -30,6 +30,10 @@ tailscale funnel status              # https://<기기이름>.<이름>.ts.net �
 | `/data/<서비스>/<기능>` | `apis.data.go.kr/<서비스>/<기능>` |
 | `/nifs?id=risaList` | 수산과학원 |
 | `/vworld/address`, `/vworld/search` | 브이월드 주소·검색 (저장 안 함) |
+| `/ocean/point?lat=&lon=` | NOAA GFS 바람·돌풍(0.25°), GFS-Wave 파도·너울(0.16°) 10일. 가까운 바다 칸 값 |
+| `/ocean/wind` | 같은 바람을 한반도 격자로 (바람 지도) |
+
+`/ocean/`은 키가 필요 없다. `ocean.py`가 30분마다 새 회차를 확인해 `/var/lib/fishmap/ocean.json` 하나에 저장한다(한 회차 약 20분, 요청 사이 10초).
 
 인자는 앱이 쓰는 것만 받는다. 앱이 붙인 `serviceKey`·`key`는 버린다.
 

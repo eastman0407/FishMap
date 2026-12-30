@@ -92,7 +92,7 @@ exec(src+'''
     drag(mid('#todayTide'),-60); pg.wait_for_timeout(200); p3b=E("document.querySelector('#tidePanel').classList.contains('show')")
     check('D13 🌊 줄 그냥 누르면 오늘 조석(P3), 끌면 안 열림', p3 and not p3b, [p3,p3b])
     main_tab('map')
-    H=E("document.querySelector('#map').clientHeight")
+    H=E("""new Promise(r=>{const m=document.querySelector('#map'); let h=m.clientHeight, n=0; const t=setInterval(()=>{const v=m.clientHeight; n=v===h?n+1:0; h=v; if(n>=8){clearInterval(t); r(h);}},150);})""")   # 유속 줄이 다 커진 뒤에 잰다
     ll=E(f"(()=>{{const p=__QA.map.containerPointToLatLng([200,{H}-40]);return [p.lat,p.lng];}})()")
     E(f"__QA.select({ll[0]},{ll[1]},'아래쪽 자리')"); pg.wait_for_timeout(500); E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(900)
     ih=rect('#info')[3]; y=E(f"__QA.map.latLngToContainerPoint([{ll[0]},{ll[1]}]).y")

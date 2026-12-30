@@ -2194,7 +2194,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
 .ocD{display:flex;align-items:center;font-weight:700;font-size:14px}
 .ocC{display:flex;justify-content:space-between;align-items:baseline;padding:6px 10px;border-radius:8px;background:rgba(94,224,138,.16)}
 .ocC b{font-size:17px}.ocC small{font-size:11px;font-weight:400;margin-left:1px}.ocC em{font-style:normal;font-size:14px}
-.ocC.mid{background:rgba(255,193,61,.30)}.ocC.bad{background:rgba(255,82,70,.42)}.ocC.none{justify-content:center;background:transparent}
+.ocC.mid{background:rgba(255,193,61,.30)}.ocC.bad{background:rgba(255,82,70,.42)}.ocC.part{background:rgba(127,140,155,.16)}.ocC.none{justify-content:center;background:transparent}
 </style>
 </head>
 <body data-main="today">
@@ -4057,7 +4057,7 @@ async function windMapLoad(){
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000); let data=null;
   if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/wind`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
   clearTimeout(tm); Object.assign(WINDMAP,{busy:false,at:Date.now(),data:data||WINDMAP.data,key:''});
-  if(!WINDMAP.data&&WINDMAP.on&&WINDMAP.tell){WINDMAP.tell=false; toast('바람 지도를 받지 못했어요\n연결되면 다시 받아요',3000);}   // 켠 직후 한 번만
+  if((!WINDMAP.data||oceanAge(WINDMAP.data)>36)&&WINDMAP.on&&WINDMAP.tell){WINDMAP.tell=false; toast('바람 지도를 받지 못했어요\n연결되면 다시 받아요',3000);}   // 켠 직후 한 번만
   windMapDraw();
 }
 // 바람 세기(m/s) 색: 잔잔 파랑 → 초록 → 노랑 → 빨강 (출조 표와 같은 9·14 경계)
@@ -4072,6 +4072,7 @@ function windMapAt(d,lat,lon,i,f){
   const g=d.grid, y=(lat-g.lat0)/g.dlat, x=(lon-g.lon0)/g.dlon;
   if(y<0||x<0||y>g.ny-1||x>g.nx-1)return null;
   const j0=Math.min(g.ny-2,y|0), i0=Math.min(g.nx-2,x|0), fy=y-j0, fx=x-i0, k=j0*g.nx+i0;
+  if([k,k+1,k+g.nx,k+g.nx+1].some(q=>d.u[i][q]==null||d.v[i][q]==null))return null;
   const at=rows=>{const one=r=>(r[k]*(1-fx)+r[k+1]*fx)*(1-fy)+(r[k+g.nx]*(1-fx)+r[k+g.nx+1]*fx)*fy; return (one(rows[i])*(1-f)+one(rows[Math.min(i+1,rows.length-1)])*f)/d.scale;};
   return {u:at(d.u), v:at(d.v)};
 }
@@ -4088,7 +4089,7 @@ function windMapDraw(){
   L.DomUtil.setPosition(cv,o);
   const dpr=Math.min(2,window.devicePixelRatio||1); cv.width=size.x*dpr; cv.height=size.y*dpr; cv.style.width=size.x+'px'; cv.style.height=size.y+'px';
   const c=cv.getContext('2d'); c.scale(dpr,dpr);
-  if(h<d.hours[0]||h>d.hours[d.hours.length-1])return;
+  if(h<d.hours[0]||h>d.hours[d.hours.length-1]||oceanAge(d)>36)return;   // 하루 반 넘은 예보는 그리지 않는다
   let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
   const f=Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])));
   const STEP=8, sm=document.createElement('canvas'); sm.width=Math.ceil(size.x/STEP)+1; sm.height=Math.ceil(size.y/STEP)+1;
@@ -13278,13 +13279,15 @@ function weekTopHTML(res,days,today,now){
   const top=rows.sort((a,b)=>b.b.score-a.b.score||a.d.d-b.d.d).slice(0,2); WEEK.topEnd=Math.min(...top.map(r=>r.b.win.t));
   return `<section class="weekTop" aria-label="점수 높은 날"><h4>점수 높은 날</h4>${top.map(r=>`<button type="button" data-wi="${res.days.indexOf(r.d)}"><b>${r.d.d===today?'오늘':dstr(r.d.d)}</b><span>${todayWinTime(r.b.win,r.d.d)}</span><span class="sc">${r.b.score}점</span></button>`).join('')}</section>`;
 }
-/* 바람·파도 10일 (NOAA 예보를 우리 서버에서 받는다). 빨강은 풍랑주의보 기준(바람 14m/s·파도 3m), 노랑은 그 아래 거친 바다 */
-const OCEAN={key:'',at:0,data:null,busy:false};
+/* 바람·파도 10일 (NOAA 예보를 우리 서버에서 받는다). 빨강은 풍랑주의보 기준값(바람 14m/s·파도 3m), 노랑은 그 아래 거친 바다. 값이 빠진 칸은 색을 칠하지 않는다 */
+const OCEAN={key:'',at:0,data:null,busy:false,wait:[]};
+const oceanAge=d=>(Date.now()-Date.parse(d.cycle))/3600e3;   // 예보 기준 시각에서 지난 시간
 const oceanKey=p=>`${p.lat.toFixed(2)},${p.lng.toFixed(2)}`;
 async function oceanLoad(place,redraw){
   const key=oceanKey(place);
-  if(OCEAN.key===key&&(OCEAN.busy||Date.now()-OCEAN.at<(OCEAN.data?1800e3:60e3)))return;
-  Object.assign(OCEAN,{key,busy:true,data:null});
+  if(OCEAN.key===key&&OCEAN.busy){OCEAN.wait.push(redraw); return;}   // 받는 중이면 끝날 때 함께 다시 그린다
+  if(OCEAN.key===key&&(Date.now()-OCEAN.at<(OCEAN.data?1800e3:60e3)))return;
+  Object.assign(OCEAN,{key,busy:true,data:null,wait:[redraw]});
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
   let data=null;
   if(serverUrl())try{const r=await fetch(`${serverUrl()}/ocean/point?lat=${place.lat.toFixed(2)}&lon=${place.lng.toFixed(2)}`,{signal:ac.signal}); if(r.ok)data=await r.json();}catch(e){}
@@ -13292,20 +13295,21 @@ async function oceanLoad(place,redraw){
   if(OCEAN.key!==key)return;
   let at=Date.now();
   if(data)try{localStorage.setItem('oceanLast',JSON.stringify({key,data}));}catch(e){}
-  else{const old=jparse(localStorage.getItem('oceanLast'),null); if(old&&old.key===key&&Array.isArray(old.data?.hours)&&at-Date.parse(old.data.cycle)<9*DAY){data=old.data; at-=1740e3;}}   // 통신이 끊겨도 마지막 표를 보인다. 1분 뒤 다시 받아 본다
-  Object.assign(OCEAN,{busy:false,at,data});
-  redraw();
+  else{const old=jparse(localStorage.getItem('oceanLast'),null); if(old&&old.key===key&&Array.isArray(old.data?.hours)&&oceanAge(old.data)<72){data=old.data; at-=1740e3;}}   // 통신이 끊겨도 마지막 표를 보인다. 1분 뒤 다시 받아 본다
+  if(data&&!(oceanAge(data)<72))data=null;   // 사흘 넘은 예보는 보이지 않는다
+  const wait=OCEAN.wait; Object.assign(OCEAN,{busy:false,at,data,wait:[]});
+  for(const f of wait)f();
 }
 // d0(그날 0시)부터 from~to시 사이의 가장 센 바람·돌풍·파도
 function oceanSpan(d,d0,from,to){
   const base=Date.parse(d.cycle), a=d0+from*3600e3, b=d0+to*3600e3, out={wind:null,gust:null,hs:null,swell:null,swellT:null};
   const max=(k,v)=>{if(v!=null&&(out[k]==null||v>out[k]))out[k]=v;};
-  d.hours.forEach((h,i)=>{const t=base+h*3600e3; if(t<a||t>b)return;
+  d.hours.forEach((h,i)=>{const t=base+h*3600e3; if(t<a||t>b||t===b&&to===12)return;   // 정오는 오후에만
     if(d.wind){const u=d.wind.u[i], v=d.wind.v[i]; if(u!=null&&v!=null)max('wind',Math.hypot(u,v)); max('gust',d.wind.gust[i]);}
     if(d.wave){max('hs',d.wave.hs[i]); const sw=d.wave.swell?.[i]; if(sw!=null&&(out.swell==null||sw>out.swell)){out.swell=sw; out.swellT=d.wave.swellT?.[i]??null;}}});
   return out;
 }
-const oceanLevel=x=>{const w=Math.round(x.wind||0), h=Math.round((x.hs||0)*10)/10; return w>=14||h>=3?'bad':w>=9||h>=1.5?'mid':'ok';};   // 보이는 숫자로 색을 정한다
+const oceanLevel=x=>{const w=Math.round(x.wind||0), h=Math.round((x.hs||0)*10)/10; return w>=14||h>=3?'bad':w>=9||h>=1.5?'mid':x.wind==null||x.hs==null?'part':'ok';};   // 보이는 숫자로 색을 정한다
 function oceanHTML(d,today){
   const cell=x=>x.wind==null&&x.hs==null?'<span class="ocC none">–</span>'
     :`<span class="ocC ${oceanLevel(x)}"><b>${x.wind==null?'–':Math.round(x.wind)}<small>m/s</small></b><em>${x.hs==null?'–':x.hs.toFixed(1)+'m'}</em></span>`;
@@ -13314,7 +13318,7 @@ function oceanHTML(d,today){
     rows.push(`<div class="ocR"><span class="ocD">${k===0?'오늘':dstr(d0)}</span>${cell(am)}${cell(pm)}</div>`);}
   if(!rows.length)return '';
   const t=new Date(Date.parse(d.cycle));
-  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span></div>${rows.join('')}<p class="todayNote">숫자는 바람(m/s)과 파도 높이예요.<br>노랑은 거칠고, 빨강은 풍랑주의보가 내릴 만해요.<br>${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
+  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span></div>${rows.join('')}<p class="todayNote">그사이 가장 센 바람(m/s)과 가장 높은 파도예요.<br>노랑은 거칠고, 빨강은 아주 거칠어요.<br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
 }
 function oceanSection(place,today){
   const body=OCEAN.key===oceanKey(place)&&OCEAN.data?oceanHTML(OCEAN.data,today):'';
@@ -13376,6 +13380,7 @@ async function weekShow(){
   WEEK.busy=false;
   WEEK.err=res&&!weekGap(res)?0:(WEEK.err||0)+1; WEEK.errAt=Date.now();
   if(!res&&kept)return;
+  if(!res){const el=()=>{if(req===WEEK.req&&!body.querySelector('[data-wi]')){body.querySelector('.ocBox')?.remove(); body.insertAdjacentHTML('beforeend',oceanSection(place,tideDay()));}}; setTimeout(()=>{el(); oceanLoad(place,el);},0);}   // 조석을 못 받아도 바람·파도는 보인다
   if(!res)return msg(navigator.onLine?'이 자리의 조석 예보를 받지 못했어요.\n잠시 뒤 다시 열어 주세요.':'인터넷이 끊겨 조석 예보를 받지 못했어요.');
   WEEK.cur=res; if(WEEK.sel<0)WEEK.sel=WEEK.off===0?Math.round((tideDay()-res.d0)/DAY):WEEK.off*7;
   weekDraw(place,res);  oceanLoad(place,()=>{if(req===WEEK.req&&WEEK.cur)weekDraw(place,WEEK.cur);});
@@ -13466,7 +13471,7 @@ const HELP={
   rig:['채비 계산',['줄이 45° 누우면 밀린 걸로 봐요.','봉돌은 공 모양 납이에요.','줄 길이는 수심만큼으로 봐요.','줄 힘의 절반이 봉돌에 걸린다고 봐요.','합사가 가늘면 덜 밀려요.','물살에는 줄이 많이 밀려요.','!배가 떠밀리는 건 뺐어요.','!실제와 다를 수 있어요.']],
   badge:['유속 표시 뜻',[['','항내 추정','섬·항구 모양까지 따진 값이에요'],['','정밀 계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
   win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 참고값이에요.','유속·물때·날씨·자리로 계산해요.','점수를 누르면 항목이 보여요.']],
-  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조'],['','바람·파도 10일','오전 6–12시, 오후 12–18시 중 가장 센 값']]],
+  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조'],['','바람·파도 10일','오전 6–12시, 오후 12–18시 중 가장 센 값. 뒤로 갈수록 덜 정확해요']]],
   prep:['출조 전 예보 받아 두기',['섬·갯바위에 가기 전에 눌러요.','통신이 없어도 볼 수 있어요.','조석·유속·바람·파도를 담아요.','유속은 주변 약 10km까지예요.','!지도 그림은 안 보일 수 있어요.']],
   slack:['다음 정조',['물살이 약해지는 때예요.','고른 시각 다음 것이에요.','완전히 멈추지 않을 수도 있어요.']],
   sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','바람 영향','항구 안쪽에 바람을 반영해요'],['','바람 지도','바람이 부는 방향과 세기(m/s)'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],

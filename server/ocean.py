@@ -152,7 +152,9 @@ def build(cycle, get=fetch, sleep=time.sleep):
     date, cc = cycle.strftime("%Y%m%d"), cycle.strftime("%H")
     out = {"cycle": cycle.strftime("%Y-%m-%dT%H:00Z"), "hours": HOURS, "source": "NOAA/NWS GFS", "wind": None, "wave": None}
     # 마지막 시각부터 확인: 아직 다 안 올라온 회차면 바로 다음 후보로 넘어간다
-    last = {k: get(url_for(k, date, cc, HOURS[-1])) for k in ("wind", "wave")}
+    last = {"wind": get(url_for("wind", date, cc, HOURS[-1]))}
+    sleep(WAIT)
+    last["wave"] = get(url_for("wave", date, cc, HOURS[-1]))
     for kind, keys in (("wind", WIND_KEYS), ("wave", WAVE_KEYS)):
         table = {"grid": None, "vars": {name: [] for name in keys.values()}}
         for hour in HOURS:
@@ -183,7 +185,7 @@ def build(cycle, get=fetch, sleep=time.sleep):
 # ── 저장·묻기 ───────────────────────────────────────────────────
 class Ocean:
     def __init__(self, path):
-        self.path, self.data = path, None
+        self.path, self.data, self._sea = path, None, None
         try:
             with open(path, encoding="utf-8") as f:
                 self.data = json.load(f)
@@ -213,11 +215,12 @@ class Ocean:
 
     def run_forever(self, every=1800, sleep=time.sleep):
         while True:
+            began = time.monotonic()
             try:
                 self.update()
             except Exception:
                 log.exception("NOAA 갱신 실패")
-            sleep(every)
+            sleep(max(60, every - (time.monotonic() - began)))
 
     def _nearest(self, table, lat, lon, var, limit_km):
         """값이 있는 가장 가까운 칸 (번호, 거리km)."""
@@ -236,22 +239,41 @@ class Ocean:
                     best = (k, km)
         return best
 
+    def _sea_cells(self, d):
+        """바람 칸마다 읽을 칸 번호. 해안의 육지 칸은 바람이 약하게 나와, 40km 안의 가장 가까운 바다 칸으로 바꾼다."""
+        if self._sea and self._sea[0] is d:
+            return self._sea[1]
+        g, w = d["wind"]["grid"], d["wave"]["grid"]
+        hs = d["wave"]["vars"]["hs"][0]
+        at = [(g["lat0"] + j * g["dlat"], g["lon0"] + i * g["dlon"]) for j in range(g["ny"]) for i in range(g["nx"])]
+        wave = [(w["lat0"] + k // w["nx"] * w["dlat"], w["lon0"] + k % w["nx"] * w["dlon"]) for k, v in enumerate(hs) if v is not None]
+
+        def km(a, b):
+            return math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 111 * math.cos(math.radians(a[0])))
+        sea = [k for k, a in enumerate(at) if any(abs(a[0] - b[0]) < .13 and abs(a[1] - b[1]) < .16 and km(a, b) <= 14 for b in wave)]
+        is_sea, pick = set(sea), list(range(len(at)))
+        for k, a in enumerate(at):
+            if k not in is_sea and sea:
+                best = min(sea, key=lambda s: km(a, at[s]))
+                if km(a, at[best]) <= 40:
+                    pick[k] = best
+        self._sea = (d, pick)
+        return pick
+
     def point(self, lat, lon):
         d = self.data
         if not d:
             return None
         out = {"cycle": d["cycle"], "made": d["made"], "hours": d["hours"], "source": d["source"]}
-        at = (lat, lon)
         for kind, var, limit in (("wave", "hs", 25), ("wind", "u", 40)):
             table = d[kind]
-            hit = self._nearest(table, at[0], at[1], var, limit)
-            if kind == "wave" and hit:   # 육지 칸의 바람은 약하게 나온다: 바람도 가까운 바다 칸 자리에서 읽는다
-                g = table["grid"]
-                at = (g["lat0"] + hit[0] // g["nx"] * g["dlat"], g["lon0"] + hit[0] % g["nx"] * g["dlon"])
+            hit = self._nearest(table, lat, lon, var, limit)
             if not hit:
                 out[kind] = None
                 continue
             k, km = hit
+            if kind == "wind":
+                k = self._sea_cells(d)[k]
             out[kind] = {"km": round(km, 1), **{
                 name: [None if row[k] is None else row[k] / d["scale"][name] for row in rows]
                 for name, rows in table["vars"].items()}}
@@ -262,4 +284,5 @@ class Ocean:
         if not d:
             return None
         return {"cycle": d["cycle"], "made": d["made"], "hours": d["hours"], "source": d["source"],
-                "grid": d["wind"]["grid"], "scale": 10, "u": d["wind"]["vars"]["u"], "v": d["wind"]["vars"]["v"]}
+                "grid": d["wind"]["grid"], "scale": 10,
+                **{name: [[row[k] for k in self._sea_cells(d)] for row in d["wind"]["vars"][name]] for name in ("u", "v")}}

@@ -101,7 +101,7 @@ exec(src+r'''
     for k in ['7','8','auto']:
         E(f"document.querySelector('#mulSeg [data-m=\"{k}\"]').click()"); m.append([E("__QA.MULSYS.v"),E("__QA.isWestSea(34.9,128.1)"),E("__QA.isWestSea(36.5,126.3)"),E("AndroidBridge.getPref('mulSys')")])
     lab=E("document.querySelector('#timeLabel').textContent")
-    check('T15 ⚙️ 물때 이름 방식 [자동][7물식][8물식] — 고른 대로 계산·저장 (자동: 사천 8물식, 태안 7물식)', m==[['7',True,True,'7'],['8',False,False,'8'],['auto',False,True,'auto']] and '물' in lab, m)
+    check('T15 ⚙️ 물때 이름 방식 [자동][7물식][8물식] — 고른 대로 계산·저장 (자동: 사천 8물식, 태안 7물식)', m==[['7',True,True,'7'],['8',False,False,'8'],['auto',False,True,'auto']] and ('물' in lab or '조금' in lab or '무시' in lab), m)
     E("document.querySelector('#setClose').click()")
     d7=E("__QA.mulddae(Date.UTC(2026,10,9,3),true).name"); d8=E("__QA.mulddae(Date.UTC(2026,10,9,3),false).name")
     check('T16 7물식은 8물식보다 한 물 적게(조금·무시 빼고)', d7!=d8, [d7,d8])

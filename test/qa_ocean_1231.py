@@ -29,6 +29,13 @@ with sync_playwright() as playwright:
     check('색은 보이는 숫자대로', r == ['bad', 'mid', 'mid', 'bad', 'ok'], r)
     r = page.evaluate("([d,t])=>__QA.oceanSpan({...d,wave:null},t,6,12)", [point, base])
     check('파도 칸이 없어도 바람은 나옴', r['wind'] == 3 and r['hs'] is None, r)
+    lv = page.evaluate("()=>[{wind:4,hs:null},{wind:null,hs:.3},{wind:15,hs:null},{wind:null,hs:2}].map(__QA.oceanLevel)")
+    check('빠진 값은 초록이 아님', lv == ['part', 'part', 'bad', 'mid'], lv)
+    noon = dict(point, wind=dict(point['wind'], u=[15 if h == 36 else 3 for h in hours]))
+    r = page.evaluate("([d,t])=>[__QA.oceanSpan(d,t+864e5,6,12).wind,__QA.oceanSpan(d,t+864e5,12,18).wind]", [noon, base])
+    check('정오 값은 오후에만', r == [3, 15], r)
+    old = lambda h: page.evaluate("h=>new Date(Date.now()-h*36e5).toISOString()", h)
+    check('하루 넘은 예보는 알림', '하루 넘게 지난' in page.evaluate("([d,t])=>__QA.oceanHTML(d,t)", [dict(point, cycle=old(30)), base]))
     # 받기: 서버 오류 → 못 받았다고 말함, 정상 → 표
     state = {'code': 503}
     grid = dict(cycle=cycle, made=cycle, hours=hours, source='t', scale=10, grid=dict(lat0=32, lon0=123, dlat=1, dlon=1, ny=8, nx=10),
@@ -50,11 +57,22 @@ with sync_playwright() as playwright:
     check('끊겨도 마지막으로 받은 표', 'ocR' in got())
     page.evaluate("()=>{__QA.OCEAN.key='';}"); place['lat'] = 35.5
     check('다른 자리의 옛 표는 쓰지 않음', '받지 못했어요' in got())
+    place['lat'] = 34.1; state['code'] = 200; keep = point['cycle']; point['cycle'] = old(80)
+    page.evaluate("()=>{__QA.OCEAN.key='';}"); check('사흘 넘은 예보는 숨김', '받지 못했어요' in got()); point['cycle'] = keep
+    place['lat'] = 34.2
+    r = page.evaluate("p=>new Promise(r=>{let n=0; __QA.oceanLoad(p,()=>n++); __QA.oceanLoad(p,()=>n++); setTimeout(()=>r(n),1500);})", place)
+    check('겹쳐 물어도 둘 다 다시 그림', r == 2, r)
+    hole = json.loads(json.dumps(grid)); hole['u'][0][2 * 10 + 5] = None
+    check('빠진 바람은 0으로 섞지 않음', page.evaluate("d=>__QA.windMapAt(d,34.5,128.5,0,0)", hole) is None)
     w = page.evaluate("d=>__QA.windMapAt(d,34.5,128.5,0,0)", grid)
     check('격자 사이 바람', abs(w['v'] + 12) < 1e-6 and w['u'] == 0, w)
     check('격자 밖은 없음', page.evaluate("d=>__QA.windMapAt(d,20,100,0,0)", grid) is None)
     c = page.evaluate("()=>[3,9,14].map(v=>__QA.windColor(v))")
     check('센 바람은 붉게', c[2][0] > c[2][2] and c[0][2] > c[0][0], c)
+    r = page.evaluate("""async()=>{const real=AndroidBridge.httpGet; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,500,'x'),5);
+      __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
+      await new Promise(r=>setTimeout(r,6000)); const b=document.querySelector('#weekBody'); AndroidBridge.httpGet=real; return [!!b.querySelector('[data-wi]'),b.querySelectorAll('.ocBox').length,b.querySelectorAll('.ocR').length,b.innerText.slice(0,60)];}""")
+    check('조석을 못 받아도 바람·파도 표', r[0] is False and r[1] == 1 and r[2] > 5, r)
     check('오류 없음', not errors, str(errors[:3]))
     print(f'결과 {ok}/{ok+fail}')
     browser.close()
