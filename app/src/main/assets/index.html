@@ -3842,6 +3842,7 @@ async function windLoad(lat,lon,tile,weather){
     const rec=new Map(), WXC=/^(UUU|VVV|WAV|PCP|SKY|POP|PTY)$/;
     for(const it of items){ if(!WXC.test(it.category))continue;
       const t=Date.parse(`${it.fcstDate.slice(0,4)}-${it.fcstDate.slice(4,6)}-${it.fcstDate.slice(6,8)}T${it.fcstTime.slice(0,2)}:${it.fcstTime.slice(2,4)}:00+09:00`);
+      if(it.category!=='PCP'&&!String(it.fcstValue??'').trim())continue;
       if((it.category==='UUU'||it.category==='VVV')&&!(Math.abs(+it.fcstValue)<90))continue;   /* -99·900 같은 빈 값 */
       if(!rec.has(t))rec.set(t,{}); rec.get(t)[it.category]=it.category==='PCP'?pcpMm(it.fcstValue):+it.fcstValue; }
     if(!tile||weather){const wxT=[...rec.keys()].sort((a,b)=>a-b);
@@ -7492,7 +7493,7 @@ const phaseUse=r=>r.ep&&!patEstOn()?(r.sp!=null&&r.sp<=SLACK_CLASS_LO_KN?'물 �
 // 기압 단위로 적으면 0.967~1.021 — 전부 1.0으로 뭉쳐 보인다. 그래서 오름/내림을 말로 쓴다.
 function paWord(d){return d==null?'그대로':d>=1?'올라감':d<=-1?'내려감':'그대로';}
 function paCell(r){if(r.pa==null)return '';
-  const d=r.dpa; if(d==null)return escH(paWord(null));
+  const d=r.dpa; if(d==null)return escH(Math.round(r.pa)+' hPa');
   return escH(paWord(d))+`<small class="sub">3시간 ${d>=0?'+':''}${Math.round(d)}</small>`;}
 // 이름/값 격자 한 칸씩. add는 escH로 막고, 속에 태그가 든 값만 addH로 넣는다.
 function logCells(r,part){const c=[];
@@ -12853,8 +12854,8 @@ function todayWinTime(win,d0){
 }
 
 // 지금은 잔잔해도 승부시간에 바람·파도가 세지면 미리 알린다. 기준은 지금 날씨 경고(wxWarn)와 같다. 지금 이미 센 것은 위쪽 경고가 말한다 (2026-12-28)
-function winWx(win,wx,now){if(!win||!wx)return ''; const from=Math.max(now,win.s), cur=wxAt((now-t0.getTime())/3600e3,wx), out=[];
-  for(const [k,lim,say] of [['wsp',10,v=>`바람 ${Math.round(v)}m/s`],['wav',1.5,v=>`파도 ${v.toFixed(1)}m`]]){ if(cur?.[k]>=lim)continue; let at=null, top=0;
+function winWx(win,wx,now,nowWsp){if(!win||!wx)return ''; const from=Math.max(now,win.s), cur=wxAt((now-t0.getTime())/3600e3,wx), out=[];
+  for(const [k,lim,say] of [['wsp',10,v=>`바람 ${Math.round(v)}m/s`],['wav',1.5,v=>`파도 ${v.toFixed(1)}m`]]){ if((k==='wsp'&&nowWsp!=null?nowWsp:cur?.[k])>=lim)continue; let at=null, top=0;   /* '지금 센 것'은 위 경고에 쓴 바람 값으로 */
     const past=wx.times.filter(t=>t<=from&&t>from-3*3600e3).at(-1);   // 세 시간 간격 예보에서 받은 적 없는 시각을 말하지 않는다
     for(const ms of [from,...wx.times.filter(t=>t>from&&t<=win.t)]){const v=wxAt(((ms===from?past??from:ms)-t0.getTime())/3600e3,wx)?.[k]; if(v>=lim){at??=ms; top=Math.max(top,v);}}
     if(at!=null)out.push(`${at<=from?'이 시간':hhmm(at)+'부터'} ${say(top)} 주의`);}
@@ -12928,7 +12929,7 @@ function renderToday(){
     todayTemp:temp!=null?`${temp.toFixed(1)} ℃`:wxShort(forecastMissing('수온 예보',RD.loading,flowNoneAt(place)))
   };
   for(const [id,value] of Object.entries(text)){const el=$('#'+id); el.style.whiteSpace=String(value).includes('\n')?'pre-line':''; if(String(value).includes('<svg class="ui')){if(el._h!==value){el.innerHTML=value;el._h=value;}} else if(el.textContent!==value||el._h){el.textContent=value;el._h=null;}}
-  {const w=CONF.realData?winWx(win,wx,now):''; fishText('todayWinWx',w); $('#todayWinWx').hidden=!w; $('#todayTomorrow').hidden=!!win||!day?.wins.length;}
+  {const w=CONF.realData?winWx(win,wx,now,wn?Math.hypot(wn.u,wn.v):null):''; fishText('todayWinWx',w); $('#todayWinWx').hidden=!w; $('#todayTomorrow').hidden=!!win||!day?.wins.length;}
   {const o=CONF.realData&&(wind||wave!=null)?wxOld(windData||wx):''; fishText('todayWxOld',o?`바람·파도는 ${o}예요`:''); $('#todayWxOld').hidden=!o;} prepDraw(place);
   $('#todayHours').hidden=!win;
   $('#todayBestLabel').hidden=!win;
