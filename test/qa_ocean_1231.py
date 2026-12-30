@@ -25,6 +25,9 @@ with sync_playwright() as playwright:
     check('바람 15 빨강', r[1][0].startswith('bad 15'), r[1])
     check('바람 10 노랑', r[2][0].startswith('mid 10'), r[2])
     check('파도 3.2 빨강', r[3][0].startswith('bad') and '3.2m' in r[3][0], r[3])
+    check('오전·오후·밤 세 칸', all(len(x) == 3 for x in r), [len(x) for x in r])
+    n = page.evaluate("([d,t])=>[__QA.oceanSpan(d,t+864e5,12,18).wind,__QA.oceanSpan(d,t+864e5,18,24).wind]", [dict(point, wind=dict(point['wind'], u=[12 if h in (42, 48) else 3 for h in hours])), base])
+    check('18시와 자정 값은 밤에만', n == [3, 12], n)
     r = page.evaluate("()=>[[13.6,.5],[13.4,.5],[8.6,.5],[3,2.96],[3,1.44]].map(([wind,hs])=>__QA.oceanLevel({wind,hs}))")
     check('색은 보이는 숫자대로', r == ['bad', 'mid', 'mid', 'bad', 'ok'], r)
     r = page.evaluate("([d,t])=>__QA.oceanSpan({...d,wave:null},t,6,12)", [point, base])
@@ -69,6 +72,24 @@ with sync_playwright() as playwright:
     check('격자 밖은 없음', page.evaluate("d=>__QA.windMapAt(d,20,100,0,0)", grid) is None)
     c = page.evaluate("()=>[3,9,14].map(v=>__QA.windColor(v))")
     check('센 바람은 붉게', c[2][0] > c[2][2] and c[0][2] > c[0][0], c)
+    # 승부시간 동안의 앞바다 바람·파도: 그 시간 안의 값만(사이 값은 이어서) 보고, 점수 높은 날과 고른 날 카드에 나온다
+    page.evaluate("()=>{__QA.OCEAN.key='';document.querySelector('[data-main-tab=today]').click();document.querySelector('#todayWeek').click();}")
+    page.wait_for_function("()=>document.querySelectorAll('#weekBody [data-wi]').length>=7&&document.querySelectorAll('#weekBody .ocR').length>5", timeout=9000)
+    r = page.evaluate("""()=>{const p=__QA.WEEK.cur.place, D=864e5, H=36e5, t=__QA.tideDay(), at=(k,a,b)=>__QA.oceanWin(p,{s:t+k*D+a*H,t:t+k*D+b*H});
+      return [at(1,13,16), at(1,8,10), at(2,1,4), at(2,3,5), at(7,13,16)].map(x=>[x.wind,x.hs]).concat([[__QA.oceanWin(p,{s:t+30*D,t:t+30*D+H}).wind,null]]);}""")
+    exp = page.evaluate("""()=>{const p=__QA.WEEK.cur.place, D=864e5, H=36e5, t=__QA.tideDay(), d=__QA.OCEAN.data, b=Date.parse(d.cycle), T=d.hours.map(h=>b+h*H), W=d.hours.map((_,i)=>Math.hypot(d.wind.u[i],d.wind.v[i]));
+      const v=ms=>{const i=T.findIndex(x=>x>=ms); if(i<0||ms<T[0])return null; return T[i]===ms?W[i]:W[i-1]+(W[i]-W[i-1])*(ms-T[i-1])/(T[i]-T[i-1]);};
+      return [[1,13,16],[1,8,10],[2,1,4],[2,3,5]].map(([k,a,c])=>{let m=0; for(let ms=t+k*D+a*H;ms<=t+k*D+c*H;ms+=60000)m=Math.max(m,v(ms)); return m;});}""")
+    check('승부시간 안의 값만 봄', all(abs(r[i][0] - exp[i]) < 0.05 for i in range(4)), [r[:4], exp])
+    check('예보 밖 승부시간은 값 없음', r[5][0] is None, r[5])
+    r = page.evaluate("""()=>{const W=__QA.WEEK.cur, t=__QA.tideDay(), now=Date.now(), days=W.days.filter(d=>d.d>t&&d.wins.length).slice(0,3);
+      const keep=days.map(d=>[d.ranked,d.rankedKey]); days.forEach((d,i)=>{d.ranked=d.wins.map(win=>({win,score:60+i})); d.rankedKey=__QA.flowKey();});
+      const e=document.createElement('div'); e.innerHTML=__QA.weekTopHTML(W,days,t,now); days.forEach((d,i)=>{[d.ranked,d.rankedKey]=keep[i];});
+      return [...e.querySelectorAll('.weekTop button')].map(b=>[b.querySelector('.sc').textContent,b.querySelector('.ocC')?.className,b.querySelector('.ocC')?.textContent]);}""")
+    check('점수 높은 날에 바람·파도', len(r) == 2 and r[0][0] == '62점' and all(x[1] and x[2].startswith('앞바다 바람 ') and '파도 ' in x[2] for x in r), r)
+    r = page.evaluate("""async()=>{const t=__QA.tideDay(), W=__QA.WEEK, out=[]; for(const b of [...document.querySelectorAll('#weekBody [data-wi]:not([disabled])')]){const i=+b.dataset.wi; document.querySelector(`#weekBody [data-wi="${i}"]`).click(); await new Promise(r=>setTimeout(r,120));
+      out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>x.textContent));} return out;}""")
+    check('예보 기간 밖이라고 하지 않고 앞바다 값', r and all(x and '기간 밖' not in x[0] and '못 받음' not in x[0] and '기간 밖' not in x[1] and '못 받음' not in x[1] for x in r), r)
     r = page.evaluate("""async()=>{const real=AndroidBridge.httpGet; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,500,'x'),5);
       __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
       await new Promise(r=>setTimeout(r,6000)); const b=document.querySelector('#weekBody'); AndroidBridge.httpGet=real; return [!!b.querySelector('[data-wi]'),b.querySelectorAll('.ocBox').length,b.querySelectorAll('.ocR').length,b.innerText.slice(0,60)];}""")

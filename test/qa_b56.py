@@ -39,9 +39,9 @@ exec(src+r'''
         }finally{__QA.ROMS.mem=keep;}
     })()""")
     check('완료한 항내 추정만 있는 바다에도 흐름선 생성',no_roms==[True,True,True],no_roms)
-    # 배지: ⚓ 정밀 계산 중 n/m
+    # 배지: ⚓ 계산 중 n/m
     E("__QA.SIM.view.length&&0"); bd=E("__QA.simProg()")
-    check('H7 계산 중 배지 글: ⚓ 정밀 계산 중 n/m', bd.startswith('⚓ 정밀 계산 중 ') and '/' in bd, bd)
+    check('H7 계산 중 배지 글: ⚓ 계산 중 n/m', bd.strip().startswith('⚓ 계산 중 ') and '/' in bd, bd)
     # H-12: 같은 구역·같은 점이면 테두리 보간이 받은 점 순서·화면 단계와 상관없이 같음
     h=E("""(()=>{const T=[...__QA.SIM.tiles.values()].find(t=>t.state==='ready'&&!t.nodata); if(!T)return null;
       const a=__QA.simInterp(T); const ll=_map.unproject([T.ox+300,T.oy+300],T.lv); const v1=__QA.interpAt(a,ll.lat,ll.lng,__QA.tH());
