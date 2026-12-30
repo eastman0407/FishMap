@@ -9818,7 +9818,7 @@ function placeMe(la,lo,ac){
   meCircle=L.circle([la,lo],{radius:ac,color:'#2f8cff',weight:1,fillOpacity:.12}).addTo(map);
   meMarker=L.marker([la,lo],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
 }
-const LOCSET={wait:false}, locSetOpen=()=>FOLLOW.error==='denied'&&!!NATIVE?.openAppSettings;   // 권한을 막아 두면 다시 물어도 창이 안 뜬다. 앱 설정으로 보낸다
+const LOCSET={wait:false}, locCoarse=()=>FOLLOW.fix?.ac>1000&&!!NATIVE?.openAppSettings, locSetOpen=()=>(FOLLOW.error==='denied'||locCoarse())&&!!NATIVE?.openAppSettings;   // 권한을 막아 두면 다시 물어도 창이 안 뜬다. 앱 설정으로 보낸다
 function followStop(msg){
   if(!FOLLOW.on)return; FOLLOW.on=false; FOLLOW.camFree=false; RISE.ev=null; RISE.pos=null; riseHide();
   if(FOLLOW.watch!=null){navigator.geolocation.clearWatch(FOLLOW.watch);FOLLOW.watch=null;}
@@ -10781,7 +10781,7 @@ function xferParse(txt){const s=bakBare(txt), m=s.match(/#cfg-([A-Za-z0-9_-]+)/)
   d.f=Array.isArray(d.f)?d.f.filter(x=>x&&Number.isFinite(x.a)&&Number.isFinite(x.o)&&Math.abs(x.a)<=90&&Math.abs(x.o)<=180).map(x=>({a:x.a,o:x.o,n:typeof x.n==='string'?x.n.slice(0,30):'자리',memo:typeof x.memo==='string'?x.memo:''})):[];
   d.p=Object.fromEntries(Object.keys(XFER_KEYS).filter(n=>d.p&&typeof d.p[n]==='string').map(n=>[n,d.p[n]]));
   d.exp=Number(d.exp); return d;}
-function xferApply(d){let k=0,f=0,miss=0; if(d.f&&d.f.length){const a=loadFavs(); for(const x of d.f)if(!a.some(y=>Math.abs(y.lat-x.a)<1e-4&&Math.abs(y.lng-x.o)<1e-4)){a.push(withFavMemo({name:x.n,lat:x.a,lng:x.o},x.memo));f++;} if(f&&!saveFavs(a))return null;}
+function xferApply(d){let k=0,f=0,miss=0; if(d.f&&d.f.length){const a=loadFavs(); let memos=0; for(const x of d.f){const y=a.find(y=>Math.abs(y.lat-x.a)<1e-4&&Math.abs(y.lng-x.o)<1e-4); if(!y){a.push(withFavMemo({name:x.n,lat:x.a,lng:x.o},x.memo));f++;} else if(!y.memo&&x.memo){withFavMemo(y,x.memo);memos++;}} if((f||memos)&&!saveFavs(a))return null;}
   for(const n of Object.keys(XFER_KEYS))if(d.p&&d.p[n]){if(setPref(n,String(d.p[n])))k++; else miss++;}
   return miss?{keys:k,favs:f,miss}:{keys:k,favs:f};}
 function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n=>XFER_KEYS[n]), nf=d.f?d.f.length:0, left=Math.max(1,Math.ceil((d.exp-Date.now())/864e5));
@@ -12312,11 +12312,12 @@ function renderFishLocation(){
     !FOLLOW.on?'따라가기가 꺼져 있어요.\n물 차오름 경고가 안 떠요.':
     !me&&FOLLOW.weak?'물 차오름 경고가 아직 안 떠요.\n하늘이 트인 곳에서 기다려 주세요.':
     !me?'내 위치를 찾고 있어요.\n물 차오름 경고는 찾은 뒤에 떠요.':
+    locCoarse()&&!RISE.pos?'대략적인 위치만 잡혀요.\n‘정확한 위치’를 켜야 물 차오름 경고가 떠요.':
     me.ac>RISE.ACC&&!RISE.pos?`내 위치 오차가 약 ${Math.round(me.ac/10)*10}m로 커요.\n위치가 정확해져야 물 차오름 경고가 떠요.`:
     [basis,noTide?'조석 예보를 확인할 수 없어요.\n물 차오름 경고가 안 떠요.':''].filter(Boolean).join('\n');
   fishText('fishLocation',msg.split('\n').sort((a,b)=>/안 떠요/.test(b)-/안 떠요/.test(a)).join('\n')); $('#fishMove').hidden=!away||!coastPlace(me);
   $('#fishLocationCard').hidden=!msg; $('#fishLocationCard').classList.toggle('noWarn',/경고[^\n]*(안 떠|떠요)/.test(msg));
-  $('#fishRetry').hidden=FOLLOW.on||FOLLOW.error==='unavailable'; $('#fishRetry').textContent=locSetOpen()?'위치 권한 설정':'따라가기 켜기';
+  $('#fishRetry').hidden=FOLLOW.on&&!locCoarse()||FOLLOW.error==='unavailable'; $('#fishRetry').textContent=locSetOpen()?'위치 권한 설정':'따라가기 켜기';
 }
 // 낚시 중 물때 그래프와 물돌이 전후표의 조위 표본 및 SVG 좌표.
 function tideGraphCurve(ser,t0,t1){
