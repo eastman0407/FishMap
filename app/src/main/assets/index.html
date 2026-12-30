@@ -1804,7 +1804,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 .weekTop button+button{margin-top:var(--space-2)}
 .weekTop button b{font-size:calc(var(--fs-body)*var(--fs))}
 .weekTop button .sc{margin-left:auto;font-weight:800;color:var(--accent)}
-.weekTop button .wv{flex:0 0 100%;display:flex}.weekTop button .wv .ocC{display:inline-block;padding:3px 8px;font-size:14px}
+.weekTop button .wv{flex:0 0 100%;display:flex}.weekTop button .wv .ocC{display:inline-block;padding:3px 8px;font-size:calc(14px*var(--fs))}
 .fishPrimary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 #todayFind .todayButton,.forecastKey .todayButton{margin-top:8px}
 #todayFind .todayButton{display:block;width:100%}
@@ -2192,13 +2192,18 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
 #logGuide .btn+.btn{margin-top:var(--space-2)}
 .cmpRow>.cmpScore,.cmpRow:has(>.cmpScore)>*{border-top:2px solid var(--line-control-contrast);padding-top:4px}
 .ocBox{margin:12px 0}.ocBox h4{margin:0 0 6px}
-.ocR{display:grid;grid-template-columns:5em 1fr 1fr 1fr;gap:4px;align-items:stretch;margin-bottom:4px}
-.ocH{text-align:center;opacity:.7;font-size:13px}
-.ocD{display:flex;align-items:center;font-weight:700;font-size:14px}
+.ocR{display:grid;grid-template-columns:calc(70px*var(--fs)) repeat(3,minmax(0,1fr));gap:4px;align-items:stretch;margin-bottom:4px}
+.ocH{text-align:center;opacity:.7;font-size:calc(13px*var(--fs))}
+.ocD{display:flex;align-items:center;font-weight:700;font-size:calc(14px*var(--fs))}
 .ocC{display:flex;justify-content:space-between;align-items:baseline;padding:6px 10px;border-radius:8px;background:rgba(94,224,138,.16)}
 .ocR .ocC{flex-direction:column;align-items:center;justify-content:center;padding:3px 4px;line-height:1.2}
-.ocC b{font-size:17px}.ocC small{font-size:11px;font-weight:400;margin-left:1px}.ocC em{font-style:normal;font-size:14px}
+.ocC b{font-size:calc(17px*var(--fs));white-space:nowrap}.ocC small{font-size:calc(12px*var(--fs));font-weight:400;margin-left:1px}.ocC em{font-style:normal;font-size:calc(14px*var(--fs))}
 .ocC.mid{background:rgba(255,193,61,.30)}.ocC.bad{background:rgba(255,82,70,.42)}.ocC.part{background:rgba(127,140,155,.16)}.ocC.none{justify-content:center;background:transparent}
+.ocC.bad{box-shadow:inset 0 0 0 2px rgba(214,48,36,.6)}   /* 색을 가려 보기 어려워도 테두리로 안다 */
+/* 밤낚시 화면은 색을 지우고 밝기만 남긴다. 노랑이 빨강보다 밝아 순서가 뒤집히므로 밝을수록 거칠게 따로 정한다 */
+html[data-theme=night] .ocC{background:rgba(255,255,255,.07)}html[data-theme=night] .ocC.mid{background:rgba(255,255,255,.27)}html[data-theme=night] .ocC.bad{background:#eef3f6;color:#10202c;box-shadow:none}
+html[data-theme=night] .ocC:is(.none,.part){background:transparent}
+.ocNight,html[data-theme=night] .ocDay{display:none}html[data-theme=night] .ocNight{display:inline}
 </style>
 </head>
 <body data-main="today">
@@ -13335,7 +13340,7 @@ function oceanHTML(d,today){
     rows.push(`<div class="ocR"><span class="ocD">${k===0?'오늘':dstr(d0)}</span>${part.map(cell).join('')}</div>`);}
   if(!rows.length)return '';
   const t=new Date(Date.parse(d.cycle));
-  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span><span>밤</span></div>${rows.join('')}<p class="todayNote">앞바다에서 가장 센 바람(m/s)과 가장 높은 파도예요.<br>노랑은 거칠고, 빨강은 아주 거칠어요.<br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
+  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span><span>밤</span></div>${rows.join('')}<p class="todayNote">앞바다에서 가장 센 바람(m/s)과 가장 높은 파도예요.<br><span class="ocDay">노랑은 거칠고, 빨강은 아주 거칠어요.</span><span class="ocNight">칸이 밝을수록 거칠어요.</span><br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
 }
 // 그 승부시간 동안의 앞바다 바람·파도 (10일 표와 같은 예보·같은 색). 점수에는 넣지 않는다
 function oceanWin(place,win){
@@ -13397,7 +13402,7 @@ function weekDraw(place,res){
       +(wxOld(c.wind)&&(wind||wv!=null)?`<p class="todayNote">바람·파도는 ${wxOld(c.wind)}예요</p>`:'')
       +`<div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button><button type="button" class="todayButton" data-wrec ${k>6?'disabled':''}>${k>6?`추천은 ${recLast()}까지`:'자리 추천'}</button></div>`;
   }else main='<p class="todayNote">이 날은 승부시간으로 보여줄 조석 자료가 없어요.</p><div class="weekActs"><button type="button" class="todayButton fishPrimary" data-wmap>지도 보기</button></div>';
-  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 승부시간 유속 예보가 없어요.</span></div><div class="weekDay"><h3 class="secH weekSec">${label}</h3>${main}</div>${oceanSection(place,today)}${weekTopHTML(res,days,today,now)}<p class="todayNote">${res.st.n} 기준<br>승부시간 예보는 유속 7일까지예요.</p>`;
+  $('#weekBody').innerHTML=`<div class="pwk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="pcal" role="grid" aria-label="이번 주">${strip}</div><div class="plg"><span><i style="background:var(--tide-spring)"></i>사리 쪽</span><span><i style="background:var(--tide-mid)"></i>중간</span><span><i style="background:var(--tide-neap)"></i>조금 쪽</span><span>흐린 칸은 승부시간 유속 예보가 없어요.</span></div><div class="weekDay"><h3 class="secH weekSec">${label}</h3>${main}</div>${weekTopHTML(res,days,today,now)}${oceanSection(place,today)}<p class="todayNote">${res.st.n} 기준<br>승부시간 예보는 유속 7일까지예요.</p>`;
 }
 async function weekShow(){
   const place=todayLocation(), req=++WEEK.req, body=$('#weekBody'), td=WEEK.day=tideDay(), d0=td-new Date(td).getDay()*DAY+WEEK.off*7*DAY;

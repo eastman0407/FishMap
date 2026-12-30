@@ -90,6 +90,27 @@ with sync_playwright() as playwright:
     r = page.evaluate("""async()=>{const t=__QA.tideDay(), W=__QA.WEEK, out=[]; for(const b of [...document.querySelectorAll('#weekBody [data-wi]:not([disabled])')]){const i=+b.dataset.wi; document.querySelector(`#weekBody [data-wi="${i}"]`).click(); await new Promise(r=>setTimeout(r,120));
       out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>x.textContent));} return out;}""")
     check('예보 기간 밖이라고 하지 않고 앞바다 값', r and all(x and '기간 밖' not in x[0] and '못 받음' not in x[0] and '기간 밖' not in x[1] and '못 받음' not in x[1] for x in r), r)
+    # 표 모양: 제목이 칸 가운데에 서고, 글자 크기 설정을 따라 커지며, 좁은 폭에서도 넘치지 않는다
+    size = {}
+    for w, fs in ((360, 1), (411, 1), (360, 1.3), (411, 1.3)):
+        page.set_viewport_size(dict(width=w, height=800))
+        page.evaluate("f=>{document.documentElement.style.setProperty('--fs',f);document.documentElement.dataset.fs=f>1?'l':'m';}", fs); page.wait_for_timeout(250)
+        r = page.evaluate("""()=>{const mid=e=>{const q=document.createRange(); q.selectNodeContents(e); const b=q.getBoundingClientRect(); return b.left+b.width/2;}, box=e=>{const b=e.getBoundingClientRect(); return b.left+b.width/2;};
+          const H=[...document.querySelectorAll('#weekBody .ocH span')].slice(1), C=[...document.querySelector('#weekBody .ocR:not(.ocH)').querySelectorAll('.ocC')];
+          const over=[...document.querySelectorAll('#weekBody .ocC,#weekBody .ocD,#weekBody .weekTop button')].filter(e=>{const q=document.createRange(); q.selectNodeContents(e); const t=q.getBoundingClientRect(), b=e.getBoundingClientRect(); return t.right>b.right+.5||t.left<b.left-.5;}).map(e=>e.textContent);
+          return {off:Math.max(...H.map((h,i)=>Math.abs(mid(h)-box(C[i])))), over, b:parseFloat(getComputedStyle(C[0].querySelector('b')).fontSize), page:document.documentElement.scrollWidth<=innerWidth};}""")
+        size[(w, fs)] = r['b']; check(f'{w}px 글자 {fs}배: 제목이 칸 가운데, 넘침 없음', r['off'] <= 1.5 and not r['over'] and r['page'], r)
+    check('글자 크기 설정을 따라 표도 커짐', size[(360, 1.3)] > size[(360, 1)] * 1.25, size)
+    page.evaluate("()=>{document.documentElement.style.removeProperty('--fs');document.documentElement.dataset.fs='m';}"); page.set_viewport_size(dict(width=390, height=844))
+    # 밤낚시 화면은 밝기만 남는다: 거칠수록 밝아야 하고 설명도 밝기로 말한다
+    r = page.evaluate("""()=>{const keep=document.documentElement.dataset.theme||''; document.documentElement.dataset.theme='night'; const out={};
+      const lin=v=>{v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}, L=c=>.2126*lin(c[0])+.7152*lin(c[1])+.0722*lin(c[2]), num=t=>t.match(/[\\d.]+/g).map(Number);
+      const base=num(getComputedStyle(document.querySelector('#weekPanel')).backgroundColor);
+      for(const k of ['ok','mid','bad']){const e=document.querySelector('#weekBody .ocR .ocC.'+k), b=num(getComputedStyle(e).backgroundColor), f=num(getComputedStyle(e).color), a=b[3]??1, bg=[0,1,2].map(i=>b[i]*a+base[i]*(1-a));
+        const x=L(bg), y=L(f); out[k]=[x,(Math.max(x,y)+.05)/(Math.min(x,y)+.05)];}
+      const n=[...document.querySelectorAll('#weekBody .ocBox .todayNote span')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent); document.documentElement.dataset.theme=keep; return [out,n];}""")
+    v = r[0]; check('밤 화면: 거칠수록 밝고 글자가 읽힘', (v['mid'][0]+.05) > (v['ok'][0]+.05)*1.4 and (v['bad'][0]+.05) > (v['mid'][0]+.05)*1.4 and min(x[1] for x in v.values()) >= 4.5, v)
+    check('밤 화면 설명은 색 이름을 쓰지 않음', r[1] == ['칸이 밝을수록 거칠어요.'], r[1])
     r = page.evaluate("""async()=>{const real=AndroidBridge.httpGet; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,500,'x'),5);
       __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
       await new Promise(r=>setTimeout(r,6000)); const b=document.querySelector('#weekBody'); AndroidBridge.httpGet=real; return [!!b.querySelector('[data-wi]'),b.querySelectorAll('.ocBox').length,b.querySelectorAll('.ocR').length,b.innerText.slice(0,60)];}""")
