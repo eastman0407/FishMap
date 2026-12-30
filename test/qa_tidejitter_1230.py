@@ -16,6 +16,8 @@ with sync_playwright() as playwright:
     check('가짜가 앞에 오면 뒤의 진짜 간조를 남김', r == [0,360,715,1080], r)
     r = page.evaluate(run, [[0,True,200],[90,False,170],[180,True,205]])
     check('높이 차가 크면 가까워도 남김', r == [0,90,180], r)
+    r = page.evaluate(run, [[800,True,240],[1170,False,105],[1180,True,108],[1220,False,100],[1560,True,230]])
+    check('같은 종류가 겹치면 더 낮은 간조를 남김', r == [800,1220,1560], r)
     check('오류 없음', not errors, str(errors[:3]))
     print(f'{ok}/{ok+fail}')
     browser.close()

@@ -2324,7 +2324,7 @@ svg .taxT,#fishTideSvg text.taxT{fill:var(--text-muted);font-size:12px;font-weig
         <button type="button" class="tl" id="timeGo" aria-haspopup="dialog" aria-controls="timePanel"><span id="timeLabel">-</span><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
         <span class="vday" id="vdayTag" hidden></span>
         <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5.5v13l10.5-6.5Z"/></svg></button>
-        <div class="slw"><input type="range" id="slider" min="0" max="2880" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i>
+        <div class="slw"><input type="range" id="slider" min="0" max="2870" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i>
           <span class="slLabel" id="slDayA">오늘</span><span class="slLabel" id="slDayB">내일</span><b class="slLabel" id="slCurrent">지금</b>
         </div>
         <button class="btn" id="nowBtn">지금으로</button>
@@ -6643,7 +6643,7 @@ async function tideEnsure(){
 // ── 만조·간조 시각 (11-14 요청): 10분 간격 조위에서 꼭대기·바닥을 찾고 앞뒤 3점 포물선으로 분 단위까지 다듬음 ──
 // 물이 거의 멈춘 때 몇 cm 출렁임이 '간조 19:50 · 만조 20:05'처럼 잡힌다(삼천포, 2026-12-30). 2시간 안·10cm 미만으로 붙은 만조·간조는 진짜 하나만 남긴다
 function tideNoJitter(list,tol){const out=[]; for(const e of list){const a=out.at(-1);
-    if(a&&e.ms-a.ms<2*3600e3&&Math.abs(e.h-a.h)<tol){const p=out.at(-2); if(p&&a.hi===p.hi&&e.hi!==p.hi)out[out.length-1]=e; continue;}   // 앞앞과 번갈아 되는 쪽이 진짜
+    if(a&&e.ms-a.ms<2*3600e3&&Math.abs(e.h-a.h)<tol){const p=out.at(-2); if(e.hi===a.hi?(a.hi?e.h>a.h:e.h<a.h):p&&a.hi===p.hi&&e.hi!==p.hi)out[out.length-1]=e; continue;}   // 같은 종류면 더 높은 만조·더 낮은 간조   // 앞앞과 번갈아 되는 쪽이 진짜
     out.push(e);}
   return out;}
 function tideExtremes(ser,from,to){
@@ -7838,7 +7838,7 @@ function photoDone(saved,msg,ms){if(saved)PHOTO_ST.saved++; PHOTO_ST.n++;
   const mine=PHOTO_ST.mine, over=end&&mine&&fishSession?.started===end&&fishFinish(); endAfterPhoto=0;
   if(end&&!mine&&fishSession?.started===end)msg+='\n이번 낚시 전 기록이라 낚시는 이어져요';
   toast((many?(n?`사진 ${n}장을 넣었어요`+(bad?`\n${bad}건은 글만 남고 사진은 저장하지 못했어요`:''):'사진을 넣지 않았어요'):msg)+(over?'\n낚시도 끝냈어요':''),many?(bad?4500:2500):ms);}
-$('#photoBody').addEventListener('change',()=>{PHOTO_ST.touched=true;});   /* 시각·자리·채비만 고쳐도 적던 내용이다 */
+for(const ev of ['input','change'])$('#photoBody').addEventListener(ev,()=>{PHOTO_ST.backAt=0; if(ev==='change')PHOTO_ST.touched=true;});   /* 시각·자리·채비만 고쳐도 적던 내용이다 */
 function photoBuildBody(info){
   PHOTO_ST.touched=false;
   const seen=new Map(); for(const r of loadLog()){if(!hasPos(r))continue; const k=(r.name||'')+'|'+r.lat.toFixed(3)+'|'+r.lng.toFixed(3); if(r.name&&!seen.has(k))seen.set(k,{name:posName(r.name,r.lat,r.lng),lat:r.lat,lng:r.lng});}
@@ -8252,10 +8252,12 @@ function alertRelead(){const a=loadAlert(); if(!a)return; const now=Date.now();
 // 새 조석을 받아 만조·잠김 시각이 10분 넘게 달라지면 켜 둔 알림도 옮긴다(지우지는 않는다)
 let alertSeen='';
 async function alertResync(){const a=loadAlert(); if(!a||alertBusy||!CONF.realData)return; const tide=tideFor(a.lat,a.lng); if(!tide||!tideFull24(tide,Date.now()))return;
-  const key=[a.lat,a.lng,tide.st.n,tide.ser.at].join(); if(key===alertSeen)return; alertSeen=key;
+  const key=[a.lat,a.lng,tide.st.n,tide.ser.at].join(); if(key===alertSeen)return;
   const ev=await alertEvents(a.lat,a.lng,tide,undefined,0,a.name), b=loadAlert(), now=Date.now(); if(!b||b.lat!==a.lat||b.lng!==a.lng)return;
-  let moved=0; b.items=b.items.map(x=>{const m=ev.find(e=>e.kind===x.kind&&Math.abs(e.ms-x.ms)>=600000&&Math.abs(e.ms-x.ms)<=3*3600e3);
-    if(!m||!(x.at>now)||!(m.ms>now+60000))return x; const y=scheduleSafetyAlarm(m,x.id,now); if(!y)return x; moved++; return y;});
+  const same=t=>(String(t).match(/\d+m 옆 바위\(높이 약 [\d.]+m\)/)||[''])[0];   // 다른 바위의 시각으로 바꾸지 않는다
+  let moved=0, missed=0; b.items=b.items.map(x=>{const m=ev.find(e=>e.kind===x.kind&&(e.kind!=='rock'||same(x.text)===same(e.text))&&Math.abs(e.ms-x.ms)>=600000&&Math.abs(e.ms-x.ms)<=3*3600e3);
+    if(!m||!(x.at>now)||!(m.ms>now+60000))return x; const y=scheduleSafetyAlarm(m,x.id,now); if(!y){missed++; return x;} moved++; return y;});
+  if(!missed)alertSeen=key;
   if(moved){setPref('alertSet',JSON.stringify(b)); updateUI(); todayQueue(); toastBg('예보가 바뀌어 알림 시각을 옮겼어요',4000);}}
 setInterval(()=>alertResync().catch(e=>console.warn(e)),60000);
 let setWait=null;   // 휴대폰 설정(알림 허용, 알람 및 리마인더)을 실제로 연 뒤, 돌아오면 이어서 예약할 자리
@@ -11442,7 +11444,7 @@ function riseFind(la,lo,now){
       if(was&&!was.late&&Math.abs(was.ms-now)<3*3600e3&&(RISE.done.has(was.id)||RISE.later.has(was.id)))continue;   /* 잠기기 전에 확인한 바위는 낚시 화면의 안내가 잇는다. 확인을 못 누른 바위는 다시 알린다 */
       for(let t=now-60000;t>=now-RISE.LEAD;t-=60000){const e=rockExposed(r[3],tideAtMs(ser,t)); if(e==null)break; if(e===true){ms=t+60000;break;}}
       if(ms&&(!late||dm<late.dm))late={ms,dm,d:r[3],tide,key,late:true}; continue;}   /* 위치를 늦게 잡아 아무 말도 못 들은 방금 잠긴 바위 */
-    if(ms){const key=r[0].toFixed(5)+','+r[1].toFixed(5), was=RISE.seen.get(key), quiet=!!was&&Math.abs(was.ms-ms)<3*3600e3&&riseQuiet(was.id,now);
+    if(ms){const key=r[0].toFixed(5)+','+r[1].toFixed(5), was=RISE.seen.get(key), end=was&&RISE.later.get(was.id)||0, quiet=!!was&&Math.abs(was.ms-ms)<3*3600e3&&(RISE.done.has(was.id)||now<end&&ms>end);
       if(!best||quiet<best.quiet||quiet===best.quiet&&ms<best.ms)best={ms,dm,d:r[3],tide,key,quiet};}}
   best=best||late;   /* 곧 잠길 바위가 먼저다 */
   if(best){const was=RISE.seen.get(best.key), id=was&&Math.abs(was.ms-best.ms)<3*3600e3?was.id:best.key+'|'+Math.round(best.ms/60000);   // 잠김 추정이 몇 분 흔들려도 같은 경고다
