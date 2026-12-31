@@ -1717,7 +1717,7 @@ body:not([data-main=map]) .app[data-swipe-view]{visibility:visible}
 .todayHead .todayButton:first-child,.todayRow>span:first-child{flex:1;min-width:0}
 .todayHead #todayPlace{text-align:start}
 .todayPlaceRow{display:flex;align-items:center;gap:var(--space-1);min-width:0}
-.todayPlaceName{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;word-break:keep-all;overflow-wrap:anywhere}
+.todayPlaceName{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;text-overflow:ellipsis;word-break:keep-all;overflow-wrap:anywhere}
 .todayPlaceLabel{display:block;font-size:calc(var(--fs-caption) * var(--fs));color:var(--text-muted)}
 #todayNearby{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-1);padding:var(--space-1) var(--space-2)}
 #todayNearby[hidden]{display:none}
@@ -7515,7 +7515,7 @@ function seenFlow(lat,lng,th,vb){
   if(!CONF.realData)return vb;
   const k=fishData.flow, live=Math.abs(t0.getTime()+th*3600000-Date.now())<60000;
   if(fishSession&&live&&k&&Date.now()-k.at<45000){const [a,o]=k.k.split(',').map(Number); if(distM(lat,lng,a,o)<=300)return k.v;}   // 낚시 화면에 떠 있던 값
-  const at=Math.abs(th-tH())<.2?tH():th, v=flowNow(lat,lng,at)||(!fishSession&&live?nearFlow(lat,lng,at)?.v:null); return v&&!v.pend?v:vb;   // 초까지 든 시각으로 물으면 카드와 다른 값이 남았다
+  const at=Math.abs(th-tH())<.2?tH():th, v=flowNow(lat,lng,at)||(!fishSession&&live?nearFlow(lat,lng,at)?.v:null); return v&&!v.pend?v:realAt(lat,lng,at)||vb;   // 초까지 든 시각으로 물으면 카드와 다른 값이 남았다
 }
 function biteRecord(lat,lng,name,conditions,hitAt){
   const now=hitAt||Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
@@ -7527,7 +7527,7 @@ function biteRecord(lat,lng,name,conditions,hitAt){
   const wx=localWeather?wxAt(th):null, rain=localWeather?rain48():null;
   return {t:now,lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:name||'',ld:md.ld,mul:mulWord(md.name),
     phase:ph?ph.name:'',st:tide?tide.st.n:'',rg:rg!=null?+rg.toFixed(2):null,
-    sp:v?+Math.hypot(v.vE,v.vN).toFixed(2):null,dir:v?dirName(bearing(v.vE,v.vN)):'',spb:vb?+Math.hypot(vb.vE,vb.vN).toFixed(2):null,
+    sp:v?+Math.hypot(v.vE,v.vN).toFixed(4):null,dir:v?dirName(bearing(v.vE,v.vN)):'',spb:vb?+Math.hypot(vb.vE,vb.vN).toFixed(2):null,
     wind:w?+Math.hypot(w.u,w.v).toFixed(1):null,wdir:w?dirName(bearing(-w.u,-w.v)):'',fish:'',memo:'',
     wt:(()=>{const x=wtV(lat,lng,th);return x!=null?+x.toFixed(1):null;})(),
     wav:wx?.wav??null, sky:wx?.sky?SKYW[wx.sky]||'':'',
@@ -10224,7 +10224,7 @@ res.addEventListener('click',e=>{
   const d=e.target.closest('div[data-lat]');if(!d)return;
   const la=+d.dataset.lat, lo=+d.dataset.lng; ++searchSeq; shareCancel(); showResults(''); $('#q').blur();
   $('#q').value=d.dataset.name||''; applyQHint(); // 고른 곳 이름을 검색줄에 남긴다 (M1 합치기, build-114)
-  const spot=FISHING.data?.spots.find(p=>p.id===d.dataset.spot);
+  const spot=d.dataset.spot?(FISHING.all||FISHING.data?.spots||[]).find(p=>p.id===d.dataset.spot):null;
   if(spot){
     followAway(la,lo); map.flyTo([la,lo],spot.precision==='area'?14:16,{duration:0.6,animate:!RM()});
     FISHING.keep=spot; fishingSet(true,false,false);   // 지도 표시에서 그 종류를 꺼 두었어도 찾은 자리는 핀을 남긴다
@@ -10255,10 +10255,12 @@ $('#q').addEventListener('focus',async e=>{
 async function searchLocal(q,seq,typing){
   const norm=s=>s.replace(/\s/g,'');
   const term=norm(q);
-  const [data]=await Promise.all([fishingData().catch(()=>null),speciesData()]);
+  const [data]=await Promise.all([fishingData().catch(()=>null),speciesData(),officialLoad(),coastalLoad(),lifeLoad()]);
   if(seq!==searchSeq)return null;
   const spots=data?.spots||[];
   const matches=spots.filter(p=>[p.name,...(p.aliases||[])].some(n=>norm(n).includes(term)));
+  // 지도에 이름이 뜨는 방파제·어항·갯바위도 찾는다. '방파제'처럼 많이 걸리면 가까운 20곳만 (2027-01-01)
+  const known=new Set(matches.map(p=>norm(p.name))), sea=data&&term.length>1?fishingBuild().filter(p=>p.plain&&(p.named||p.k==='rock')&&norm(p.name).includes(term)&&!known.has(norm(p.name))):[];
   const card=SPECIES.cards?.get(normSpecies(q));
   let matchesSpecies=name=>norm(name)===term;
   let caught=new Set((data?.catches||[]).filter(row=>matchesSpecies(row.species)).map(row=>row.spot));
@@ -10273,6 +10275,8 @@ async function searchLocal(q,seq,typing){
   const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<995?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
   matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
+  if(sea.length){const near=sea.map(p=>[far(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,20).map(x=>x[1]);
+    html+=`<div class="hd">방파제·어항·갯바위${sea.length>20?' · 가까운 20곳':''}</div>`+near.map(p=>item(p.name,(p.k==='bw'?'방파제':p.k==='port'?'어항':'갯바위')+' · '+kmText(p),p.lat,p.lng,p.id)).join('');}
   const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
   const like=term&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
   if(like.length)html=`<div class="hd">어종 카드</div>${like.map(c=>`<button type="button" class="btn speciesResult" data-species="${attrH(c.id)}" aria-haspopup="dialog">${escH(c.name)}</button>`).join('')}`+html;
@@ -10282,7 +10286,7 @@ async function searchLocal(q,seq,typing){
       const label=target&&caught.has(p.id)?'많이 노리는 곳 · 잡힌 기록 있음':target?'많이 노리는 곳':'잡힌 기록 있음';
       return item(p.name,kmText(p)+' · '+p.kind+' · '+label,p.lat,p.lng,p.id);
     }).join('');
-    if(!matches.length&&!local.length)return {html,done:true};
+    if(!matches.length&&!sea.length&&!local.length)return {html,done:true};
   }
   if(local.length){const ports='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],'',s[1],s[2])).join('');
     html=term.length>1&&local.some(s=>norm(s[0]).startsWith(term))?ports+html:html+ports;}

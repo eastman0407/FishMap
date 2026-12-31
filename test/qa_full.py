@@ -138,8 +138,8 @@ with sync_playwright() as p:
     check('B13 내장 포인트 검색(REQ-05)', '삼천포항' in pg.inner_text('#results'))
     pg.fill('#q','신수도'); pg.press('#q','Enter'); pg.wait_for_timeout(2000)
     check('B14 지역 검색(인터넷)', '신수도' in pg.inner_text('#results'), pg.inner_text('#results')[:80])
-    pg.click('#results div[data-lat]'); pg.wait_for_timeout(800)
-    check('B15 검색결과 이동·선택', E(pg,"__QA.sel()&&__QA.sel().name")=='신수도')
+    pg.click("#results div[data-lat][data-name='신수도']"); pg.wait_for_timeout(800)
+    check('B15 검색결과 이동·선택', E(pg,"__QA.sel()&&__QA.sel().name")=='신수도', [E(pg,"__QA.sel()&&__QA.sel().name"), pg.locator('#results').text_content()[:200]])
     # 현위치
     pg.click('#locBtn'); pg.wait_for_timeout(2000)
     check('B16 현위치(REQ-04)', E(pg,"__QA.sel()&&__QA.sel().name")=='내 위치', E(pg,"JSON.stringify(__QA.sel())"))

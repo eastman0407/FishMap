@@ -170,9 +170,9 @@ def main():
         long_name = '삼천포항 방파제에서 신수도 선착장까지 이어지는 아주 긴 이름의 오늘 낚시 자리와 그 옆으로 이어지는 갯바위까지 모두 적은 이름'
         page = open_page(browser, permission='no', point={**BASE, 'name': long_name})
         name = page.locator('#todayPlaceName')
-        check('P0 긴 이름은 두 줄까지 보이고 말줄임, 접근성 이름은 전체 이름',
+        check('P0 긴 이름은 세 줄까지 보이고 말줄임, 접근성 이름은 전체 이름',
               name.evaluate("""e=>e.scrollHeight>e.clientHeight+4 &&
-                  getComputedStyle(e).textOverflow==='ellipsis' && getComputedStyle(e).webkitLineClamp==='2'""")
+                  getComputedStyle(e).textOverflow==='ellipsis' && getComputedStyle(e).webkitLineClamp==='3'""")
               and long_name in page.locator('#todayPlace').aria_snapshot())
         page.close()
 
