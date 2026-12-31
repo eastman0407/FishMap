@@ -228,6 +228,7 @@ html[data-theme=light] {
   --status-sample: #7a4300;
   --status-sample-bg: #e3e1de;
   --status-score: #7a4f00;
+  --status-vday-bg: #ffe9bd;
   --status-success-bg: #e0e6e4;
   --status-success-text: #4c6054;
   --status-warn-bg: #fbeedd;
@@ -1434,6 +1435,8 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 #mapTime #mnState[hidden]{display:none}
 #layerPanel .lcell .ibtn{height:auto;flex-wrap:wrap;justify-content:center;white-space:normal;word-break:keep-all;overflow:visible}
 #vdayTag{grid-column:1/-1;justify-self:start}
+/* 7일 칸에 고른 날이 보이면 딱지는 겹치는 말이라 숨긴다. 칸 밖의 날(8일째부터)과 칸이 숨는 가로 화면에서만 보인다 (2026-12-31, 사용자 지적) */
+@media not all and (orientation:landscape) and (max-height:500px){#vdayTag.inRow{display:none}}
 .mapBadgeCol{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);max-width:100%}
 #mapWxWarning,#timeBack{border-radius:var(--radius-pill);padding:0 var(--space-3);min-height:44px;font-weight:700}
 #timeBack[hidden]{display:none}
@@ -2550,7 +2553,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
     <div class="lrows">
       <button type="button" class="btn lsw on" id="flowBtn" aria-pressed="true" title="흐름선"><span class="lswN">물 흐름선</span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="btn lsw" id="windBtn" aria-pressed="false" title="유속에 바람 더하기 (항구 안쪽)"><span class="lswN">유속에 바람 더하기</span><small>항구 안쪽</small><i class="sw" aria-hidden="true"></i></button>
-      <button type="button" class="btn lsw" id="windMapBtn" aria-pressed="false" title="바람 지도 (NOAA 예보)"><span class="lswN">바람 지도</span><small>화살표·세기</small><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="windMapBtn" aria-pressed="false" title="바람 지도 (NOAA 예보)"><span class="lswN">바람 지도</span><small>색·화살표</small><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="btn lsw" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)"><span class="lswN">위성 수온</span><small>1~4일 전</small><i class="sw" aria-hidden="true"></i></button>
     </div>
     <div class="lchecks">
@@ -4133,11 +4136,17 @@ function windMapPaint(){
   if(none)return;   // 하루 반 넘은 예보는 그리지 않는다
   let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
   const f=Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])));
+  const STEP=12, sm=WINDMAP.sm||(WINDMAP.sm=document.createElement('canvas')); sm.width=Math.ceil(size.x/STEP)+1; sm.height=Math.ceil(size.y/STEP)+1;
+  const sc=sm.getContext('2d'), img=sc.createImageData(sm.width,sm.height);
+  const lons=Array.from({length:sm.width},(_,x)=>map.containerPointToLatLng([x*STEP,0]).lng), lats=Array.from({length:sm.height},(_,y)=>map.containerPointToLatLng([0,y*STEP]).lat);   // 지도 그림은 가로=경도, 세로=위도라 줄마다 한 번이면 된다
+  for(let y=0;y<sm.height;y++)for(let x=0;x<sm.width;x++){const w=windMapAt(d,lats[y],lons[x],i,f); if(!w)continue;
+    const rgb=windColor(Math.hypot(w.u,w.v)); const q=(y*sm.width+x)*4; img.data[q]=rgb[0]; img.data[q+1]=rgb[1]; img.data[q+2]=rgb[2]; img.data[q+3]=115;}
+  sc.putImageData(img,0,0); c.imageSmoothingEnabled=true; c.drawImage(sm,-STEP/2,-STEP/2,sm.width*STEP,sm.height*STEP);
   c.font='700 12px sans-serif'; c.textAlign='center'; c.lineCap='round'; c.lineJoin='round';
   for(let y=80;y<size.y;y+=128)for(let x=56;x<size.x;x+=128){const ll=map.containerPointToLatLng([x,y]), w=windMapAt(d,ll.lat,ll.lng,i,f); if(!w)continue;
     const v=Math.hypot(w.u,w.v); c.save(); c.translate(x,y); c.rotate(Math.atan2(w.u,w.v));   // 화살표는 바람이 불어 가는 쪽
     c.beginPath(); c.moveTo(0,11); c.lineTo(0,-11); c.moveTo(-6,-4); c.lineTo(0,-11); c.lineTo(6,-4);
-    c.strokeStyle='rgba(0,0,0,.8)'; c.lineWidth=6; c.stroke(); c.strokeStyle=`rgb(${windColor(v).map(Math.round)})`; c.lineWidth=3.5; c.stroke(); c.restore();   // 세기는 화살표 색(범례와 같다). 바탕은 물들이지 않는다(2026-12-31, 사용자 지적)
+    c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=4; c.stroke(); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=2; c.stroke(); c.restore();
     c.strokeStyle='rgba(0,0,0,.7)'; c.lineWidth=3; const tx=`바람 ${Math.round(v)}m/s`; c.strokeText(tx,x,y+25); c.fillStyle='#fff'; c.fillText(tx,x,y+25);}
 }
 function windLegend(){const e=$('#windLeg'); e.hidden=!WINDMAP.on; $('#windBar').innerHTML=[2,6,10,14,18].map(v=>`<span style="background:rgb(${windColor(v).map(Math.round)})"></span>`).join('');}
@@ -11571,6 +11580,7 @@ const mapDayK=k=>k+Math.round((tideDay()-new Date(t0).setHours(0,0,0,0))/DAY);
 // 재생줄 위 7일 칸(2026-12-31, 사용자 요청): 누르면 보던 시각 그대로 그날로 간다. ▶은 그날을 재생한다
 let weekRowKey='';
 function weekRowDraw(){const base=tideDay(), cur=Math.round((new Date(t0.getTime()+tMin*60000).setHours(0,0,0,0)-base)/DAY), key=base+':'+cur; if(key===weekRowKey)return; weekRowKey=key;
+  $('#vdayTag').classList.toggle('inRow',cur>=0&&cur<7);
   $('#weekRow').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(base+i*DAY); return `<button type="button" class="btn wday" data-i="${i}" aria-pressed="${i===cur}"><b>${i===0?'오늘':i===1?'내일':d.getDate()}</b><small>${WD[d.getDay()]}</small></button>`;}).join('');}
 $('#weekRow').onclick=e=>{const b=e.target.closest('[data-i]'); if(!b)return; const i=+b.dataset.i; setPlaying(false); haptic('selection');
   if(!i){$('#nowBtn').click(); return;}

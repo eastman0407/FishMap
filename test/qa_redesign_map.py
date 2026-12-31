@@ -223,8 +223,7 @@ with sync_playwright() as playwright:
         page.wait_for_function('z=>__QA.map.getZoom()===z&&!__QA.map._animatingZoom', arg=zoom)
         check('B6 설정을 켜면 확대·축소 동작 및 저장', page.evaluate("__QA.pref('zoomButtons','')==='1'"))
         page.evaluate('__QA.vdaySet(10)')
-        check('B7 날짜를 옮기면 그날 표시와 복귀 단추', page.locator('#vdayTag').is_visible()
-              and '그날' in page.locator('#vdayTag').inner_text()
+        check('B7 날짜를 옮기면 그날 표시와 복귀 단추', not page.locator('#vdayTag').is_visible() and page.locator('.wday[aria-pressed=true]').count()==1
               and page.locator('#nowBtn').inner_text().strip()=='오늘로')
         page.locator('#nowBtn').click()
         check('B8 오늘로 복귀', not page.locator('#vdayTag').is_visible()
