@@ -193,7 +193,7 @@ def main():
         page.mouse.move(50, 530, steps=12)
         page.mouse.up()
         page.wait_for_function('c=>Math.abs(__QA.map.getCenter().lat-c.lat)>.005', arg=center)
-        page.mouse.click(210, 370)
+        page.mouse.click(210, 370, button='right')
         expect(page.locator('#fcSetToday')).to_be_visible()
         tab(page, 'today')
         check('P2 지도 끌기와 일반 자리 누르기 뒤에도 포인트·추천 기준 보존',
@@ -211,7 +211,7 @@ def main():
         tab(page, 'today')
         page.locator('#todayPlace').click()
         page.get_by_role('button', name='지도에서 고르기').click()
-        page.mouse.click(160, 415)
+        page.mouse.click(160, 415, button='right')
         page.wait_for_function('old=>localStorage.getItem("todayPlaceV1")!==JSON.stringify(old)', arg=point)
         # T-R09에서 장소 창으로 시작한 선택은 저장 즉시 오늘로 돌아온다.
         check('P4 장소 창에서 시작한 지도 누름은 포인트 저장 후 오늘로 복귀',

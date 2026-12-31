@@ -29,7 +29,7 @@ with sync_playwright() as p:
         got = page.evaluate(HIT, TOOLS + ['#biteFab', '.top input', '.legend'])
         verdict(f'{w}x{h} 지도 도구 4개·히트·검색·범례가 모두 눌린다', all(g[1] for g in got), got)
         verdict(f'{w}x{h} 도구 단추 48 이상', all(g[4] >= 48 and g[5] >= 48 for g in got[:4]), got[:4])
-        page.mouse.click(w * .4, 100)
+        page.mouse.click(w * .4, 100, button='right')
         page.wait_for_timeout(900)
         card = page.locator('#fCard')
         shown = card.is_visible() and card.evaluate("e=>e.classList.contains('show')")

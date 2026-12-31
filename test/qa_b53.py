@@ -14,7 +14,7 @@ src=src.replace("  if(url.includes('api.vworld.kr/req/address')){",
   if(url.includes('api.vworld.kr/req/address')){""")
 exec(src+r'''
     def tapmap(x,y):
-        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(500)
+        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('contextmenu',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(500)
     def text(q): return E(f"(()=>{{const e=document.querySelector('{q}'); return e?e.innerText:''}})()")
     E("__QA.setPref('vworldKey','VK')")
     main_tab('map')

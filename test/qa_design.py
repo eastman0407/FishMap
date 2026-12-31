@@ -17,7 +17,7 @@ KNOWN={
 exec(src+r'''
     W0=411
     def tap(x,y):
-        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(350)
+        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('contextmenu',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(350)
     # 요소 이름(위반을 알아보는 열쇠): id → 조상 id + 태그/클래스
     KEYJS=r"""const key=e=>{if(e.id)return '#'+e.id; const c=(e.className&&typeof e.className==='string')?'.'+e.className.trim().split(/\s+/)[0]:''; let p=e.parentElement,pid=''; while(p&&!pid){if(p.id)pid='#'+p.id; else if(p.className&&typeof p.className==='string'&&/^(fcard|igrid|legend|lcell|stats|rchips|ticks|tl)$/.test(p.className.split(' ')[0]))pid='.'+p.className.split(' ')[0]; p=p.parentElement;} return (pid?pid+' ':'')+(c||e.tagName)+(e.dataset&&e.dataset.go?'[data-go]':'');};
       const vis=e=>{if(!e.checkVisibility||!e.checkVisibility({opacityProperty:true,visibilityProperty:true}))return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;};"""

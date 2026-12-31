@@ -15,13 +15,14 @@ body=r'''
     main_tab('map')
     go(13,34.92,128.07,0); pg.wait_for_timeout(1500)
     # ── U-27 ──
+    press=lambda x,y:(E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"), pg.wait_for_timeout(400))   # 한 번 누르기: 창 닫기
     tap(200,470); s1=E("__QA.sel()&&[__QA.sel().lat,__QA.sel().lng]")
-    tap(150,560); a=E(f"[{FC},!!__QA.sel(),document.querySelectorAll('.pin').length]")
+    press(150,560); a=E(f"[{FC},!!__QA.sel(),document.querySelectorAll('.pin').length]")
     check('A1 지점 상태창(F28)이 떠 있을 때 지도를 누르면 창만 닫힘 (새 자리로 안 옮김, 선택 핀도 지움)', s1 and a==[False,False,0], a)
     tap(150,560); a2=E(f"[{FC},!!__QA.sel()]")
     check('A2 창이 없을 때 누르면 그 자리 상태창', a2==[True,True], a2)
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(400)
-    tap(200,200); a3=E(f"[{SH},{FC},!!__QA.sel()]")
+    press(200,200); a3=E(f"[{SH},{FC},!!__QA.sel()]")
     check('A3 시트가 떠 있을 때 지도를 누르면 시트도 닫힘', a3==[False,False,False], a3)
     # 추천 상태창(P6)
     # 추천 상태창(P6): 시험용 추천 자리 하나로 바로 엶 (추천 계산 자체는 qa_b49·qa_rec에서 봄)
@@ -29,7 +30,7 @@ body=r'''
         E("""(()=>{const c=__QA.map.containerPointToLatLng([200,300]), n=Date.now(); __QA.pinPop({la:c.lat,lo:c.lng,score:82,fav:'시험 자리',dong:'시험동',rocks:2,
           best:{sp:0.8,f:1,w:{s:n+3600e3,t:n+7200e3,ms:n+5400e3,hi:true}}},0,{n:'시험군'});})()"""); pg.wait_for_timeout(400)
     openP6()
-    p0=E(PP); tap(120,600); a4=E(f"[{PP},{FC},!!__QA.sel()]")
+    p0=E(PP); press(120,600); a4=E(f"[{PP},{FC},!!__QA.sel()]")
     check('A4 추천 상태창(P6)이 떠 있을 때 지도를 누르면 창만 닫힘', p0 and a4==[False,False,False], [p0,a4])
     # 바위 누르기 (시험용으로 바위 하나 직접 그림 → 눌렀을 때 동작만 봄)
     tap(200,470)

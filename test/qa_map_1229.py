@@ -72,7 +72,7 @@ with sync_playwright() as playwright:
     page.locator('#q').fill('주문진'); page.wait_for_timeout(900); page.locator('#results [data-lat]').first.click(); page.wait_for_timeout(700)
     r = page.evaluate("()=>__QA.FOLLOW.on&&!__QA.FOLLOW.camFree")
     check('L1 먼 곳을 검색해 고르면 따라가기가 풀려 지도가 끌려오지 않는다', r is False, r)
-    page.evaluate("()=>{document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show')); document.querySelector('#q').value=''; document.querySelector('#q').blur(); __QA.map.fire?.('click',{latlng:{lat:34.93,lng:128.07}}); document.querySelector('#fcClose')?.click();}")
+    page.evaluate("()=>{document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show')); document.querySelector('#q').value=''; document.querySelector('#q').blur(); __QA.map.fire?.('contextmenu',{latlng:{lat:34.93,lng:128.07}}); document.querySelector('#fcClose')?.click();}")
     page.locator('#q').fill('주문진'); page.wait_for_timeout(900); page.locator('#results [data-lat]').first.click(); page.wait_for_timeout(700)
     r = page.evaluate("()=>{const q=document.querySelector('#q'); q.value=''; q.blur(); __QA.applyQHint?.(); return [document.querySelector('#fCard').classList.contains('show'), q.placeholder]}")
     check('M1 자리 카드가 열려 있으면 검색창에 다른 주소를 겹쳐 보이지 않는다', not r[0] or '📍' not in r[1], r)

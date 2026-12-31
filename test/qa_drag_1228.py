@@ -40,7 +40,7 @@ with sync_playwright() as playwright:
     box = page.locator('#slackGo').bounding_box(); check('B2 다음 정조는 44px 이상', box['height'] >= 44, box)
     # 비교: 한 자리를 담으면 지도 한 번 누르기로 다음 자리를 고르고 카드에서 바로 견준다
     page.locator('#compareAdd').click(); page.wait_for_timeout(300)
-    page.evaluate("([a,b])=>{const e=__QA.map; e.fire('click',{latlng:{lat:a,lng:b}});}", [SPOT[0] - .02, SPOT[1] + .02]); page.wait_for_timeout(700)
+    page.evaluate("([a,b])=>{const e=__QA.map; e.fire('contextmenu',{latlng:{lat:a,lng:b}});}", [SPOT[0] - .02, SPOT[1] + .02]); page.wait_for_timeout(700)
     t = page.locator('#fcNearRec').inner_text(); ov = page.evaluate("()=>[...document.querySelectorAll('#fcActions button')].some(b=>b.scrollWidth>b.clientWidth+1)")
     check('C1 한 자리를 담은 뒤 지도를 한 번 누르면 그 자리 카드에 이 자리와 비교가 있다', visible(page, '#fCard') and t == '이 자리와 비교' and not ov, [t, ov])
     page.evaluate("()=>document.querySelector('#fontSeg [data-fs=l]').click()"); page.set_viewport_size({'width': 320, 'height': 700}); page.wait_for_timeout(400)

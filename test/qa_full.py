@@ -102,7 +102,7 @@ with sync_playwright() as p:
     # 흐름선 이동량 보정은 낚시 기준 색 단계에 영향을 주지 않는다.
     check('B5 색 단계 고정(빨강 2.0)', E(pg,"__QA.VIEW.breaks")==[0.3,0.6,1,1.4,1.7,2], E(pg,"__QA.VIEW.breaks"))
     # 지점 선택·정보카드
-    E(pg,"_map.fire('click',{latlng:{lat:34.9,lng:128.05}})"); pg.wait_for_timeout(800)
+    E(pg,"_map.fire('contextmenu',{latlng:{lat:34.9,lng:128.05}})"); pg.wait_for_timeout(800)
     check('B6 지점 정보카드(상태창 F28, build-49)', pg.is_visible('#fCard') and 'm/s' in pg.inner_text('#iSpeed'), pg.inner_text('#iSpeed')+' '+pg.inner_text('#iDir'))
     check('B7 유속 그래프 이벤트(물 약해짐)', len(E(pg,"__QA.EV().slack"))>0, pg.inner_text('#iSlack'))
     # 시간 슬라이더
@@ -183,7 +183,7 @@ with sync_playwright() as p:
         if(!isWater(x,y))continue;
         const latlng=_map.containerPointToLatLng([x,y]);
         const v=flowSee(latlng.lat,latlng.lng,tH());
-        if(v?.est&&!v.pend&&!v.stuck){_map.fire('click',{latlng});return latlng;}
+        if(v?.est&&!v.pend&&!v.stuck){_map.fire('contextmenu',{latlng});return latlng;}
       }
       return null;
     }""")
@@ -247,11 +247,11 @@ with sync_playwright() as p:
     check('H1 물때 표시(남해 8물때식)', ('물' in lab or '조금' in lab or '무시' in lab) and '음 ' in lab, re.sub('<[^>]+>',' ',lab))
     m=E(pg,"__QA.mulddae(Date.parse('2026-11-14T12:00:00+09:00'),false).name+'/'+__QA.mulddae(Date.parse('2026-11-14T12:00:00+09:00'),true).name")
     check('H2 물때식 구분 (남해 13물 / 서해 12물)', m=='13물/12물', m)
-    E(pg,"_map.fire('click',{latlng:{lat:36.33,lng:126.5}})"); pg.wait_for_timeout(500)
+    E(pg,"_map.fire('contextmenu',{latlng:{lat:36.33,lng:126.5}})"); pg.wait_for_timeout(500)
     check('H3 서해 지점 누르면 7물때식', (lambda t: any(k in t for k in ['물','조금','무시']) and E(pg,"__QA.mulddae(Date.now(),true).name") in t)(pg.locator('#timeLabel').text_content()), pg.locator('#timeLabel').text_content())   # 시간 막대가 접혀 있어도 글자는 바뀐다
     E(pg,"_map._z=13;_map._c={lat:34.92,lng:128.07};_map.fire('moveend')"); pg.wait_for_timeout(5000)
     E(pg,"__QA.pointView('none')")  # U-27(build-52): 창이 떠 있으면 지도 누르기 = 닫기 → 먼저 닫고 새 자리 누름
-    E(pg,"_map.fire('click',{latlng:{lat:34.915,lng:128.06}})"); pg.wait_for_timeout(800)
+    E(pg,"_map.fire('contextmenu',{latlng:{lat:34.915,lng:128.06}})"); pg.wait_for_timeout(800)
     ts=pg.inner_text('#iTide'); nowh=E(pg,"__QA.tideNow()")   # 칸 이름이 '물높이'에서 만조·간조 시각(물높이 m)으로 바뀌었다
     check('H4 만조·간조 시각과 물높이 표시(REQ-22)', len(re.findall(r'(만조|간조) (?:내일 )?\d\d:\d\d \(-?\d+\.\d ?m\)',ts))==2 and nowh is not None, [ts,nowh])
     # 따라가기

@@ -15,7 +15,7 @@ exec(src+r'''
             pg.wait_for_timeout(200)
         return None
     def tapmap(x,y):
-        TAPS[0]+=1; E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
+        TAPS[0]+=1; E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('contextmenu',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
     def tap(locator):
         try:
             locator.click(timeout=3000)

@@ -27,7 +27,7 @@ CONTROLS = '#fcGrip,#fcStar,#fcClose,#fcActions button,#legendToggle,#biteFab'
 TEXT = '#fcName .fc-title,#fcName .co,#iBan,#fCard .lb,#iSlack,#iSlackIn,#iSpeed,#iDir,#iState .tag,#fcTemp'
 OPEN_NEAR_BOTTOM = """() => {
   const {map}=__QA, p={x:map.getSize().x/2,y:map.getSize().y-62};
-  map.fire('click',{latlng:map.containerPointToLatLng(p)});
+  map.fire('contextmenu',{latlng:map.containerPointToLatLng(p)});
 }"""
 
 

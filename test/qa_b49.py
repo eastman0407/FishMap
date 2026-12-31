@@ -20,7 +20,7 @@ exec(src+r'''
     def rect(q): return E(f"(()=>{{const e=document.querySelector('{q}'); if(!e)return null; const r=e.getBoundingClientRect(); return [r.left,r.top,r.right,r.bottom,getComputedStyle(e).display,getComputedStyle(e).visibility,+getComputedStyle(e).opacity]}})()")
     def shown(q): r=rect(q); return bool(r and r[4]!='none' and r[5]!='hidden' and r[2]-r[0]>0)
     def tap(x,y):
-        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('click',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
+        E(f"(()=>{{const m=document.querySelector('#map').getBoundingClientRect(); _map.fire('contextmenu',{{latlng:_map.containerPointToLatLng([{x}-m.left,{y}-m.top])}});}})()"); pg.wait_for_timeout(400)
     def slots(q, attr):
         return E(f"""[...document.querySelectorAll('{q} .fc-a > button')].map(b=>{{
             const r=b.getBoundingClientRect(); return [b.getAttribute('{attr}'),r.left,r.top,r.width,r.height];

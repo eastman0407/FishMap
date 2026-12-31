@@ -194,7 +194,7 @@ def map_choices(browser):
     tab(page, 'today')
 
     def pick(lat, lng):
-        page.evaluate('([lat,lng])=>__QA.map.fire("click",{latlng:{lat,lng}})', [lat,lng])
+        page.evaluate('([lat,lng])=>__QA.map.fire("contextmenu",{latlng:{lat,lng}})', [lat,lng])
 
     def open_places(label):
         page.locator('#todayPlace').click()

@@ -30,7 +30,7 @@ exec(src+'''
     check('F2 그곳은 "자료 부족"으로 구분', v is not None and v.get('low') is True, v)
     w=E("__QA.flowAt(34.84,128.13,__QA.tH())")
     check('F3 예보 점 가까운 곳은 자료 부족 아님', w is not None and not w.get('low'), w)
-    E(f"_map.fire('click',{{latlng:{{lat:{HOLE[0]},lng:{HOLE[1]}}}}})"); pg.wait_for_timeout(500)
+    E(f"_map.fire('contextmenu',{{latlng:{{lat:{HOLE[0]},lng:{HOLE[1]}}}}})"); pg.wait_for_timeout(500)
     for _ in range(300):  # U-38(build-52): ⚓ 계산이 덜 끝났으면 '계산 중' → 끝날 때까지 기다림
         if '계산 중' not in pg.inner_text('#iState'): break
         pg.wait_for_timeout(200)

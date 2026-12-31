@@ -29,7 +29,7 @@ exec(src+r'''
         if(cr<(big?3:4.5))o.push([e.id||e.className||e.tagName,+cr.toFixed(2),t.trim().slice(0,10)]);} return o;"""
     pg.wait_for_timeout(400)   # 단추 색이 바뀌는 0.16초 동안에 재면 중간색이 잡힌다
     v1=E("(()=>{"+D3+"})()")
-    E("_map.fire('click',{latlng:_map.containerPointToLatLng([200,470])})"); pg.wait_for_timeout(700); v2=E("(()=>{"+D3+"})()"); E("__QA.pointView('none')")
+    E("_map.fire('contextmenu',{latlng:_map.containerPointToLatLng([200,470])})"); pg.wait_for_timeout(700); v2=E("(()=>{"+D3+"})()"); E("__QA.pointView('none')")
     E("document.querySelector('#layersBtn').click(); document.querySelector('#setBtn').click()"); pg.wait_for_timeout(300); v3=E("(()=>{"+D3+"})()")
     E("document.querySelector('#setClose').click(); document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300); v4=E("(()=>{"+D3+"})()")
     E("while(window.__onBack&&window.__onBack()){}")
