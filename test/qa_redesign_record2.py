@@ -147,7 +147,7 @@ with sync_playwright() as playwright:
     old = '"날짜","시각","장소","위도","경도","음력","물때","들물/날물","조차(m)","유속(m/s)","유향","바람(m/s)","풍향","어종","메모"\n"2026-11-11","00:58","삼천포항","34.9263","128.0691","3","열물","","","","","","","문어","사진 기록"'
     page.locator('#dataMove').click(); page.wait_for_timeout(200)
     if not page.locator('#logPasteBox').is_visible(): page.locator('#logPasteSum').click()
-    page.locator('#logPasteBox').fill(old); page.locator('#logPaste').click(); page.wait_for_timeout(300)
+    page.locator('#logPasteBox').fill(old); page.evaluate("document.querySelector('#toast').style.display='none'"); page.locator('#logPaste').click(); page.wait_for_timeout(300)
     check('S25a 기록이 있으면 바꾸기 전에 건수를 보여 주고 묻는다', '지금 기록 12건' in page.locator('#toast').inner_text() and page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1')).length") == 12, page.locator('#toast').inner_text())
     page.locator('#toast button').click(); page.wait_for_timeout(500)
     a = page.evaluate("JSON.parse(localStorage.getItem('fishmap.log.v1'))")
