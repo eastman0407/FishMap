@@ -997,7 +997,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #acctPrev[hidden]{display:none}
 #acctLater{display:block;width:100%;min-height:48px;margin-bottom:var(--space-2);background:none;border:0;color:var(--text-accent-soft);font:inherit;font-weight:700}
 #acctPanel .pbox{max-height:94vh}
-#acctClose[hidden]{display:none}
+#acctClose[hidden],#bakKeysRow[hidden]{display:none}
 #acctAgree label{display:flex;align-items:center;gap:var(--space-3);min-height:56px;flex:1;word-break:keep-all}
 #acctPanel #acctAgree input{width:24px!important;height:24px!important;flex:none;margin:0;accent-color:var(--text-accent-soft)}
 #acctAgree .agAll{border:2px solid var(--text-accent-soft);border-radius:var(--radius-md);background:var(--panel2);padding:0 var(--space-3);font-weight:700;font-size:calc(var(--fs-title)*var(--fs))}
@@ -1005,11 +1005,11 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #acctAgree .agRow a{min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:flex-end;color:var(--text-muted);font-size:calc(var(--fs-caption)*var(--fs))}
 #acctAgree table{width:100%;border-collapse:collapse;background:var(--panel2);border-radius:var(--radius-md);margin:var(--space-2) 0;font-size:calc(var(--fs-caption)*var(--fs));line-height:1.55;word-break:keep-all}
 #acctAgree th,#acctAgree td{text-align:start;vertical-align:top;padding:var(--space-2) var(--space-3)}
-#acctAgree th{width:88px;color:var(--text-muted);font-weight:400}
+#acctState{white-space:pre-line}#acctAgree th{white-space:nowrap;color:var(--text-muted);font-weight:400}
 #agGo{font-weight:700;background:var(--text-accent-soft);color:var(--panel);border:0}
 #agGo:disabled{background:var(--panel2);color:var(--text-muted);opacity:1}
 #agNo{display:block;width:100%;min-height:48px;background:none;border:0;color:var(--text-accent-soft);font:inherit;font-weight:700}
-#acctDelete{white-space:normal;height:auto;color:var(--danger-text);text-decoration:underline;background:none;border:0}
+#acctDelete{white-space:pre-line;height:auto;color:var(--danger-text);text-decoration:underline;background:none;border:0}
 /* C-06-6(build-119): 묻는 모달 둘(#xferAsk·#biteAsk)이 태그에 직접 style로 적혀 있었다.
    가림막 짙기가 모드별로 못 바뀌고, 글자·간격도 토큰을 못 썼다. 여기로 뺐다.
    display:none은 class에 둔다 — JS가 style.display로 여는 것이 class를 덮으므로 그대로 돈다. */
@@ -1112,7 +1112,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #setPanel .sbody .btn{height:auto;min-height:44px;min-width:0;white-space:normal;word-break:keep-all;line-height:1.35}
 #setPanel .sbody .namebox:has(>button+button){flex-wrap:wrap}
 #bakOut,#bakIn{flex:1 1 min(10em,100%)}
-#setPanel .sbody .btn[data-eye]{min-width:44px}
+#setPanel .sbody .namebox:has(#tbTest){flex-wrap:nowrap}#setPanel .sbody .btn[data-eye]{min-width:44px}
 #setPanel details:not(.sgrp)>summary,#logPasteSum{min-height:44px;line-height:44px}
 #currentDisplayUnit{border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)}
 .namebox input{flex:1;min-width:0;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
@@ -2683,7 +2683,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
       <button type="button" id="agNo">동의하지 않고 나가기</button>
     </div>
     <div id="acctWait" hidden>
-      <p>가입 상태를 확인하고 있어요</p>
+      <p id="acctWaitMsg" role="status">가입 상태를 확인하고 있어요</p>
       <button type="button" class="btn btn--secondary" id="acctRetry">다시 확인하기</button>
       <button type="button" class="btn btn--secondary" id="acctWaitOut">로그아웃</button>
     </div>
@@ -2701,7 +2701,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
     <h3>설정 <button class="x" id="setClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
     <button type="button" id="acctEntry" data-hap="tick" hidden><span><b>내 계정</b><small id="acctEntrySub">로그인하면 다른 폰에서도 봐요</small></span><span aria-hidden="true">›</span></button>
     <h4 class="setT">안전 알림</h4>
-    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 미리 알릴 시간<small class="setSub">바위 잠김·만조 전</small></span><select id="alertLead" aria-label="안전 알림 미리 알릴 시간" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
+    <div class="namebox" style="margin-top:var(--space-3);align-items:center"><span style="font-size:calc(var(--fs-title)*var(--fs));flex:1"><span data-chart-icon="clock"></span> 미리 알릴 시간<small class="setSub">바위 잠김·만조 전<br>오늘 탭에서 켜요</small></span><select id="alertLead" aria-label="안전 알림 미리 알릴 시간" style="height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)"><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select></div>
     <div class="namebox alertRow" id="alertLateRow" hidden><span>정확한 알림<small class="setSub">늦을 수 있어요</small></span><button type="button" class="btn" id="alertExact">허용하기</button></div>
     <div class="namebox alertRow" id="alertTestRow" hidden><span>알림 시험<small class="setSub">소리·진동 확인</small></span><button type="button" class="btn" id="alertTest">시험하기</button></div>
     <h4 class="setT">물때와 유속</h4>
@@ -2759,7 +2759,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
       <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 예보 연결</span><em id="sumKey"></em></summary><div class="sbody">
     <p class="keyFree"><b>키 없이 바로 쓸 수 있어요.</b></p>
     <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (예보가 안 나올 때)</div>
-    <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털 → "국립해양조사원_ROMS 수치예측모델 조회" 활용신청 → <b>일반 인증키(Decoding)</b>를 붙여넣으세요.</div>
+    <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털에서 활용신청을 하세요.<br>국립해양조사원_ROMS<br>수치예측모델 조회<br><b>일반 인증키(Decoding)</b>를 넣으세요.</div>
     <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택)</div>
     <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
@@ -2767,24 +2767,25 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
     <div class="namebox"><input id="nifsIn" type="password" autocomplete="off" placeholder="수산과학원 인증키"><button class="btn" data-eye="nifsIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="namebox" style="margin-top:var(--space-3)">
       <button class="btn btn--primary" id="keySave" style="flex:1">저장</button>
-      <button class="btn" id="keyTest" style="flex:1">유속 예보 연결 확인</button>
+      <button class="btn" id="keyTest" style="flex:1">연결 확인</button>
     </div>
       </div></details>
       <details class="sgrp" id="grpMap"><summary><span><span data-chart-icon="settings"></span> 계산·보정 방식</span><em id="sumMap"></em></summary><div class="sbody">
     <label class="calcRow"><input type="checkbox" id="tbChk"><span><b>조석을 이 자리에 맞춰 보정</b><small>끄면 가까운 관측소 값을 써요</small></span></label>
     <label class="calcRow"><input type="checkbox" id="depthChk"><span><b>항구 안 흐름에 수심 반영</b><small>지도를 많이 확대했을 때만 써요</small></span></label>
-    <label class="calcRow"><input type="checkbox" id="preChk"><span><b>다음 시각 미리 계산</b><small>지도가 멈춰 있을 때 다음 시각을 준비해요</small></span></label>
-    <label class="calcRow"><input type="checkbox" id="divfChk"><span><b><span id="divfIcon"></span> 흐름 보정</b><small>넓게 볼 때 물 흐름선의 움직임을 다듬어요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="preChk"><span><b>다음 시각 미리 계산</b><small>지도가 멈춰 있을 때 준비해요</small></span></label>
+    <label class="calcRow"><input type="checkbox" id="divfChk"><span><b><span id="divfIcon"></span> 흐름 보정</b><small>넓게 볼 때 흐름선을 다듬어요</small></span></label>
       </div></details>
       <details class="sgrp" id="grpDev"><summary><span><span data-chart-icon="test"></span> 개발자 도구</span><em>시험·자료 주소</em></summary><div class="sbody">
 
     <div class="namebox" style="margin-top:var(--space-2);flex-direction:column;align-items:stretch"><button class="btn" id="tbTest"><span data-chart-icon="test"></span> 조석 시험 (TideBED 응답 보기)</button><button class="btn" id="sstTest" style="margin-top:var(--space-2)"><span data-chart-icon="satellite"></span> 위성 수온 받기 시험</button><input id="shTestIn" type="text" placeholder="지도 앱 공유 글 붙여넣기" style="margin-top:var(--space-2)"><button class="btn" id="shTest" style="margin-top:var(--space-2)"><span data-chart-icon="test"></span> 공유 링크 시험</button><pre id="tbOut" style="display:none;white-space:pre-wrap;word-break:break-all;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));background:var(--panel2);border-radius:var(--radius-sm);padding:var(--space-2);margin:var(--space-2) 0 0;max-height:220px;overflow:auto"></pre></div>
     <div class="namebox" style="margin-top:var(--space-3);flex-direction:column;align-items:stretch"><button class="btn" id="scBtn"><span data-chart-icon="chart"></span> 점수 점검</button><div id="scOut" style="display:none;margin-top:var(--space-2)"></div></div>
-      <div class="empty" style="padding:var(--space-1) 0 var(--space-1)">요청 주소 (활용신청 화면의 주소와 다르면 수정)</div>
+      <div class="empty" style="padding:var(--space-1) 0 var(--space-1)">요청 주소<br>활용신청 화면과 다르면 고치세요.</div>
       <div class="namebox"><input id="urlIn" aria-label="예보 서버 주소"></div>
       <div class="empty" style="padding:var(--space-1) 0 var(--space-hair)">칸 이름 직접 지정 (비우면 자동)</div>
       <div class="namebox"><input id="f_dir" placeholder="유향 칸 (예: crdir)"><input id="f_speed" placeholder="유속 칸 (예: crsp)"></div>
       <div class="namebox"><label style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);display:flex;align-items:center;gap:var(--space-1)"><input type="checkbox" id="dirFrom" style="width:auto;height:auto"> 방향이 반대로 보이면 체크</label></div>
+      <div class="namebox"><button class="btn" id="devSave" style="flex:1">개발자 설정 저장</button></div>
       </div></details>
     </div>
     <pre id="testOut" style="white-space:pre-wrap;font-size:max(12px,calc(var(--fs-caption)*var(--fs)));color:var(--text-muted);margin:var(--space-3) 0 0;max-height:30vh;overflow:auto"></pre>
@@ -2916,21 +2917,21 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
       <button class="btn" id="bakIn"><span data-chart-icon="import"></span> 백업 글 붙여넣기</button>
     </div>
     <div id="bakBox" style="display:none;margin-top:var(--space-2)">
-      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 글이나 설정 링크를 붙여넣으세요.<br>새 백업에는 인증키가 들어가지 않아요.</div>
+      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin-bottom:var(--space-2)">백업 글이나 받은 링크를 붙여넣으세요.<br>새 백업에는 인증키가 들어가지 않아요.</div>
       <textarea id="bakText" style="width:100%;height:80px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:var(--space-2);box-sizing:border-box;margin-top:var(--space-2)" placeholder="바다흐름지도-백업:{...}"></textarea>
-      <label class="zoomSetting"><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 인증키도 되살리기</label>
+      <label class="zoomSetting" id="bakKeysRow" hidden><input type="checkbox" id="bakRestoreKeys"> 이전 백업에 들어 있는 인증키도 되살리기</label>
       <div id="bakPreview" role="status" style="white-space:pre-line"></div>
       <div class="namebox" id="bakChoices" hidden>
         <button class="btn" id="bakMerge">합치기</button><button class="btn" id="bakReplace">교체</button><button class="btn" id="bakCancel">취소</button>
       </div>
       <button class="btn btn--primary" id="bakApply" style="width:100%;margin-top:var(--space-2)">백업 내용 확인</button>
     </div>
-    <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="xferOut" style="flex:1"><span data-chart-icon="export"></span> 설정 옮기기 링크</button></div>
+    <div class="namebox" style="margin-top:var(--space-2)"><button class="btn" id="xferOut" style="flex:1"><span data-chart-icon="export"></span> <span id="xferName">설정 옮기기 링크</span></button></div>
     <div id="xferBox" style="display:none;margin-top:var(--space-2);font-size:calc(var(--fs-title)*var(--fs))">
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfKey"> 공공데이터 키</label>
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfVw"> 브이월드 키 (주소)</label>
       <label style="display:flex;align-items:center;gap:var(--space-2)"><input type="checkbox" id="xfFav" checked> <span class="starKey"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8Z"/></svg></span> 저장한 자리</label>
-      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 7일 동안 쓸 수 있어요.<br>인증키가 든 링크는 받을 분께만 보내세요.<br>웹앱은 ‘백업 글 붙여넣기’에 넣으세요.</div>
+      <div style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted);margin:var(--space-1) 0 var(--space-2)">링크는 7일 동안 쓸 수 있어요.<br><span id="xfKeyNote">인증키가 든 링크는 받을 분께만 보내세요.<br></span>웹앱은 ‘백업 글 붙여넣기’에 넣으세요.</div>
       <button class="btn btn--primary" id="xferMake" style="width:100%">링크 만들어 보내기</button>
     </div>
   </div>
@@ -8318,7 +8319,7 @@ $('#logUndoImp').onclick=function undoImp(ok){const n=(loadLogBak()||[]).length;
   catch(err){console.error('되돌리기 실패',err); toast(MSG.undoFail,6000);}};
 logMngSync();
 // r13: 내보내기·가져오기는 제목줄 오른쪽 '데이터 옮기기' 시트로 뺐다
-function openMove(){$('#setPanel').classList.remove('show'); impN++; logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=$('#logCsvNote').style.display=loadLog().length?'':'none'; $('#bakBox').style.display=$('#xferBox').style.display='none'; $('#logPasteWrap').open=false; $('#movePanel').classList.add('show'); $('#movePanel .pbox').scrollTop=0;}
+function openMove(){$('#xferName').textContent=pref('dataKey','')||pref('vworldKey','')?'설정 옮기기 링크':'저장한 자리 링크'; $('#setPanel').classList.remove('show'); impN++; logMngSync(); $('#moveEmpty').hidden=loadLog().length>0; $('#logCsv').style.display=$('#logCsvNote').style.display=loadLog().length?'':'none'; $('#bakBox').style.display=$('#xferBox').style.display='none'; $('#logPasteWrap').open=false; $('#movePanel').classList.add('show'); $('#movePanel .pbox').scrollTop=0;}
 $('#dataMove').onclick=$('#bakOut').onclick=openMove;
 $('#moveClose').onclick=()=>$('#movePanel').classList.remove('show');
 $('#movePanel').addEventListener('click',e=>{if(e.target.id==='movePanel')$('#movePanel').classList.remove('show');});
@@ -9214,8 +9215,9 @@ async function runDiag(){
   return o.join('\n');
 }
 let diagN=0;
+function testOutAt(b){const o=$('#testOut'); b.closest('.sbody').append(o); requestAnimationFrame(()=>o.scrollIntoView({block:'nearest'})); return o;}   // 결과는 누른 단추가 있는 묶음 끝에
 $('#diagBtn').onclick=async()=>{
-  const b=$('#diagBtn'), out=$('#testOut'), n=++diagN; b.disabled=true; out.textContent='진단 중… (10초쯤)';
+  const b=$('#diagBtn'), out=testOutAt(b), n=++diagN; b.disabled=true; out.textContent='진단 중… (10초쯤)';
   let txt; try{txt=await runDiag();}catch(e){console.error('진단 실패',e);}finally{b.disabled=false;}
   if(n!==diagN||!$('#setPanel').classList.contains('show'))return;   // 설정을 닫았으면 공유창을 뒤늦게 띄우지 않는다
   if(txt==null){out.textContent='진단하지 못했어요 · 다시 눌러 주세요';return;}
@@ -10230,7 +10232,7 @@ res.addEventListener('click',e=>{
     FISHING.keep=spot; fishingSet(true,false,false);   // 지도 표시에서 그 종류를 꺼 두었어도 찾은 자리는 핀을 남긴다
     const choice=todayChoice('search');
     if(!choice)fishingOpen(spot);   // 오늘 자리로 고르는 중이면 지도용 설명 창을 띄우지 않는다
-    if(choice)saveTodayPlace({lat:la,lng:lo,name:spot.name},choice);
+    if(choice)saveTodayPlace({lat:la,lng:lo,name:findFav(la,lo)?.name||spot.name},choice);
     return;
   }
   followAway(la,lo); map.flyTo([la,lo],12,{duration:1,animate:!RM()}); select(la,lo,d.dataset.name,{todayPoint:todayChoice('search')});});
@@ -10254,13 +10256,17 @@ $('#q').addEventListener('focus',async e=>{
 // 폰 안 자료(어종·낚시 자리·저장한 자리·주요 항구)에서 찾기. typing: 치는 중이라 어종 이름 일부만 맞아도 보여 준다
 async function searchLocal(q,seq,typing){
   const norm=s=>s.replace(/\s/g,'');
-  const term=norm(q);
+  const term=norm(q), words=q.trim().split(/\s+/), fit=t=>t.includes(term)||words.length>1&&words.every(w=>t.includes(w));   // '삼천포 방파제'로 '삼천포항 방파제'도 찾는다
   const [data]=await Promise.all([fishingData().catch(()=>null),speciesData(),officialLoad(),coastalLoad(),lifeLoad()]);
   if(seq!==searchSeq)return null;
   const spots=data?.spots||[];
-  const matches=spots.filter(p=>[p.name,...(p.aliases||[])].some(n=>norm(n).includes(term)));
-  // 지도에 이름이 뜨는 방파제·어항·갯바위도 찾는다. '방파제'처럼 많이 걸리면 가까운 20곳만 (2027-01-01)
-  const known=new Set(matches.map(p=>norm(p.name))), sea=data&&term.length>1?fishingBuild().filter(p=>p.plain&&(p.named||p.k==='rock')&&norm(p.name).includes(term)&&!known.has(norm(p.name))):[];
+  const matches=spots.filter(p=>[p.name,...(p.aliases||[])].some(n=>fit(norm(n))));
+  // 지도에 이름이 뜨는 방파제·어항·갯바위도 찾는다. 낱말이 여럿이면 시군 이름도 함께 보고, 그래도 없으면 갯바위의 섬 이름으로 찾는다 (2027-01-01)
+  const mine=loadFavs().filter(f=>fit(norm(f.name||''))), kindOf=p=>p.k==='bw'?'방파제':p.k==='port'?'어항':'갯바위';
+  const named=data&&term.length>1?fishingBuild().filter(p=>p.plain&&(p.named||p.k==='rock')&&!mine.some(f=>Math.abs(f.lat-p.lat)<1e-4&&Math.abs(f.lng-p.lng)<1e-4)&&!matches.some(m=>norm(m.name)===norm(p.name)&&distM(m.lat,m.lng,p.lat,p.lng)<1000)):[];
+  const where=p=>{const r=p.region||''; return norm(p.name+' '+r+' '+r.replace(/^(.).([남북])도.*/,'$1$2')+' '+kindOf(p));};
+  let sea=named.filter(p=>norm(p.name).includes(term)||term==='어항'&&p.k==='port'||words.length>1&&words.every(w=>/^\d+$/.test(w)?p.no===+w:where(p).includes(w))), byArea=false;
+  if(!sea.length&&!matches.length){sea=named.filter(p=>p.k==='rock'&&fit(norm(p.name+' '+(p.area||'')+' 갯바위'))); byArea=sea.length>0;}
   const card=SPECIES.cards?.get(normSpecies(q));
   let matchesSpecies=name=>norm(name)===term;
   let caught=new Set((data?.catches||[]).filter(row=>matchesSpecies(row.species)).map(row=>row.spot));
@@ -10270,14 +10276,16 @@ async function searchLocal(q,seq,typing){
     caught=new Set((data?.catches||[]).filter(row=>matchesSpecies(row.species)).map(row=>row.spot));
   }
   const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(matchesSpecies)));
-  const local=SPOTS.filter(s=>norm(s[0]).includes(term));
+  const local=SPOTS.filter(s=>fit(norm(s[0])));
   // 가까운 곳부터 (내 위치, 없으면 지도 가운데 기준) · 거리도 함께 적는다 (2026-12-29)
   const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<995?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
-  matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
-  let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
-  if(sea.length){const near=sea.map(p=>[far(p),p]).sort((a,b)=>a[0]-b[0]).slice(0,20).map(x=>x[1]);
-    html+=`<div class="hd">방파제·어항·갯바위${sea.length>20?' · 가까운 20곳':''}</div>`+near.map(p=>item(p.name,(p.k==='bw'?'방파제':p.k==='port'?'어항':'갯바위')+' · '+kmText(p),p.lat,p.lng,p.id)).join('');}
-  const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
+  species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
+  // 이름이 딱 맞는 곳, 그다음 가까운 곳부터. 번호 붙은 이름은 묶어서 번호 차례로. 방파제·어항·갯바위는 많이 걸리면 가까운 20곳만
+  const base=p=>p.no?p.name.replace(/\u00a0\d+$/,''):p.id, close=new Map(); for(const p of [...matches,...sea])close.set(base(p),Math.min(far(p),close.get(base(p))??Infinity));
+  const rank=p=>norm(p.name)===term?-1:close.get(base(p)), order=(a,b)=>rank(a)-rank(b)||(a.no||0)-(b.no||0)||far(a)-far(b);
+  const places=[...matches,...sea.sort(order).slice(0,20)].sort(order);
+  let html=places.length?`<div class="hd">낚시 자리${sea.length>20?' · 가까운 곳 위주':''}</div>`+places.map(p=>item(p.name,(p.plain?kindOf(p)+(byArea?' · '+p.area:''):p.kind)+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
+  if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
   const like=term&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
   if(like.length)html=`<div class="hd">어종 카드</div>${like.map(c=>`<button type="button" class="btn speciesResult" data-species="${attrH(c.id)}" aria-haspopup="dialog">${escH(c.name)}</button>`).join('')}`+html;
   if(species.length){
@@ -10286,15 +10294,15 @@ async function searchLocal(q,seq,typing){
       const label=target&&caught.has(p.id)?'많이 노리는 곳 · 잡힌 기록 있음':target?'많이 노리는 곳':'잡힌 기록 있음';
       return item(p.name,kmText(p)+' · '+p.kind+' · '+label,p.lat,p.lng,p.id);
     }).join('');
-    if(!matches.length&&!sea.length&&!local.length)return {html,done:true};
+    if(!matches.length&&!sea.length&&!local.length)return {html,done:true,hit:false};
   }
-  if(local.length){const ports='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],'',s[1],s[2])).join('');
+  if(local.length){const ports='<div class="hd">주요 항구</div>'+local.map(s=>item(s[0],kmText({lat:s[1],lng:s[2]}),s[1],s[2])).join('');
     html=term.length>1&&local.some(s=>norm(s[0]).startsWith(term))?ports+html:html+ports;}
-  return {html,done:false};
+  return {html,done:false,hit:!!(places.length||mine.length)};
 }
 let typeT=0;
 $('#q').addEventListener('input',()=>{const seq=++searchSeq; showResults(''); clearTimeout(typeT);
-  const q=$('#q').value.trim(); if(!q||q.length>20||/\d|https?:/.test(q))return;   // 좌표·주소·공유 글은 검색을 눌렀을 때 읽는다
+  const q=$('#q').value.trim(); if(!q||q.length>30||/\d|https?:/.test(q.replace(/(?<=[가-힣)]\s?)\d{1,2}(?![\d.\-])/g,'')))return;   // 이름 뒤 번호는 찾고, 좌표·주소·공유 글은 검색을 눌렀을 때 읽는다
   typeT=setTimeout(async()=>{const f=await searchLocal(q,seq,true); if(!f||seq!==searchSeq||document.activeElement!==$('#q'))return;
     showResults((f.html||'<p class="noSpot">낚시 자리 이름에는 없어요.</p>')+'<button type="submit" form="sform" class="btn searchMore">‘'+escH(q)+'’ 지역 검색</button>');},250);});
 document.addEventListener('click',e=>{if(e.target.closest('.search, #speciesSheet, #fishPick'))return;
@@ -10307,8 +10315,8 @@ $('#sform').addEventListener('submit',async e=>{
   // 좌표를 붙여넣으면 바로 그 자리로 (인터넷 없이도)
   const xy=typedCoords(q);
   if(xy){const {la,lo}=xy; showResults(''); $('#q').blur(); $('#q').value=''; followAway(la,lo); map.setView([la,lo],15,{animate:false}); select(la,lo,null,{todayPoint:todayChoice('search')}); return;}
-  if(shareParse(q).share){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
-  const found=await searchLocal(q,seq,false); if(!found)return;
+  const got=shareParse(q), found=!got.share||!got.url&&!got.app?await searchLocal(q,seq,false):{}; if(!found)return;
+  if(got.share&&!found.hit){showResults(''); $('#q').blur(); $('#q').value=''; shareIn(q,todayChoice('search')); return;} // U-26: 지도 앱 공유 글을 붙여넣은 경우
   const html=found.html; if(found.done){showResults(html);return;}
   showResults(html+'<div class="hd">검색 중…</div>');
   const wait=Math.max(0,1100-(Date.now()-lastQ)); await new Promise(r=>setTimeout(r,wait));
@@ -10880,7 +10888,7 @@ const bakLose=data=>{const next=data.records.get(LOGK); if(!next)return 0; const
 let pendingBackup=null, bakSeq=0;   // 늦게 읽힌 파일이 그 뒤에 붙여넣은 글을 덮지 않게
 // 백업을 읽다 난 이유는 우리가 쓴 우리말 그대로 보여 준다(뭉뚱그린 '문제가 생겼어요' 대신)
 const bakErr=e=>/[가-힣]/.test(e?.message||'')?e.message:errText(e);
-function resetBakPreview(){pendingBackup=null;$('#bakChoices').hidden=true;$('#bakPreview').textContent='';}
+function resetBakPreview(){pendingBackup=null;$('#bakKeysRow').hidden=true;$('#bakRestoreKeys').checked=false;$('#bakChoices').hidden=true;$('#bakPreview').textContent='';}
 const BAK_TEXT_MAX=3000;   // 이보다 길면 메신저가 접거나 자르므로 파일로 보낸다(MainActivity.sendText와 같은 값)
 $('#moveAll').onclick=async()=>{const t=bakMake(), name=`바다흐름지도_백업_${dayName()}.json`; window.__backup=t;
   if(NATIVE&&NATIVE.shareText){const z=await bakPack(t).catch(()=>t), r=appShare(z.length<=BAK_TEXT_MAX?z:t,'백업 보내기',name); if(!r)return; markBackup();toast(`백업 ${r==='file'?'파일을':'글을'} 카톡에 보내 두어 주세요\n새 앱에서 그대로 가져올 수 있어요`,3500);return;}
@@ -10901,6 +10909,8 @@ $('#bakApply').onclick=async()=>{
     $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 잡은 기록 ${n('fishmap.log.v1')}건 · 쉬어간 날 ${n('fishmap.rest.v1')}건 · 바닥 수심 ${n('fishmap.floors.v1')}곳 · 사진 ${Object.keys(pendingBackup.photos).length}장\n합치기: 지금 기록을 그대로 두고 더해요.\n교체: 백업에 든 기록으로 바꿔요.`;
     const lose=bakLose(pendingBackup); if(lose)$('#bakPreview').textContent+=`\n교체하면 지금 잡은 기록 ${lose}건이 없어져요.`;
     const ch=bakChanged(pendingBackup); if(ch)$('#bakPreview').textContent+=`\n교체하면 고친 기록 ${ch}건이 백업 때 내용으로 돌아가요.`;
+    if(Object.keys(pendingBackup.prefs).some(k=>BAK_PREFS.includes(k)&&!BAK_PRIVATE.has(k)))$('#bakPreview').textContent+='\n둘 다 설정·오늘 자리를 백업 것으로 바꿔요.';
+    $('#bakKeysRow').hidden=![...BAK_PRIVATE].some(k=>pendingBackup.prefs[k]);
     $('#bakChoices').hidden=false;
   }catch(e){toast(bakErr(e),'실패');}
 };
@@ -10969,7 +10979,8 @@ async function acctCheck(how='login'){
   const owner=pref('acctOwner','').trim();
   if(!owner||owner===s.uid)await acctSync(how);   // 다른 계정이 쓰던 폰의 자료는 저장 단추를 눌러야 합친다
 }
-const acctRecheck=how=>acctCheck(how).catch(()=>{});
+const acctWaitSay=bad=>{$('#acctWaitMsg').innerHTML=bad?'가입 상태를 확인하지 못했어요<br>‘다시 확인하기’를 눌러 주세요':'가입 상태를 확인하고 있어요';};
+const acctRecheck=how=>{acctWaitSay(false); return acctCheck(how).catch(()=>acctWaitSay(true));};
 const acctData=()=>{const o=bakJson(bakMake()); o.ph={}; o.gone=goneLoad(); return o;};   // 사진은 이 폰에만
 const acctHash=o=>{const t=JSON.stringify([o.prefs,o.ls,o.gone]); let h=5381; for(let i=0;i<t.length;i++)h=(h*33+t.charCodeAt(i))|0; return t.length+':'+h;};
 let acctBusy=null;
@@ -11015,7 +11026,7 @@ function acctSync(how){
       }
       throw new Error('저장이 겹쳤어요');
     }catch(e){
-      acctDraw('아직 저장하지 못했어요. 연결되면 다시 올려요');
+      acctDraw('아직 저장하지 못했어요\n연결되면 다시 올려요');
       if(!e.expired&&(how==='manual'||how==='login'))toast('저장하지 못했어요\n연결을 확인해 주세요','실패');
     }finally{acctBusy=null;}
   })();
@@ -11026,13 +11037,13 @@ function acctDraw(note){
   const ok=!!s&&s.ok===AGREE_VER, need=!!s&&!ok&&s.ask===true, wait=!!s&&!ok&&!need;
   $('#acctEntrySub').textContent=need?'가입 동의가 남았어요':wait?'가입 확인이 필요해요':s?s.name+' · '+(ACCT_VIA[s.via]||'')+' 로그인':'로그인하면 다른 폰에서도 봐요';
   $('#acctHead').textContent=need?'가입 동의':s?'내 계정':'로그인';
-  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctAgree').hidden=!need; $('#acctIn').hidden=!ok; $('#acctWait').hidden=!wait; $('#acctClose').hidden=need; if(!ok)return;
+  $('#acctPrev').hidden=!!s; $('#acctOut').hidden=!!s; $('#acctAgree').hidden=!need; $('#acctIn').hidden=!ok; $('#acctWait').hidden=!wait; $('#acctClose').hidden=need; $(ok?'#acctIn':'#acctOut').append($('#acctLinks')); if(!ok)return;
   $('#acctName').textContent=s.name; $('#acctVia').textContent=(ACCT_VIA[s.via]||'')+'로 로그인 중';
   const count=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]').length;}catch(e){return 0;}};
   $('#acctFavs').textContent=count('fishmap.favs.v1')+'곳'; $('#acctLogs').textContent=count(LOGK)+'건';
   const d=s.saved&&new Date(s.saved);
   const o=pref('acctOwner','').trim();
-  $('#acctState').textContent=note||(o&&o!==s.uid?'이 폰에는 다른 계정의 자료가 있어요. 지금 저장하기를 누르면 합쳐요':d?`✓ ${d.toDateString()===new Date().toDateString()?'오늘':`${d.getMonth()+1}월 ${d.getDate()}일`} ${pad2(d.getHours())}:${pad2(d.getMinutes())}에 저장 · 사진은 이 폰에만 있어요`:'아직 저장한 적이 없어요');
+  $('#acctState').textContent=note||(o&&o!==s.uid?'다른 계정의 자료가 이 폰에 있어요\n‘지금 저장하기’를 누르면 합쳐요':d?`✓ ${d.toDateString()===new Date().toDateString()?'오늘':`${d.getMonth()+1}월 ${d.getDate()}일`} ${pad2(d.getHours())}:${pad2(d.getMinutes())}에 저장\n사진은 이 폰에만 있어요`:'아직 저장한 적이 없어요');
   $('#acctPrefs').textContent=d?'저장됨':'아직';
 }
 let acctSure=0;
@@ -11065,14 +11076,14 @@ $('#acctEntry').onclick=()=>{$('#setPanel').classList.remove('show'); acctShow()
 $('#acctClose').onclick=$('#acctLater').onclick=acctHide;
 $('#acctPrev').onclick=()=>{acctHide(); $('#setBtn').click();};
 $('#acctPanel').addEventListener('click',e=>{if(e.target.id==='acctPanel')acctHide();});
-$('#acctRetry').onclick=()=>acctCheck().catch(e=>{if(!e.expired)toast('확인하지 못했어요\n연결을 확인해 주세요','실패');});
+$('#acctRetry').onclick=()=>{acctWaitSay(false); return acctCheck().catch(e=>{acctWaitSay(true); if(!e.expired)toast('확인하지 못했어요\n연결을 확인해 주세요','실패');});};
 $('#acctWaitOut').onclick=()=>$('#acctLogout').click();
 $('#acctSync').onclick=async()=>{const b=$('#acctSync'); b.disabled=true; b.textContent='저장하고 있어요';
   try{await acctBusy; await acctSync('manual');}finally{b.disabled=false; b.textContent='지금 저장하기';}};
 $('#acctLogout').onclick=async()=>{const s=acctGet(); acctPut(null); acctHide(); toast('로그아웃했어요\n폰의 자료는 그대로예요');
   if(s)try{await acctFetch('/auth/v1/logout?scope=local',{method:'POST',token:s.at});}catch(e){}};
 $('#acctDelete').onclick=async()=>{
-  if(Date.now()-acctSure>5000){acctSure=Date.now(); $('#acctDelete').textContent='한 번 더 누르면 계정과 서버 자료를 지워요'; setTimeout(()=>{if(Date.now()-acctSure>=5000)$('#acctDelete').textContent='회원 탈퇴';},5100); return;}
+  if(Date.now()-acctSure>5000){acctSure=Date.now(); $('#acctDelete').textContent='한 번 더 누르면\n계정과 서버 자료를 지워요'; setTimeout(()=>{if(Date.now()-acctSure>=5000)$('#acctDelete').textContent='회원 탈퇴';},5100); return;}
   try{await acctBusy; const s=await acctToken(); await acctFetch('/rest/v1/rpc/delete_me',{method:'POST',token:s.at,body:{}});
     acctPut(null); setPref('acctOwner',' '); acctHide(); toast('탈퇴했어요\n폰의 자료는 그대로예요',3500);}
   catch(e){toast('탈퇴하지 못했어요\n연결을 확인해 주세요','실패');}
@@ -11115,7 +11126,7 @@ function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n
   $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인해 주세요\n그 뒤 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferAsk').addEventListener('click',e=>{if(e.target.id==='xferAsk')$('#xferNo').click();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#xferAsk').style.display==='flex'){e.preventDefault();$('#xferNo').click();}});
-$('#xferOut').onclick=()=>{const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
+$('#xferOut').onclick=()=>{let any=false; for(const [id,k] of [['#xfKey','dataKey'],['#xfVw','vworldKey']]){const on=!!pref(k,''); any=any||on; $(id).closest('label').style.display=on?'flex':'none'; if(!on)$(id).checked=false;} $('#xfKeyNote').hidden=!any; const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').checked,fav:$('#xfFav').checked};
   if(o.key&&!pref('dataKey',''))o.key=false; if(o.vw&&!pref('vworldKey',''))o.vw=false;
   if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast('옮길 설정이 없어요\n옮길 것을 골라 주세요',3500);return;}
@@ -11174,9 +11185,10 @@ function saveSettings(){
   return !bad;
 }
 $('#keySave').onclick=()=>{if(!saveSettings()){toast('저장하지 못했어요\n폰 저장 공간을 확인해 주세요','실패'); return;}$('#setPanel').classList.remove('show');toast(CONF.realData?'저장했어요\n지도를 확대하면 유속이 보여요':'키를 비워서 샘플 모드로 바꿨어요',3500);};
+$('#devSave').onclick=()=>$('#keySave').click();
 let keyTestSeq=0;
 for(const id of ['#keyIn','#urlIn'])$(id).addEventListener('input',()=>{keyTestSeq++; $('#testOut').textContent='';});   // 고친 키·주소 옆에 앞 것의 시험 결과를 남기지 않는다
-$('#keyTest').onclick=async()=>{const o=$('#testOut'), no=++keyTestSeq, mine=!!$('#keyIn').value.trim();o.textContent=`${mine||!serverUrl()?'내 키':'서버'}로 시험 중… (사천·삼천포 앞바다)`;
+$('#keyTest').onclick=async()=>{const o=testOutAt($('#keyTest')), no=++keyTestSeq, mine=!!$('#keyIn').value.trim();o.textContent=`${mine||!serverUrl()?'내 키':'서버'}로 시험 중… (사천·삼천포 앞바다)`;
   const k0=pref('dataKey',''), u0=pref('romsUrl','');
   setPref('dataKey',$('#keyIn').value.trim()); setPref('romsUrl',$('#urlIn').value.trim()===ROMS.DEF_URL?'':$('#urlIn').value.trim());
   directOnly=mine; const run=ROMS.test(); directOnly=false; setPref('dataKey',k0); setPref('romsUrl',u0); // 시험은 입력값으로, 저장은 '저장'에서만
@@ -11461,7 +11473,7 @@ function fishingOpen(point,trigger){
   closeFloats();
   FISHING.point=point;
   FISHING.month=new Date(t0.getTime()+tMin*60000).getMonth()+1;
-  FISHING.returnFocus=trigger?.getElement?.()||$('#q');
+  FISHING.returnFocus=trigger?.getElement?.()||$('#map');
   $('#fishingName').textContent=point.name;
   const save=$('#fishingSave'), saved=!!findFav(point.lat,point.lng);
   save.textContent=saved?'저장됨':'이 자리 저장';
@@ -12076,10 +12088,11 @@ Promise.all([recLoad(),lowReady()]).then(()=>{
   $('#redKn').onchange=()=>{
     const entered=$('#redKn').valueAsNumber;
     if(Number.isFinite(entered)&&entered!==+speedNumber(RED.kn)){
-      setRed(entered/currentFactor()); setPref('redKn',String(RED.kn)); setPref('sinkerSel','0');
+      const want=entered/currentFactor(), low=+speedNumber(RED_MIN), high=+speedNumber(3), out=entered<low||entered>high;
+      setRed(want||RED_MIN); setPref('redKn',String(RED.kn)); setPref('sinkerSel','0');
       if(sel)updateUI();
       cfDraw();
-      toast(`${spdText(RED.kn)}부터 '낚시 어려움'이에요`,2500);   // C-05-2: 색 이름은 모드마다 달라 안 쓴다
+      toast(out?`${speedNumber(RED_MIN)}~${spdText(3)}만 정할 수 있어요\n${spdText(RED.kn)}로 정했어요`:`${spdText(RED.kn)}부터 '낚시 어려움'이에요`,2500);   // C-05-2: 색 이름은 모드마다 달라 안 쓴다
     }
     syncSpeedSettings();
   };
@@ -13871,7 +13884,7 @@ const GUIDE=[
       return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','‘나오세요’ 시각을 지키세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
-  ['today','#todayWeek','날짜별 물때','날짜를 눌러 골라요.\n바람·파도는 10일까지예요.'],
+  ['today','#todayWeek','날짜별 물때','누르면 다른 날도 볼 수 있어요.\n바람·파도는 10일까지예요.'],
   ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
   ['map','#map','물 흐름 지도','길게 누르면 유속이 나와요.\n한 번 누르면 지도만 보여요.'],
   ['map','.legend','유속 색','오른쪽 색일수록 물살이 빨라요.\n누르면 숫자가 모두 나와요.'],

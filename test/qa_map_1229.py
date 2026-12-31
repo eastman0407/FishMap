@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
     page.locator('#q').fill('삼천포'); page.wait_for_selector('#results .hd', timeout=15000); page.wait_for_timeout(600)
     h = page.locator('#results .hd').all_inner_texts()
     check('C1 이름이 맞는 항구가 검색 맨 위', h and h[0] == '주요 항구', h)
-    page.locator('#q').fill('방파제'); page.wait_for_timeout(1200); page.locator('#results [data-spot]').first.click(); page.wait_for_timeout(800)
+    page.locator('#q').fill('방파제'); page.wait_for_timeout(1200); page.locator('#results [data-spot]:not([data-spot=""]):not([data-spot^=cp]):not([data-spot^=off])').first.click(); page.wait_for_timeout(800)
     b = page.locator('#fishingSave')
     check('D1 낚시 자리 창에 저장 단추가 있다', b.is_visible() and b.inner_text() == '이 자리 저장' and b.bounding_box()['height'] >= 44, b.inner_text())
     # 2026-12-31: 이름·메모 창 없이 바로 저장하고, 저장한 자리를 다시 열면 '저장됨'(눌리지 않음)
