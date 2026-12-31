@@ -182,6 +182,38 @@ def build(cycle, get=fetch, sleep=time.sleep):
     return out
 
 
+def backfill(data, now, get=fetch, sleep=time.sleep):
+    """오늘 0시(KST)부터 이 회차 앞까지를 바로 앞 회차들의 0·3시간 값으로 채운다. 새 회차는 낮 9시 뒤에 시작해 새벽이 비었다."""
+    cycle = dt.datetime.strptime(data["cycle"], "%Y-%m-%dT%H:00Z").replace(tzinfo=UTC)
+    k = now.astimezone(UTC) + dt.timedelta(hours=9)
+    t = dt.datetime(k.year, k.month, k.day, tzinfo=UTC) - dt.timedelta(hours=9)
+    hours, rows = [], {(kind, n): [] for kind in ("wind", "wave") for n in data[kind]["vars"]}
+    while t < cycle:
+        src = t.replace(hour=t.hour // 6 * 6)
+        date, cc, ahead = src.strftime("%Y%m%d"), src.strftime("%H"), int((t - src).total_seconds() // 3600)
+        for kind, keys in (("wind", WIND_KEYS), ("wave", WAVE_KEYS)):
+            sleep(WAIT)
+            found = {}
+            for f in read_grib(get(url_for(kind, date, cc, ahead))):
+                name = keys.get(f["key"])
+                if name and name not in found:
+                    found[name] = f
+            if not found:
+                raise ValueError(f"{kind} {date}{cc} f{ahead:03d}에 값이 없음")
+            size = data[kind]["grid"]["nx"] * data[kind]["grid"]["ny"]
+            for name in data[kind]["vars"]:
+                f = found.get(name)
+                vals = f["values"] if f and len(f["values"]) == size else [None] * size
+                rows[kind, name].append([None if v is None or math.isnan(v) else round(v * SCALE[name]) for v in vals])
+        hours.append(int((t - cycle).total_seconds() // 3600))
+        t += dt.timedelta(hours=3)
+    for (kind, name), r in rows.items():
+        data[kind]["vars"][name][:0] = r
+    data["hours"] = hours + list(data["hours"])
+    data["past"] = len(hours)
+    return data
+
+
 # ── 저장·묻기 ───────────────────────────────────────────────────
 class Ocean:
     def __init__(self, path):
@@ -196,7 +228,7 @@ class Ocean:
         now = now or dt.datetime.now(UTC)
         for cycle in candidates(now):
             stamp = cycle.strftime("%Y-%m-%dT%H:00Z")
-            if self.data and self.data["cycle"] >= stamp:
+            if self.data and self.data["cycle"] >= stamp and "past" in self.data:
                 return False
             try:
                 data = build(cycle, get, sleep)
@@ -204,6 +236,10 @@ class Ocean:
                 log.info("NOAA %s 못 받음: %s", stamp, e)
                 sleep(WAIT)
                 continue
+            try:
+                backfill(data, now, get, sleep)
+            except Exception as e:   # 지난 시각을 못 채워도 새 예보는 쓴다
+                log.info("NOAA 지난 시각 못 채움: %s", e)
             tmp = self.path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, separators=(",", ":"))
