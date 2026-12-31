@@ -1138,6 +1138,7 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .weekRow .wday b{font-size:max(12px,calc(13px * var(--fs)));white-space:nowrap}.weekRow .wday small{font-size:max(12px,calc(12px * var(--fs)))}
 #weekRow .wday[aria-pressed=true]{background:var(--text);color:var(--panel);border-color:var(--text)}
 @media (orientation:landscape) and (max-height:500px){.weekRow{display:none}}
+@media (max-width:359px){#weekRow .wday{min-width:0}#weekRow .wday small{display:none}}
 /* 아래 칸을 낮게: 속도 줄과 막대 줄의 빈 높이를 줄인다 (2026-12-31, 사용자 요청) */
 #mapTime .mapTimeHead{min-height:0}#mapTime .mapTimeHead #mapNow{line-height:1.2}
 #mapTime .slw{height:calc(28px + max(15px,calc(14px * var(--fs))))}#mapTime .slw .slLabel{top:29px}
@@ -9642,9 +9643,13 @@ map.on('click',e=>{
   if(SHARE.move||todayChoice('map')||comparePoints.length===1){mapPick(e); return;}
   if(document.body.classList.contains('srchOpen')){$('#q').blur(); showResults(''); return;}   // 검색 목록이 열려 있으면 닫기만
   if(closeFloats())return;
-  setMapOnly(!MAPONLY); haptic('selection');
+  // 두 번 눌러 확대할 때 단추가 깜빡이지 않게, 잠깐 기다려 한 번 누른 것만 받는다
+  if(mapTapTimer){clearTimeout(mapTapTimer); mapTapTimer=0; return;}
+  mapTapTimer=setTimeout(()=>{mapTapTimer=0; setMapOnly(!MAPONLY); haptic('selection');},260);
 });
-map.on('contextmenu',e=>{if(!map._animatingZoom)mapPick(e);});   // 길게 누르기(안드로이드)·오른쪽 누르기
+let mapTapTimer=0;
+map.on('dblclick zoomstart movestart',()=>{if(mapTapTimer){clearTimeout(mapTapTimer); mapTapTimer=0;}});
+map.on('contextmenu',e=>{clearTimeout(mapTapTimer); mapTapTimer=0; if(!map._animatingZoom)mapPick(e);});   // 길게 누르기(안드로이드)·오른쪽 누르기
 function mapPick(e){   // 확대되는 동안에는 화면과 좌표가 어긋나 누른 곳이 아닌 자리가 잡힌다
   if(SHARE.move){const nm=SHARE.move; SHARE.move=null; select(e.latlng.lat,e.latlng.lng,nm); haptic('done'); toast('여기로 옮겼어요'); return;}
   const choice=todayChoice('map');
