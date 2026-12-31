@@ -7344,7 +7344,7 @@ function sfSet(v){try{localStorage.setItem(SF_KEY,JSON.stringify(v||''));}catch(
 const FLT_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 function fltLabel(fl){return fl.length?fl[0]+(fl.length>1?` 외 ${fl.length-1}`:''):'';}
 function fltBtn(attr,fl,what,all=''){const on=fl.length>0; return `<button type="button" class="btn fltBtn${on?' on':''}" ${attr} aria-haspopup="dialog" aria-label="${attrH((on?fl.join(', '):all||'필터')+' · '+what+(on?' 필터 적용 중':' 필터'))}">${FLT_ICON}<span>${all?(on?escH(fltLabel(fl)):all):`필터${on?' · '+escH(fltLabel(fl)):''}`}</span></button>`;}
-function mapFltDraw(){const el=$('#mapFishFlt'); if(!el)return; const on=pref('logPins','0')==='1'&&loadLog().length>0; el.hidden=!on; if(on)el.innerHTML=fltBtn('data-fishflt',fltGet(),'지도 기록')+`<div class="fpWB wayPick" role="group" aria-label="지도 기록 낚시 방법">${wayBtns(wayFlt(),WAY_FLT,'data-wayflt')}</div>`;}
+function mapFltDraw(){const el=$('#mapFishFlt'); if(!el)return; const on=pref('logPins','0')==='1'&&loadLog().length>0; el.hidden=!on; if(on)el.innerHTML=fltBtn('data-fishflt',fltGet(),'지도 기록')+`<div class="fpWB wayPick" role="group" aria-label="지도 기록 낚시 방법">${wayBtns(wayFlt(),WAY_FLT,'data-wayflt')}</div>`; if(!recChipT)recChipT=setTimeout(recChipSync,60);}
 function renderCatchStats(records){
   const dest=$('#catchStats');
   dest.replaceChildren();
@@ -8093,7 +8093,7 @@ function recCardOpen(t,ev){const r=loadLog().find(x=>x.t===t), c=$('#recCard'); 
   // 잡은 자리를 덮지 않게: 표시가 화면 아래쪽이면 위에, 위쪽이면 아래에 띄운다. 위에 띄울 때는 검색창 밑으로 내린다
   const pin=ev?.target?.getElement?.()?.querySelector('.logpin'), box=$('#map').getBoundingClientRect(), y=pin?pin.getBoundingClientRect().top+18:ev?.containerPoint?box.top+ev.containerPoint.y:null;
   const atTop=y!=null&&y>box.top+box.height/2; c.classList.toggle('atTop',atTop);
-  c.style.top=atTop?Math.max(12,($('#mapFishFlt')?.getBoundingClientRect().bottom||0)-c.parentElement.getBoundingClientRect().top+8)+'px':'';
+  c.style.top=atTop?Math.max(12,($('#mapFishFlt')?.offsetHeight?$('#mapFishFlt').offsetTop+$('#mapFishFlt').offsetHeight:0)+8)+'px':'';
   pin?.classList.add('sel'); c.querySelector('.rcClose').focus({preventScroll:true});}
 $('#recCard').addEventListener('click',e=>{if(e.target.closest('.rcClose')){recCardClose();return;}
   if(e.target.closest('.rcGo')){const t=$('#recCard')._t; recCardClose(); showMain('record',true); logReveal(t);}});
@@ -8982,7 +8982,7 @@ $('#recClear').onclick=()=>showRecPins(REC.pinsVisible===false);
 var recChipT=0;
 function recChipSync(){recChipT=0; const el=$('#recChip'), today=REC.pinSource==='today', n=today?(map.hasLayer&&!map.hasLayer(todayPins)?0:todayPins.getLayers().length):REC.pinSource==='rec'&&REC.pinsVisible!==false?REC.layer.getLayers().filter(l=>l.getLatLng&&!l.getRadius).length:0;
   el.hidden=!n; if(!n)return; $('#recChipList').textContent=`추천 ${today?n:REC.res?.pick?.length||n}곳 ›`;
-  const box=$('.mapbox').getBoundingClientRect(), f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=Math.round(under.getBoundingClientRect().bottom-box.top+8)+'px';}
+  const f=$('#mapFishFlt'), under=f.offsetHeight?f:$('.top'); el.style.top=under.offsetTop+under.offsetHeight+8+'px';}   // 배치 좌표: 지도만 보기에서 위로 비켜 있는 동안 재도 어긋나지 않는다
 map.on('layeradd layerremove',()=>{if(!recChipT)recChipT=setTimeout(recChipSync,60);});
 $('#recChipList').onclick=()=>{haptic('tick'); if(REC.pinSource==='today'){showMain('today',true);return;} openPlan();
   setTimeout(()=>{const sub=$('#recSub'), box=sub.closest('.pbox'), head=box.querySelector('.ptabs'); if(!sub.offsetParent)return;   // 조건 칸을 지나 결과가 바로 보이게
@@ -9410,7 +9410,7 @@ function placeBottom(){
   if(open){
     const credits=$('#mapCredits').getBoundingClientRect();
     const bottom=(credits.height?Math.ceil(mapBox.bottom-credits.top)+2:0)+ext;
-    const top=$('.top').getBoundingClientRect().bottom;
+    const top=mapBox.top+$('.top').offsetTop+$('.top').offsetHeight;
     const tools=Math.max(legend.offsetHeight,bite.offsetHeight);
     toolOffset=Math.max(toolOffset,bottom-ext+8);
     const maxHeight=Math.max(0,Math.floor(mapBox.bottom-top-(flat?bottom:stripMode?ext:tools+toolOffset)-8));
