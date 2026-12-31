@@ -11,7 +11,7 @@ from qa_paths import APP_URL, QA_DIR, ROOT
 
 CATALOG = json.loads((QA_DIR / 'species.json').read_text(encoding='utf-8'))
 for _c in CATALOG['species']:   # 낮밤 줄(2026-12-31)은 card['when'] 하나를 한 줄로 보여 준다
-    if _c.get('when'): _c['lines'] = dict(_c['lines'], when=[_c['when']])
+    if _c.get('when'): _c['lines'] = dict(_c['lines'], when=_c['when'].split('\n'))
 GALCHI = next(card for card in CATALOG['species'] if card['id'] == 'galchi')
 LABELS = dict(season='제철', when='낮밤', tide='입질', spot='자리', gear='채비', reg='규정')
 SHOTS = QA_DIR / 'shots'
