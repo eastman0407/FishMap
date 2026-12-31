@@ -2494,13 +2494,13 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
         <button type="button" class="todayButton fishPrimary" id="fishBite" aria-haspopup="dialog"><span data-chart-icon="bite" aria-hidden="true"></span>히트!</button>
         <button type="button" class="todayButton" id="fishTorch" aria-pressed="false"><span data-chart-icon="torch" aria-hidden="true"></span>손전등</button>
       </div>
-      <div class="fishAfter"><button type="button" class="todayButton" id="fishNote" hidden></button><button type="button" class="todayButton" id="fishShot" hidden></button></div>
-      <input type="file" id="fishShotFile" accept="image/*" capture="environment" style="display:none" aria-hidden="true" tabindex="-1">
-      <div id="fishQuick" role="group" aria-label="어종 바로 적기" hidden></div>
       <div class="fishTools">
         <button type="button" class="todayButton" id="fishCamera" aria-haspopup="dialog"><span data-chart-icon="camera" aria-hidden="true"></span>기록 남기기</button>
         <button type="button" class="todayButton" id="fishRed" aria-pressed="false"><span data-chart-icon="moon" aria-hidden="true"></span><span class="lbl">밤낚시</span></button>
       </div>
+      <div class="fishAfter"><button type="button" class="todayButton" id="fishNote" hidden></button><button type="button" class="todayButton" id="fishShot" hidden></button></div>
+      <input type="file" id="fishShotFile" accept="image/*" capture="environment" style="display:none" aria-hidden="true" tabindex="-1">
+      <div id="fishQuick" role="group" aria-label="어종 바로 적기" hidden></div>
     </div>
     <section class="todayCard fishTarget" id="fishTarget" hidden aria-labelledby="fishTargetLbl">
       <label class="fishTargetRow" for="fishTargetSel"><span id="fishTargetLbl">노리는 어종</span><select id="fishTargetSel"></select></label>
@@ -9837,7 +9837,7 @@ function mapNowLine(){
   nx.innerHTML=ns!=null?` · 다음 정조 <b>${(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns)}</b>`:'';
   st.hidden=!!v?.pend;
   el.classList.toggle('pending',st.hidden);
-  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':tMin>flowEnd()+60?'유속 예보 기간 밖':flowNoneAt(at)?'유속 예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대하면 유속이 나와요':RD.loading?'유속 받는 중':RD.failed?.includes(ROMS.plan({s:at.lat,n:at.lat,w:at.lng,e:at.lng},null)[0]?.key)?'유속을 못 받았어요':'유속 예보 없음';} return;}
+  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':!sel&&!moving&&!maskPartial&&viewWaterAt(la,lo)===false?'육지':tMin>flowEnd()+60?'유속 예보 기간 밖':flowNoneAt(at)?'유속 예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대하면 유속이 나와요':RD.loading?'유속 받는 중':RD.failed?.includes(ROMS.plan({s:at.lat,n:at.lat,w:at.lng,e:at.lng},null)[0]?.key)?'유속을 못 받았어요':'유속 예보 없음';} return;}
   if(v.pend){el.textContent='유속 계산 중…'; return;}
   if(v.stuck){el.textContent='—'; st.className='tag s'; st.textContent=STUCK_TEXT; nx.innerHTML=''; return;}
   const sp=Math.hypot(v.vE,v.vN);
