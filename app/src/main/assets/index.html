@@ -1487,8 +1487,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .side.under .ibtn:last-child{border-bottom-left-radius:var(--radius-md);border-bottom-right-radius:var(--radius-md)}
 .side.under .ibtn:focus-visible{outline-offset:-3px}
 .trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-1) var(--space-2)}
-#timeGo{display:flex;align-items:center;justify-self:start;max-width:100%;gap:var(--space-1);min-height:44px;margin:-12px 0;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-align:start;cursor:pointer}#timeGo #timeLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#timeGo svg{flex:none;width:18px;height:18px;color:var(--accent)}
-.timePick{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:var(--space-2);margin:var(--space-3) 0}.timePick select{min-width:0;height:52px;padding:0 var(--space-2);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);color:var(--text);font:inherit;font-size:calc(var(--fs-title)*var(--fs));font-weight:700}#timeShow{width:100%;min-height:52px;font-weight:700}
+#timeGo{display:flex;align-items:center;justify-self:start;max-width:100%;gap:var(--space-1);text-align:start}#timeGo #timeLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}#timeGo svg{flex:none;width:18px;height:18px;color:var(--accent)}
 .trow .tl{grid-column:1/-1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trow .slw{min-width:0;width:100%}
 .trow .btn{min-height:48px}
@@ -2365,7 +2364,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
       </div>
       <div class="weekRow" id="weekRow" role="group" aria-label="날짜 고르기"></div>
       <div class="trow" id="timeControls">
-        <button type="button" class="tl" id="timeGo" aria-haspopup="dialog" aria-controls="timePanel"><span id="timeLabel">-</span><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+        <div class="tl" id="timeGo"><span id="timeLabel">-</span></div>
         <span class="vday" id="vdayTag" hidden></span>
         <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5.5v13l10.5-6.5Z"/></svg></button>
         <div class="slw"><input type="range" id="slider" min="0" max="2870" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i>
@@ -2891,11 +2890,6 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
     </div>
   </div>
 </div>
-<div class="panel" id="timePanel" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><div class="pbox">
-  <h3 id="timeTitle">날짜와 시각 <button class="x" id="timeClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
-  <div class="timePick"><select id="timeDay" aria-label="날짜"></select><select id="timeHour" aria-label="시각"></select></div>
-  <button type="button" class="btn btn--primary" id="timeShow">이 시각 보기</button>
-</div></div>
 <div class="panel" id="comparePanel" role="dialog" aria-modal="true" aria-labelledby="compareTitle"><div class="pbox">
   <h3 id="compareTitle">두 자리 비교 <button class="x" id="compareClose" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></h3>
   <div id="compareResults" aria-live="polite"></div>
@@ -10651,15 +10645,6 @@ async function openComparison(retry){
       if(rows.some(r=>flowNow(r.lat,r.lng,(at-t0.getTime())/3600000)?.pend)&&compareTry++<8)setTimeout(()=>{if(run===compareRun&&panel.classList.contains('show'))openComparison(true);},4000);}
   }catch{if(run===compareRun)box.textContent='비교 자료를 확인하지 못했어요.';}
 }
-// 막대는 이틀짜리라 10분을 맞추기 어렵다. 위의 날짜·시각을 누르면 정확히 고른다 (2026-12-28)
-$('#timeGo').onclick=()=>{haptic('tick'); if(playing)setPlaying(false); const k0=mapDayOf(Date.now()), past=Math.floor(tMin/1440)<k0, m0=past?(Date.now()-t0.getTime())/60000:tMin, day=Math.floor(m0/1440), now10=Math.min(1430,Math.round((m0-day*1440)/10)*10);
-  $('#timeDay').innerHTML=Array.from({length:Math.max(8,day-k0+1)},(_,i)=>{const d=new Date(t0.getTime()+(k0+i)*DAY); return `<option value="${d.getTime()}">${i<3?['오늘 ','내일 ','모레 '][i]:''}${d.getMonth()+1}/${d.getDate()}${i<3?'':`(${WD[d.getDay()]})`}</option>`;}).join('');
-  const mins=Array.from({length:48},(_,i)=>i*30); if(!mins.includes(now10)){mins.push(now10); mins.sort((a,b)=>a-b);}
-  $('#timeHour').innerHTML=mins.map(m=>`<option value="${m}">${fmt(m)}</option>`).join('');
-  $('#timeDay').selectedIndex=Math.max(0,day-k0); $('#timeHour').value=String(now10); $('#timePanel').classList.add('show');};
-$('#timeClose').onclick=()=>$('#timePanel').classList.remove('show');
-$('#timePanel').onclick=e=>{if(e.target.id==='timePanel')$('#timeClose').click();};
-$('#timeShow').onclick=()=>{const k=mapDayOf(+$('#timeDay').value), m=k*1440+(+$('#timeHour').value); $('#timeClose').click(); haptic('selection'); vdaySet(k<2?0:k,m);};
 $('#compareClose').onclick=()=>$('#comparePanel').classList.remove('show');
 $('#compareClear').onclick=()=>{const was=comparePoints.splice(0); compareRun++; $('#compareClose').click(); compareLabel(); haptic('tick');
   toastUndo('비교를 비웠어요',()=>{const now=comparePoints.splice(0); comparePoints.push(...[...was,...now.filter(p=>!was.some(w=>cmpSame(w,p)))].slice(-2)); compareLabel();});};
@@ -13260,7 +13245,7 @@ $('#todayPlace').onclick=$('#todayChoose').onclick=e=>{
 };
 $('#todayPlaceClose').onclick=()=>closeTodayPlaces();
 $('#todayPlacePanel').onclick=e=>{if(e.target.id==='todayPlacePanel')closeTodayPlaces();};
-for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel','timePanel','restPanel','acctPanel','helpPanel','onb']){
+for(const id of ['todayPlacePanel','layerPanel','setPanel','tidePanel','weekPanel','planPanel','favPanel','movePanel','photoPanel','phView','fishPick','comparePanel','restPanel','acctPanel','helpPanel','onb']){
   const panel=$('#'+id), box=panel.querySelector('.pbox'), heading=box.querySelector('h3'), close=heading.querySelector('.x');
   if(!heading.id)heading.id=id+'Title';
   box.setAttribute('role','dialog');
