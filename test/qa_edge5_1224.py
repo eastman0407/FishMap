@@ -68,7 +68,7 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
 
     # 9. 전날 밤에 시작하는 승부시간
     r = page.evaluate("""()=>{const D=864e5, d0=__QA.tideDay(), d=d0+3*D, w={s:d-36e5,t:d+2*36e5}, z={s:d0-36e5,t:d0+2*36e5}; return [__QA.todayWinTime(w,d),__QA.todayWinTime(z,d0),__QA.mapDayOf(w.s)-__QA.mapDayOf(d),__QA.mapDayOf(d0-36e5)];}""")
-    check('9-1 다른 날의 승부시간은 어제가 아니라 전날이라 적고, 지도는 그 전날 밤을 연다', r == ['전날 23:00–02:00', '어제 23:00–02:00', -1, 0], r)
+    check('9-1 다른 날의 승부시간은 어제가 아니라 전날이라 적고, 지도는 그 전날 밤을 연다', r == ['전날 23:00–02:00', '어제 23:00–02:00', -1, -1], r)   # 2026-12-31: 지도를 하루씩 보면서 어제는 오늘(0)이 아니라 전날(-1)
 
     # 14. 쉬는 시간 중에 장소를 직접 고름
     r = page.evaluate("""async()=>{__reset('hl'); __net.obs=()=>'no'; await __QA.tideSeries('DT_0061',__QA.tideDay(),0); const n=__net.log.length; await __QA.tideSeries('DT_0061',__QA.tideDay(),0); const rest=__net.log.length-n; __net.obs=()=>'ok';
@@ -100,9 +100,9 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
       const cam=await go('cam'); t.querySelector('button').click(); await __w(700); const put=[document.querySelector('#photoPanel').classList.contains('show'),!document.querySelector('#photoBody').hidden,(document.querySelector('#photoThumb').src||'').startsWith('blob:'),document.querySelector('#photoErr').hidden]; document.querySelector('#photoClose').click();
       await go('cam'); t.querySelector('button').click(); await __w(60); const none=[t.innerText.replace(/\\n/g,' '),document.querySelector('#photoPanel').classList.contains('show')]; document.querySelector('#photoClose').click();
       await go('csv'); t.querySelector('button').click(); await __w(60); const csv=document.querySelector('#movePanel')?.classList.contains('show'); window.__onBack();
-      await go('bak'); t.querySelector('button').click(); await __w(60); const bak=[document.querySelector('#movePanel').classList.contains('show'),document.querySelector('#bakFile').getClientRects().length>0]; window.__onBack(); return [cam,put,none,csv,bak,await go('')];}""")
+      await go('bak'); t.querySelector('button').click(); await __w(60); const bak=[document.querySelector('#movePanel').classList.contains('show'),document.querySelector('#logImp').getClientRects().length>0,document.activeElement.id]; window.__onBack(); return [cam,put,none,csv,bak,await go('')];}""")
     check('11-1 카메라를 연 사이 앱이 정리돼도 찍은 사진을 이어서 넣는다', '이어서 넣기' in str(r[0]) and r[1] == [True, True, True, True], r)
-    check('11-2 그 사진을 읽지 못하면 앨범에서 고르게 하고, 표·백업 파일은 고르던 화면으로 돌아간다', '앨범에서' in r[2][0] and r[2][1] and r[3] is True and r[4] == [True, True] and r[5] is False, r)
+    check('11-2 그 사진을 읽지 못하면 앨범에서 고르게 하고, 표·백업 파일은 고르던 화면으로 돌아간다', '앨범에서' in r[2][0] and r[2][1] and r[3] is True and r[4] == [True, True, 'logImp'] and r[5] is False, r)
 
     # 17. 좌표 뒤의 마침표, 10분 단위로 여는 지도, 자리를 모르는 바닥
     r = page.evaluate("()=>[__QA.coordsIn('https://www.google.com/maps?q=35.12345,129.12345.'),__QA.coordsIn('여기예요 35.12345,129.12345.',true),__QA.coordsIn('35.12345.6,129.1234'),__QA.coordsIn('37.0000,139.5000 그리고 35.12345,129.12345')]")

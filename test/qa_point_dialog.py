@@ -111,27 +111,29 @@ with sync_playwright() as playwright:
     check('P0c 켜진 ☆을 누르면 바로 빼고, 되돌리면 그대로', gone and stored() == quick and pressed(), stored())
     evaluate('__QA.saveFavs([])')
 
-    # 낚시 자리 창의 저장은 이름·메모를 적는 창을 연다
-    evaluate("([lat,lng,name])=>{__QA.FISHING.point={lat,lng,name};document.querySelector('#fishingSave').click();}", [LAT, LNG, NAME])
-    selected = name.evaluate('e=>[document.activeElement===e,e.selectionStart,e.selectionEnd]')
-    check('P1 낚시 자리 저장 → 시트 없이 모달, 기본 이름 전체 선택·좌표·라벨', dialog.is_visible()
-          and not page.locator('#info').is_visible() and not remove.is_visible()
-          and dialog.get_attribute('aria-modal') == 'true'
-          and selected == [True, 0, len(NAME)] and name.input_value() == NAME
-          and name.get_attribute('maxlength') == '30'
-          and dialog.locator('#pointCoords').inner_text() == f'{LAT:.5f}, {LNG:.5f}')
-    dialog.locator('form').screenshot(path=shot('point_dialog_new.png'))
-    save.tap()
+    # 2026-12-31: 낚시 자리 창의 저장도 창 없이 바로 저장한다. 이름·메모 창은 저장 목록의 고치기에서만 연다
+    spot_save = "([lat,lng,name])=>{__QA.FISHING.point={lat,lng,name};document.querySelector('#fishingSave').click();}"
+    evaluate(spot_save, [LAT, LNG, NAME])
     saved = stored()
-    check('P2 저장 → 이름 저장·빈 메모 생략·별로 복귀', len(saved) == 1
-          and saved[0]['name'] == NAME and 'memo' not in saved[0]
-          and not dialog.is_visible() and evaluate('document.activeElement.id') == 'fcStar'
-          and '자리를 저장했어요' in page.locator('#toast').inner_text())
+    check('P1 낚시 자리 저장 → 창·시트 없이 바로 저장, 빈 메모 생략·별 켜짐', len(saved) == 1 and not dialog.is_visible()
+          and not page.locator('#info').is_visible() and {k: v for k, v in saved[0].items() if k != 'at'} == {'name': NAME, 'lat': LAT, 'lng': LNG}
+          and pressed() and '자리를 저장했어요' in toast.inner_text(), saved)
+    toast.get_by_role('button', name='되돌리기').tap()
+    undone = not stored() and not pressed()
+    evaluate(spot_save, [LAT, LNG, NAME])
+    saved = stored()
+    evaluate(spot_save, [LAT, LNG, NAME])
+    check('P2 낚시 자리 저장 되돌리기, 이미 저장한 자리는 다시 눌려도 빼거나 겹치지 않음', undone and len(saved) == 1 and stored() == saved, [undone, stored()])
 
     edit()
+    selected = name.evaluate('e=>[document.activeElement===e,e.selectionStart,e.selectionEnd]')
     check('P3 메모 없는 기존 항목도 수정 모드', name.input_value() == NAME and memo.input_value() == ''
           and dialog.locator('#pointDlgTitle').inner_text().strip() == '이름·메모 고치기'
           and remove.is_visible())
+    check('P3b 이름·메모 창은 모달, 이름 전체 선택·좌표·글자 수 제한', dialog.is_visible() and dialog.get_attribute('aria-modal') == 'true'
+          and selected == [True, 0, len(NAME)] and name.get_attribute('maxlength') == '30'
+          and dialog.locator('#pointCoords').inner_text() == f'{LAT:.5f}, {LNG:.5f}', selected)
+    dialog.locator('form').screenshot(path=shot('point_dialog_new.png'))
     memo.focus()
     page.keyboard.insert_text('가' * 110)
     check('P4 메모 100자 제한과 글자 수', memo.input_value() == '가' * 100

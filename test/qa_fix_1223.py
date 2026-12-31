@@ -66,7 +66,7 @@ with sync_playwright() as playwright:
     page.close()
 
     page, errors = open_app(browser)
-    csv = '"날짜","시각","위도","경도"\n"2026-12-01","09:00","34.9","128.0"\n"2026-12-02","09:00","",""\n'
+    csv = '"날짜","시각","위도","경도"\n"2026-12-01","09:00","34.9","128.0"\n"2026-12-02","09:00","abc","abc"\n'
     page.evaluate("""()=>{__QA.saveLog([{t:1000,lat:34.9,lng:128,name:'옛'}]); __QA.phSet(__QA.loadLog()[0],'data:image/jpeg;base64,AA')}""")
     page.click('[data-main-tab=record]'); page.wait_for_timeout(500)
     page.evaluate("t=>__QA.logImportText(t)", csv); page.wait_for_timeout(300)

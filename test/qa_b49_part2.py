@@ -4,9 +4,9 @@
     g=E("(()=>{const c=document.querySelector('#tide'),G=c._g;return [c.clientHeight,G.sp.filter(v=>v!=null).length,G.hs.filter(v=>v!=null).length,G.ex.length,G.sl.length,G.D]})()")
     check('G1 그래프 0~24시: 물높이 145칸·유속 145칸·만조/간조·정조 시각', g[0]==200 and g[1]>=140 and g[2]>=140 and g[3]>=2 and g[4]>=1 and g[5]==0, g)
     pg.screenshot(path=shot('b49_graph_today.png'))
-    E("const s=document.querySelector('#slider');s.value=1440+15*60;s.dispatchEvent(new Event('input'))"); pg.wait_for_timeout(500)
+    E("__QA.setT(1440+15*60)"); pg.wait_for_timeout(500)
     g2=E("(()=>{const G=document.querySelector('#tide')._g;return [G.D,G.m0,G.hs.filter(v=>v!=null).length]})()")
-    check('G2 재생이 내일로 넘어가면 그래프도 다음 날(0~24시)', g2[0]==1 and g2[1]==1440 and g2[2]>=140, g2)
+    check('G2 내일 시각을 보면 그래프도 다음 날(0~24시)', g2[0]==1 and g2[1]==1440 and g2[2]>=140, g2)
     pg.screenshot(path=shot('b49_graph_tmr.png'))
     # G3의 지도 여유는 긴 본문에도 필요하다. 현행 72vh 상한과 그래프 본문의 스크롤을 함께 확인한다.
     ih=rect('#info')
@@ -97,15 +97,15 @@
     mw=E(f"__QA.mulWord('{mt['name']}')")
     check('U5 위 카드에 물때 이름 없음, 시간 막대에는 정확한 날짜와 물때가 표시됨', mw not in pc[0] and mt['name'] not in pc[0] and pc[1]==f"음 {mt['ld']}일 · {mt['name']}", [pc,mt])
     # ── U-8 시간 막대 ──
-    sl=E("""(()=>{const s=document.querySelector('#slider').getBoundingClientRect(), m=document.querySelector('.slw .slmid').getBoundingClientRect(), n=document.querySelector('#slNow').getBoundingClientRect();
-      const nm=(Date.now()-new Date(new Date().setHours(0,0,0,0)))/60000; return [s.left+11+(s.width-22)/2, m.left+m.width/2, s.left+11+nm/2880*(s.width-22), n.left+n.width/2, !document.querySelector('#slDate')]})()""")
-    check('U8a 자정 자리(가운데)에 끊김, 중복 날짜 없음', abs(sl[0]-sl[1])<=1.5 and sl[4], sl)
+    sl=E("""(()=>{const s=document.querySelector('#slider').getBoundingClientRect(), n=document.querySelector('#slNow').getBoundingClientRect();
+      const nm=(Date.now()-new Date(new Date().setHours(0,0,0,0)))/60000; return [+document.querySelector('#slider').max, !document.querySelector('.slmid'), s.left+11+nm/1430*(s.width-22), n.left+n.width/2, !document.querySelector('#slDate')]})()""")
+    check('U8a 막대는 하루(0시~23:50), 가운데 끊김과 중복 날짜 없음', sl[0]==1430 and sl[1] and sl[4], sl)
     check('U8b 진짜 지금 흰 눈금 위치', abs(sl[2]-sl[3])<=1.5, sl[2:4])
     s=E("(()=>{const r=document.querySelector('#slider').getBoundingClientRect();return [r.left,r.top+r.height/2,r.width]})()")
     pg.mouse.move(s[0]+s[2]*0.40,s[1]); pg.mouse.down()
     for k in range(1,11): pg.mouse.move(s[0]+s[2]*(0.40+k*0.02),s[1]); pg.wait_for_timeout(10)
     pg.mouse.up(); v=E("+document.querySelector('#slider').value")
-    check('U8c 자정을 넘어 끌어도 걸리지 않음(멈춤 없음)', v>1440+60, v)
+    check('U8c 하루 막대를 걸림 없이 끝 쪽으로 끌 수 있음', 700<v<=1430, v)
     E("document.querySelector('#nowBtn').click()")
     # ── U-2 입질 위치 ──
     E("__QA.saveLog([])"); E("__QA.pointView('none')")

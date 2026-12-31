@@ -13,9 +13,14 @@ with sync_playwright() as playwright:
       const slow=await run(120), fast=await run(4), crawl=await run(450); window.requestAnimationFrame=real; return [slow,fast,crawl];}""")
     check('S1 느린 휴대폰에서도 재생 속도가 같다(1초에 30분)', all(20 < v[0] < 40 and v[1] == 0 for v in r), r)
 
-    r = page.evaluate("""async()=>{const f=document.querySelector('#bakFile'), t=document.querySelector('#bakText'); let go; const slow={text:()=>new Promise(r=>go=r)};
-      const p=f.onchange({target:{files:[slow],value:''}}); t.value='나중 글'; t.dispatchEvent(new Event('input')); go('앞 파일'); await p; const a=t.value; await f.onchange({target:{files:[{text:async()=>'새 파일'}],value:''}}); const b=t.value; t.value=''; return [a,b];}""")
-    check('S2 늦게 읽힌 백업 파일이 나중에 붙여넣은 글을 덮지 않는다', r == ['나중 글', '새 파일'], r)
+    # 2026-12-31: 백업 파일도 '파일 가져오기'(#logFile) 하나로 읽는다. 실제 파일을 넣고 읽기만 0.4초 늦춘다
+    bak = page.evaluate("()=>{const real=FileReader.prototype.readAsArrayBuffer; window.__realRead=real; FileReader.prototype.readAsArrayBuffer=function(f){setTimeout(()=>real.call(this,f),400);}; document.querySelector('#dataMove').click(); document.querySelector('#bakIn').click(); return __QA.bakMake();}")
+    put = lambda name: page.set_input_files('#logFile', files=[{'name': name, 'mimeType': 'application/json', 'buffer': bak.encode('utf-8')}])
+    text = lambda: page.evaluate("[document.querySelector('#bakText').value, !document.querySelector('#bakChoices').hidden]")
+    put('앞 파일.json'); page.locator('#bakText').fill('나중 글'); page.wait_for_timeout(900); a = text()
+    put('새 파일.json'); page.wait_for_timeout(900); b = text()
+    page.evaluate("()=>{FileReader.prototype.readAsArrayBuffer=window.__realRead; document.querySelector('#bakCancel').click(); document.querySelector('#bakText').value=''; document.querySelector('#moveClose').click();}")
+    check('S2 늦게 읽힌 백업 파일이 나중에 붙여넣은 글을 덮지 않는다', a == ['나중 글', False] and b == [bak, True], [a, b[0][:30], b[1]])
 
     r = page.evaluate("""async()=>{const R=__QA.ROMS, was=R.test; let bad; R.test=()=>new Promise((_,x)=>bad=x); const o=document.querySelector('#testOut');
       document.querySelector('#setBtn').click(); document.querySelector('#keyTest').click(); document.querySelector('#setClose').click(); document.querySelector('#setBtn').click(); bad(new Error('늦은 답')); await new Promise(r=>setTimeout(r,50)); const a=o.textContent; R.test=was; document.querySelector('#setClose').click(); return a;}""")

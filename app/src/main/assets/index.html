@@ -567,6 +567,7 @@ html[data-fs=l] .dtlGrid{grid-template-columns:1fr}
 #recCard p{margin:var(--space-1) 0 0;font-size:calc(var(--fs-body)*var(--fs))}
 #recCard .rcClose{min-width:44px;min-height:44px;flex:none}
 #recCard .rcGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin:var(--space-2) 0;padding-top:var(--space-2);border-top:1px solid var(--line)}
+#recCard .rcGrid .n :is(b,i){line-height:1.3}
 #recCard .rcGrid .n b{display:block;font-weight:400;color:var(--text-muted)}
 #recCard .rcGrid .n i{display:block;font-style:normal;font-weight:700;font-size:calc(var(--fs-title)*var(--fs))}
 #recCard .rcGo{width:100%;min-height:44px}
@@ -1116,7 +1117,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:30px}
 #currentDisplayUnit{border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2)}
 .namebox input{flex:1;min-width:0;height:36px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 var(--space-2);font-size:calc(var(--fs-title)*var(--fs))}
 .me{width:16px;height:16px;border-radius:var(--radius-circle);background:var(--me-dot);border:3px solid var(--white);box-shadow:var(--ring-focus)}
-.pin{width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
+.pin{margin:3px;width:14px;height:14px;border-radius:var(--radius-circle);background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .favpin{font-size:calc(var(--fs-lg)*var(--fs));line-height:18px;text-shadow:0 0 3px var(--black)}
 .creditList{margin:var(--space-2) 0 var(--space-1);padding-left:var(--space-5);font-size:calc(var(--fs-body)*var(--fs));line-height:1.6;color:var(--text-muted)}
 .creditList b{color:var(--text);font-weight:700;margin-right:var(--space-1)}
@@ -1507,7 +1508,7 @@ html[data-theme=light] #layerPanel .lcell .ibtn:not(.on){border-color:var(--line
 .chartIcon{width:1em;height:1em;vertical-align:-.16em;flex:none}
 .torchBtn .chartIcon{width:24px;height:24px}
 .recpin{background:var(--pin-rec);color:var(--on-pin-rec);border-color:var(--on-pin-rec)}
-.favpin{color:var(--white);background:var(--panel-sunk)}
+.favpin{color:var(--white);background:var(--panel-sunk);border-radius:var(--radius-circle)}
 #layerPanel .pbox{max-height:85vh;padding-top:0}
 #layerPanel h3{position:sticky;top:0;z-index:var(--z-local-overlay);margin:0;padding:var(--space-3) 0 var(--space-2);background:var(--panel-solid,var(--panel))}   /* 아래까지 내려도 닫기가 보이게 */
 .layNote{margin:0 0 var(--space-2);color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}
@@ -1755,6 +1756,8 @@ button,input,select,textarea{font-family:inherit}   /* 단추만 다른 글꼴�
 .mapBackToday.show{opacity:1;visibility:visible;transition-delay:0s}
 .recChip{position:absolute;left:10px;z-index:var(--z-map-tool);display:flex;border:1px solid var(--line-control-contrast);border-radius:var(--radius-md);background:var(--panel);overflow:hidden}
 .mapbox>.tuck{visibility:hidden!important}   /* 카드가 덮은 줄은 카드가 닫힐 때까지 비킨다 */
+#biteFab.low{gap:0;padding:0}#biteFab.low svg{width:20px;height:20px}   /* 낮은 화면: 단추 줄 아래 남은 높이에 맞춘 '히트' */
+body:not([data-main=map]) #toast,#toast[data-over-panel],#toast[data-top]{left:50%!important}#toast.tight{padding-inline:var(--space-2)}#toast.tight .undo{margin-left:var(--space-2)}
 .recChip[hidden]{display:none}.mapbox.sheeton .recChip{visibility:hidden}
 .recChip .btn{min-height:44px;border:0;border-radius:0;background:none;padding:0 var(--space-3);white-space:nowrap}
 .recChip .btn+.btn{border-left:1px solid var(--line);color:var(--text-muted)}
@@ -6844,7 +6847,10 @@ function mapStack(){
   const hit=(a,list)=>list.some(b=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t), free=(a,list)=>a.l>=0&&a.t>=0&&a.r<=W&&a.b<=H&&!hit(a,list);
   const covers=['#fCard','#pinPop','#recCard'].map(q=>$(q)).filter(on).map(box), y0=top.offsetTop+top.offsetHeight+gap, rows=[box(top)];
   const tools=()=>[side,legend,bite].filter(e=>on(e)&&!e.classList.contains('tuck')).map(box);
-  const legend=$('.legend'); for(const e of [flt,chip,off,back,zoom,legend])e.classList.remove('tuck');
+  const legend=$('.legend'); for(const e of [flt,chip,off,back,zoom,legend,top,side,bite])e.classList.remove('tuck');
+  // 낮은 화면에서 '히트'가 단추 줄 끝을 덮으면 남은 높이에 맞춰 조금 낮춘다(누르는 높이 48px은 지킨다)
+  bite.classList.remove('low'); bite.style.height=bite.style.marginBottom='';
+  if(on(side)&&on(bite)&&hit(box(bite),[box(side)])){const under=H-side.offsetTop-side.offsetHeight-8; if(under>=48&&under<bite.offsetHeight){bite.classList.add('low'); bite.style.height=under+'px'; bite.style.marginBottom=bite.offsetTop+under+4-H+'px';}}
   // 물 차오름 경고로 단추 줄이 내려와 '히트'와 닿으면 '히트'가 그 왼쪽으로 비키고, 그 자리의 범례는 경고가 걷힐 때까지 숨는다
 const rise=parseFloat(m.style.getPropertyValue('--rise-h'))>0;
   if(bite._rise){bite._rise=0; bite.style.right='';}
@@ -6861,7 +6867,30 @@ const rise=parseFloat(m.style.getPropertyValue('--rise-h'))>0;
   const rest=()=>[...rows,...tools(),...covers,...[zoom,torch].filter(e=>on(e)&&!e.classList.contains('tuck')).map(box)];
   if(on(off)){const under=covers.length?Math.max(...covers.map(c=>c.b))+gap:y, all=rest(), a=[at(10,y,off),at(beside||10,y0,off),at(10,under,off)].find(x=>free(x,all)); off.style.top=(a||at(10,y,off)).t+'px'; off.style.marginInline=(a?a.l:10)+'px auto'; if(a)rows.push(a); else if(covers.length)off.classList.add('tuck');}
   {const all=rest(), l=Math.round((W-back.offsetWidth)/2), base=Math.round(H/2-80), a=[base,...all.map(b=>b.b+gap).filter(v=>v>base).sort((p,q)=>p-q)].map(t=>at(l,t,back)).find(x=>free(x,all)); back.style.top=(a?a.t:base)+'px'; if(!a)back.classList.add('tuck');}
+  // 가운데 뜨는 추천 창과 기록 카드가 걸친 단추는 반쯤 보이지 않게, 닫을 때까지 비킨다
+  {const pops=['#pinPop','#recCard'].map(q=>$(q)).filter(on).map(box); if(pops.length)for(const e of [top,side,bite])if(on(e)&&hit(box(e),pops))e.classList.add('tuck');
+    if(pops.length&&on(torch)&&hit(box(torch),pops)){   // 손전등은 숨기지 않는다: '히트' 왼쪽(범례가 비킴)이나 '히트'가 비킨 맨 아래로
+      const b=box(bite), no=[...pops,...[side,bite].filter(e=>on(e)&&!e.classList.contains('tuck')).map(box)], a=[at(b.l-gap-torch.offsetWidth,b.b-torch.offsetHeight,torch),at(W-12-torch.offsetWidth,H-2-torch.offsetHeight,torch)], c=a.find(x=>free(x,no))||(bite.classList.contains('tuck')?a[1]:null);
+      if(c){torch.style.right=W-c.r+'px'; torch.style.bottom=H-c.b+'px';}}
+    if(pops.length&&on(torch))for(const e of [legend,zoom])if(on(e)&&hit(box(e),[box(torch)]))e.classList.add('tuck');}
+  toastSeat();
 }
+// 알림은 몇 초지만 손전등·단추·카드를 덮지 않게 빈자리를 찾는다. 다 비켜 갈 수 없으면 덜 중요한 것(범례 → 필터 → 확대) 쪽을 고른다
+function toastSeat(){
+  const t=$('#toast'), m=$('.mapbox'), H=m.clientHeight, W=m.clientWidth; t.classList.remove('tight'); t.style.left='';
+  if(document.body.dataset.main!=='map'||!t.offsetHeight||!H||t.hasAttribute('data-over-panel')||t.dataset.top||$('#info').classList.contains('show'))return;
+  const legend=$('.legend'), bite=$('#biteFab'), only=document.body.classList.contains('mapOnly'), seen=e=>e&&e.offsetHeight>0&&!e.classList.contains('tuck');
+  const list=[['#torchBtn',6],...(only?[]:[['.side',5],['#biteFab',5],['.zoomb',4],['.top',3],['#mapFishFlt',2],['#recChip',2],['.legend',1]]),['#offBar',3],['#fCard',4],['#pinPop',4],['#recCard',4],['#riseBand',6],['#risePill',6]]
+    .map(([q,k])=>[$(q),k]).filter(([e])=>seen(e)).map(([e,k])=>({k,l:e.offsetLeft,t:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}));
+  const base=H-Math.max(106,44+legend.offsetHeight), low=Math.min(...[legend,bite].filter(seen).map(e=>e.offsetTop),H)-8;
+  const pick=()=>{const w=t.offsetWidth, h=t.offsetHeight, xs=[(W-w)/2,8,W-w-8], ys=[base,low,H-10,...list.map(o=>o.b+8+h),...list.map(o=>o.t-8)].filter(b=>b-h>=0&&b<=H); let best=null;
+    for(const b of ys)for(const l of xs){if(l<0)continue; const a={l,t:b-h,r:l+w,b}, bad=list.reduce((n,o)=>n+(a.l<o.r&&a.r>o.l&&a.t<o.b&&a.b>o.t?o.k:0),0)+Math.abs(b-base)/1e4+Math.abs(l-xs[0])/1e5; if(!best||bad<best.bad)best={...a,bad,w};}
+    return best;};
+  let a=pick(); if(a&&a.bad>=1){t.classList.add('tight'); const n=pick(); if(n&&Math.floor(n.bad)<Math.floor(a.bad))a=n; else t.classList.remove('tight');}
+  if(!a)return;
+  t.style.left=a.l+a.w/2+'px'; t.style.bottom=(getComputedStyle(t).position==='fixed'?innerHeight-m.getBoundingClientRect().top-a.b:H-a.b)+'px';
+}
+try{new ResizeObserver(toastSeat).observe($('#toast'));}catch(e){}
 try{new ResizeObserver(placeSide).observe($('.top'));}catch(e){}
 window.addEventListener('resize',placeSide);
 placeSide();
@@ -7485,7 +7514,7 @@ function seenFlow(lat,lng,th,vb){
   if(!CONF.realData)return vb;
   const k=fishData.flow, live=Math.abs(t0.getTime()+th*3600000-Date.now())<60000;
   if(fishSession&&live&&k&&Date.now()-k.at<45000){const [a,o]=k.k.split(',').map(Number); if(distM(lat,lng,a,o)<=300)return k.v;}   // 낚시 화면에 떠 있던 값
-  const v=flowNow(lat,lng,th)||(!fishSession&&live?nearFlow(lat,lng,th)?.v:null); return v&&!v.pend?v:vb;
+  const at=Math.abs(th-tH())<.2?tH():th, v=flowNow(lat,lng,at)||(!fishSession&&live?nearFlow(lat,lng,at)?.v:null); return v&&!v.pend?v:vb;   // 초까지 든 시각으로 물으면 카드와 다른 값이 남았다
 }
 function biteRecord(lat,lng,name,conditions,hitAt){
   const now=hitAt||Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
@@ -7944,7 +7973,7 @@ function logGraphSvg(x,r){const {ser,d0}=x, L0=10,R0=150,T0=18,B0=108, pts=[];
   const ticks=[0,6,12,18,24].map(h=>`<text x="${(L0+h/24*(R0-L0)).toFixed(1)}" y="128" text-anchor="middle">${h}</text>`).join('');
   const aria=`그날 물높이 그래프. 기록 시각 ${hhmm(r.t)}${hr!=null?`, 물높이 약 ${hr.toFixed(1)}미터`:''}`;
   return `<svg class="tg" viewBox="0 0 160 140" role="img" aria-label="${attrH(aria)}"><path class="ar" d="${area}"/><path class="ln" d="${path}"/>`
-    +`<line class="ax" x1="${L0}" y1="${B0}" x2="${R0}" y2="${B0}"/>`+`<line class="rl" x1="${cx.toFixed(1)}" y1="${T0-6}" x2="${cx.toFixed(1)}" y2="${B0}"/>`
+    +`<line class="ax" x1="${L0}" y1="${B0}" x2="${R0}" y2="${B0}"/>`+`<line class="rl" x1="${cx.toFixed(1)}" y1="${T0-2}" x2="${cx.toFixed(1)}" y2="${B0}"/>`
     +`<circle class="dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5"/><text class="tm" x="${tx.toFixed(1)}" y="${Math.max(12,T0-8)}" text-anchor="middle">${hhmm(r.t)}</text>${ticks}</svg>`;}
 async function logDetailFill(li){if(li._dtl)return; li._dtl=1; const {r}=logAt(li); if(!r)return; const d=li.querySelector('.dtl');
   d.innerHTML=`<div class="dtlGrid"><figure><figcaption>그날 물높이</figcaption><div class="gwrap"><div class="gNo">불러오는 중…</div></div></figure><figure><figcaption>그때 유속</figcaption>${flowFig(r)}</figure></div>`;
@@ -8124,6 +8153,9 @@ function recCardOpen(t,ev){const r=loadLog().find(x=>x.t===t), c=$('#recCard'); 
   const pin=ev?.target?.getElement?.()?.querySelector('.logpin'), box=$('#map').getBoundingClientRect(), y=pin?pin.getBoundingClientRect().top+18:ev?.containerPoint?box.top+ev.containerPoint.y:null;
   const atTop=y!=null&&y>box.top+box.height/2; c.classList.toggle('atTop',atTop);
   c.style.top=atTop?Math.max(12,($('#mapFishFlt')?.offsetHeight?$('#mapFishFlt').offsetTop+$('#mapFishFlt').offsetHeight:0)+8)+'px':'';
+  c.style.bottom=''; if(!atTop){const mb=$('.mapbox'), lift=mb.clientHeight-Math.min(...[$('.legend'),$('#biteFab')].filter(e=>e.offsetHeight).map(e=>e.offsetTop))+8, py=y==null?0:y-mb.getBoundingClientRect().top;   // '히트'와 범례 위에 놓되, 잡은 자리를 덮게 되면 맨 아래에 둔다
+    if(isFinite(lift)&&mb.clientHeight-lift-c.offsetHeight>py+26)c.style.bottom=lift+'px';}
+  if(atTop&&y!=null&&c.offsetTop+c.offsetHeight>y-box.top-26){const tp=$('.top'); c.style.top=tp.offsetTop+tp.offsetHeight+8+'px';}   // 필터 줄 아래에 놓으면 잡은 자리를 덮을 만큼 낮은 화면
   c.style.right=''; {const sd=$('.side'), w=sd.offsetLeft-8-c.offsetLeft; const nm=c.querySelector('h2'), nh=nm.offsetHeight; if(w>=260&&c.offsetTop<sd.offsetTop+sd.offsetHeight+8&&c.offsetTop+c.offsetHeight>sd.offsetTop-8&&c.offsetLeft+c.offsetWidth>sd.offsetLeft-8)c.style.right=$('.mapbox').clientWidth-sd.offsetLeft+8+'px'; if(nm.offsetHeight>nh)c.style.right='';} mapStack();
   pin?.classList.add('sel'); c.querySelector('.rcClose').focus({preventScroll:true});}
 $('#recCard').addEventListener('click',e=>{if(e.target.closest('.rcClose')){recCardClose();return;}
@@ -8197,7 +8229,11 @@ function logParse(text){const rows=csvParse(text);
     if(o.ses!==undefined&&!okT(o.ses))delete o.ses;
     if(o.way!==undefined){const k=Object.keys(WAYS).find(x=>WAYS[x]===String(o.way).trim()); if(k)o.way=k; else delete o.way;}
     if(!okT(o.t))o.t=csvKst(r[di],r[ti]);
-    if(!okT(o.t)||!(Math.abs(o.lat)<=90)||!(Math.abs(o.lng)<=180)){skipped++; continue;}
+    const coordOk=(label,key,limit)=>{
+      const j=head.indexOf(label);
+      return j>=0&&(!String(r[j]??'').trim()||Math.abs(o[key])<=limit);
+    };
+    if(!okT(o.t)||!coordOk('위도','lat',90)||!coordOk('경도','lng',180)){skipped++; continue;}
     out.push(o);}
   if(!out.length)throw new Error('읽을 기록이 없음');
   out.sort((x,y)=>y.t-x.t);  // 앱은 새 기록을 맨 위에 넣는다(unshift)
@@ -8627,7 +8663,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(!ok&&!q.fav)continue; // 저장한 자리는 유속 예보가 없어도 목록에 넣음
     const {rocks,gan}=rockCount(la,lo);
     const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=useWeather&&bth!=null?(weather?wxAt(bth,weather.wx):wxAt(bth)):null;
-    cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,wspWin:useWeather&&best?[best.w.s,best.w.ms,best.w.t].filter(t=>t!=null).reduce((m,t)=>{const h=(t-t0.getTime())/3600000, v=(weather?wxAt(h,weather.wx):wxAt(h))?.wsp; return v!=null&&(m==null||v>m)?v:m;},null):null,target:q.target});}
+    cand.push({la,lo,day0,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,wspWin:useWeather&&best?[best.w.s,best.w.ms,best.w.t].filter(t=>t!=null).reduce((m,t)=>{const h=(t-t0.getTime())/3600000, v=(weather?wxAt(h,weather.wx):wxAt(h))?.wsp; return v!=null&&(m==null||v>m)?v:m;},null):null,target:q.target});}
   // 수온: 이 지역 해안 가운데값과 비교 (추운 철 15℃ 아래 → 따뜻한 곳, 더운 철 25℃ 위 → 시원한 곳), 하루 1℃ 넘게 바뀌면 감점
   const coast=cand.filter(c=>!c.fav&&!c.target);
   const Ts=coast.filter(c=>c.T!=null).map(c=>c.T).sort((a,b)=>a-b), Tmed=Ts.length?Ts[Ts.length>>1]:null, r48=useWeather?(weather?rain48(weather.wx,weather.rain.obs):rain48()):null;
@@ -8936,8 +8972,8 @@ function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.rem
 function pinPopClose(){const b=$('#pinPop'); b.classList.remove('show'); b._c=null; placeBottom(); try{$('#map').classList.remove('pinFocus'); $('#map').querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));}catch(e){} if(REC.onePin){try{map.removeLayer(REC.onePin);}catch(e){} REC.onePin=null;}}
 function recTimeSet(c){
   const at=c.best?.w?.ms;
-  if(Number.isFinite(at))mapTimeOpen(at);
-  else if(VDAY.k!==mapDayK(0))$('#nowBtn').click();
+  if(Number.isFinite(at))mapTimeOpen(Math.max(at,c.day0??at));
+  else vdaySet(Number.isFinite(c.day0)?mapDayOf(c.day0):mapDayK(0));
 }
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
@@ -9844,7 +9880,7 @@ $('#tideNow').onclick=()=>{haptic('tick'); $('#nowBtn').click();};
 $('#slackGo').onclick=()=>{const m=nextSlackAt(); if(m==null)return; NOWF.on=false; if(playing)setPlaying(false); haptic('selection'); setT(m);};
 function renderDetailValues(){
   $('#detailSpeed').textContent=$('#iSpeed').textContent.replace(' ✓','');
-  $('#detailSlack').textContent=$('#iSlack').textContent; $('#slackGo').hidden=$('#iSlack').textContent==='예보 없음'; $('#slackGo').disabled=!nextSlackAt(); $('#tideDragTip').hidden=pref('tideDragSeen','')==='1'; $('#tideNow').hidden=NOWF.on;
+  $('#detailSlack').textContent=$('#iSlack').textContent; $('#slackGo').hidden=$('#iSlack').textContent==='예보 없음'; $('#slackGo').disabled=nextSlackAt()==null; $('#tideDragTip').hidden=pref('tideDragSeen','')==='1'; $('#tideNow').hidden=NOWF.on;
   const near=$('#detailNear'); near.textContent=$('#iNear').textContent; near.hidden=!near.textContent;
   renderOfficialSpot(); compareLabel();
 }
@@ -10779,6 +10815,27 @@ function bakApply(data,mode,keys=false,sync=false){
   }
   const before=new Map(), prefsWas=[];
   try{
+    if(!sync&&mode==='합치기'&&changes.has(LOGK)){
+      const backup=loadLogBak();
+      if(backup){
+        const keep=new Map(backup.map(r=>[logKey(r),r]));
+        const imp=jparse(localStorage.getItem(LOGIMP),null);
+        const imported=new Set(Array.isArray(imp)?imp:[]);
+        const current=new Set(loadLog().map(logKey));
+        let changed=false;
+        for(const r of changes.get(LOGK)){
+          const id=logKey(r);
+          if(!current.has(id)&&(keep.has(id)||imported.has(id))){
+            keep.set(id,r);
+            changed=true;
+          }
+        }
+        if(changed){
+          before.set(LOGBK,localStorage.getItem(LOGBK));
+          localStorage.setItem(LOGBK,JSON.stringify([...keep.values()].sort((a,b)=>b.t-a.t)));
+        }
+      }
+    }
     for(const [k,items] of changes){before.set(k,localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(items));}
     for(const [k,v] of Object.entries(data.prefs))if(BAK_PREFS.includes(k)&&(!BAK_PRIVATE.has(k)||keys)){
       if(k==='romsUrl'&&v&&!data.prefs.dataKey&&!String(v).startsWith('https://apis.data.go.kr/'))continue;   /* 주소만 든 백업이 이 폰의 인증키를 다른 서버로 보내게 하지 않는다 */
@@ -13684,7 +13741,7 @@ $('#weekBody').addEventListener('click',e=>{
   if(e.target.closest('[data-wscore]')){WEEK.open=!WEEK.open;haptic('tick');weekDraw(place,res);return;}
   const day=res.days[WEEK.sel], k=Math.round((day.d-tideDay())/DAY);
   if(e.target.closest('[data-wmap]')){
-    const w=weekBest(res,day,Date.now())?.win, at=w?.s??day.d+6*3600e3;
+    const w=weekBest(res,day,Date.now())?.win, at=w?Math.max(w.s,day.d):day.d+6*3600e3;
     $('#weekPanel').classList.remove('show'); showMain('map'); followAway(place.lat,place.lng); map.flyTo([place.lat,place.lng],Math.max(map.getZoom(),12),{duration:1,animate:!RM()}); mapTimeOpen(at); select(place.lat,place.lng,place.name); haptic('tick'); return;}
   if(e.target.closest('[data-wrec]')&&k<=6){
     $('#weekPanel').classList.remove('show'); openPlan(); recDayAt(place.lat,place.lng,place.name,k); haptic('tick');}

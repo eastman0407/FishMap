@@ -1,4 +1,7 @@
 """처음 쓰는 사람의 순서에서 막히던 곳: 검색·조석 다시 받기·GPS·연타·끝내기·백업·알림 (2026-12-27 Codex 검토)."""
+import base64
+import gzip
+import json
 from pathlib import Path
 exec(Path(__file__).with_name('qa_redesign_fishing.py').read_text(encoding='utf-8').split('with sync_playwright() as playwright:')[0])
 
@@ -36,8 +39,19 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{const B=window.AndroidBridge, s=B.setPref, k=B.getPref('vworldKey'); B.setPref=(n,v)=>n==='vworldKey'?false:s.call(B,n,v); const a=__QA.xferApply({p:{vworldKey:'시험'}}); B.setPref=s; const b=__QA.xferApply({p:{vworldKey:'시험'}}); B.setPref('vworldKey',k||''); return [a,b];}""")
     check('U5b 옮긴 설정을 저장하지 못했으면 성공으로 세지 않는다', r == [{'keys': 0, 'favs': 0, 'miss': 1}, {'keys': 1, 'favs': 0}], r)
 
-    r = page.evaluate("""async()=>{const f=document.querySelector('#bakFile'), t=document.querySelector('#bakText'); t.value='앞서 넣은 글'; const bad={name:'x',text:()=>Promise.reject(new Error('NotReadable'))}; await f.onchange({target:{files:[bad],value:'x'}}); return [t.value,document.querySelector('#bakPreview').textContent];}""")
-    check('U6 백업 파일을 못 읽으면 알리고 앞서 넣은 글을 비운다', r[0] == '' and '다시 고르거나' in r[1], r)
+    # 2026-12-31: 파일은 '파일 가져오기'(#logFile) 하나로 읽는다. 실제 파일을 넣어 본다
+    def put(pg, name, body):
+        pg.set_input_files('#logFile', files=[{'name': name, 'mimeType': 'text/plain', 'buffer': body.encode('utf-8')}])
+        pg.wait_for_timeout(400)
+    LEFT = "[document.querySelector('#bakText').value, document.querySelector('#bakPreview').textContent, document.querySelector('#bakChoices').hidden, document.querySelector('#toast').innerText]"
+    page.evaluate("()=>{document.querySelector('#dataMove').click(); document.querySelector('#bakIn').click(); document.querySelector('#bakText').value='앞서 넣은 글'; const P=FileReader.prototype; window.__realRead=P.readAsArrayBuffer; P.readAsArrayBuffer=function(){setTimeout(()=>this.onerror(new Event('error')),0);};}")
+    put(page, 'x.json', '못 읽는 파일'); r = page.evaluate(LEFT)
+    page.evaluate("()=>{FileReader.prototype.readAsArrayBuffer=window.__realRead;}")
+    check('U6 백업 파일을 못 읽으면 알리고 앞서 넣은 글을 비운다', r[0] == '' and '파일을 읽지 못했어요' in r[3], r)
+    put(page, '앞 백업.json', page.evaluate('__QA.bakMake()')); one = page.evaluate(LEFT)
+    put(page, '다른 파일.txt', '아무 글'); r = page.evaluate(LEFT)
+    check("U6a 다음 파일을 못 읽으면 앞 백업의 '합치기·교체'가 남지 않는다", one[2] is False and '저장한 자리' in one[1] and r[:3] == ['', '', True] and '읽지 못했어요' in r[3], [one[1:], r])
+    page.evaluate("document.querySelector('#moveClose').click()")
 
     r = page.evaluate("""async()=>{const B=window.AndroidBridge, s=B.scheduleAlarm; let n=0; B.scheduleAlarm=function(){return ++n===1?'err':s.apply(B,arguments);}; const p=__QA.fishSession(), H=36e5, now=Date.now(), t0=now-now%6e5-30*H, T=[...Array(500)].map((_,i)=>t0+i*6e5), tide={k:0,st:{n:'시험',km:1},ser:{at:now,got:now,t:T,h:T.map(t=>150+100*Math.cos((t-now)/H*2*Math.PI/12.4-3)),unit:.01}}; p.rock={ms:now+3*H,dm:20,d:-1};
       AndroidBridge.setPref('alertSet','null'); await __QA.toggleAlert(p,tide,()=>true); B.scheduleAlarm=s; const out=[n,document.querySelector('#toast').textContent]; if(__QA.loadAlert())await __QA.toggleAlert(p,tide,()=>true); return out;}""")
@@ -47,5 +61,40 @@ with sync_playwright() as playwright:
       const one=go(), was=AndroidBridge.getPref('alertSet'); AndroidBridge.setPref('alertSet',JSON.stringify({lat:s.lat,lng:s.lng,name:'시험',items:[{...a,id:777}]})); const two=go(); AndroidBridge.setPref('alertSet',was||'null'); return [one?.at===a.at,two===undefined];}""")
     check('U5c 되살린 알림은 걸어 둔 시각 그대로이고, 직접 켠 같은 알림과 겹치지 않는다', r == [True, True], r)
     page.evaluate("document.querySelector('#fishEnd').click()")
+
+    # 파일 하나로 백업·설정 링크·기록 표를 모두 읽는다. 고르기 전에는 아무것도 바뀌지 않는다
+    page.close(); page = open_page(browser, [], errors)
+    MEMO = '바다흐름지도-백업2: {"v":1} #cfg-abc'   # 메모에 적힌 표시에 속지 않는지도 본다
+    page.evaluate("""m=>{localStorage.setItem('fishmap.favs.v1',JSON.stringify([{name:'파일 자리',lat:34.9,lng:128.1,at:1,memo:m}])); localStorage.setItem('fishmap.log.v1',JSON.stringify([{t:Date.now()-36e5,lat:34.92,lng:128.07,name:'파일 기록',fish:'감성돔',memo:m,src:'manual'}])); __QA.renderLog(); document.querySelector('#logCsv').click();}""", MEMO)
+    bak, link, table = page.evaluate("[__QA.bakMake(), __QA.xferMake({fav:true}), window.__shared]")
+    raw = json.loads(bak[bak.index('{'):]); packed = '바다흐름지도-백업2:' + base64.urlsafe_b64encode(gzip.compress(bak.encode('utf-8'))).decode().rstrip('=') + '.끝'
+    KEYS = ['fishmap.favs.v1', 'fishmap.log.v1']
+    kept = lambda: page.evaluate("ks=>ks.map(k=>JSON.parse(localStorage.getItem(k)||'[]'))", KEYS)
+    was = kept(); empty = "()=>{for(const k of ['fishmap.favs.v1','fishmap.log.v1'])localStorage.setItem(k,'[]'); __QA.renderLog();}"
+    def give(name, body):
+        page.evaluate("()=>{const t=document.querySelector('#toast'); t.textContent=''; document.querySelector('#xferAsk').style.display='none'; document.querySelector('#dataMove').click(); document.querySelector('#bakCancel').click();}")
+        put(page, name, body)
+        return page.evaluate("[!document.querySelector('#bakChoices').hidden&&document.querySelector('#bakChoices').getClientRects().length>0, document.querySelector('#bakPreview').textContent, getComputedStyle(document.querySelector('#xferAsk')).display==='flex', document.querySelector('#toast').innerText]")
+    page.evaluate(empty); got = {}
+    for name, body in {'모두 옮기기.json': bak, '표시 글자 있음.json': '\ufeff' + bak, '줄인 글.txt': packed, '머리 없음.json': json.dumps(raw, ensure_ascii=False, indent=2),
+                       '순서 다름.json': json.dumps({k: raw[k] for k in reversed(raw)}, ensure_ascii=False), '앞뒤에 말.txt': '친구가 보냄: 안녕, 하세요\n' + bak + '\n끝'}.items():
+        got[name] = give(name, body)
+    check('U6b 백업 파일은 꼴이 달라도 읽어 무엇이 들었는지 보이고, 고르기 전에는 바꾸지 않는다', all(g[0] and '저장한 자리 1곳 · 잡은 기록 1건' in g[1] and not g[2] for g in got.values()) and kept() == [[], []], got)
+    got = {n: give(n, b) for n, b in {'링크만.txt': link, '보낸 글 그대로.txt': f'바다흐름지도 설정 옮기기 링크예요 (7일 동안만 쓸 수 있어요):\n{link}'}.items()}
+    ask = page.locator('#xferMsg').inner_text()
+    check('U6c 설정 링크가 든 파일은 무엇을 옮길지 먼저 묻는다', all(g[2] and not g[0] for g in got.values()) and '저장한 자리 1곳' in ask and kept() == [[], []], [got, ask])
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.locator('#xferYes').click()
+    page.wait_for_function('!!window.__QA'); r = kept()
+    check('U6d 저장을 누르면 링크 파일의 자리가 메모까지 들어온다', [(f['name'], f['lat'], f['lng'], f.get('memo')) for f in r[0]] == [('파일 자리', 34.9, 128.1, MEMO)] and r[1] == [], r)
+    page.evaluate(empty); give('모두 옮기기.json', bak)
+    with page.expect_navigation(wait_until='domcontentloaded'):
+        page.locator('#bakReplace').click()
+    page.wait_for_function('!!window.__QA'); r = kept()
+    check("U6e 백업 파일에서 '교체'를 누르면 자리와 기록이 그대로 돌아온다", r == was, [r, was])
+    page.evaluate(empty); r = give('기록 표.csv', table); now = kept()
+    check('U6f 메모에 백업·링크 표시가 적힌 기록 표도 표로 읽는다', not r[0] and not r[2] and [(x['name'], x['memo']) for x in now[1]] == [('파일 기록', MEMO)], [r, now])
+    was = kept(); got = {n: give(n, b) for n, b in {'잘린 백업.json': bak[:len(bak) // 2], '잘린 줄인 글.txt': packed[:60], '깨진 링크.txt': link[:-9] + '!!', '다른 글.txt': '아무 글', '다른 앱.json': '{"a":1}', '빈 파일.txt': ''}.items()}
+    check('U6g 못 읽는 파일은 까닭을 말하고 아무것도 바꾸지 않는다', all(not g[0] and not g[2] and g[3].strip() for g in got.values()) and '잘렸어요' in got['잘린 백업.json'][3] and '링크가 깨졌어요' in got['깨진 링크.txt'][3] and kept() == was, got)
     check('U8 화면 오류 없음', not errors, errors)
     browser.close()

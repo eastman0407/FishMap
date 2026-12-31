@@ -157,6 +157,12 @@ with sync_playwright() as p:
     with pg.expect_download() as dl: E("document.querySelector('#moveAll').click()")
     bname=dl.value.suggested_filename; btxt=open(dl.value.path(),encoding='utf-8').read()
     check('W7 백업은 파일로 내려받음 (공유 창 없을 때)', bname.endswith('.json') and btxt.startswith('바다흐름지도-백업:'), bname)
+    # 내려받은 그 파일을 '파일 가져오기'에 그대로 넣는다 (2026-12-31: 파일 고르기는 하나)
+    was=pg.evaluate(stored, keys)
+    pg.locator('#logFile').set_input_files(dl.value.path()); pg.wait_for_function("!document.querySelector('#bakChoices').hidden")
+    preview=pg.locator('#bakPreview').inner_text(); kept=pg.evaluate(stored, keys)
+    check('W7b 내려받은 백업 파일을 가져오기로 읽어 무엇이 들었는지 보이고 바꾸기 전에 묻는다', '저장한 자리 1곳 · 잡은 기록 1건' in preview and kept==was, preview)
+    E("document.querySelector('#bakCancel').click()")
     E("window.__onBack()")
     # 달력 알림
     E("__QA.select(34.92,128.07,'실안 바위')"); pg.wait_for_timeout(500)
