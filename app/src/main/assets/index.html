@@ -2550,7 +2550,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
     <div class="lrows">
       <button type="button" class="btn lsw on" id="flowBtn" aria-pressed="true" title="흐름선"><span class="lswN">물 흐름선</span><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="btn lsw" id="windBtn" aria-pressed="false" title="유속에 바람 더하기 (항구 안쪽)"><span class="lswN">유속에 바람 더하기</span><small>항구 안쪽</small><i class="sw" aria-hidden="true"></i></button>
-      <button type="button" class="btn lsw" id="windMapBtn" aria-pressed="false" title="바람 지도 (NOAA 예보)"><span class="lswN">바람 지도</span><small>색·화살표</small><i class="sw" aria-hidden="true"></i></button>
+      <button type="button" class="btn lsw" id="windMapBtn" aria-pressed="false" title="바람 지도 (NOAA 예보)"><span class="lswN">바람 지도</span><small>화살표·세기</small><i class="sw" aria-hidden="true"></i></button>
       <button type="button" class="btn lsw" id="sstBtn" aria-pressed="false" title="위성 수온 (NASA MUR, 1~4일 전)"><span class="lswN">위성 수온</span><small>1~4일 전</small><i class="sw" aria-hidden="true"></i></button>
     </div>
     <div class="lchecks">
@@ -3059,7 +3059,7 @@ const tileSpare=(layer,url)=>layer.on('tileerror',e=>{const t=e.tile; if(t.datas
   back([5000,20000,60000]);});
 // 브이월드는 항공사진이 없는 바다를 도엽 모양의 보라색 네모로 채워 준다(원본 사진이 그렇다). 그 색만 둘레 바다색으로 바꿔 그린다 (2026-12-28).
 // 육지의 파란 지붕을 건드리지 않게, 그 색이 한 덩어리로 모인 조각만 바꾼다
-const SEAFILL={cv:null};
+const SEAFILL={cv:null,sea:[23,66,78]};
 function seaFill(tile,z){
   const w=tile.naturalWidth, h=tile.naturalHeight; if(!w||!h)return '';
   const cv=SEAFILL.cv||(SEAFILL.cv=document.createElement('canvas')); cv.width=w; cv.height=h;
@@ -3071,9 +3071,17 @@ function seaFill(tile,z){
   let solid=0; for(let cy=0;cy+8<=h;cy+=8)for(let cx=0;cx+8<=w;cx+=8){let full=true; for(let y=cy;full&&y<cy+8;y++)for(let q=cx;q<cx+8;q++)if(!M[y*w+q]){full=false; break;} if(full)solid++;}
   if(solid<8)return '';
   const near=k=>{const c=k%w; for(let o=1;o<4;o++)if(c>=o&&M[k-o]||c+o<w&&M[k+o]||M[k-o*w]||M[k+o*w])return true; return false;};
+  // 바꿔 칠할 색은 곳마다 다른 둘레 바다에서 잰다. 정해 둔 한 색을 쓰면 네모 자국이 남는다 (2026-12-31, 사용자 지적).
+  // 통째로 보라색인 조각은 마지막으로 잰 색을 쓴다
+  const R=[],G=[],B=[];
+  for(let y=0;y<h;y+=2)for(let q=0;q<w;q+=2){const k=y*w+q, i=k*4; if(M[k]||d[i]>=60||d[i+2]<d[i+1]-6||d[i+2]>135)continue;
+    if(q>=6&&M[k-6]||q+6<w&&M[k+6]||M[k-6*w]||M[k+6*w]){R.push(d[i]); G.push(d[i+1]); B.push(d[i+2]);}}
+  if(R.length>=60){const mid=a=>a.sort((p,q)=>p-q)[a.length>>1]; SEAFILL.sea=[mid(R),mid(G),mid(B)];}
+  const T=SEAFILL.sea, P=[59,80,112];   // P: 원본 네모의 색
   for(let i=0,k=0;k<M.length;i+=4,k++){
-    if(M[k]){d[i]*=.29; d[i+1]*=.8; d[i+2]*=.66;}
-    else if(d[i+2]-d[i+1]>2&&d[i+2]-d[i]>12&&near(k)){d[i]*=.5; d[i+1]*=.88; d[i+2]*=.8;}   // 테두리에 번진 색
+    if(M[k]){for(let c=0;c<3;c++)d[i+c]=T[c]+(d[i+c]-P[c])*.5;}
+    else if(d[i+2]-d[i+1]>2&&d[i+2]-d[i]>12&&near(k)){const f=Math.max(0,Math.min(1,(d[i+2]-T[2])/Math.max(1,P[2]-T[2])));   // 테두리에 번진 만큼만 뺀다
+      for(let c=0;c<3;c++)d[i+c]-=f*(P[c]-T[c]);}
   }
   x.putImageData(img,0,0); return cv.toDataURL('image/jpeg',.9);
 }
@@ -4125,17 +4133,11 @@ function windMapPaint(){
   if(none)return;   // 하루 반 넘은 예보는 그리지 않는다
   let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
   const f=Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])));
-  const STEP=12, sm=WINDMAP.sm||(WINDMAP.sm=document.createElement('canvas')); sm.width=Math.ceil(size.x/STEP)+1; sm.height=Math.ceil(size.y/STEP)+1;
-  const sc=sm.getContext('2d'), img=sc.createImageData(sm.width,sm.height);
-  const lons=Array.from({length:sm.width},(_,x)=>map.containerPointToLatLng([x*STEP,0]).lng), lats=Array.from({length:sm.height},(_,y)=>map.containerPointToLatLng([0,y*STEP]).lat);   // 지도 그림은 가로=경도, 세로=위도라 줄마다 한 번이면 된다
-  for(let y=0;y<sm.height;y++)for(let x=0;x<sm.width;x++){const w=windMapAt(d,lats[y],lons[x],i,f); if(!w)continue;
-    const rgb=windColor(Math.hypot(w.u,w.v)); const q=(y*sm.width+x)*4; img.data[q]=rgb[0]; img.data[q+1]=rgb[1]; img.data[q+2]=rgb[2]; img.data[q+3]=115;}
-  sc.putImageData(img,0,0); c.imageSmoothingEnabled=true; c.drawImage(sm,-STEP/2,-STEP/2,sm.width*STEP,sm.height*STEP);
   c.font='700 12px sans-serif'; c.textAlign='center'; c.lineCap='round'; c.lineJoin='round';
   for(let y=80;y<size.y;y+=128)for(let x=56;x<size.x;x+=128){const ll=map.containerPointToLatLng([x,y]), w=windMapAt(d,ll.lat,ll.lng,i,f); if(!w)continue;
     const v=Math.hypot(w.u,w.v); c.save(); c.translate(x,y); c.rotate(Math.atan2(w.u,w.v));   // 화살표는 바람이 불어 가는 쪽
     c.beginPath(); c.moveTo(0,11); c.lineTo(0,-11); c.moveTo(-6,-4); c.lineTo(0,-11); c.lineTo(6,-4);
-    c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=4; c.stroke(); c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=2; c.stroke(); c.restore();
+    c.strokeStyle='rgba(0,0,0,.8)'; c.lineWidth=6; c.stroke(); c.strokeStyle=`rgb(${windColor(v).map(Math.round)})`; c.lineWidth=3.5; c.stroke(); c.restore();   // 세기는 화살표 색(범례와 같다). 바탕은 물들이지 않는다(2026-12-31, 사용자 지적)
     c.strokeStyle='rgba(0,0,0,.7)'; c.lineWidth=3; const tx=`바람 ${Math.round(v)}m/s`; c.strokeText(tx,x,y+25); c.fillStyle='#fff'; c.fillText(tx,x,y+25);}
 }
 function windLegend(){const e=$('#windLeg'); e.hidden=!WINDMAP.on; $('#windBar').innerHTML=[2,6,10,14,18].map(v=>`<span style="background:rgb(${windColor(v).map(Math.round)})"></span>`).join('');}
