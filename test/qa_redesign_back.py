@@ -1,4 +1,4 @@
-"""오늘로 돌아가기 단추 · 승부 띠 글자/빗금 · 날씨 한 줄 시험 (2026-12-14)."""
+"""오늘 탭으로 돌아가기 단추 · 승부 띠 글자/빗금 · 날씨 한 줄 시험 (2026-12-14)."""
 import sys
 from pathlib import Path
 src = (Path(__file__).parent / 'qa_redesign_today.py').read_text(encoding='utf-8').split('\nwith sync_playwright() as playwright:')[0]
@@ -21,7 +21,7 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(700)
     geo = page.evaluate("""()=>{const b=document.querySelector('#backToday'),c=document.querySelector('.crosshair').getBoundingClientRect(),r=b.getBoundingClientRect();
       return [b.classList.contains('show'),Math.round(r.left+r.width/2-c.left),Math.round(c.top-(r.top+r.height/2)),Math.round(r.height),Math.round(r.width),b.getAttribute('aria-label'),getComputedStyle(b).visibility]}""")
-    check('B3 250ms 뒤 십자 위 56px에 높이 48 이상·96 이상으로 나타남', geo[0] and abs(geo[1]) <= 6 and abs(geo[2]-56) <= 3 and geo[3] >= 48 and geo[4] >= 96 and geo[5] == '오늘로 돌아가기' and geo[6] == 'visible', geo)
+    check('B3 250ms 뒤 십자 위 56px에 높이 48 이상·96 이상으로 나타남', geo[0] and abs(geo[1]) <= 6 and abs(geo[2]-56) <= 3 and geo[3] >= 48 and geo[4] >= 96 and geo[5] == '오늘 탭으로 돌아가기' and geo[6] == 'visible', geo)
     page.evaluate("_map.fire('movestart')")
     check('B4 지도가 움직이기 시작하면 바로 숨음', not page.locator('#backToday').evaluate("e=>e.classList.contains('show')"))
     page.wait_for_timeout(600)

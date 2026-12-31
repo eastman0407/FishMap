@@ -126,7 +126,7 @@ exec(src+r'''
     fc.value.set_files(tmp); pg.wait_for_timeout(700)
     check('I10b 고른 파일로 기록이 들어오고 시트가 닫힌다',
           len(stored())>0 and not E("document.getElementById('movePanel').classList.contains('show')"), len(stored()))
-    check('I10c 붙여넣기는 파일 대신 붙여넣기로 남아 있다', E("document.getElementById('logPasteSum').textContent")=='파일 대신 붙여넣기')
+    check('I10c 붙여넣기는 기록 표 글 붙여넣기로 남아 있다', E("document.getElementById('logPasteSum').textContent")=='기록 표 글 붙여넣기')
 
     check('I9 스크립트 오류 없음', not errs, errs[:2])
     br.close()

@@ -189,7 +189,7 @@ with sync_playwright() as pw:
     page.clock.set_fixed_time(late + timedelta(minutes=5))
     page.evaluate("()=>{document.activeElement?.blur();document.dispatchEvent(new Event('visibilitychange'));}")
     page.wait_for_timeout(1500)
-    check('F13 앞날을 보던 중 자정이 지나도 고른 날짜와 보던 자리 그대로', page.evaluate('window.__mark') is None and '그날' in tag and page.evaluate("document.querySelector('#vdayTag').hidden") is False and page.locator('#vdayTag').text_content() == tag
+    check('F13 앞날을 보던 중 자정이 지나도 고른 날짜와 보던 자리 그대로', page.evaluate('window.__mark') is None and '보는 중' in tag and page.evaluate("document.querySelector('#vdayTag').hidden") is False and page.locator('#vdayTag').text_content() == tag
           and page.evaluate("__QA.sel()?.name") == '보던 자리', [tag, page.locator('#vdayTag').text_content(), page.evaluate('window.__mark'), page.evaluate("__QA.sel()?.name")])
     page.close()
 
