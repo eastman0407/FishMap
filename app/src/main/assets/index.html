@@ -1851,6 +1851,7 @@ button#todayWinScore:focus-visible{outline:2px solid var(--line-focus);outline-o
 #fishMini{isolation:isolate}   /* 작은 지도의 유속선이 '히트!' 위에 그려지지 않게 */
 .fishStick #fishBite{flex:1;min-width:0;margin:0}
 #fishLeave{flex:1 0 100%;margin:0 0 calc(-1*var(--space-2));text-align:center;color:var(--danger-text);font-weight:800;font-size:calc(var(--fs-title)*var(--fs));line-height:1.3}#fishLeave[hidden]{display:none}
+@media (orientation:landscape) and (max-height:500px){#riseWarn .btns{position:sticky;bottom:calc(-1*var(--space-5) - env(safe-area-inset-bottom));margin-bottom:calc(-1*var(--space-5) - env(safe-area-inset-bottom));padding-bottom:calc(var(--space-5) + env(safe-area-inset-bottom));flex-direction:row;background:inherit}#riseWarn .btns .btn{flex:1}}
 #riseBandS .nwi{white-space:normal;overflow:visible;text-overflow:clip}
 .fishStick #fishTorch{flex:none;width:calc(64px + 8px*var(--fs));margin:0;padding:var(--space-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(var(--fs-caption)*var(--fs));white-space:nowrap}
 .fishStick #fishTorch .fishmapIcon{width:26px;height:26px;margin:0}
@@ -3744,7 +3745,7 @@ function requestReal(){
     const ext=simExtent(), cells=ROMS.plan(view,ext);
     // 화면에 걸치는 칸을 이미 다 받아 두었으면 다시 받지 않음 (조금 움직일 때)
     if(RD.pts.length&&RD.have&&cells.every(c=>RD.have.has(c.key)&&Date.now()-ROMS.mem.get(c.key)?.at<ROMS.mem.get(c.key)?.ttl)){updateBadge();return;}
-    const id=++RD.reqId; RD.loading=true; RD.prog=''; updateBadge(); todayQueue();
+    const id=++RD.reqId; RD.loading=true; RD.prog=''; if(sel)updateUI(); updateBadge(); todayQueue();
     const pad=Math.max(view.n-view.s,view.e-view.w)*0.6;
     let nb={s:view.s-pad,n:view.n+pad,w:view.w-pad,e:view.e+pad};
     if(ext)nb={s:Math.min(nb.s,ext.s-0.03),n:Math.max(nb.n,ext.n+0.03),w:Math.min(nb.w,ext.w-0.03),e:Math.max(nb.e,ext.e+0.03)};
@@ -3795,7 +3796,7 @@ function updateBadge(){
   el.style.cssText=zoomOut||RD.loading||none&&!miss?'background:var(--panel-highlight);color:var(--text);border-color:var(--line)'
     :miss?'background:var(--status-warn-bg);color:var(--status-warn);border-color:var(--line-warning)'
     :'background:var(--status-good-bg);color:var(--status-good);border-color:#1f6b52';
-  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):none&&!miss?'예보 없음':miss&&(RD.empty?none:!RD.pts.length)?'예보 못 받음':RD.failed&&RD.failed.length?`⚠️ ${RD.failed.length}칸 못 받음`:
+  el.textContent=map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?('받는 중'+(RD.prog?' '+RD.prog:'')):none&&!miss?'예보 없음':miss&&(RD.empty?none:!RD.pts.length)?'예보 못 받음':RD.failed&&RD.failed.length?'⚠️ 일부 못 받음':
     (SIM.on?(SIM.done?'항내 추정':simProg()):'실제'); // REQ-69: 상태만 (단계·칸 크기는 진단에)
   // 2026-12-06 (한 줄 규칙): 딱지는 머리 줄 안의 좁은 칩이라 긴 상태가 잘렸다. 넷을 줄였다 —
   //   '실제 예보'→'실제'('샘플'과 한 쌍이 된다) · '확대하면 실제 조류'→'확대 필요' ·
@@ -7169,8 +7170,8 @@ function renderPlanDay(){const R=PLAN.res, d=R&&R.days[PLAN.sel], box=$('#planDa
   const b=R.base, today=tideDay(), k=Math.round((d.d-today)/DAY), now=Date.now(), eve=ms=>ms<d.d?'전날 ':'';
   // 대표 승부시간은 '이번 주 보기'와 같은 함수로 고른다. 따로 고르면 같은 날에 두 화면이 다른 시간을 권한다
   const place={lat:b.la,lng:b.lo}, wc=planWx(b); d.rankedKey=null; const top=weekBest({days:R.days,prev:R.prev,area:sggOf(b.la,b.lo),place,c:{...weekCtx(place),wx:wc.wx,wind:wc.wind}},d,now);
-  const same=w=>top&&w.s===top.win.s, W=d.wins.filter(w=>k>0||w.t>now).sort((x,y)=>(same(y)?1:0)-(same(x)?1:0)||(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=top?d.wins.find(same)||bestWin(d):bestWin(d);
-  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${w.s<d.d+DAY&&w.t>d.d+DAY?'내일 ':''}${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
+  const same=w=>top&&w.s===top.win.s, D=top&&!d.wins.some(same)?[...d.wins,top.win]:d.wins, W=D.filter(w=>k>0||w.t>now).sort((x,y)=>(same(y)?1:0)-(same(x)?1:0)||(y.gold?1:0)-(x.gold?1:0)||x.s-y.s).slice(0,2), bw=top?D.find(same):bestWin(d);
+  const wins=W.map((w,j)=>`<div class="win">${w.gold?SUN_ICON+' ':''}승부 <b>${eve(w.s)}${hhmm(w.s)}–${w.s<d.d+DAY&&w.t>d.d+DAY?(k?'다음 날 ':'내일 '):''}${hhmm(w.t)}</b>${same(w)&&top.score!=null?` <span class="sc">추천 점수 ${top.score}점</span>`:''}<small>${w.x.hi?'만조':'간조'} ${hhmm(w.x.ms)} 앞뒤${w.gold?' · '+w.gold+' 겹침':''}${j===0&&w.s-3600e3>now?`<br><span class="nwi">도착 권장 ${eve(w.s-2*3600e3)}${hhmm(w.s-2*3600e3)}–${hhmm(w.s-3600e3)}</span>`:''}</small></div>`).join('')||'<div class="sub" style="margin-top:var(--space-2)">'+(k>0?'이 날 조석 자료를 아직 못 받았어요':'오늘 남은 승부시간이 없어요')+'</div>';
   const fl=bw?winFlow(bw,b.la,b.lo):null, wd=bw?winWind(bw,wc.wind):null, sea=wd==null?oceanWin(place,bw):null, nth=(d.d+12*3600e3-t0.getTime())/3600000, T=wtV(b.la,b.lo,nth);
     const ch=[...(bw&&(k>0||W.length)?[`${CURRENT_ICON} ${numHtml(fl==null?'유속 예보 없음':fl==='after'?'유속 예보 기간 밖':`유속 예보 최대 ${spdText(fl)}`)}`]:[]),   /* 승부시간이 없으면 유속을 안 본 것이라 '없음'이라 하지 않는다 */
     ...(wd!=null&&(k>0||W.length)?[`${WIND_ICON} ${numHtml(`승부시간 바람 최대 ${wd.toFixed(0)}m/s`)}`]:bw&&(k>0||W.length)?[`${WIND_ICON} ${sea?.wind!=null?numHtml(`앞바다 바람 최대 ${Math.round(sea.wind)}m/s`):wc.wind?.times?.length?'바람 예보 기간 밖':'바람 예보 아직 없음'}`,...(sea?.hs!=null?[`${chartIcon('waves')} ${numHtml(`앞바다 파도 ${hsText(sea.hs)}`)}`]:[])]:[])];   /* 기상청 예보가 없는 날은 10일 예보로 보이고, 그것도 없으면 못 받은 것과 기간 밖을 가른다 */
@@ -7400,7 +7401,8 @@ const LOGK='fishmap.log.v1';
 const LOGBK='fishmap.log.bak.v1', LOGIMP='fishmap.log.imp.v1';
 const jparse=(t,d)=>{try{const v=JSON.parse(t); return v==null?d:v;}catch(e){return d;}};
 function loadLog(){const v=jparse(localStorage.getItem(LOGK),[]);
-  return (Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[])).filter(isRec);}
+  return (Array.isArray(v)?v:(Array.isArray(v.list)?v.list:[])).filter(isRec).map(noStar);}
+const noStar=r=>typeof r.name==='string'&&r.name.startsWith('★ ')?{...r,name:r.name.replace(/^(★ )+/,'')||'자리'}:r;   // 검색 목록의 ★가 이름에 섞여 저장된 것
 const isRec=r=>!!r&&typeof r==='object'&&!Array.isArray(r);   // 한 줄이 깨졌다고 앱 전체가 안 열리지 않게
 const hasPos=r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng);   // 자리가 빠진 기록도 목록에는 남기고, 지도·자리 고르기에서만 뺀다
 const loadLogBak=()=>{const v=jparse(localStorage.getItem(LOGBK),null); return Array.isArray(v)?v.filter(isRec):null;};
@@ -7412,7 +7414,7 @@ const uniqT=a=>{const all=new Set(a.map(r=>r.t)), seen=new Set(); for(const r of
 let logStuck=false;   // 깨진 원본을 옮겨 두지 못했으면 그 위에 새로 쓰지 않는다 (저장 실패로 알린다)
 /* 직접 지운 것에 표시를 남긴다. 계정으로 합칠 때 다른 폰의 것이 지운 기록을 되살리지 않게. 값은 [바뀐 시각, 지움 1·살림 0]이고 늦은 쪽이 이긴다 */
 const GONEK='fishmap.gone.v1', GONE_MAX=2000;
-const goneId=(k,r)=>Number.isFinite(r?.lat)&&Number.isFinite(r?.lng)?[k,r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':'):'';
+const goneId=(k,r)=>Number.isFinite(r?.lat)&&Number.isFinite(r?.lng)?[k,r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':'):k==='fishmap.log.v1'&&r&&(r.lat==null||r.lng==null)&&okT(r.t)?[k,'','',r.t].join(':'):'';
 const goneLoad=()=>{const v=jparse(localStorage.getItem(GONEK),null); return v&&typeof v==='object'&&!Array.isArray(v)?v:{};};
 function gonePut(m){const e=Object.entries(m); try{localStorage.setItem(GONEK,JSON.stringify(e.length>GONE_MAX?Object.fromEntries(e.sort((a,b)=>b[1][0]-a[1][0]).slice(0,GONE_MAX)):m));}catch(x){console.error(x);}}
 function goneNote(k,prev,next){   /* 빠진 것은 지움, 지웠다가 다시 생긴 것은 살림 */
@@ -7421,20 +7423,22 @@ function goneNote(k,prev,next){   /* 빠진 것은 지움, 지웠다가 다시 �
   for(const id of have)if(id&&m[id]?.[1]){m[id]=[now,0]; ch=true;}
   if(ch)gonePut(m);
 }
-const goneSave=(k,a)=>{const prev=jparse(localStorage.getItem(k),[]); localStorage.setItem(k,JSON.stringify(a)); goneNote(k,prev,a);};
+const keyStuck=new Set();   // 깨진 원본을 옮겨 두지 못한 열쇠에는 새로 쓰지 않는다
+const goneSave=(k,a)=>{if(keyStuck.has(k))throw new Error('깨진 원본'); const prev=jparse(localStorage.getItem(k),[]); localStorage.setItem(k,JSON.stringify(a)); goneNote(k,prev,a);};
 const saveLog=a=>{if(logStuck)return false; try{goneSave(LOGK,a); return true;}catch(e){return false;}};
 // 기록 글이 끊겨 통째로 못 읽으면: 원본을 따로 두고, 온전한 줄만 건져 이어 쓴다. 원본이 남아 있는 동안은 짝 없는 사진도 지우지 않는다
 const LOGBROKEN='fishmap.log.broken.v1', LOGBROKEN2='fishmap.log.broken2.v1';   // 처음 깨진 원본은 덮지 않고, 그 뒤로는 마지막 것만 더 둔다
-function logSalvage(t){const out=[], open=[]; let quoted=false, listed=false;
+function logSalvage(t,good=r=>okT(r.t)){const out=[], open=[]; let quoted=false, listed=false;
     // 묶음이 끊겼어도 안쪽의 온전한 기록(시각이 있는 줄)은 건진다
   for(let i=0;i<t.length;i++){const c=t[i]; if(quoted){if(c==='\\')i++; else if(c==='"')quoted=false; continue;}
     if(c==='"'){if(open.length===1){const key=/^"(list|bak)"\s*:/.exec(t.slice(i,i+40))?.[1]; if(key==='list')listed=true; else if(key==='bak'&&listed)break;} quoted=true;}   // 옛 묶음의 사본(bak)은 목록과 겹치므로 뺀다. 메모 속의 같은 글자는 열쇠가 아니다
     else if(c==='{')open.push(i);
-    else if(c==='}'&&open.length){const s=t.slice(open.pop(),i+1), r=s.length<20000?jparse(s,null):null; if(isRec(r)&&okT(r.t))out.push(r);}}
+    else if(c==='}'&&open.length){const s=t.slice(open.pop(),i+1), r=s.length<20000?jparse(s,null):null; if(isRec(r)&&good(r))out.push(r);}}
   return out;}
 (()=>{let t=null; try{t=localStorage.getItem(LOGK); if(!t)return; JSON.parse(t); return;}catch(e){} if(!t)return;
   const a=logSalvage(t);
   try{localStorage.setItem(localStorage.getItem(LOGBROKEN)==null?LOGBROKEN:LOGBROKEN2,t);}catch(e){logStuck=true; return;}   // 원본을 옮겨 두지 못하면 건드리지 않는다
+  setPref('logLost','1');   // 계정에 온전한 기록이 있으면 덮지 말고 먼저 합친다
   if(saveLog(a))setTimeout(()=>toast(`기록이 깨져 있었어요\n읽을 수 있는 ${a.length}건을 되살렸어요\n원본은 따로 남겨 두었어요`,6000),1500);})();
 // 혹시 {list,bak} 모양이 들어 있으면 시작할 때 한 번 배열로 펴 둔다.
 // 그 모양이 남아 있으면 설정의 백업 복원이 '저장 위치 자료가 올바르지 않아요'로 막힌다.
@@ -7633,13 +7637,15 @@ function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=
   r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파도 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 // ── 기록 사진: 원본은 저장하지 않고 작은 썸네일(긴 변 160px, 약 10KB 이하)만 따로 둔다. 파일 저장·백업에는 '사진 있음' 표시만 나간다
 const PHK='fishmap.logph.v1', PH_MAX=200, PH_BYTES=2e6;
+let phFull=false;   // 방금 못 넣은 까닭이 앱의 사진 자리(200장·2MB)인가
+const phWhy=(d,gap=' · ')=>!d?'이 사진은 읽지 못했어요'+gap+'다른 사진을 골라 주세요':phFull?`기록 사진 자리가 꽉 찼어요(${Object.values(phLoad()).filter(Boolean).length}장)`+gap+'안 쓰는 사진을 지우면 넣을 수 있어요':'사진을 저장하지 못했어요'+gap+'폰 저장 공간을 확인해 주세요';
 const phLoad=()=>{const m=jparse(localStorage.getItem(PHK),{}); return m&&typeof m==='object'&&!Array.isArray(m)?m:{};};
 const phGet=(m,r)=>{const k=logKey(r); return k in m?m[k]:m[String(r.t)];};
 function phSet(r,d){const m=phLoad(), shared=[...loadLog(),...(loadLogBak()||[])].some(q=>q.t===r.t&&logKey(q)!==logKey(r)); // 예전 시각 열쇠를 같이 쓰는 기록이 있으면 지우지 않는다
   if(!shared)delete m[String(r.t)]; if(d)m[logKey(r)]=d; else if(shared&&m[String(r.t)])m[logKey(r)]=''; else delete m[logKey(r)];
   const full=()=>Object.keys(m).length>PH_MAX||JSON.stringify(m).length>PH_BYTES;
   if(full()){const keep=new Set([r,...loadLog(),...(loadLogBak()||[]),...(logGoneLive()?logGone.list.map(g=>g.r):[])].flatMap(q=>[String(q.t),logKey(q)])), lost=phLost(); for(const k of Object.keys(m))if(!keep.has(k)&&!phInLost(lost,k))delete m[k];}
-  if(full())return false;
+  phFull=full(); if(phFull)return false;
   try{localStorage.setItem(PHK,JSON.stringify(m)); return true;}catch(e){return false;}}
 // 보기용 사진(긴 변 1280px)은 이 폰에만 둔다. 열쇠가 작은 그림의 내용이라 기록의 시각이 바뀌거나 지웠다 되돌려도 다른 사진과 섞이지 않는다 (2026-12-28)
 const PHBIG={db:null,MAX:60e6,PX:1280,keep:864e5};
@@ -7859,7 +7865,7 @@ function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySe
   if(g)r.gear=g; else delete r.gear; if(lure!=null)r.lure=lure; else delete r.lure; if(bc)r.bc=bc; else delete r.bc;
   const phPrev=phGet(phLoad(),r);
   if(li._ph===null)delete r.ph0;   // 사진을 일부러 지웠으면 '사진이 있었다'는 표시도 지운다
-  if(li._ph!==undefined&&!phSet(r,li._ph)){err.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
+  if(li._ph!==undefined&&!phSet(r,li._ph)){err.textContent=phWhy(li._ph); err.hidden=false; return;}
   if(!saveLog(a)){if(li._ph!==undefined)phSet(r,phPrev); err.textContent='저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
   li._ph=undefined; li.classList.remove('editing'); drawLogPins(); haptic('tick'); if(loadLogBak())setPref('logImpEdit','1'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toastBg('저장했어요');}
 const satTiles=(lat,lng,z)=>{const n=2**z, x=(lng+180)/360*n, s=Math.sin(lat*Math.PI/180), y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n, tx=Math.floor(x), ty=Math.floor(y), ox=80-(x-tx)*256-256, oy=80-(y-ty)*256-256; let h='';
@@ -7985,12 +7991,12 @@ function photoSave(more){const err=$('#photoErr'), fail=m=>{err.textContent=m; e
   a.push(rec); a.sort((x,y)=>y.t-x.t); if(!saveLog(a))return fail('저장하지 못했어요 · 폰 저장 공간을 확인해 주세요');
   PHOTO_ST.last=pv==='gps'?null:{pv,lat,lng,d:new Date(t).toDateString(),name:($('#photoName').value||'').trim()};   // 같은 날 여러 장: 위치 없는 다음 사진에 미리 골라 둔다
   const man=PHOTO_ST.manual, phOk=(man||!PHOTO_ST.bad)&&(!PHOTO_ST.thumb||phSet(rec,PHOTO_ST.thumb)); if(!phOk)PHOTO_ST.noPic=(PHOTO_ST.noPic||0)+1; haptic('tick'); renderLog(); drawLogPins(); if(fishSession)renderFish();
-  photoDone(true,phOk?(man?'기록을 넣었어요':'사진 기록을 넣었어요'):'기록은 넣었어요\n사진은 저장하지 못했어요\n저장 공간을 확인해 주세요',phOk?2500:5000); logBackfill();}
+  photoDone(true,phOk?(man?'기록을 넣었어요':'사진 기록을 넣었어요'):'기록은 넣었어요\n'+phWhy(PHOTO_ST.thumb,'\n'),phOk?2500:5000); logBackfill();}
 // 먼저 누른 입질에 사진을 붙인다. 이미 적힌 것은 두고 빈 칸만 채운다
 $('#photoAttach').onclick=()=>{const a=loadLog(), r=a.find(q=>q.t===PHOTO_ST.near), err=$('#photoErr'); if(!r||!PHOTO_ST.thumb){photoDupHide();return;}
   const lure=normLure($('#pL').value), put={fish:($('#photoFish').value||'').trim(),memo:($('#photoMemo').value||'').trim(),way:wayOk($('#photoWayV')?.value),gear:normGear($('#pG').value),bc:normColor($('#pC').value),lure};
   for(const [k,v] of Object.entries(put))if(v!=null&&v!==''&&(r[k]==null||r[k]===''))r[k]=v;
-  if(!phSet(r,PHOTO_ST.thumb)){err.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; return;}
+  if(!phSet(r,PHOTO_ST.thumb)){err.textContent=phWhy(PHOTO_ST.thumb); return;}
   if(!saveLog(a)){phSet(r,null); err.textContent='저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; return;}
   haptic('tick'); renderLog(); drawLogPins(); photoDone(true,`${hhmm(r.t)} 기록에 사진을 붙였어요`);};
 $('#photoMore').onclick=()=>photoSave(true);
@@ -8202,8 +8208,11 @@ let impN=0;   // 읽는 사이 창을 닫거나 다른 파일을 고르면 앞 �
 $('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.value='';
   if(!f)return; const rd=new FileReader(), n=++impN, live=()=>n===impN&&$('#movePanel').classList.contains('show');
   rd.onerror=()=>{if(live())toast('파일을 읽지 못했어요');};
-  rd.onload=()=>{if(live())logImportText(String(rd.result||''));};
-  rd.readAsText(f,'utf-8');};
+  rd.onload=()=>{if(live())logImportText(csvDecode(rd.result));};
+  rd.readAsArrayBuffer(f);};
+function csvDecode(b){try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){}
+  try{const t=new TextDecoder('euc-kr').decode(b); if(/^"?날짜"?,/.test(t))return t;}catch(e){}   // 한글 엑셀의 'CSV(쉼표로 분리)'
+  return new TextDecoder().decode(b);}
 $('#logPaste').onclick=()=>logImportText($('#logPasteBox').value);
 // 웹판에서는 파일을 고를 수 있으니 붙여넣기는 '또 다른 길'이라고 적는다
 {const sm=$('#logPasteSum'); if(sm)sm.textContent='파일 대신 붙여넣기';}
@@ -8224,8 +8233,8 @@ $('#logList').addEventListener('change',async e=>{const inp=e.target.closest('[d
   const save=li.querySelector('[data-esave]'), n=li._phN=(li._phN||0)+1; if(save)save.disabled=true;
   const d=await makeThumb(f); if(n!==li._phN)return; if(save)save.disabled=false;
   const at=li.isConnected?li:document.querySelector(`#logList>li.editing[data-t="${r.t}"]`); if(!at||at!==li&&at._phN)return;   // 기다리는 사이 목록을 다시 그렸으면 새 카드에 붙인다
-  if(at!==li){if(d){at._ph=d; at.querySelector('[data-phpick]').textContent='사진 바꾸기';} else{const e2=at.querySelector('.eErr'); e2.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; e2.hidden=false;} return;}
-  if(!d){err.textContent='사진을 저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
+  if(at!==li){if(d){at._ph=d; at.querySelector('[data-phpick]').textContent='사진 바꾸기';} else{const e2=at.querySelector('.eErr'); e2.textContent=phWhy(null); e2.hidden=false;} return;}
+  if(!d){err.textContent=phWhy(null); err.hidden=false; return;}
   err.hidden=true; li._ph=d; li.querySelector('[data-phpick]').textContent='사진 바꾸기';});
 $('#phViewClose').onclick=phViewShut; $('#phView').addEventListener('click',e=>{if(e.target.id==='phView')phViewShut();});
 // 히트와 쉬어간 날을 연달아 지우면 되돌리기 단추가 하나로 바뀌므로, 단추가 떠 있는 동안 지운 것은 두 종류 모두 한 묶음으로 되돌린다
@@ -8455,7 +8464,7 @@ function recDayOpts(){const was=+$('#recDay').selectedOptions[0]?.dataset.d, d0=
 function recDaySync(){const d=+$('#recDay').options[0]?.dataset.d; if(d&&d!==tideDay())recDayOpts();}
 setInterval(recDaySync,15000);
 async function recInit(){
-  const d=await recLoad(); if(!d){$('#recSub').textContent='행정구역 자료를 못 읽었어요';return;}
+  const d=await recLoad(); if(!d){$('#recSub').textContent='지역 목록을 읽지 못했어요';return;}
   recDayOpts();
   if(!$('#recSido').options.length){const ss=[...new Set(d.map(r=>r.s))];
     $('#recSido').innerHTML=ss.map(x=>`<option>${x}</option>`).join('');
@@ -8783,7 +8792,7 @@ function renderRecCards(ul,R,P){
       c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small>점</small><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
       +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
-      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.s>=R.day0+DAY?'내일 ':''}${hhmm(w.s)}–${!R.later&&w.s<R.day0+DAY&&w.t>R.day0+DAY?'내일 ':''}${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
+      +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.s>=R.day0+DAY?(R.day0===tideDay()?'내일 ':'다음 날 '):''}${hhmm(w.s)}–${!R.later&&w.s<R.day0+DAY&&w.t>R.day0+DAY?(R.day0===tideDay()?'내일 ':'다음 날 '):''}${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
       +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
 }
 function recRender(ul,R){
@@ -8833,7 +8842,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${recNameMarkup(c,sg)}</span><span class="co pp-score">${c.noflow?'유속 예보가 없어 점수를 내지 않았어요':`예보 기준 <b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b>`}</span></span><button class="star" data-a="fav" aria-label="저장한 자리"></button><button class="x" data-a="x" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>`
     +`<div class="cardSafety pp-ban" role="status"></div>`
     +`<div class="pointMetrics">`
-    +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부시간</div><b class="pointValue">${hhmm(w.s)}–${hhmm(w.t)}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
+    +(w?`<div class="pointMetric"><div class="lb">${chartIcon('clock')} 승부시간</div><b class="pointValue">${todayWinTime(w,Math.max(new Date(w.s).setHours(0,0,0,0),tideDay()))}</b><div class="pointMeta">${bdgHtml(winBadge(w))}</div></div>`:'')
     +`<div class="pointMetric"><div class="lb">유속 예보</div><b class="pointValue" data-spd>${c.best?spdText(c.best.sp):'—'}</b><div class="pointMeta">${c.best?`<span class="tag ${spC}">${spT}</span>`:''} <span class="wt" id="ppTemp">${wtText(c.la,c.lo,thW)}</span></div></div></div>`
     +(w?(()=>{const b=winBadge(w), same=new Date(w.s).toDateString()===new Date().toDateString(); return `<div class="pointMeta pp-meta">${same?'':dstr(w.ms)+' '}${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}<span class="ppDur"> 앞뒤 ${winDur((w.t-w.s)/120000)}</span>${c.best?.st?` <span class="nwi">· ${escH(c.best.st)} 기준</span>`:''}${b.end?` <span class="nwi">· ${b.end}</span>`:''}</div>`;})():c.best?'<div class="pointMeta pp-meta">조석 예보가 없어 승부시간은 비웠어요</div>':'')
     +(sub?`<div class="pp-l q pp-kind">${numHtml(sub)}</div>`:'')
@@ -8883,7 +8892,7 @@ function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(
 const recCond=()=>[recBasis(),pref('recKm','5'),$('#recSgg').value,$('#recDong').value,$('#recDay').value,recBasis()==='pt'?(recFrom()?recFrom().la+','+recFrom().lo:sel?sel.lat+','+sel.lng:''):''].join('|');
 async function recRun(Qin,day0In){
   if(REC.busy){toast('계산 중이에요 · 끝나면 다시 눌러 주세요');return;} await recLoad();
-  if(!CONF.realData){$('#recSub').textContent='공공데이터 키를 ⚙️ 설정에 넣어야 유속으로 추천할 수 있어요';return;}
+  if(!CONF.realData){$('#recSub').textContent='추천하려면 키가 필요해요. 설정 › 예보 연결에서 넣어 주세요';return;}
   const Q=Qin||recQ(); if(Q.err){$('#recSub').textContent=Q.err; toast(Q.err,2500); return null;}
   if(!Qin)recDaySync();
   const di=Qin?0:(+$('#recDay').value||0), day0=day0In??tideDay()+di*DAY;
@@ -8918,7 +8927,7 @@ function nowRecQ(){
 const patKey=()=>{const P=scorePattern(); return P?.ready?[P.spR?.map(v=>v.toFixed(2)),P.hR?.slice(0,2)].join('_'):'';};   // 점수에 들어가는 값만: 기록을 고쳐 이 값이 달라졌을 때만 다시 계산한다
 const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,patOn()?'p'+wayOk(pref('fishWay',''))+patKey():''].join('|');
 // 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
-const todayStale=R=>!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.t<=Date.now());   // 보여 주던 구간이 끝나면 남은 시간으로 다시 고른다
+const todayStale=R=>!(Date.now()-(R?.keptAt||0)<TIDE_PART)&&(!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.t<=Date.now()));   // 보여 주던 구간이 끝나면 남은 시간으로 다시 고른다
 async function todayRun(request=NOWREC.request){
   if(!CONF.realData||!request)return;
   if(REC.busy){REC.todayQ=true;return;}
@@ -8926,7 +8935,7 @@ async function todayRun(request=NOWREC.request){
   const old=REC.todayKey===key?REC.today:null;
   if(old&&!todayStale(old))return;
   REC.busy=true; recBtn(); REC.todayKey=key; REC.today=old; REC.ovMsg='';
-  const kept=()=>{if(!old?.pick?.length)return false; old.at=Date.now(); return true;};   // 다시 만들다 실패하면 보이던 추천을 지우지 않는다
+  const kept=()=>{if(!old?.pick?.length)return false; old.at=old.keptAt=Date.now(); return true;};   // 다시 만들다 실패하면 보이던 추천을 지우지 않는다
   try{const R=await recArea(Q,day0,m=>{REC.ovMsg=m; const st=$('#nowRec .more span'); if(NOWREC.request?.key===key&&st?.querySelector('.mwv'))st.innerHTML=MWAVE+'오늘 추천 계산 중 · '+recStep(m);},true); R.at=Date.now(); if(R.pick?.length||!kept())REC.today=R; nowRecRender();}
   catch(e){if(!kept())REC.today={err:'추천을 못 만들었어요 — '+errText(e)}; nowRecRender();}
   finally{REC.busy=false; recBtn(); if(REC.todayQ){REC.todayQ=false;todayRun();}}
@@ -9569,7 +9578,7 @@ $('#fcNav').onclick=e=>{e.stopPropagation(); if(!sel)return; const d=fcDest(); n
 // U-11 ②: 상태창 [⭐ 주변 추천] → 이 자리 반경 5km(걸친 시·군·구 계산 후 거리로 거름) → 반경 점선 원 + 핀, 알림 + 목록 ›
 async function nearRecFrom(la,lo){ if(!CONF.realData){toast('추천을 받으려면 키가 필요해요\n설정 › 예보 연결에서 넣어 주세요',3000);return;}
   const Q={type:'radius',la,lo,km:5,b:'pt',label:'찍은 자리 주변 5km'}; setPref('recBasis','pt'); setPref('recKm','5'); pointView('none');
-  const k=VDAY.k||Math.max(0,Math.floor(tMin/1440)); const R=await recRun(Q,k?tideDay()+k*DAY:undefined); if(!R)return;   /* 지도에서 보던 날짜로 */ if(R.err){toast(R.err,3500);return;}
+  const day=new Date(t0.getTime()+tMin*60000).setHours(0,0,0,0), R=await recRun(Q,day>tideDay()?day:undefined); if(!R)return;   /* 지도에서 보던 날짜로 */ if(R.err){toast(R.err,3500);return;}
   if(!R.pick.length){toast('주변에서 추천할 자리를 찾지 못했어요',3500);return;}
   showRecPins(true);
   const bounds=L.latLngBounds(R.pick.map(c=>[c.la,c.lo]));
@@ -9722,7 +9731,7 @@ function pointSource(v){
   if(!CONF.realData)return '샘플';
   if(v?.pend)return '유속 계산 중';
   if(!v)return RD.loading?'유속 예보 받는 중':'유속 자료 없음';
-  return (RD.staleMin?'저장된 예보':'조류 예보')+(v.est?' · 추정 포함':'');
+  return (RD.staleMin?'저장된 예보':'유속 예보')+(v.est?' · 추정 포함':'');
 }
 function updatePointDataStatus(v){
   // r40: 평소(정상 예보)에는 숨기고 추정·저장본·계산 중·자료 없음·샘플일 때만 한 줄. 자세한 출처는 '자리 정보'에.
@@ -9789,7 +9798,7 @@ function mapNowLine(){
   nx.innerHTML=ns!=null?` · 다음 정조 <b>${(Math.floor(ns/1440)!==Math.floor(tMin/1440)?dayTag(ns)+' ':'')+fmt(ns)}</b>`:'';
   st.hidden=!!v?.pend;
   el.classList.toggle('pending',st.hidden);
-  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':flowNoneAt(at)?'유속 예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대하면 유속이 나와요':RD.loading?'유속 받는 중':RD.failed?.includes(ROMS.plan({s:at.lat,n:at.lat,w:at.lng,e:at.lng},null)[0]?.key)?'유속을 못 받았어요':'유속 예보 없음';} return;}
+  if(!v){el.textContent='—'; st.className='tag s'; {const c=map.getCenter(), at=sel||{lat:c.lat,lng:c.lng}; st.textContent=!CONF.realData?'샘플':tMin>flowEnd()+60?'유속 예보 기간 밖':flowNoneAt(at)?'유속 예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대하면 유속이 나와요':RD.loading?'유속 받는 중':RD.failed?.includes(ROMS.plan({s:at.lat,n:at.lat,w:at.lng,e:at.lng},null)[0]?.key)?'유속을 못 받았어요':'유속 예보 없음';} return;}
   if(v.pend){el.textContent='유속 계산 중…'; return;}
   if(v.stuck){el.textContent='—'; st.className='tag s'; st.textContent=STUCK_TEXT; nx.innerHTML=''; return;}
   const sp=Math.hypot(v.vE,v.vN);
@@ -9837,8 +9846,8 @@ function updateUI(){
     const cell=(t,v,icon='')=>`<div><i>${icon?icon+' ':''}${numHtml(t)}</i><span>${v}</span></div>`; // 칸이 스스로 data-sst를 달던 길(U-18)은 끝났다 — 아래 줄이 그 일을 한다
     // 수온이 맨 앞 칸이다 — 위성 수온이 있던 자리가 아니라. 물을 고르는 사람이 유속 다음으로 보는 값이다.
     // r40: 수온·바람은 그래프 위 두 칸 칩(에깅 판단에 바로 필요), 조류 지점·달·수온 경계는 '자리 정보' 안.
-    const wtTxt=TEMP_ICON+' '+(wt?`수온 `+numHtml(`${wt.v.toFixed(1)}℃`):'수온 정보 없음');
-    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):'바람 정보 없음');
+    const wtTxt=TEMP_ICON+' '+(wt?`수온 `+numHtml(`${wt.v.toFixed(1)}℃`):tMin>flowEnd()+60?'수온 예보 기간 밖':'수온 정보 없음');
+    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):WIND.data?.times?.length&&wxNear(WIND.data,sel.lat,sel.lng)?'바람 예보 기간 밖':'바람 정보 없음');
     $('#detailChips').innerHTML=`<div class="infoChip" id="chipTemp">${wtTxt}</div><div class="infoChip" id="chipWind">${wsTxt}</div>`;
     const cells=[...cf?[cell('가까운 유속 관측점',numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`,chartIcon('pin'))]:[],
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x).replace(/^([^\n]*)(\n[^—]*?)? — (.*)$/,'$1 · $3$2')).replace(/\n/g,' · '),chartIcon('moon'))];
@@ -9850,7 +9859,7 @@ function updateUI(){
   //   그게 이 자리 값인지 빌린 값인지 읽는 사람이 가를 수 없었다. #detailNear도 이 글을 그대로 쓴다.
   $('#iNear').textContent=nf?(nf.k==='sea'?`${nf.dir} ${nf.m}m 앞바다 값`:'(바깥 바다 예보)'):''; $('#iNear').style.display=nf?'':'none';
   updatePointDataStatus(v);
-  if(!v){['#iDir','#iState'].forEach(q=>$(q).textContent=''); ['#iSpeed','#iSlack'].forEach(q=>$(q).textContent=RD.loading?'받는 중':'예보 없음');
+  if(!v){['#iDir','#iState'].forEach(q=>$(q).textContent=''); const why=tMin>flowEnd()+60?'예보 기간 밖':flowNoneAt(sel)?'예보 없음':map.getZoom()<REAL_MIN_ZOOM?'확대 필요':RD.loading?'받는 중':RD.failed?.includes(ROMS.plan({s:sel.lat,n:sel.lat,w:sel.lng,e:sel.lng},null)[0]?.key)?'못 받음':'예보 없음'; ['#iSpeed','#iSlack'].forEach(q=>$(q).textContent=why);
     setSlackIn(null); $('#iTide').innerHTML=tideSummary(); renderDetailValues(); $('#fcTide').innerHTML=tideShort(); drawTide(); fcPlace(); return;}
   // U-38 (build-52): ⚓ 계산이 덜 끝난 값(덜 된 결과·다른 단계 대략 값)은 숫자 대신 '계산 중', 끝나면 숫자 + ✓ 0.6초. ROMS·조류예보 값은 바로 표시
   const sk=selKey();
@@ -10056,7 +10065,7 @@ function srchSync(){document.body.classList.toggle('srchOpen',res.style.display=
 $('#q').addEventListener('focus',srchSync);$('#q').addEventListener('blur',()=>setTimeout(srchSync,0));
 function item(name,sub,lat,lng,spot=''){
   const attr=t=>escH(t).replace(/"/g,'&quot;');
-  return `<div role="button" tabindex="0" data-lat="${Number(lat)}" data-lng="${Number(lng)}" data-name="${attr(name)}" data-spot="${attr(spot)}">${escH(name)}${sub?`<small>${escH(sub)}</small>`:''}</div>`;
+  return `<div role="button" tabindex="0" data-lat="${Number(lat)}" data-lng="${Number(lng)}" data-name="${attr(name.replace(/^★ /,''))}" data-spot="${attr(spot)}">${escH(name)}${sub?`<small>${escH(sub)}</small>`:''}</div>`;
 }
 res.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('div[data-lat]')){e.preventDefault(); e.target.click();}});
 res.addEventListener('click',e=>{
@@ -10111,7 +10120,7 @@ async function searchLocal(q,seq,typing){
   const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(matchesSpecies)));
   const local=SPOTS.filter(s=>norm(s[0]).includes(term));
   // 가까운 곳부터 (내 위치, 없으면 지도 가운데 기준) · 거리도 함께 적는다 (2026-12-29)
-  const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<1000?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
+  const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<995?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
   matches.sort((a,b)=>far(a)-far(b)); species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
   let html=matches.length?'<div class="hd">낚시 자리</div>'+matches.map(p=>item(p.name,p.kind+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
   const mine=loadFavs().filter(f=>norm(f.name||'').includes(term)); if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
@@ -10228,7 +10237,7 @@ function bakOpenWith(text){$('#setBtn').click(); $('#grpBak').open=true; $('#bak
 async function shareIn(text,choice=null){
   const file=text.startsWith(SHARE_FILE); if(file)text=text.slice(SHARE_FILE.length);
   if(isBak(text)){bakOpenWith(text); return;}
-  if([FAV_PREFIX,FAV_PREFIX_OLD].some(P=>text.includes(P))){$('#favBtn').click(); $('#favImportBox').style.display='block'; $('#favImportText').value=text.trim(); $('#favImport').scrollIntoView({block:'center'}); toast('가져오기를 누르면 자리를 넣어요',4000); return;}
+  if([FAV_PREFIX,FAV_PREFIX_OLD].some(P=>text.includes(P))){$('#favBtn').click(); $('#favImportBox').style.display='block'; $('#favImportText').value=text.trim(); $('#favImport').scrollIntoView({block:'center'}); toast('추가하기를 누르면 자리를 넣어요',4000); return;}
   if(file&&/^\uFEFF?"?날짜"?,"?시각"?,/.test(text)){logImportText(text); return;}   // '기록만 표로 내보내기'로 만든 파일을 공유로 받음
   if(file){let y=null; try{y=xferParse(text);}catch(e){toast(bakErr(e),'실패'); return;} if(y){xferAsk(y); return;}   /* 옮기기 글이 길어 파일로 온 것 */
     toast(text?'바다흐름지도에서 만든 파일이 아니에요':'파일을 읽지 못했어요\n다시 보내 주세요','실패'); return;}
@@ -10270,7 +10279,13 @@ $('#shTest').onclick=async()=>{const out=$('#tbOut'), t=$('#shTestIn').value.tri
 
 // ================= 즐겨찾기 =================
 const FK='fishmap.favs.v1'; let favLayer=L.layerGroup().addTo(map);
-function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)).map(f=>f.name==null||typeof f.name==='string'?f:{...f,name:'자리'}):[];}catch(e){return [];}}
+function loadFavs(){try{const a=JSON.parse(localStorage.getItem(FK)||'[]'); return Array.isArray(a)?a.filter(f=>f&&f.lat!=null&&f.lng!=null&&Number.isFinite(+f.lat)&&Number.isFinite(+f.lng)).map(f=>f.name==null||typeof f.name==='string'?noStar(f):{...f,name:'자리'}):[];}catch(e){return [];}}
+(()=>{const said=[], pos=r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng);
+  for(const [k,good,what,unit] of [[FK,pos,'저장한 자리가','곳'],['fishmap.rest.v1',r=>pos(r)&&okT(r.t),'쉬어간 날이','건'],['fishmap.floors.v1',r=>pos(r)&&okT(r.t),'바닥 수심이','곳']]){
+    let t=null; try{t=localStorage.getItem(k); if(!t)continue; JSON.parse(t); continue;}catch(e){} if(!t)continue;
+    const a=logSalvage(t,good), keep=k.replace('.v1','.broken.v1');
+    try{if(localStorage.getItem(keep)==null)localStorage.setItem(keep,t); localStorage.setItem(k,JSON.stringify(a)); setPref('logLost','1'); said.push(`${what} 깨져 있었어요\n읽을 수 있는 ${a.length}${unit}을 되살렸어요`);}catch(e){keyStuck.add(k);}}
+  if(said.length)setTimeout(()=>toast(said.join('\n'),6000),localStorage.getItem(LOGBROKEN)==null?1500:8000);})();
 function saveFavs(a){try{goneSave(FK,a);}catch(e){toast('이 환경에선 저장이 안 돼요');return false;}drawFavPins();return true;}
 function findFav(la,lo){return loadFavs().find(f=>Math.abs(f.lat-la)<1e-4&&Math.abs(f.lng-lo)<1e-4);}
 function drawFavPins(){favLayer.clearLayers();loadFavs().forEach(f=>{const pin=L.marker([f.lat,f.lng],{icon:L.divIcon({className:'',html:'<div class="favpin"><svg class="fishmapIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg></div>',iconSize:[20,20],iconAnchor:[10,10]})})
@@ -10514,8 +10529,8 @@ function compareView(rows,at){
   const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed,displaySpeed(x.speed)<1?2:undefined)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
-  line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':'자료 없음'));
-  line('파도',...[A,B].map(x=>x.wx?.wav!=null?x.wx.wav.toFixed(1)+' m':'자료 없음'));
+  line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':x.wxNo||'자료 없음'));
+  line('파도',...[A,B].map(x=>x.wx?.wav!=null?x.wx.wav.toFixed(1)+' m':x.wxNo||'자료 없음'));
   const scored=same&&A.sc&&B.sc;
   if(scored){
     line('이 자리 점수',String(A.sc.score),String(B.sc.score),'cmpScore');
@@ -10567,7 +10582,7 @@ async function openComparison(retry){
   if(!retry)box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot({...p,name:loadFavs().find(f=>f.lat===p.lat&&f.lng===p.lng)?.name||p.name},at)));
-    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null; const T=wx[i].wx?.times, W=wx[i].wx?.wsp, j=T?T.findIndex(t=>t>=at):-1; if(r.wx&&j>0&&W?.[j]!=null&&W[j-1]!=null)r.wx={...r.wx,wsp:W[j-1]+(W[j]-W[j-1])*(at-T[j-1])/(T[j]-T[j-1])};});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
+    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null; r.wxNo=!CONF.realData||r.wx?'자료 없음':wx[i].wx?.times?.length?'예보 기간 밖':'못 받음'; const T=wx[i].wx?.times, W=wx[i].wx?.wsp, j=T?T.findIndex(t=>t>=at):-1; if(r.wx&&j>0&&W?.[j]!=null&&W[j-1]!=null)r.wx={...r.wx,wsp:W[j-1]+(W[j]-W[j-1])*(at-T[j-1])/(T[j]-T[j-1])};});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(wx,rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
       for(const [i,r] of rows.entries())r.sc=await compareScore(r,both||w[i].rain?.obs!=null?w[i]:null);}
@@ -10634,7 +10649,8 @@ function bakRead(txt){
   for(const k of BAK_LS){
     if(!Object.hasOwn(o.ls||{},k))continue;
     const items=JSON.parse(o.ls[k]);
-    if(!Array.isArray(items)||items.some(r=>!r||!Number.isFinite(r.lat)||!Number.isFinite(r.lng)||Math.abs(r.lat)>90||Math.abs(r.lng)>180))throw new Error('저장 위치 자료가 올바르지 않아요');
+    const bare=r=>k==='fishmap.log.v1'&&isRec(r)&&(r.lat==null||r.lng==null);
+    if(!Array.isArray(items)||items.some(r=>!r||!bare(r)&&(!Number.isFinite(r.lat)||!Number.isFinite(r.lng)||Math.abs(r.lat)>90||Math.abs(r.lng)>180)))throw new Error('저장 위치 자료가 올바르지 않아요');
     if(/\.(log|rest|floors)\./.test(k)){if(items.some(r=>!okT(r.t)))throw new Error('기록 시각이 올바르지 않아요'); items.forEach(bakClean); uniqT(items);}
     else for(const r of items)for(const f of ['name','memo'])if(r[f]!=null&&typeof r[f]!=='string')r[f]=String(r[f]);
     records.set(k,items);
@@ -10653,7 +10669,7 @@ function bakApply(data,mode,keys=false,sync=false){
   for(const [k,items] of records){
     if(mode==='교체'){changes.set(k,items);continue;}
     const previous=JSON.parse(localStorage.getItem(k)||'[]');
-    const id=r=>[r.lat.toFixed(5),r.lng.toFixed(5),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':');
+    const at=v=>v==null?'':(+v).toFixed(5), id=r=>[at(r.lat),at(r.lng),k==='fishmap.favs.v1'?'':r.t??r.saved].join(':');
     const unique=new Map(previous.filter(r=>alive(k,r)).map(r=>[id(r),r]));
     for(const r of items){const q=unique.get(id(r)); if(q&&k==='fishmap.log.v1'&&(q.src||'')===(r.src||''))for(const f of ['dz','fl'])if(q[f]==null&&Number.isFinite(r[f]))q[f]=r[f];}
     for(const r of items)if(alive(k,r)&&!unique.has(id(r))&&!(k==='fishmap.favs.v1'&&[...unique.values()].some(q=>Math.abs(q.lat-r.lat)<1e-4&&Math.abs(q.lng-r.lng)<1e-4)))unique.set(id(r),r);
@@ -10803,13 +10819,16 @@ function acctSync(how){
         const row=(await acctFetch('/rest/v1/backups?select=data,rev',{token:s.at}))?.[0];
         if(acctGet()?.uid!==s.uid)return;
         if(other)gonePut({});   /* 다른 계정에서 지운 표시는 넘기지 않는다(처음 올릴 때도) */
+        if(logStuck||keyStuck.size)throw new Error('기록을 읽지 못했어요');
+        const fresh=!row||row.rev!==s.rev||pref('acctOwner','').trim()!==s.uid, lost=!!row&&(pref('logLost','')==='1'||BAK_LS.some(k=>(row.data?.ls?.[k]||'[]')!=='[]'&&localStorage.getItem(k)==null));   // 폰의 기록만 깨지거나 사라졌다
         let merged=false, local=acctData();
-        if(row&&(row.rev!==s.rev||pref('acctOwner','').trim()!==s.uid)){
+        if(row&&(fresh||lost)){
           // 다른 폰이 올린 것이 있다. 합치면 화면을 다시 불러오므로, 뒤에서 올릴 때나 낚시 중에는 미룬다
           if(how==='auto'||(how==='open'&&(fishSession||document.querySelector('.panel.show')||document.body.dataset.main==='record')))return;
           const before=acctHash(local);
           const got=bakRead(JSON.stringify(row.data)); if(pref('fontScale','')&&got.prefs)delete got.prefs.fontScale;   /* 글씨 크기는 이 폰에서 고른 대로 */
-          bakApply(got,'합치기',false,true);
+          if(!fresh)got.prefs={};   /* 기록만 되찾는다. 설정은 이 폰 것이 새것이다 */
+          bakApply(got,'합치기',false,true); setPref('logLost','');
           local=acctData(); merged=acctHash(local)!==before;
         }
         const h=acctHash(local); let rev=row?.rev;
@@ -10822,7 +10841,7 @@ function acctSync(how){
           rev=next;
         }
         if(!acctGet())return;   // 올리는 사이 로그아웃
-        s={...acctGet(),rev,hash:h,saved:Date.now()}; acctPut(s); setPref('acctOwner',s.uid); acctDraw();
+        s={...acctGet(),rev,hash:h,saved:Date.now()}; acctPut(s); setPref('acctOwner',s.uid); setPref('logLost',''); acctDraw();
         if(merged){autoPlaceOff=true; toast('계정의 자료를 합쳤어요 · 다시 불러와요',2500); setTimeout(()=>{rollSave(); location.reload();},1200);}
         else if(how==='manual'){haptic('done'); toast('계정에 저장했어요');}
         return;
@@ -10951,12 +10970,12 @@ $('#favExport').onclick=async()=>{
 $('#favImportOpen').onclick=()=>{const b=$('#favImportBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#favImport').onclick=()=>{
   let t=$('#favImportText').value.trim(); for(const P of [FAV_PREFIX,FAV_PREFIX_OLD]){const i=t.indexOf(P); if(i>=0){t=t.slice(i+P.length);break;}}
-  let arr; try{arr=JSON.parse(t);}catch(e){toast(MSG.notBackup,'실패');return;}
+  let arr; try{arr=JSON.parse(t);}catch(e){const b=bakBare(t), i=b.indexOf('['), one=i<0?'':bakOne(b.slice(i)); try{arr=JSON.parse(one);}catch(x){try{arr=JSON.parse(one.replace(/[\r\n]/g,''));}catch(y){toast(MSG.notBackup,'실패');return;}}}
   if(!Array.isArray(arr)){toast(MSG.notBackup,'실패');return;}
   const cur=loadFavs(); let add=0;
   for(const x of arr){if(!x||typeof x!=='object')continue;
     const f=withFavMemo({name:String(x.n??x.name??'자리').slice(0,30),lat:+(x.a??x.lat),lng:+(x.o??x.lng),at:Date.now()},x.memo);
-    if(!isFinite(f.lat)||!isFinite(f.lng))continue;
+    if((x.a??x.lat)==null||(x.o??x.lng)==null||!(Math.abs(f.lat)<=90)||!(Math.abs(f.lng)<=180))continue;
     if(cur.some(c=>Math.abs(c.lat-f.lat)<1e-4&&Math.abs(c.lng-f.lng)<1e-4))continue;
     cur.push(f);add++;}
   if(!saveFavs(cur))return; favTideLoad(); renderFavList(); $('#favImportBox').style.display='none'; $('#favImportText').value='';
@@ -11596,7 +11615,7 @@ function riseShow(){const e=RISE.ev, now=Date.now(); if(!e){riseHide();return;}
   const sunk=e.ms<=now, min=Math.max(1,Math.ceil((e.ms-now)/60000)), ser=e.tide.ser, h=tideAtMs(ser,now), h2=tideAtMs(ser,now+600000), hi=tideExtremes(ser,now,now+12*3600e3).find(x=>x.hi);
   const sh=e.shore?`뭍까지 약 ${e.shore.m}m ${e.shore.dir}쪽`:'', hiT=hi?`만조 ${hhmm(hi.ms)}`:'';
   $('#riseMin').textContent=sunk?'잠겼어요':'약 '+min; $('#riseMin').nextElementSibling.hidden=sunk; $('#riseWhat').textContent=sunk?'물이 차올라요 · 근처 바위가':'물이 차올라요 · 근처 바위가 잠기기까지';
-  $('#riseTide').innerHTML=`<span class="nwi">${chartIcon('waves')} 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m</b>${h2!=null&&h!=null&&h2>h?` ${uiI('arup')} 차는 중`:''}</span>${hiT?'<br>'+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
+  $('#riseTide').innerHTML=`<span class="nwi">${chartIcon('waves')} 지금 물높이 <b>${h!=null?h.toFixed(1):'-'}m</b></span>${h2!=null&&h!=null&&h2>h?` <span class="nwi">${uiI('arup')} 차는 중</span>`:''}${hiT?'<br>'+hiT.replace('만조 ','만조 <b>')+'</b>':''}`;
   $('#riseShore').innerHTML=chartIcon('compass')+(sunk?' 안전한 곳으로 바로 나오세요':' 들어온 길로 바로 나오세요')+(sh?`<br>가장 가까운 뭍은 <b>약 ${e.shore.m}m · ${e.shore.dir}쪽</b>`:'');   // 뭍 사이에 물길이 있을 수 있어 길 안내가 아니라 참고로만 적는다 
   const old=Math.floor((now-serGot(ser))/3600e3);
   $('#riseEst').textContent=`${old>=6?old+'시간 전에 받은 ':''}${e.tide.st.n} 조석 예보로 계산했어요.\n실제로는 더 빨리 찰 수 있어요.`;
@@ -11735,7 +11754,9 @@ MULSYS.v=pref('mulSys','auto'); mulApply();
 $('#mulSeg').onclick=e=>{const b=e.target.closest('button'); if(!b)return; MULSYS.v=b.dataset.m; setPref('mulSys',MULSYS.v); mulApply(); updateUI();
   const again=(days,la,lo)=>days.forEach(d=>{d.md=mulddae(d.d+12*3600e3,isWestSea(la,lo));});   // 받아 둔 달력의 물때 이름도 새 방식으로
   for(const r of WEEK.cache.values())again(r.days,r.place.lat,r.place.lng);
-  if(PLAN.res){again(PLAN.res.days,PLAN.res.base.la,PLAN.res.base.lo); renderPlan();} todayQueue();};
+  if(PLAN.res){again(PLAN.res.days,PLAN.res.base.la,PLAN.res.base.lo); renderPlan();} todayQueue();
+  const relabel=(a,save)=>{let n=0; for(const r of a)if(r.mul&&hasPos(r)&&okT(r.t)){const m=mulWord(mulddae(r.t,isWestSea(r.lat,r.lng)).name); if(m!==r.mul){r.mul=m; n++;}} return n>0&&save(a);};   // 이름은 날짜에서 나오므로 되돌리면 그대로 돌아온다
+  const c1=relabel(loadLog(),saveLog), c2=relabel(loadRest(),saveRest); if(c1||c2)renderLog();};
 // 글꼴 크기(검토 10): --fs 배수. 글자만 커지고 지도·터치 범위는 그대로. 폰 시스템 글꼴 위에 적용.
 // build-117: 상한을 115% → 160%로 올렸다. 저시력 기준(130~200%)에 못 미친다는 지적(검토 10).
 // 'l'(115%)을 쓰던 사람은 값을 안 바꿨으니 그대로 열린다.
@@ -12141,7 +12162,7 @@ function renderTodayNearby(place){
 const wxShort=t=>t.replace(/^.+ 예보 받지 못함$/,'못 받음').replace(/^.+ 예보 없음$/,'없음').replace(/^.+ 예보 받는 중$/,'확인 중').replace('인증키 필요','—');
 const fishShort=t=>t.includes('인증키')?t:wxShort(t);   // 낚시 화면은 키가 없다는 말을 그대로 남긴다
 // 받았는데 그 자리에 값이 없는 것과 못 받은 것을 나눠 말한다 (2026-12-28)
-const flowNoneAt=p=>{const c=p&&ROMS.plan({s:p.lat,n:p.lat,w:p.lng,e:p.lng},null)[0], m=c&&ROMS.mem.get(c.key); return !!m&&Date.now()-m.at<m.ttl;};
+const flowNoneAt=p=>{const c=p&&ROMS.plan({s:p.lat,n:p.lat,w:p.lng,e:p.lng},null)[0], m=c&&ROMS.mem.get(c.key); return !!m&&Date.now()-m.at<m.ttl&&!(RD.loading&&m.items?.length);};   // 받아 둔 값이 있는 칸은 화면에 얹는 중일 수 있다
 function forecastMissing(source,loading,none){
   if(!CONF.realData)return '인증키 필요';
   if(loading)return source+' 받는 중';
@@ -12155,6 +12176,7 @@ function todayTideAt(place){
 // 통신이 없는 섬·갯바위로 가기 전에 오늘 자리의 자료를 폰에 담는다. 평소 받는 길을 그대로 써서 저장본도 같다
 const PREP={busy:false,key:'',rows:null,at:0,run:0};
 const prepKey=p=>`${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+const prepEnd=ms=>{const h=new Date(ms).getHours(); return h?`${dstr(ms)} ${h}시`:dstr(ms-1)+' 밤';};   // 자정에 끝나면 그 전날 밤까지다
 const prepDay=ms=>dstr(ms);   // '내일'로 적으면 자정이 지나 하루 더 남은 것처럼 보인다: 날짜로 적는다
 function prepDraw(place){const b=$('#todayPrep'), o=$('#todayPrepOut'), mine=PREP.key===prepKey(place); b.closest('.prepRow').hidden=!CONF.realData;
   b.disabled=PREP.busy; fishText('todayPrep',PREP.busy?(mine?'받는 중…':'이전 자리 받는 중…'):mine&&PREP.rows?'예보 다시 받기':'출조 전 예보 받아 두기');
@@ -12165,8 +12187,8 @@ async function prepRun(place){if(PREP.busy||!place)return; const run=++PREP.run;
   const tide=async()=>{const t=await tideGet(lat,lng,d0,0,tideNeed());
     tideStations().then(ok=>{const s=ok&&nearestStation(lat,lng,0.2); if(s)return recStationWins(s.c,d0);}).catch(()=>{});   // 추천은 다른 칸의 조석을 쓴다: 바다에서도 승부시간이 나오게 함께 담는다
     if(!t)return ''; for(let k=2;k>=0;k--)if(tideAtMs(t.ser,d0+k*DAY+20*3600e3)!=null)return prepDay(d0+k*DAY)+' 밤'; return '';};
-  const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(run===PREP.run)PREP.part=!!(r.failed.length&&r.items.length); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepDay(e):'';};
-  const wind=async()=>{await windLoad(lat,lng,box,wx); let e=box.wind?.times.at(-1)||0; const w=wx.wx, i=w?.wav?w.wav.reduce((m,v,j)=>v!=null?j:m,-1):-1; if(i>=0&&w.times[i]>Date.now())e=Math.min(e,w.times[i]); return e>Date.now()?prepDay(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
+  const flow=async()=>{const r=await ROMS.load(ROMS.plan({s:lat-.1,n:lat+.1,w:lng-.1,e:lng+.1},null)); if(run===PREP.run)PREP.part=!!(r.failed.length&&r.items.length); if(r.failed.length||!r.items.length)return ''; const e=ROMS.endOf(r.items); return e>Date.now()?prepEnd(e):'';};
+  const wind=async()=>{await windLoad(lat,lng,box,wx); let e=box.wind?.times.at(-1)||0; const w=wx.wx, i=w?.wav?w.wav.reduce((m,v,j)=>v!=null?j:m,-1):-1; if(i>=0&&w.times[i]>Date.now())e=Math.min(e,w.times[i]); return e>Date.now()?prepEnd(e)+(wxOld(box.wind)?` (${wxOld(box.wind)})`:''):'';};
   try{const [a,b,c]=await Promise.all([late(tide(),60000,0),late(flow(),120000,1),late(wind(),60000,2)]); const d=c||got[2]||''; PREP.rows=[['조석',a||got[0]||''],['유속',b||got[1]||''],[d&&!wx.wx?.wav?.some((v,i)=>v!=null&&wx.wx.times[i]>Date.now())?'바람':'바람·파도',d]]; PREP.at=Date.now();
     const bad=PREP.rows.filter(r=>!r[1]).length, here=todayLocation();
     if(here&&prepKey(here)===PREP.key&&document.body.dataset.main==='today')toastBg(bad===3?'받지 못했어요\n인터넷 연결을 확인해 주세요':bad?'일부만 받았어요':'폰에 받아 뒀어요',bad?'실패':2500);   // 다른 화면의 되돌리기를 덮지 않는다
@@ -12533,7 +12555,7 @@ $('#fishShotFile').onchange=e=>{const f=e.target.files?.[0], k=shotFor; shotFor=
 async function shotPut(f,k){const d=await makeThumb(f), find=()=>loadLog().find(q=>logKey(q)===k), r=find();
   if(!r){const g=logGoneLive()&&logGone.list.find(x=>logKey(x.r)===k); if(g&&d&&phSet(g.r,d))return true;   // 방금 지운 기록: 되돌리기 단추를 덮지 않고, 되돌리면 사진도 있다
     toast('그 기록이 없어졌어요\n사진은 앨범에서 확인해 주세요','실패'); return false;}
-  if(!d||!phSet(r,d)){toast('사진을 저장하지 못했어요\n폰 저장 공간을 확인해 주세요','실패'); return false;}
+  if(!d||!phSet(r,d)){toast(phWhy(d,'\n'),'실패'); return false;}
   const redraw=()=>{renderLog(); drawLogPins(); if(fishSession)renderFish();}; redraw(); haptic('done');
   toastUndo(`${hhmm(r.t)} 히트에 사진을 넣었어요`,()=>{const q=find(); if(!q||!phSet(q,null))return false; redraw();}); return true;}
 function fishQuickSet(t,name){const put=(from,to)=>{const a=loadLog(), r=a.find(x=>x.t===t); if(!r||(r.fish||'')!==from)return false; if(to)r.fish=to; else delete r.fish; if(!saveLog(a))return false; renderLog(); drawLogPins(); if(fishSession)renderFish();
@@ -12580,8 +12602,8 @@ function renderFish(){
     safety='바위 위라면 안전한 곳으로 나오세요.';
   }else if(rock&&fresh){
     title='바위가 잠길 때까지';
-    time=String(Math.ceil((rock.ms-now)/60000));
-    unit='분';
+    const min=Math.ceil((rock.ms-now)/60000);
+    if(min<60){time=String(min); unit='분';} else{time=String(Math.floor(min/60)); unit=min%60?`시간 ${min%60}분`:'시간';}
     info=`${fishWhen(rock.ms)} 잠김 예상\n${tide.st.n} 조석 예보 기준`;
     safety=rockLeaveText(rock,now);
   }else{
@@ -12773,7 +12795,7 @@ const sesLog=p=>{const raw=localStorage.getItem(LOGK), key=p.started+'|'+!!p.ses
 const restBites=p=>sesLog(p).length;
 async function restOpen(){
   const p=fishSession, now=Date.now(), span=ms=>`${dstr(ms)} ${hhmm(ms)}`;
-  $('#restSub').textContent=`${p.name||'이름 없는 자리'} · ${span(p.started)} ~ ${hhmm(now)}`;
+  $('#restSub').textContent=`${p.name||'이름 없는 자리'} · ${span(p.started)} ~ ${dstr(p.started)===dstr(now)?hhmm(now):span(now)}`;
   const chip=(v)=>`<button type="button" class="btn" aria-pressed="false" data-v="${escH(v)}">${escH(v)}</button>`;
   $('#restWhy').innerHTML=REST_WHY.map(chip).join('');
   $('#restFish').innerHTML=''; $('#restFishLbl').hidden=true;
@@ -13354,11 +13376,11 @@ function oceanHTML(d,today){
   const cell=x=>x.wind==null&&x.hs==null?'<span class="ocC none">–</span>'
     :`<span class="ocC ${oceanLevel(x)}"><b>${x.wind==null?'–':Math.round(x.wind)}<small>m/s</small></b><em>${x.hs==null?'–':hsText(x.hs)}</em></span>`;
   const rows=[];
-  for(let k=0;k<10;k++){const d0=today+k*DAY, part=[[6,12],[12,18],[18,24]].map(([a,b])=>oceanSpan(d,d0,a,b)); if(part.every(x=>x.wind==null&&x.hs==null))continue;
+  for(let k=0;k<10;k++){const d0=today+k*DAY, part=[[k?1:Math.max(1,Math.min(9,new Date().getHours()-3)),12],[12,18],[18,24]].map(([a,b])=>oceanSpan(d,d0,a,b)); if(part.every(x=>x.wind==null&&x.hs==null))continue;
     rows.push(`<div class="ocR"><span class="ocD">${k===0?'오늘':dstr(d0)}</span>${part.map(cell).join('')}</div>`);}
   if(!rows.length)return '';
   const t=new Date(Date.parse(d.cycle));
-  return `<div class="ocR ocH"><span></span><span>오전</span><span>오후</span><span>밤</span></div>${rows.join('')}<p class="todayNote">앞바다에서 가장 센 바람(m/s)과 가장 높은 파도예요.<br><span class="ocDay">노랑은 거칠고, 빨강은 아주 거칠어요.</span><span class="ocNight">칸이 밝을수록 거칠어요.</span><br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
+  return `<div class="ocR ocH"><span></span><span>새벽·<wbr>오전</span><span>오후</span><span>밤</span></div>${rows.join('')}<p class="todayNote">앞바다에서 가장 센 바람(m/s)과 가장 높은 파도예요.<br><span class="ocDay">노랑은 거칠고, 빨강은 아주 거칠어요.</span><span class="ocNight">칸이 밝을수록 거칠어요.</span><br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b> ':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
 }
 // 그 승부시간 동안의 앞바다 바람·파도 (10일 표와 같은 예보·같은 색). 점수에는 넣지 않는다
 function oceanWin(place,win){
@@ -13532,10 +13554,10 @@ const HELP={
   rig:['채비 계산',['줄이 45° 누우면 밀린 걸로 봐요.','봉돌은 공 모양 납이에요.','줄 길이는 수심만큼으로 봐요.','줄 힘의 절반이 봉돌에 걸린다고 봐요.','합사가 가늘면 덜 밀려요.','물살에는 줄이 많이 밀려요.','!배가 떠밀리는 건 뺐어요.','!실제와 다를 수 있어요.']],
   badge:['유속 표시 뜻',[['','항내 추정','섬·항구 모양까지 따진 값이에요'],['','계산 중','계산이 끝나면 값이 바뀔 수 있어요'],['','자리 누르기','그 자리의 값과 시각을 볼 수 있어요']]],
   win:['승부시간',['만조·간조 앞뒤 1시간 30분이에요.','점수는 참고값이에요.','유속·물때·날씨·자리로 계산해요.','점수를 누르면 항목이 보여요.']],
-  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조'],['','바람·파도 10일','오전 6–12시, 오후 12–18시, 밤 18–24시 중 가장 센 값. 뒤로 갈수록 덜 정확해요'],['','날짜 카드의 바람·파도','기상청 예보예요. 10일 표는 미국 NOAA 예보라 조금 달라요']]],
+  week:['달력 보는 법',[['<i style="background:var(--tide-spring)"></i>','사리 쪽','물높이 차이가 큰 날'],['<i style="background:var(--tide-mid)"></i>','중간','물높이 차이가 보통인 날'],['<i style="background:var(--tide-neap)"></i>','조금 쪽','물높이 차이가 작은 날'],[SUN_ICON,'해 표시','해 뜰·질 무렵에 만조·간조'],['','바람·파도 10일','새벽·오전 0–12시, 오후 12–18시, 밤 18–24시 중 가장 센 값. 뒤로 갈수록 덜 정확해요'],['','날짜 카드의 바람·파도','기상청 예보예요. 10일 표는 미국 NOAA 예보라 조금 달라요']]],
   prep:['출조 전 예보 받아 두기',['섬·갯바위에 가기 전에 눌러요.','통신이 없어도 볼 수 있어요.','조석·유속·바람·파도를 담아요.','유속은 주변 약 10km까지예요.','!지도 그림은 안 보일 수 있어요.']],
   slack:['다음 정조',['물살이 약해지는 때예요.','고른 시각 다음 것이에요.','완전히 멈추지 않을 수도 있어요.']],
-  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','유속에 바람 더하기','항구 안쪽 유속에 바람을 더해요'],['','바람 지도','바람이 부는 방향과 세기(m/s)'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
+  sea:['바다 상태',[['','물 흐름선','물이 흐르는 방향과 빠르기'],['','유속에 바람 더하기','항구 안쪽 유속에 바람을 더해요'],['','바람 지도','화살표는 바람이 불어 가는 쪽, 숫자는 세기(m/s)'],['','위성 수온','1~4일 전 바다 표면 온도'],['','조류예보 지점','유속 예보가 나오는 자리']]],
   spots:['낚시 자리',['갯바위·방파제·어항 핀이에요.','핀을 누르면 자세히 보여요.','‘2곳’은 여러 자리 묶음이에요.','누르면 확대돼요.']],
   safe:['금지·위험 표시',[['','낚시 금지·제한 구역','낚시가 금지되거나 제한되는 곳'],['','사고 위험 구역','사고 위험이 있는 범위'],['','연안사고 구역','붉은 ! 핀 · 해경이 구조 장비를 둔 곳'],'!표시 없는 곳도 안내판을 보세요.']],
   shore:['바위·갯벌',[['','물가 바위','물에 잠긴 바위와 드러난 바위'],['','갯벌 범위 점선','자료가 있는 서해·남해 갯벌']]],
@@ -13573,11 +13595,12 @@ const GUIDE=[
       return hi?['만조 시각','물이 가장 높아지는 때예요.'+al]:['바위에서 나올 시각','‘나오세요’ 시각을 지키세요.'+al];}],
   ['today','.todayHero .todayWin','오늘의 승부시간','만조·간조 앞뒤 1시간 반이에요.\n점수는 참고만 하세요.'],
   ['today','#todayCurve .todayPlot','오늘 물높이','물이 가장 높은 때가 만조예요.\n색칠한 곳이 승부시간이에요.'],
+  ['today','#todayWeek','이번 주 보기','바람·파도는 10일까지 나와요.'],
   ['today','.todayStart','낚시 시작하기','워킹·선상을 고르고 시작하세요.\n고기를 잡으면 히트!를 누르세요.'],
   ['map','#map','물 흐름 지도','누른 자리의 유속이 나와요.\n예보가 없는 곳도 있어요.'],
   ['map','.legend','유속 색','오른쪽 색일수록 물살이 빨라요.'],
   ['map','#timeControls','시간 막대','밀면 다른 시각을 보여 줘요.'],
-  ['map','.side.under','지도 단추','지도 표시: 볼 것 켜고 끄기\n추천: 예보로 고른 자리 보기'],
+  ['map','.side.under','지도 단추','지도 표시: 바람 지도 켜기\n추천: 예보로 고른 자리 보기'],
   ['record','#photoAdd,#photoAdd2','기록 남기기','사진으로도 기록할 수 있어요.\n10건부터 잘 잡힌 때가 나와요.'],
   ['today','.todayHero .winLbl','모르는 표시는 ⓘ','누르면 뜻을 알려 줘요.\n예보가 틀릴 수도 있어요.']
 ];

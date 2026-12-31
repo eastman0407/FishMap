@@ -121,7 +121,7 @@ with sync_playwright() as playwright:
       const cp=m.containerPointToLatLng; m.containerPointToLatLng=()=>({lat:36.4,lng:128.4});   // 예보가 없는 뭍 한가운데를 보는 셈
       R.loading=false; R.staleMin=0; R.empty=true; R.failed=[]; out.push(__QA.viewFlow(),t()); R.loading=false; R.failed=['x']; out.push(t());
       m.containerPointToLatLng=cp; Object.assign(R,k); return out;}''')
-    check('V9e 흐름선이 보이는 화면을 예보 없음이라 하지 않고, 못 받은 것과 없는 것을 구분한다', r[0] is True and '예보 없음' != r[1] and '1칸 못 받음' in r[2] and r[3:] == [False, '예보 없음', '예보 못 받음'], r)
+    check('V9e 흐름선이 보이는 화면을 예보 없음이라 하지 않고, 못 받은 것과 없는 것을 구분한다', r[0] is True and '예보 없음' != r[1] and '일부 못 받음' in r[2] and r[3:] == [False, '예보 없음', '예보 못 받음'], r)
 
     page.evaluate("document.querySelector('#setBtn').click()")
     page.evaluate("document.querySelector('#grpKey').open=true")
