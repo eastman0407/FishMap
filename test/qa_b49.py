@@ -87,7 +87,7 @@ exec(src+r'''
     #   위성 수온은 칸 아래 **지도로 가는 줄**(.sstrow)이 됐다. 칸은 여전히 넷이므로 `.sstrow`는 세어서 뺀다.
     check('C11 시트: 저장(별)·비교·✕ + 유속 줄 + 수온·바람 칩 + 그래프 + 자리 정보(접힘)',
           E("!!document.querySelector('#starBtn')&&!!document.querySelector('#compareAdd')&&!!document.querySelector('#closeInfo')&&!document.querySelector('#biteBtn,#alertBtn,#infoDown')")
-          and E("document.querySelector('#starBtn').textContent.trim()")in('저장','저장됨')
+          and E("(()=>{const b=document.querySelector('#starBtn');return [b.getAttribute('aria-label'),b.getAttribute('aria-pressed'),b.querySelector('svg').getBoundingClientRect().width>0]})()")==['자리 저장','false',True]
           and E("/^(비교 (담기|보기|바꾸기)|담음)( 1\\/2)?$/.test(document.querySelector('#compareAdd').textContent.trim())")
           and E("document.querySelectorAll('#detailChips .infoChip').length")==2 and E("document.querySelector('#infoMore').open")
           and E("document.querySelectorAll('#iMore>div:not(.sstrow)').length") in (1,2) and E("document.querySelectorAll('#iMore>.sstrow').length")==0 and E("document.querySelector('#iSum').textContent.length")>5, st.replace('\n',' | '))
@@ -110,12 +110,12 @@ exec(src+r'''
     tapn(200,470); E("document.querySelector('#fcClose').click()"); pg.wait_for_timeout(200)
     check('C16 ✕ → 둘 다 닫힘', not shown('#fCard') and not shown('#info') and not E("!!__QA.sel()"))
     tapn(200,470); pg.screenshot(path=shot('b49_card.png'))
-    # 상태창 ☆ → 모달. 뒤로가기는 상태창 위의 모달만 먼저 닫는다.
-    E("document.querySelector('#fcStar').click()"); pg.wait_for_timeout(300)
-    opened=shown('#pointDlg') and not shown('#info') and E("document.activeElement.id==='favName'")
-    returned=E("window.__onBack() && __QA.PV.mode==='card' && document.activeElement.id==='fcStar'")
-    check('C17 상태창 ☆ → 모달만, 뒤로가기 → 모달 닫고 ☆에 초점', opened and returned and not shown('#pointDlg'))
-    E("window.__onBack()")
+    # 2026-12-31: 상태창 ☆은 창 없이 바로 저장하고, 다시 누르면 뺀다. 상태창은 그대로 남고 뒤로가기 한 번에 닫힌다.
+    STAR="[__QA.loadFavs().length,document.querySelector('#fcStar').getAttribute('aria-pressed'),__QA.PV.mode,document.querySelector('#pointDlg').open]"
+    f0=E(STAR); pg.locator('#fcStar').click(); pg.wait_for_timeout(300); f1=E(STAR)
+    pg.locator('#fcStar').click(); pg.wait_for_timeout(300); f2=E(STAR)
+    b3=E("window.__onBack()"); m3=E("__QA.PV.mode")
+    check('C17 상태창 ☆ → 창 없이 저장, 다시 누르면 빼기, 뒤로가기 → 상태창 닫힘', f0[1:]==['false','card',False] and f1==[f0[0]+1,'true','card',False] and f2==f0 and b3 and m3=='none', [f0,f1,f2,b3,m3])
     # 누르는 범위
     tapn(200,470)
     hits=E("""(()=>{const o=[];for(const q of ['#fcStar','#fcClose','#fcGraph','#fcNearRec']){const e=document.querySelector(q),r=e.getBoundingClientRect(),a=getComputedStyle(e,'::after');

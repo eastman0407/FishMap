@@ -337,7 +337,7 @@ with sync_playwright() as playwright:
       return [first,[map.hasLayer(todayPins),map.hasLayer(REC.layer),REC.layer.getLayers()[0].options.title]];
     }""")
     check('B27 목록을 바꿔도 지도에는 해당 추천 번호만 표시', rank_layers==[
-        [True,False,'오늘 추천 1위'],[False,True,'출조 추천 1위']], rank_layers)
+        [True,False,'오늘 추천 1위'],[False,True,'자리 추천 1위']], rank_layers)
     check('B27a 순위를 새로 표시할 때 열린 추천 팝업의 옛 번호 제거', page.evaluate("""() => {
       const {REC,recRender}=__QA, list=document.querySelector('#recList'), popup=document.querySelector('#pinPop');
       REC.layer.getLayers()[0].fire('click');

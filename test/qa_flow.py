@@ -55,11 +55,13 @@ exec(src+r'''
     E("document.querySelector('#nowBtn').click()")
     # ── T3 저장한 자리 저장 → 목록에서 다시 열기 ──
     TAPS[0]=0
-    dialog=pg.get_by_role('dialog', name='자리 저장')
-    opened_point=tap(pg.locator('#fcStar')) and dialog.is_visible() and E("__QA.PV.mode==='card'")
-    if opened_point:
-        dialog.get_by_label('자리 이름').fill('흐름 시험 자리')
-    saved_point=opened_point and tap(dialog.get_by_role('button',name='저장',exact=True)) and TAPS[0]==2
+    # 2026-12-31: ☆은 창 없이 바로 저장한다
+    E("__QA.saveFavs([]); __QA.sel().name='흐름 시험 자리'; __QA.updateUI()")
+    saved_point=tap(pg.locator('#fcStar')) and TAPS[0]==1 and E("""(() => {
+      const f=__QA.loadFavs();
+      return __QA.PV.mode==='card' && !document.querySelector('#pointDlg').open && f.length===1 &&
+        f[0].name==='흐름 시험 자리' && document.querySelector('#fcStar').getAttribute('aria-pressed')==='true';
+    })()""")
     E("__QA.pointView('none')")
     ok=(tap(pg.locator('#mapFavBtn'))
         and tap(pg.locator('#favList .fav b',has_text='흐름 시험 자리')))
@@ -68,7 +70,7 @@ exec(src+r'''
       return __QA.PV.mode==='card' && !!saved && !!selected &&
         selected.name==='흐름 시험 자리' && selected.lat===saved.lat && selected.lng===saved.lng;
     })()""")
-    check('T3 ☆ → 모달 저장(누름 2번) → 저장한 자리 목록에서 같은 자리 열기', saved_point and ok and reopened and TAPS[0]<=5, [TAPS[0], text('#fcName')])
+    check('T3 ☆ → 바로 저장(누름 1번) → 저장한 자리 목록에서 같은 자리 열기', saved_point and ok and reopened and TAPS[0]<=3, [TAPS[0], text('#fcName')])
     E("while(window.__onBack()){}; __QA.pointView('none')")
     pg.get_by_role('button', name='지도', exact=True).click()
     # ── T4 입질 기록 → 기록 탭에서 어종 적기 → 다시 열어도 남아 있음 ──

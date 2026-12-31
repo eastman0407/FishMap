@@ -285,11 +285,11 @@ with sync_playwright() as playwright:
     page.locator('#todayAlert').click()
     check('A8 같은 버튼으로 예약을 취소', page.evaluate('Object.keys(alarms).length===0'))
     page.locator('#todayPlan').click()
-    check('A9 출조 도우미는 추천으로 열리고 뒤로 닫힘',
+    check('A9 자리 추천는 추천으로 열리고 뒤로 닫힘',
           page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected') == 'true' and back(page))
     plan=page.locator('#todayPlan')
-    check('A10 출조 도우미 버튼이 오늘 추천 제목 옆에 있고 3주 달력 버튼·자세히 버튼은 없음',
-          plan.inner_text().startswith('출조 도우미')
+    check('A10 자리 추천 버튼이 오늘 추천 제목 옆에 있고 3주 달력 버튼·자세히 버튼은 없음',
+          plan.inner_text().startswith('자리 추천')
           and plan.evaluate('e=>e.previousElementSibling.id==="todayRecTitle"&&e.getBoundingClientRect().height>=44')
           and page.locator('#todayRec,#nowSeg,#forecastContext,#nowRec [data-go],#nowRec [data-fit-today],.todayActions #todayPlan').count()==0)
     check('A10a 지도 보기는 이번 주 보기 왼쪽, 지금 물때는 제목줄 아래 한 줄',

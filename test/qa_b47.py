@@ -49,13 +49,15 @@ exec(src+'''
     check('X2 7일 뒤 만료 시각이 들어 있음', abs(d['exp']-E("Date.now()")-7*864e5)<60000, d['exp'])
     nk=E("__QA.xferParse(__QA.xferMake({key:false,vw:true,fav:false})).p")
     check('X3 고른 것만 들어감 (공공데이터 키 빼기)', nk=={'vworldKey':'VWKEY'}, nk)
-    # 설정 창: 버튼·체크
-    E("document.querySelector('#setPanel').classList.add('show'); document.querySelector('#xferOut').click()"); pg.wait_for_timeout(200)
+    # 2026-12-31: 설정의 백업 단추 → '데이터 옮기기' 창 하나에 링크·백업이 모두 있다
+    E("document.querySelector('#setPanel').classList.add('show'); document.querySelector('#grpBak').open=true"); pg.locator('#bakOut').click(); pg.wait_for_timeout(200)
+    mv=E("[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#movePanel').classList.contains('show')]")
+    pg.locator('#xferOut').click(); pg.wait_for_timeout(200)
     xb=E("[getComputedStyle(document.querySelector('#xferBox')).display, [...document.querySelectorAll('#xferBox label')].map(l=>Math.round(l.getBoundingClientRect().height))]")
     E("window.__shared=null; window.AndroidBridge.shareText=t=>{window.__shared=t}; document.querySelector('#xferMake').click()"); sh=E("window.__shared||''")
-    check('X4 ⚙ 📤 설정 옮기기 → 체크 3개(44 높이) → 공유 창으로 링크 보냄', xb[0]=='block' and len(xb[1])==3 and min(xb[1])>=44 and '#cfg-' in sh and '7일' in sh, [xb,sh[:50]])
+    check('X4 설정 → 데이터 옮기기 창 → 설정 옮기기 링크 → 체크 3개(44 높이) → 공유 창으로 링크 보냄', mv==[False,True] and xb[0]=='block' and len(xb[1])==3 and min(xb[1])>=44 and '#cfg-' in sh and '7일' in sh, [mv,xb,sh[:50]])
     # 붙여넣기 → 저장 물음 → 취소하면 아무것도 안 바뀜
-    E("window.AndroidBridge._p.dataKey='OLD'; document.querySelector('#bakIn').click()"); E(f"document.querySelector('#bakText').value='받은 링크: '+{url!r}+' 끝'; document.querySelector('#bakApply').click()"); pg.wait_for_timeout(200)
+    E("window.AndroidBridge._p.dataKey='OLD'"); pg.locator('#bakIn').click(); E(f"document.querySelector('#bakText').value='받은 링크: '+{url!r}+' 끝'; document.querySelector('#bakApply').click()"); pg.wait_for_timeout(200)
     a1=E("[getComputedStyle(document.querySelector('#xferAsk')).display, document.querySelector('#xferMsg').textContent]")
     E("document.querySelector('#xferNo').click()"); a2=E("[getComputedStyle(document.querySelector('#xferAsk')).display, window.AndroidBridge._p.dataKey]")
     check('X5 백업 칸에 링크를 붙여넣으면 저장 물음(옮길 것 이름) → 취소하면 그대로', a1[0]=='flex' and '공공데이터 키' in a1[1] and '저장한 자리 2곳' in a1[1] and a2==['none','OLD'], [a1,a2])

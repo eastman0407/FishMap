@@ -97,11 +97,15 @@ exec(src+'''
     E("while(window.__onBack()){}")
     main_tab('map')
     E("__QA.select(34.92,128.07,'뒤로가기 시험 자리'); document.querySelector('#fcStar').click()")
-    opened=E("document.querySelector('#pointDlg').open && __QA.PV.mode==='card'")
-    first=E("window.__onBack()")
-    middle=E("!document.querySelector('#pointDlg').open && __QA.PV.mode==='card' && document.activeElement.id==='fcStar'")
-    second=E("window.__onBack()")
-    check('B8 뒤로가기: 저장한 자리 모달 → 지점 상태창 닫기', opened and first and middle and second and E("__QA.PV.mode==='none'"))
+    # 2026-12-31: ☆은 창 없이 바로 저장한다. 이름·메모 창은 저장 목록에서 연다
+    starred=E("!document.querySelector('#pointDlg').open && __QA.PV.mode==='card' && __QA.loadFavs()[0].name==='뒤로가기 시험 자리' && document.querySelector('#fcStar').getAttribute('aria-pressed')==='true'")
+    closed=E("window.__onBack()") and E("__QA.PV.mode==='none'")
+    check('B8 ☆은 창 없이 저장하고, 뒤로가기 한 번이면 지점 상태창이 닫힘', starred and closed, [starred,closed])
+    E("document.querySelector('#mapFavBtn').click(); document.querySelector('#favList .favMore').click(); document.querySelector('#favList [data-fav-edit]').click()")
+    BK="[document.querySelector('#pointDlg').open,!!document.querySelector('#favList .favMore[aria-expanded=true]'),document.querySelector('#favPanel').classList.contains('show')]"
+    seq=[E(BK)]
+    for _ in range(3): seq.append([E("window.__onBack()")]+E(BK))
+    check('B9 뒤로가기: 이름·메모 창 → 펼친 관리 단추 → 저장 목록 차례로 닫힘', seq==[[True,True,True],[True,False,True,True],[True,False,False,True],[True,False,False,False]], seq)
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")
 ''')

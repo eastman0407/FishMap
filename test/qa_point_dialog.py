@@ -81,9 +81,40 @@ with sync_playwright() as playwright:
     remove = dialog.get_by_role('button', name='저장한 자리에서 빼기', exact=True)
     stored = lambda: evaluate('key=>JSON.parse(localStorage.getItem(key)||"[]")', KEY)
 
+    toast = page.locator('#toast')
+    favs_open = lambda: page.locator('#favPanel').is_visible()
+    pressed = lambda: star.get_attribute('aria-pressed') == 'true' and 'on' in (star.get_attribute('class') or '').split()
+
+    def edit():   # 저장 목록 → 관리 → 이름·메모 고치기 (맨 위 자리)
+        if not favs_open():
+            evaluate("document.querySelector('#mapFavBtn').click()")
+        row = page.locator('#favList [data-i="0"]')
+        if row.locator('.favMore').get_attribute('aria-expanded') == 'false':
+            row.locator('.favMore').tap()
+        row.locator('[data-fav-edit]').tap()
+
+    more_focused = "document.activeElement.classList.contains('favMore')"
+
+    # 2026-12-31: 카드·상세의 ☆은 창 없이 바로 저장하고 다시 누르면 뺀다
     star.tap()
+    quick = stored()
+    check('P0a ☆ 한 번 → 창 없이 저장, 별이 켜지고 카드는 그대로', len(quick) == 1 and not dialog.is_visible()
+          and {k: v for k, v in quick[0].items() if k != 'at'} == {'name': NAME, 'lat': LAT, 'lng': LNG} and pressed()
+          and evaluate("__QA.PV.mode==='card'") and '자리를 저장했어요' in toast.inner_text(), quick)
+    toast.get_by_role('button', name='되돌리기').tap()
+    check('P0b 저장 되돌리기', not stored() and not pressed())
+    star.tap()
+    quick = stored()
+    star.tap()
+    gone = not stored() and not pressed() and not dialog.is_visible() and '저장한 자리에서 뺐어요' in toast.inner_text()
+    toast.get_by_role('button', name='되돌리기').tap()
+    check('P0c 켜진 ☆을 누르면 바로 빼고, 되돌리면 그대로', gone and stored() == quick and pressed(), stored())
+    evaluate('__QA.saveFavs([])')
+
+    # 낚시 자리 창의 저장은 이름·메모를 적는 창을 연다
+    evaluate("([lat,lng,name])=>{__QA.FISHING.point={lat,lng,name};document.querySelector('#fishingSave').click();}", [LAT, LNG, NAME])
     selected = name.evaluate('e=>[document.activeElement===e,e.selectionStart,e.selectionEnd]')
-    check('P1 첫 탭 → 시트 없이 모달, 기본 이름 전체 선택·좌표·라벨', dialog.is_visible()
+    check('P1 낚시 자리 저장 → 시트 없이 모달, 기본 이름 전체 선택·좌표·라벨', dialog.is_visible()
           and not page.locator('#info').is_visible() and not remove.is_visible()
           and dialog.get_attribute('aria-modal') == 'true'
           and selected == [True, 0, len(NAME)] and name.input_value() == NAME
@@ -92,12 +123,12 @@ with sync_playwright() as playwright:
     dialog.locator('form').screenshot(path=shot('point_dialog_new.png'))
     save.tap()
     saved = stored()
-    check('P2 두 번째 탭 → 이름 저장·빈 메모 생략·별로 복귀', len(saved) == 1
+    check('P2 저장 → 이름 저장·빈 메모 생략·별로 복귀', len(saved) == 1
           and saved[0]['name'] == NAME and 'memo' not in saved[0]
           and not dialog.is_visible() and evaluate('document.activeElement.id') == 'fcStar'
           and '자리를 저장했어요' in page.locator('#toast').inner_text())
 
-    star.tap()
+    edit()
     check('P3 메모 없는 기존 항목도 수정 모드', name.input_value() == NAME and memo.input_value() == ''
           and dialog.locator('#pointDlgTitle').inner_text().strip() == '이름·메모 고치기'
           and remove.is_visible())
@@ -107,50 +138,53 @@ with sync_playwright() as playwright:
           and dialog.locator('#pointCount').inner_text() == '100 / 100')
     name.fill('저장 안 할 이름')
     cancel.tap()
-    check('P5 취소는 저장하지 않고 초점 복귀', stored() == saved and not dialog.is_visible()
-          and evaluate('document.activeElement.id') == 'fcStar')
+    check('P5 취소는 저장하지 않고 목록의 관리 단추로 초점 복귀', stored() == saved and not dialog.is_visible()
+          and favs_open() and evaluate(more_focused))
 
-    star.tap()
+    edit()
     name.fill('동서금동 문어 자리')
     memo.fill(MEMO)
     save.tap()
     edited = stored()
     check('P6 같은 항목의 이름·메모 수정', edited == [{**saved[0], 'name': '동서금동 문어 자리', 'memo': MEMO}]
-          and '고쳤어요' in page.locator('#toast').inner_text())
+          and '고쳤어요' in page.locator('#toast').inner_text() and favs_open() and evaluate(more_focused)
+          and '동서금동 문어 자리' in page.locator('#favList').inner_text())
 
-    star.tap()
+    edit()
     check('P7 저장한 이름·메모를 다시 채움', name.input_value() == '동서금동 문어 자리'
           and memo.input_value() == MEMO and dialog.locator('#pointCount').inner_text() == '100 / 100')
     remove.tap()
     undone = page.locator('#toast').get_by_role('button', name='되돌리기')
-    check('P8 빼기 → 삭제·토스트·별로 복귀', not stored() and not dialog.is_visible()
+    check('P8 빼기 → 삭제·토스트·빈 목록', not stored() and not dialog.is_visible()
           and '저장한 자리에서 뺐어요' in page.locator('#toast').inner_text() and undone.is_visible()
-          and evaluate('document.activeElement.id') == 'fcStar')
+          and favs_open() and page.locator('#favList .fav').count() == 0 and not pressed())
     undone.tap()
-    check('P9 되돌리면 메모와 별도 돌아옴', stored() == edited and 'on' in (star.get_attribute('class') or '').split())
+    check('P9 되돌리면 메모와 별도 돌아옴', stored() == edited and pressed()
+          and page.locator('#favList .fav').count() == 1)
 
     for label, close in (
         ('Esc', lambda: page.keyboard.press('Escape')),
         ('폰 뒤로가기', lambda: evaluate('window.__onBack()')),
         ('바깥 탭', lambda: page.touchscreen.tap(4, 80)),
     ):
-        star.tap()
+        edit()
         memo.fill('닫을 때 버릴 메모')
         close()
-        check(f'P10 {label} → 모달만 닫고 ☆로 돌아옴', not dialog.is_visible()
-              and evaluate("document.activeElement.id==='fcStar' && __QA.PV.mode==='card'") and stored() == edited)
+        check(f'P10 {label} → 모달만 닫고 저장 목록으로 돌아옴', not dialog.is_visible()
+              and favs_open() and evaluate(more_focused) and stored() == edited)
+    page.locator('#favClose').click()
 
     evaluate("__QA.pointView('sheet')")
     page.locator('#starBtn').click()
-    same = dialog.is_visible() and memo.input_value() == MEMO
-    cancel.tap()
-    check('P11 큰 시트 ☆도 같은 모달, 닫으면 큰 시트 ☆로 복귀', same
-          and evaluate("document.activeElement.id==='starBtn' && __QA.PV.mode==='sheet'"))
+    same = not stored() and not dialog.is_visible() and page.locator('#starBtn').get_attribute('aria-pressed') == 'false'
+    toast.get_by_role('button', name='되돌리기').tap()
+    check('P11 큰 시트 ☆도 창 없이 빼고, 되돌리면 메모까지 돌아오며 시트는 그대로', same and stored() == edited
+          and page.locator('#starBtn').get_attribute('aria-pressed') == 'true' and evaluate("__QA.PV.mode==='sheet'"))
     evaluate("__QA.pointView('card'); __QA.select(34.88,128.01,'내 위치')")
     star.tap()
-    check('P12 내 위치의 기본 이름', name.input_value() == evaluate(
-        "(() => {const d=new Date();return `내 자리 ${d.getMonth()+1}/${d.getDate()}`;})()"))
-    cancel.tap()
+    check('P12 내 위치의 기본 이름', stored()[0]['name'] == evaluate(
+        "(() => {const d=new Date();return `내 자리 ${d.getMonth()+1}/${d.getDate()}`;})()") and len(stored()) == 2)
+    star.tap()
 
     page.locator('#mapFavBtn').click()
     row = page.locator('#favList .fav')
@@ -187,7 +221,8 @@ with sync_playwright() as playwright:
     page.locator('#layersBtn').click()
     page.locator('#setBtn').click()
     evaluate("document.querySelector('#grpBak').open=true")
-    page.locator('#bakIn').click()
+    page.locator('#bakOut').click()   # 2026-12-31: 백업은 '데이터 옮기기' 창 하나에서
+    page.locator('#movePanel #bakIn').click()
     page.locator('#bakText').fill(settings)
     evaluate('__QA.saveFavs([])')
     page.locator('#bakApply').click()
@@ -206,7 +241,7 @@ with sync_playwright() as playwright:
                   document.documentElement.style.setProperty('--fs',font);
                   document.documentElement.dataset.theme=theme;
                 }""", [font, theme])
-                star.tap()
+                edit()
                 wide = evaluate(GEOMETRY)
                 memo.focus()
                 page.set_viewport_size({'width': width, 'height': 360})
@@ -228,7 +263,7 @@ with sync_playwright() as playwright:
 
     page.set_viewport_size({'width': 360, 'height': 844})
     evaluate("document.documentElement.style.setProperty('--fs',2)")
-    star.tap()
+    edit()
     memo.focus()
     page.set_viewport_size({'width': 360, 'height': 320})
     page.wait_for_function("Math.abs(document.querySelector('#pointDlg').getBoundingClientRect().height-visualViewport.height)<1")
@@ -239,7 +274,7 @@ with sync_playwright() as playwright:
 
     page.set_viewport_size({'width': 390, 'height': 844})
     evaluate("document.documentElement.style.setProperty('--fs',1)")
-    star.tap()
+    edit()
     memo.fill('경고가 오기 전 작성 중인 메모')
     evaluate("""() => {
       const now=Date.now(), t=[], h=[];
@@ -251,6 +286,7 @@ with sync_playwright() as playwright:
     }""")
     check('P20 물 차오름 경고가 모달보다 먼저 보이고 확인 단추에 초점', not dialog.is_visible()
           and page.locator('#riseWarn').is_visible() and evaluate('document.activeElement.id') == 'riseOk'
+          and evaluate("(()=>{const r=document.querySelector('#riseOk').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')?.id==='riseOk';})()")
           and stored() == transferred)
     check('P21 자바스크립트 오류 없음', not errors, errors)
     browser.close()

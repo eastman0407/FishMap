@@ -54,17 +54,33 @@ with sync_playwright() as pw:
     page.evaluate("()=>{__QA.showMain?.('map');__QA.select(34.92,128.07,'가')}")
     page.locator('[data-main-tab=map]').click()
     page.wait_for_timeout(300)
-    for _ in range(2):
+    # 2026-12-31: ☆은 창 없이 바로 저장·빼기, 이름·메모는 저장 목록의 '이름·메모 고치기'에서
+    n = []
+    for _ in range(3):
         page.evaluate("document.querySelector('#starBtn').click()")
+        n.append([len(favs(page)), page.locator('#starBtn').get_attribute('aria-pressed'), page.evaluate("document.querySelector('#pointDlg').open")])
+    check('F2a ☆을 거듭 누르면 창 없이 저장·빼기·저장', n == [[1, 'true', False], [0, 'false', False], [1, 'true', False]], n)
+
+    def edit():
+        page.evaluate("""()=>{const p=document.querySelector('#favPanel'); if(!p.classList.contains('show'))document.querySelector('#mapFavBtn').click();
+          document.querySelector('#favList [data-i="0"] [data-fav-edit]').click();}""")
+
+    for _ in range(2):
+        edit()
         page.locator('#favName').fill('   ')
         page.evaluate("()=>{const f=document.querySelector('#pointDlg form');f.requestSubmit();f.requestSubmit();}")
         page.wait_for_timeout(150)
     check('F2 같은 자리를 두 번 저장해도 한 곳이고, 이름을 비우면 원래 이름', len(favs(page)) == 1 and favs(page)[0]['name'] == '가', favs(page))
-    page.evaluate("document.querySelector('#starBtn').click()")
+    edit()
     page.locator('#favName').evaluate("e=>{e.value='긴'.repeat(500);e.dispatchEvent(new Event('input'))}")
     page.evaluate("document.querySelector('#pointDlg form').requestSubmit()")
     page.wait_for_timeout(150)
     check('F3 아주 긴 이름은 한도까지만', len(favs(page)[0]['name']) == page.evaluate("document.querySelector('#favName').maxLength"), len(favs(page)[0]['name']))
+    keep = favs(page)
+    page.evaluate("()=>{document.querySelector('#favClose').click();__QA.select(34.80,128.20,'긴'.repeat(500));document.querySelector('#starBtn').click();}")
+    long = favs(page)[0]
+    check('F3a 아주 긴 이름의 자리는 ☆으로 저장해도 한도까지만', len(favs(page)) == 2 and long['lat'] == 34.8 and len(long['name']) == page.evaluate("document.querySelector('#favName').maxLength"), long)
+    page.evaluate("a=>__QA.saveFavs(a)", keep)
 
     # 2. 비교: 같은 자리 두 번, 세 번째 자리
     page.evaluate("()=>{__QA.select(34.92,128.07,'가');document.querySelector('#compareAdd').click();document.querySelector('#compareAdd').click();}")

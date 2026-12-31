@@ -68,7 +68,7 @@ with sync_playwright() as p:
     check('R10 같은 자리 입질과 나란히', '잡은 날' in text and '5물' in text, text.replace('\n', ' ')[:160])
     page.screenshot(path=os.environ['QA_DIR'] + '/rest_log.png', full_page=True)
 
-    bak = page.evaluate("window.__backup=null, (()=>{document.querySelector('#bakOut').click(); return window.__backup})()")
+    bak = page.evaluate("window.__backup=null, (()=>{document.querySelector('#bakOut').click();const mv=document.querySelector('#movePanel');if(!mv.classList.contains('show'))return '';document.querySelector('#moveAll').click();document.querySelector('#moveClose').click();return window.__backup})()")
     check('R11 백업에 쉬어간 날이 들어감', bool(bak) and 'fishmap.rest.v1' in bak)
     page.locator('[data-rest-del="0"]').click()
     check('R12 지우기', page.evaluate(count, 'fishmap.rest.v1') == 0 and not page.evaluate(shown, '#restBox'))

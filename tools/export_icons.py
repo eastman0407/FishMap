@@ -39,6 +39,20 @@ def obj_icons(src, name):
     return out
 
 
+def rig_parts(src, out):
+    """채비 부품(RIG_PARTS) → out/rig/*.svg. 앱 화면과 같은 좌표·모양."""
+    style = ('<style>svg{fill:none;stroke:#17364a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.f{fill:#17364a}'
+             '.a{fill:#006279;stroke:#006279}.w{stroke:#006279;stroke-width:4}.e{fill:#fff;stroke:none}.sea{stroke:#006279}.bed{stroke:#435e6e;stroke-width:3}</style>')
+    wide = {'worm', 'branch', 'jighead', 'assist', 'sideegi', 'shrimp', 'arm', 'armhook', 'sea', 'bed'}
+    parts = obj_icons(src, 'RIG_PARTS')
+    d = out / 'rig'
+    d.mkdir(parents=True, exist_ok=True)
+    for k, v in parts.items():
+        box = '-58 -30 120 52' if k in wide else '-22 -22 44 44'
+        (d / f'{k}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}">{style}{v}</svg>', encoding='utf-8')
+    return sorted(parts)
+
+
 def nav_icons(src):
     out = {}
     for m in re.finditer(r'<button[^>]*?id="(\w+)"[^>]*>\s*<svg class="(?:navIcon|fishmapIcon)[^"]*"[^>]*>(.*?)</svg>', src, re.S):
@@ -85,6 +99,9 @@ def main():
             (d / f'{k}.svg').write_text(full, encoding='utf-8')
             manifest.setdefault(g, []).append(k)
             cards.append((g, k, full))
+    for k in rig_parts(s, out):
+        manifest.setdefault('rig', []).append(k)
+        cards.append(('rig', k, (out / 'rig' / f'{k}.svg').read_text(encoding='utf-8')))
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8')
     rows = ''.join(
         f'<figure><div class="sv">{svg_}</div><figcaption><b>{html.escape(k)}</b><small>{g}/{html.escape(k)}.svg</small></figcaption></figure>'

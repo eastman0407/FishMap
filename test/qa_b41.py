@@ -73,10 +73,12 @@ exec(src+'''
     pg.mouse.click(*mid('#infoGrip')); pg.wait_for_timeout(450); a3=E(MODE)
     check('D5 다른 곳 톡은 그대로, 손잡이 톡 = 상태창으로', a2=='sheet' and a3=='card', [a2,a3])
     E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
-    drag(mid('#starBtn'),40); nb=E("document.querySelector('#pointDlg').open")
+    # 2026-12-31: ☆은 창 없이 바로 저장한다
+    STAR="[__QA.loadFavs().length,document.querySelector('#starBtn').getAttribute('aria-pressed'),document.querySelector('#pointDlg').open]"
+    s0=E(STAR); drag(mid('#starBtn'),40); nb=E(STAR)
     if E(MODE)!='sheet': E("document.querySelector('#fcGraph').click()"); pg.wait_for_timeout(500)
-    pg.mouse.click(*mid('#starBtn')); pg.wait_for_timeout(300); nb2=E("document.querySelector('#pointDlg').open")
-    check('D6 버튼 위에서 시작한 끌기는 모달이 열리지 않고, 누르면 열림', not nb and nb2, [nb,nb2])
+    pg.mouse.click(*mid('#starBtn')); pg.wait_for_timeout(300); nb2=E(STAR)
+    check('D6 ☆ 위에서 시작한 끌기로는 저장되지 않고, 누르면 창 없이 저장됨', s0[1:]==['false',False] and nb==s0 and nb2==[s0[0]+1,'true',False], [s0,nb,nb2])
     if nb2: pg.keyboard.press('Escape')
     lg=E("+getComputedStyle(document.querySelector('.legend')).opacity"); fb=E("+getComputedStyle(document.querySelector('#biteFab')).opacity")
     check('D7 시트 펼친 동안 범례(M5)·입질 버튼(M6) 숨김 (build-49)', lg==0 and fb==0, [lg,fb])

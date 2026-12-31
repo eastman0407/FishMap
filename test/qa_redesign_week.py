@@ -92,9 +92,9 @@ with sync_playwright() as playwright:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.wait_for_function("document.querySelector('#todayWeek')")
-    check('W1 제목 옆 조석 예보 딱지는 없고 이번 주 보기 단추가 있음',
+    check('W1 제목 옆 조석 예보 딱지는 없고 날짜별 물때 단추가 있음',
           page.locator('#todaySource').count() == 0 and page.locator('#todayWeek').is_visible()
-          and page.locator('#todayWeek').inner_text().startswith('이번 주 보기')
+          and page.locator('#todayWeek').inner_text().startswith('날짜별 물때')
           and page.locator('#todayWeek').bounding_box()['height'] >= 44)
     page.locator('#todayWeek').click()
     page.wait_for_function("document.querySelectorAll('#weekBody .pc').length===7")

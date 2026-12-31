@@ -140,7 +140,7 @@ with sync_playwright() as pw:
         t = page.locator('#restList li').inner_text()
         check(T + 'F22 3번부터는 입질 난 유속 범위', '여기서 잡은 기록 3건의 유속은' in t and '참고만' not in t, t)
         check(T + 'F23 글자 넘침 없음(쉬어간 날)', not page.evaluate(WRAP), page.evaluate(WRAP))
-        bak = page.evaluate("(()=>{window.__backup=null;document.querySelector('#bakOut').click();return window.__backup})()")
+        bak = page.evaluate("(()=>{window.__backup=null;document.querySelector('#bakOut').click();const mv=document.querySelector('#movePanel');if(!mv.classList.contains('show'))return '';document.querySelector('#moveAll').click();document.querySelector('#moveClose').click();return window.__backup})()")
         check(T + 'F24 백업에 바닥 수심', 'fishmap.floors.v1' in (bak or ''))
 
         # 낚시 중에 넣은 기록은 이번 낚시의 입질

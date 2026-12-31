@@ -90,7 +90,7 @@ with sync_playwright() as playwright:
       return [...e.querySelectorAll('.weekTop button')].map(b=>[b.querySelector('.sc').textContent,b.querySelector('.ocC')?.className,b.querySelector('.ocC')?.textContent]);}""")
     check('점수 높은 날에 바람·파도', len(r) == 2 and r[0][0] == '62점' and all(x[1] and x[2].startswith('앞바다 바람 ') and '파도 ' in x[2] for x in r), r)
     r = page.evaluate("""async()=>{const t=__QA.tideDay(), W=__QA.WEEK, out=[]; for(const b of [...document.querySelectorAll('#weekBody [data-wi]:not([disabled])')]){const i=+b.dataset.wi; document.querySelector(`#weekBody [data-wi="${i}"]`).click(); await new Promise(r=>setTimeout(r,120));
-      out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>x.textContent).concat(document.querySelector('#weekBody .weekDay>.wv')?.textContent||''));} return out;}""")
+      out.push([...document.querySelectorAll('#weekBody .todayWeather dd')].slice(0,2).map(x=>(x.previousElementSibling?.textContent||'')+' '+x.textContent).concat(document.querySelector('#weekBody .weekDay>.wv')?.textContent||''));} return out;}""")
     check('기상청 값이 있는 날은 앞바다 값을 칩으로 함께, 없는 날은 한 번만', all(('앞바다' in x[0]) != x[2].startswith('앞바다 바람') for x in r) and any(x[2] for x in r) and any(not x[2] for x in r), r)
     check('예보 기간 밖이라고 하지 않고 앞바다 값', r and all(x and '기간 밖' not in x[0] and '못 받음' not in x[0] and '기간 밖' not in x[1] and '못 받음' not in x[1] for x in r), r)
     # 표 모양: 제목이 칸 가운데에 서고, 글자 크기 설정을 따라 커지며, 좁은 폭에서도 넘치지 않는다

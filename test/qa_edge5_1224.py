@@ -87,9 +87,9 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     # 16. 다른 앱으로 보내기
     r = page.evaluate("""async()=>{const A=window.AndroidBridge, was=[A.sendText,A.shareText], out=[], T=()=>document.querySelector('#toast').innerText;
       __QA.setPref('lastBak',''); const got=[]; A.shareText=()=>{}; A.sendText=(t,title,name)=>{got.push([title,name]); return A.__r;};
-      for(const v of ['err:TransactionTooLarge','file','ok']){A.__r=v; __QA.setPref('lastBak',''); document.querySelector('#bakOut').click(); await __w(60); out.push([!!A.getPref('lastBak'),T().split('\\n')[0]]);}
+      for(const v of ['err:TransactionTooLarge','file','ok']){A.__r=v; __QA.setPref('lastBak',''); document.querySelector('#moveAll').click(); await __w(60); out.push([!!A.getPref('lastBak'),T().split('\\n')[0]]);}
       A.__r='ok'; document.querySelector('#logCsv').click(); await __w(30);
-      delete A.sendText; A.shareText=()=>{}; __QA.setPref('lastBak',''); document.querySelector('#bakOut').click(); await __w(30); out.push([!!A.getPref('lastBak'),'']);
+      delete A.sendText; A.shareText=()=>{}; __QA.setPref('lastBak',''); document.querySelector('#moveAll').click(); await __w(30); out.push([!!A.getPref('lastBak'),'']);
       if(was[0])A.sendText=was[0]; if(was[1])A.shareText=was[1]; else delete A.shareText; return [out,got.map(x=>x[0]),got[0][1],got.at(-1)[1]];}""")
     check('16-1 백업을 보내지 못하면 알리고 백업한 날로 적지 않으며, 길면 파일로 보낸다고 말한다', [x[0] for x in r[0]] == [False, True, True, True] and '보내지 못했어요' in r[0][0][1] and '파일을' in r[0][1][1] and '글을' in r[0][2][1], r)
     check('16-2 앱 고르는 창 제목과 파일 이름이 보내는 것에 맞다', r[1][0] == '백업 보내기' and r[2].startswith('바다흐름지도_백업_') and r[2].endswith('.json') and (len(r[1]) < 4 or r[1][3] == '기록 표 보내기'), r)
@@ -100,7 +100,7 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
       const cam=await go('cam'); t.querySelector('button').click(); await __w(700); const put=[document.querySelector('#photoPanel').classList.contains('show'),!document.querySelector('#photoBody').hidden,(document.querySelector('#photoThumb').src||'').startsWith('blob:'),document.querySelector('#photoErr').hidden]; document.querySelector('#photoClose').click();
       await go('cam'); t.querySelector('button').click(); await __w(60); const none=[t.innerText.replace(/\\n/g,' '),document.querySelector('#photoPanel').classList.contains('show')]; document.querySelector('#photoClose').click();
       await go('csv'); t.querySelector('button').click(); await __w(60); const csv=document.querySelector('#movePanel')?.classList.contains('show'); window.__onBack();
-      await go('bak'); t.querySelector('button').click(); await __w(60); const bak=[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#bakFile').getClientRects().length>0]; window.__onBack(); return [cam,put,none,csv,bak,await go('')];}""")
+      await go('bak'); t.querySelector('button').click(); await __w(60); const bak=[document.querySelector('#movePanel').classList.contains('show'),document.querySelector('#bakFile').getClientRects().length>0]; window.__onBack(); return [cam,put,none,csv,bak,await go('')];}""")
     check('11-1 카메라를 연 사이 앱이 정리돼도 찍은 사진을 이어서 넣는다', '이어서 넣기' in str(r[0]) and r[1] == [True, True, True, True], r)
     check('11-2 그 사진을 읽지 못하면 앨범에서 고르게 하고, 표·백업 파일은 고르던 화면으로 돌아간다', '앨범에서' in r[2][0] and r[2][1] and r[3] is True and r[4] == [True, True] and r[5] is False, r)
 

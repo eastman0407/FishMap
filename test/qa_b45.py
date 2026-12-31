@@ -79,9 +79,9 @@ exec(src+'''
     # 저장한 자리 되돌리기는 지금 카드의 제스처 준비와 독립으로 확인한다.
     E("__QA.select(34.92,128.07,'시험 자리')")
     E("__QA.saveFavs([{name:'A',lat:34.9,lng:128.0},{name:'시험 자리',lat:34.92,lng:128.07}]); __QA.updateUI()")
-    E("document.querySelector('#fcStar').click()"); pg.locator('#pointRemove').click()
+    E("document.querySelector('#fcStar').click()"); nodlg=not E("document.querySelector('#pointDlg').open")   # 2026-12-31: 저장된 ☆을 누르면 창 없이 바로 뺀다
     m1=E("__QA.loadFavs().length"); E("document.querySelector('#toast .undo').click()"); m2=E("__QA.loadFavs().map(f=>f.name)")
-    check('H9 저장한 자리 빼기도 [되돌리기]로 복원', m1==1 and m2==['A','시험 자리'], [m1,m2])
+    check('H9 저장한 자리 빼기도 [되돌리기]로 복원', nodlg and m1==1 and m2==['A','시험 자리'], [nodlg,m1,m2])
     # 2026-12-24: 넘기던 '지금 카드'(#ncPages)는 없어져 H7(쪽 넘김 진동)은 뺐다
     E("__QA.pointView('none')")
     main_tab('map')

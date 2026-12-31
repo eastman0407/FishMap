@@ -196,7 +196,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.locator('#toast .undo').click()
     page.wait_for_timeout(200)
     check('X18 되돌리기', [r['name'] for r in log(page)] == ['가', '나', '다'])
-    bak = page.evaluate("(()=>{window.__shared=null;window.AndroidBridge.shareText=t=>{window.__shared=t};document.querySelector('#bakOut').click();return window.__backup})()")
+    bak = page.evaluate("(()=>{window.__shared=null;window.AndroidBridge.shareText=t=>{window.__shared=t};document.querySelector('#bakOut').click();const mv=document.querySelector('#movePanel');if(!mv.classList.contains('show'))return '';document.querySelector('#moveAll').click();document.querySelector('#moveClose').click();return window.__backup})()")
 
     def restore(text, how):
         page.evaluate("t=>{document.querySelector('#bakText').value=t;document.querySelector('#bakApply').click();}", text)
@@ -334,7 +334,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     page.evaluate("l=>localStorage.setItem('fishmap.log.v1',JSON.stringify(l))", two)
     page.reload()
     page.wait_for_timeout(700)
-    bakt = page.evaluate("(()=>{window.AndroidBridge.shareText=()=>{};document.querySelector('#bakOut').click();return window.__backup})()")
+    bakt = page.evaluate("(()=>{window.AndroidBridge.shareText=()=>{};document.querySelector('#bakOut').click();const mv=document.querySelector('#movePanel');if(!mv.classList.contains('show'))return '';document.querySelector('#moveAll').click();document.querySelector('#moveClose').click();return window.__backup})()")
     big = json.loads(bakt[bakt.index('{'):])
     big['ls'][KEY] = json.dumps([rec(9007199254740992), rec(9007199254740992, memo='또')])
     page.evaluate("t=>{document.querySelector('#bakText').value=t;document.querySelector('#bakApply').click();}", json.dumps(big))

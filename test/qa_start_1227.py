@@ -68,7 +68,7 @@ with sync_playwright() as playwright:
     check('B6 메모 속 표시·특수 공백을 바꾸지 않고, 부풀린 글은 풀지 않는다', r['exact'] == [True, True] and '깨졌어요' in r['bomb'], [r['exact'], r['bomb']])
     check('B4 지도 앱의 공유 글을 백업으로 보지 않는다', r['isBak'] == [True, True, False, False], r['isBak'])
     r = page.evaluate(r"""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)), raw=__QA.bakMake(); localStorage.setItem('fishmap.favs.v1','[]'); await __QA.shareIn('\u0001file\n'+raw); await w(400);
-      const a=[document.querySelector('#setPanel').classList.contains('show'),document.querySelector('#bakPreview').textContent.slice(0,10),document.querySelector('#bakChoices').hidden,localStorage.getItem('fishmap.favs.v1')]; window.__onBack(); await __QA.shareIn('\u0001file\n그냥 글'); a.push(document.querySelector('#toast').textContent); return a;}""")
+      const a=[document.querySelector('#movePanel').classList.contains('show'),document.querySelector('#bakPreview').textContent.slice(0,10),document.querySelector('#bakChoices').hidden,localStorage.getItem('fishmap.favs.v1')]; window.__onBack(); await __QA.shareIn('\u0001file\n그냥 글'); a.push(document.querySelector('#toast').textContent); return a;}""")
     check('B5 백업 파일을 앱으로 공유하면 가져오기가 열리고, 고르기 전에는 저장하지 않는다', r[:4] == [True, '저장한 자리 2곳 ', False, '[]'] and '만든 파일이 아니에요' in r[4], r)
     r = page.evaluate(r"""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)); window.__onBack(); window.__onBack(); __QA.saveLog([]);
       await __QA.shareIn('\u0001file\n\ufeff"날짜","시각","장소","위도","경도","어종"\n"2026-12-20","07:30","삼천포","34.93","128.05","볼락"'); await w(500); return JSON.parse(localStorage.getItem('fishmap.log.v1')||'[]').map(x=>x.fish);}""")
