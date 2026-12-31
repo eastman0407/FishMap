@@ -1135,11 +1135,17 @@ select,.namebox input:not([type=checkbox]){min-height:44px;height:44px}
 .legend,#legendTitle,#legendHint,#legendTicks span,#windLeg span{font-size:max(12px,calc(12px * var(--fs)))}
 #legendTitle,#legendHint,#windLeg,.windLegT{display:block}#windLeg{margin-top:var(--space-2)}#windLeg[hidden]{display:none}html[data-theme=night] #windBar{filter:var(--nightF)}
 #legendHint{color:var(--text);word-break:keep-all;white-space:pre-line}
-.weekRow{display:flex;gap:3px;margin-bottom:0;min-height:44px}#weekRow .wday{flex:1 1 0;min-width:44px;min-height:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;gap:2px;line-height:1.2;white-space:nowrap;letter-spacing:-.3px}
-.weekRow .wday b{font-size:max(12px,calc(13px * var(--fs)));white-space:nowrap}.weekRow .wday small{font-size:max(12px,calc(12px * var(--fs)))}
-#weekRow .wday[aria-pressed=true]{background:var(--text);color:var(--panel);border-color:var(--text)}
+/* 7일 띠(2026-12-31 '가' 안): 칸 테두리 없이 한 띠. 위 요일·아래 날짜, 고른 날만 채운다 */
+.trow>.weekRow{grid-column:1/-1}
+.weekRow{display:flex;gap:0;margin-bottom:0;padding:2px;background:var(--panel-sunk);border-radius:14px;min-height:48px}
+#weekRow .wday{flex:1 1 0;min-width:44px;min-height:44px;height:auto;padding:1px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.12;white-space:nowrap;letter-spacing:-.3px;background:transparent;border:0;border-radius:12px;box-shadow:none}
+.weekRow .wday small{font-size:max(12px,calc(12px * var(--fs)));color:var(--text-muted);font-weight:600}.weekRow .wday b{font-size:max(17px,calc(17px * var(--fs)));font-weight:800}
+#weekRow .wday.sat :is(small,b){color:#7db2ff}#weekRow .wday.sun :is(small,b){color:#ff9a8f}
+html[data-theme=light] #weekRow .wday.sat :is(small,b){color:#1a56b0}html[data-theme=light] #weekRow .wday.sun :is(small,b){color:#b02a21}
+html[data-theme=night] #weekRow .wday:is(.sat,.sun) :is(small,b){color:inherit}
+#weekRow .wday[aria-pressed=true]{background:var(--text)}#weekRow .wday[aria-pressed=true] :is(small,b){color:var(--panel)}
 @media (orientation:landscape) and (max-height:500px){.weekRow{display:none}}
-@media (max-width:359px){#weekRow .wday{min-width:0}#weekRow .wday small{display:none}}
+@media (max-width:359px){#weekRow .wday{min-width:0}}
 /* 아래 칸을 낮게: 속도 줄과 막대 줄의 빈 높이를 줄인다 (2026-12-31, 사용자 요청) */
 #mapTime .mapTimeHead{min-height:0}#mapTime .mapTimeHead #mapNow{line-height:1.2}
 #mapTime .slw{height:calc(28px + max(15px,calc(14px * var(--fs))))}#mapTime .slw .slLabel{top:29px}
@@ -2356,9 +2362,9 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
         <div class="mapBadgeCol"><button type="button" class="btn" id="timeBack" hidden>자리 보기</button><button type="button" id="dataModeBadge" title="예보 자료 상태" aria-description="누르면 예보 자료 설명이나 연결 설정을 열어요"><span class="samplebadge">샘플</span></button>
         <button class="btn" id="mapWxWarning" hidden>파도·비 경고 보기</button></div>
       </div>
-      <div class="weekRow" id="weekRow" role="group" aria-label="날짜 고르기"></div>
       <div class="trow" id="timeControls">
         <div class="tl" id="timeGo"><span id="timeLabel">-</span></div>
+        <div class="weekRow" id="weekRow" role="group" aria-label="날짜 고르기"></div>
         <span class="vday" id="vdayTag" hidden></span>
         <button class="btn play" id="play" aria-label="예보 시간 재생" aria-pressed="false"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M8 5.5v13l10.5-6.5Z"/></svg></button>
         <div class="slw"><input type="range" id="slider" min="0" max="2870" step="10" aria-label="시각"><i class="slmid"></i><i class="slnow" id="slNow" title="지금"></i>
@@ -4074,6 +4080,20 @@ function windAt(th,D=WIND.data){
 }
 /* 바람 지도: NOAA 0.25° 바람을 색과 화살표로. 흐름선과는 따로 그리고 흐름 계산에는 쓰지 않는다 */
 const WINDMAP={on:pref('windMapOn','')==='1',data:null,at:0,busy:false,cv:null,key:''};
+// 선상 점수는 앞바다 바람도 본다(2026-12-31 사용자 결정): 단기예보와 견줘 센 쪽. 지도 바람색과 같은 격자를 쓴다
+function offWind(lat,lon,ms){
+  const d=WINDMAP.data; if(!d||oceanAge(d)>36)return null;
+  const h=(ms-Date.parse(d.cycle))/3600e3; if(h<d.hours[0]||h>d.hours[d.hours.length-1])return null;
+  let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
+  const w=windMapAt(d,lat,lon,i,Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])))); return w?Math.hypot(w.u,w.v):null;
+}
+const offMax=(lat,lon,times)=>times.reduce((m,t)=>{const v=offWind(lat,lon,t); return v!=null&&(m==null||v>m)?v:m;},null);
+async function offEnsure(){   // 처음 받으면 선상 점수를 다시 매긴다. 6초 넘게 걸리면 기다리지 않는다
+  const had=WINDMAP.data?.cycle; if(!WINDMAP.busy)WINDMAP.p=windMapLoad();
+  await Promise.race([WINDMAP.p,new Promise(r=>setTimeout(r,6000))]);
+  return WINDMAP.data?.cycle!==had;
+}
+const wspUse=(wsp,off)=>onBoat()&&off!=null&&(wsp==null||off>wsp)?off:wsp;
 async function windMapLoad(){
   if(WINDMAP.busy||Date.now()-WINDMAP.at<(WINDMAP.data&&!WINDMAP.fail?1800e3:30e3))return;
   WINDMAP.busy=true;
@@ -4296,7 +4316,8 @@ const isWaterRGB=(r,g,b)=>Math.abs(r-170)<=16&&Math.abs(g-211)<=14&&Math.abs(b-2
 const tileImgs=new Map();
 function tileImg(url){
   if(tileImgs.has(url))return tileImgs.get(url);
-  const pr=new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>{tileImgs.delete(url);res(null);};im.src=url;});
+  const pr=new Promise(res=>{const im=new Image(); const no=()=>{tileImgs.delete(url);res(null);}, tm=setTimeout(no,6000);   // 안 오는 조각 하나 때문에 흐름선이 계속 멎지 않게 (2026-12-31)
+    im.crossOrigin='anonymous';im.onload=()=>{clearTimeout(tm);res(im);};im.onerror=()=>{clearTimeout(tm);no();};im.src=url;});
   tileImgs.set(url,pr); if(tileImgs.size>300)tileImgs.delete(tileImgs.keys().next().value);
   return pr;
 }
@@ -7402,21 +7423,28 @@ function logSalvage(t,good=r=>okT(r.t)){const out=[], open=[]; let quoted=false,
   try{ if(Array.isArray(v.bak)&&!localStorage.getItem(LOGBK))localStorage.setItem(LOGBK,JSON.stringify(v.bak));
        localStorage.setItem(LOGK,JSON.stringify(Array.isArray(v.list)?v.list:[])); }catch(e){}})();
 // 지금 이 순간의 상황을 모아 한 줄 기록
+// 기록에는 화면에서 본 유속을 남긴다(2026-12-31 사용자 결정). 추천·내 패턴 비교에는 큰 바다 값(spb)을 쓴다
+function seenFlow(lat,lng,th,vb){
+  if(!CONF.realData)return vb;
+  const k=fishData.flow, live=Math.abs(t0.getTime()+th*3600000-Date.now())<60000;
+  if(fishSession&&live&&k&&Date.now()-k.at<45000){const [a,o]=k.k.split(',').map(Number); if(distM(lat,lng,a,o)<=300)return k.v;}   // 낚시 화면에 떠 있던 값
+  const v=flowNow(lat,lng,th); return v&&!v.pend?v:vb;
+}
 function biteRecord(lat,lng,name,conditions,hitAt){
   const now=hitAt||Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
   const tide=conditions?conditions.tide:tideFor(lat,lng), wind=conditions?conditions.wind:WIND.data;
   const ex=tide?tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3):[], ph=tidePhaseFrom(ex,now);
   let rg=null; for(let j=0;j<ex.length-1;j++)if(ex[j].hi!==ex[j+1].hi){const r=Math.abs(ex[j].h-ex[j+1].h);if(rg==null||r>rg)rg=r;}
-  const v=realAt(lat,lng,th), w=wind&&(conditions||wxNear(wind,lat,lng)&&now>=wind.times[0]-3*3600e3&&now<=wind.times.at(-1)+3*3600e3)?windAt(th,wind):null;
+  const vb=realAt(lat,lng,th), seen=seenFlow(lat,lng,th,vb), v=seen&&!seen.stuck?seen:null, w=wind&&(conditions||wxNear(wind,lat,lng)&&now>=wind.times[0]-3*3600e3&&now<=wind.times.at(-1)+3*3600e3)?windAt(th,wind):null;
   const localWeather=conditions?fishSameGrid(WX.data,{lat,lng}):!WX.data||wxNear(WX.data,lat,lng);   // 멀리 있는 칸의 바람·파고를 이 자리 것으로 적지 않는다
   const wx=localWeather?wxAt(th):null, rain=localWeather?rain48():null;
   return {t:now,lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:name||'',ld:md.ld,mul:mulWord(md.name),
     phase:ph?ph.name:'',st:tide?tide.st.n:'',rg:rg!=null?+rg.toFixed(2):null,
-    sp:v?+Math.hypot(v.vE,v.vN).toFixed(2):null,dir:v?dirName(bearing(v.vE,v.vN)):'',
+    sp:v?+Math.hypot(v.vE,v.vN).toFixed(2):null,dir:v?dirName(bearing(v.vE,v.vN)):'',spb:vb?+Math.hypot(vb.vE,vb.vN).toFixed(2):null,
     wind:w?+Math.hypot(w.u,w.v).toFixed(1):null,wdir:w?dirName(bearing(-w.u,-w.v)):'',fish:'',memo:'',
     wt:(()=>{const x=wtV(lat,lng,th);return x!=null?+x.toFixed(1):null;})(),
     wav:wx?.wav??null, sky:wx?.sky?SKYW[wx.sky]||'':'',
-    rain:rain!=null?Math.round(rain):null, ...biteScore(lat,lng,th,v,localWeather)};
+    rain:rain!=null?Math.round(rain):null, ...biteScore(lat,lng,th,vb,localWeather)};
 }
 // 기록할 때 그 자리 점수 (REQ-63): 오늘 추천 목록에 600m 안 후보가 있으면 그 점수, 없으면 같은 식으로 지금 값 계산
 // (지금 유속 알맞음·바위·물때 규칙·수온·파도/비 감점. 물골·센 곳 비교처럼 이웃이 필요한 부분은 보통값)
@@ -7426,8 +7454,8 @@ function biteScore(lat,lng,th,v,near=true){try{
   if(!v)return {sc:null,scs:''};
   const rocks=rockCount(lat,lng).rocks;
   const dT=tempChange(lat,lng,th), w=near?wxAt(th):null, r48=near?rain48():null; let tc=0.5; if(dT!=null&&Math.abs(dT)>=1)tc=0;
-  const pen=wxPen(w?w.wav:null,w?w.wsp:null,r48);
-  const f0=fitScore(Math.hypot(v.vE,v.vN)), s=Math.max(0,(facilityAt(lat,lng)?(0.35*f0+0.15*0.3+0.2*0.6+0.1*tc)/0.8:0.35*f0+0.2*Math.min(rocks,4)/4+0.15*0.3+0.2*0.6+0.1*tc)-pen), rough=w&&((w.wav!=null&&w.wav>=2.5)||(w.wsp!=null&&w.wsp>=10));   // 추천과 같은 위험 날씨 상한
+  const wsp=wspUse(w?w.wsp:null,offWind(lat,lng,t0.getTime()+th*3600e3)); const pen=wxPen(w?w.wav:null,wsp,r48);
+  const f0=fitScore(Math.hypot(v.vE,v.vN)), s=Math.max(0,(facilityAt(lat,lng)?(0.35*f0+0.15*0.3+0.2*0.6+0.1*tc)/0.8:0.35*f0+0.2*Math.min(rocks,4)/4+0.15*0.3+0.2*0.6+0.1*tc)-pen), rough=(w&&w.wav!=null&&w.wav>=2.5)||(wsp!=null&&wsp>=10);   // 추천과 같은 위험 날씨 상한
   return {sc:shownScore(rough?Math.min(s,WX_CAP/SCORE_SCALE):s),scs:'계산',scVer:SCORE_VER};}catch(e){return {sc:null,scs:''};}}
 // ⚙️ 점수 점검 (REQ-63): 입질 기록을 점수대별로 나눠 봄. 높은 점수 칸에 기록이 몰리면 점수가 잘 맞는 것
 function scoreCheck(log){
@@ -8502,8 +8530,8 @@ const onBoat=()=>pref('fishWay','')==='b';
 const wavPen=w=>w==null?0:w>=2.5?0.15:onBoat()?(w>=1.5?0.10:w>=1?0.04:0):w>=1.5?0.06:0, windPen=v=>v==null?0:onBoat()?(v>=8?0.12:v>=5?0.03:0):v>=10?0.08:v>=7?0.03:0, rainPen=r=>r==null?0:r>=30?0.08:r>=10?0.03:0;
 const wxPen=(wav,wsp,r48)=>Math.min(0.25,wavPen(wav)+windPen(wsp)+rainPen(r48));
 // 날씨 감점·내 패턴·위험 날씨 상한을 바탕 점수(c.base)에 더한다. 워킹·선상을 바꾸면 이것만 다시 한다
-function scoreWx(c,PAT){c.pen=wxPen(c.wav,c.wsp,c.r48); c.pb=c.fav?0:patBias(c,PAT); c.rawScore=Math.max(0,c.base-c.pen+c.pb);
-  c.wxCap=((c.wav!=null&&c.wav>=2.5)||(c.wsp!=null&&c.wsp>=10))&&c.rawScore*SCORE_SCALE>WX_CAP; c.score=c.wxCap?WX_CAP/SCORE_SCALE:c.rawScore;}
+function scoreWx(c,PAT){if(c.best?.w)c.wspOff=offMax(c.la,c.lo,[c.best.w.s,c.best.w.ms,c.best.w.t].filter(t=>t!=null)); const wsp=wspUse(onBoat()&&c.wspWin!=null?Math.max(c.wsp??0,c.wspWin):c.wsp,c.wspOff); c.sea=onBoat()&&c.wspOff!=null&&wsp===c.wspOff&&c.wspOff>Math.max(c.wsp??0,c.wspWin??0); c.wspUsed=wsp; c.pen=wxPen(c.wav,wsp,c.r48); c.pb=c.fav?0:patBias(c,PAT); c.rawScore=Math.max(0,c.base-c.pen+c.pb);
+  c.wxCap=((c.wav!=null&&c.wav>=2.5)||(wsp!=null&&wsp>=10))&&c.rawScore*SCORE_SCALE>WX_CAP; c.score=c.wxCap?WX_CAP/SCORE_SCALE:c.rawScore;}
 function recTop(coast,favC){const top=[];
   for(const c of [...coast].sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore))){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   return recOrder(top.concat(favC));}
@@ -8532,7 +8560,7 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     if(!ok&&!q.fav)continue; // 저장한 자리는 유속 예보가 없어도 목록에 넣음
     const {rocks,gan}=rockCount(la,lo);
     const bth=best?(best.w.ms-t0.getTime())/3600000:null, T=bth!=null?wtV(la,lo,bth):null, dT=bth!=null?tempChange(la,lo,bth):null, wx=useWeather&&bth!=null?(weather?wxAt(bth,weather.wx):wxAt(bth)):null;
-    cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,target:q.target});}
+    cand.push({la,lo,best,mx,rocks,gan,dong:q.dong||'',sgN:q.sgN,sgC:q.sgC,fav:q.fav||null,noflow:!ok,wins:W.wins,st:W.st,isl:q.kind||'',ring:q.ring,T,dT,wav:wx?wx.wav:null,wsp:wx?wx.wsp:null,wspWin:useWeather&&best?[best.w.s,best.w.ms,best.w.t].filter(t=>t!=null).reduce((m,t)=>{const h=(t-t0.getTime())/3600000, v=(weather?wxAt(h,weather.wx):wxAt(h))?.wsp; return v!=null&&(m==null||v>m)?v:m;},null):null,target:q.target});}
   // 수온: 이 지역 해안 가운데값과 비교 (추운 철 15℃ 아래 → 따뜻한 곳, 더운 철 25℃ 위 → 시원한 곳), 하루 1℃ 넘게 바뀌면 감점
   const coast=cand.filter(c=>!c.fav&&!c.target);
   const Ts=coast.filter(c=>c.T!=null).map(c=>c.T).sort((a,b)=>a-b), Tmed=Ts.length?Ts[Ts.length>>1]:null, r48=useWeather?(weather?rain48(weather.wx,weather.rain.obs):rain48()):null;
@@ -8705,6 +8733,7 @@ async function recCompute(sg,day0,say,o){o=o||{}; if(o.prepare!==false)REC.flowB
   const winsOf=(la,lo)=>{const st=nearestStation(la,lo,0.2); let w=st?SW.get(st.c):null;
     if(!w||!w.length){w=[];for(let h=1;h<24;h+=3){const ms=day0+h*3600e3;if(ms+90*60000>Date.now())w.push({ms,hi:null,s:ms-90*60000,t:ms+90*60000});}}
     return {wins:w,st:st&&st.n};};
+  await offEnsure();
   say('섬이 다리로 이어졌는지 확인 중…');
   const kindOf=o.kindParts?await (async()=>{const fns=[]; for(const sb of o.kindParts.subs)fns.push(await recKindOf(sb)); const off=o.kindParts.off; return i=>{let k=off.length-1; while(k>0&&off[k]>i)k--; return fns[k](i-off[k]);};})():await recKindOf(sg), kinds=recKinds();
   const R=recScore(sg,winsOf,day0,favs,kindOf,kinds,null,o.weather); R.sg=sg; R.kindSrc=REC.kindSrc; R.day0=day0; R.later=REC.later; R.favs=favs.length;
@@ -8751,7 +8780,7 @@ function renderRecCards(ul,R,P){
       c.km!=null?[`내 위치에서 ${c.km<10?c.km.toFixed(1):Math.round(c.km)}km`,'',chartIcon('compass')]:null, recSide(R.Q,c)&&R.Q.b!=='me'?[recSide(R.Q,c),'',c.km!=null?'':chartIcon('compass')]:null, homeSide(c,i), c.isl&&!c.fav&&mix?[`${KIND_NAME[c.isl]}${c.isl!=='l'&&!/^(osm|pre)$/.test(R.kindSrc)?'(추정)':''}`,'']:null,
       c.pb>0?['내 패턴과 맞음','ok',chartIcon('bite')]:null].filter(Boolean);
     return `<li data-i="${i}" class="rc${i===0?' first':''}${c.fav?' fav':''}"${c.isl&&c.isl!=='l'?` data-ring="${c.ring}"`:''}><button type="button" class="srOnly" data-rec-open>${i+1}위 ${escH(recName(c,sg,false))} 지도에서 보기</button><div class="l1 rc-h"><span class="rcn"><i class="rk">${i+1}</i>${recNameMarkup(Object.assign({},c,{ri:''}),sg)}${c.ri?`<span class="vl">· ${escH(c.ri)}</span>`:''}</span><span class="rcs">${c.noflow?'<small class="grade">점수 없음</small>':`<b>${sc}</b><small>점</small><small class="grade g${g.k}">${g.t}</small>`}</span></div>`
-      +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">위험한 날씨라 낮게 표시했어요</span></div>`:'')
+      +(c.wxCap?`<div class="rc-w wxCapNote"><span class="st">${c.sea&&c.wspUsed>=10?`앞바다 바람 ${Math.round(c.wspUsed)}m/s라`:'위험한 날씨라'} 낮게 표시했어요</span></div>`:'')
       +(w?`<div class="rc-w"><span class="tm">${chartIcon('clock')} ${!R.later&&w.s>=R.day0+DAY?(R.day0===tideDay()?'내일 ':'다음 날 '):''}${hhmm(w.s)}–${!R.later&&w.s<R.day0+DAY&&w.t>R.day0+DAY?(R.day0===tideDay()?'내일 ':'다음 날 '):''}${hhmm(w.t)}</span><span class="st">${w.hi==null?'':w.hi?'만조':'간조'} ${hhmm(w.ms)}</span>${bdgHtml(winBadge(w))}</div>`:'')
       +`<div class="rc-c">${ch.map(([label,style,icon])=>`<span class="chip chip--pill${style?' '+style:''}">${icon?icon+' ':''}${numHtml(label)}</span>`).join('')}</div></li>`;}).join('');
 }
@@ -8884,8 +8913,8 @@ function nowRecQ(){
   const place=todayLocation();
   return place?{type:'radius',la:place.lat,lo:place.lng,km:5,b:'today',label:'오늘 낚시 자리 주변 5km'}:null;
 }
-const patKey=()=>{const P=scorePattern(); return P?.ready?[P.spR?.map(v=>v.toFixed(2)),P.hR?.slice(0,2)].join('_'):'';};   // 점수에 들어가는 값만: 기록을 고쳐 이 값이 달라졌을 때만 다시 계산한다
-const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,(patOn()?'p'+wayOk(pref('fishWay',''))+patKey():'')+(onBoat()?'b':'')].join('|');
+const patKey=()=>{const P=scorePattern(); return P?.ready?[P.spS?.map(v=>v.toFixed(2)),P.hR?.slice(0,2)].join('_'):'';};   // 점수에 들어가는 값만: 기록을 고쳐 이 값이 달라졌을 때만 다시 계산한다
+const nowRecKey=(Q,day0)=>[Q.b,Q.la!=null?Q.la.toFixed(3)+','+Q.lo.toFixed(3):Q.sg.c,day0,(patOn()?'p'+wayOk(pref('fishWay',''))+patKey():'')+(onBoat()?'b'+(WINDMAP.data?.cycle||''):'')].join('|');
 // 조석 없이 만든 오늘 추천은 승부시간이 비어 있다. 그대로 하루를 가지 않게 10분 뒤부터 다시 만든다.
 const todayStale=R=>!(Date.now()-(R?.keptAt||0)<TIDE_PART)&&(!!R?.noTide&&Date.now()-(R.at||0)>TIDE_PART||!!R?.pick?.slice(0,3).some(c=>c.best&&c.best.w.t<=Date.now()));   // 보여 주던 구간이 끝나면 남은 시간으로 다시 고른다
 async function todayRun(request=NOWREC.request){
@@ -11532,7 +11561,7 @@ let weekRowKey='';
 function weekRowDraw(){const base=tideDay(), cur=Math.round((new Date(t0.getTime()+tMin*60000).setHours(0,0,0,0)-base)/DAY), key=base+':'+cur; if(key===weekRowKey)return; const same=weekRowKey.startsWith(base+':'); weekRowKey=key;
   $('#vdayTag').classList.toggle('inRow',cur>=0&&cur<7);
   if(same){for(const b of $('#weekRow').children)b.setAttribute('aria-pressed',String(+b.dataset.i===cur)); return;}
-  $('#weekRow').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(base+i*DAY); return `<button type="button" class="btn wday" data-i="${i}" data-d="${+d}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일" aria-pressed="${i===cur}"><b>${i===0?'오늘':i===1?'내일':d.getDate()}</b>${i>1?`<small>${WD[d.getDay()]}</small>`:''}</button>`;}).join('');}
+  $('#weekRow').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(base+i*DAY); return `<button type="button" class="btn wday${d.getDay()===6?' sat':d.getDay()===0?' sun':''}" data-i="${i}" data-d="${+d}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일" aria-pressed="${i===cur}"><small>${i===0?'오늘':i===1?'내일':WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`;}).join('');}
 $('#weekRow').onclick=e=>{const b=e.target.closest('[data-i]'); if(!b)return; const d=+b.dataset.d; setPlaying(false); haptic('selection');
   if(d<=tideDay()){$('#nowBtn').click(); return;}
   const k=mapDayOf(d), at=k*1440+((Math.floor(tMin/10)*10)%1440+1440)%1440; vdaySet(k<2?0:k,at);};
@@ -11649,18 +11678,18 @@ const BITE_KEY='<span class="biteKey" aria-label="히트 단추"><svg class="fis
 function myPattern(a){a=a||(sfGet()?loadLog().filter(r=>fishSame(r.fish,sfGet())):loadLog()); const n=a.length; if(n<PAT_MIN)return {n,ready:false};
   const q=(v,p)=>v[Math.min(v.length-1,Math.max(0,Math.round(p*(v.length-1))))];
   const g={'들물':0,'날물':0,'물 멈춤':0}; for(const r of a){const k=phaseUse(r); if(k)g[k]++;}
-  const sp=a.map(r=>r.sp).filter(v=>v!=null).sort((x,y)=>x-y), wt=a.map(r=>r.wt).filter(v=>v!=null).sort((x,y)=>x-y);
+  const spS=a.map(r=>'spb' in r?r.spb:r.sp).filter(v=>v!=null).sort((x,y)=>x-y), sp=a.map(r=>r.sp).filter(v=>v!=null).sort((x,y)=>x-y), wt=a.map(r=>r.wt).filter(v=>v!=null).sort((x,y)=>x-y);
   const hr=new Array(24).fill(0); a.forEach(r=>hr[new Date(r.t).getHours()]++); let bh=0,bv=-1; for(let h=0;h<24;h++){const v=hr[h]+hr[(h+1)%24]; if(v>bv){bv=v;bh=h;}}
   const mc={}; a.forEach(r=>{if(r.mul)mc[r.mul]=(mc[r.mul]||0)+1;}); const mul=Object.entries(mc).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>x[0]);
   const fc={}; a.forEach(r=>{const f=fishCanon(r.fish); if(f)fc[f]=(fc[f]||0)+1;}); const fish=Object.entries(fc).sort((x,y)=>y[1]-x[1]).slice(0,3);
-  return {n,ready:true,g,exc:a.filter(r=>r.ep&&phaseGroup(r.phase,r.sp)&&!phaseUse(r)).length,inc:patEstOn()?a.filter(r=>r.ep&&!(r.sp!=null&&r.sp<=SLACK_CLASS_LO_KN)).length:0,spN:sp.length,wtN:wt.length,...gearStats(a),spR:sp.length>=5?[q(sp,.25),q(sp,.75)]:null,wtR:wt.length>=5?[q(wt,.25),q(wt,.75)]:null,hR:bv>=3?[bh,(bh+2)%24,bv]:null,mul,fish};}
+  return {n,ready:true,g,exc:a.filter(r=>r.ep&&phaseGroup(r.phase,r.sp)&&!phaseUse(r)).length,inc:patEstOn()?a.filter(r=>r.ep&&!(r.sp!=null&&r.sp<=SLACK_CLASS_LO_KN)).length:0,spN:sp.length,wtN:wt.length,...gearStats(a),spR:sp.length>=5?[q(sp,.25),q(sp,.75)]:null,spS:spS.length>=5?[q(spS,.25),q(spS,.75)]:null,wtR:wt.length>=5?[q(wt,.25),q(wt,.75)]:null,hR:bv>=3?[bh,(bh+2)%24,bv]:null,mul,fish};}
 const patOn=()=>pref('patOn','')==='1';
 // 점수에는 워킹과 선상을 섞지 않는다(2026-12-28 사용자 결정): 오늘 탭에서 고른 방법의 기록만 쓰고, 안 골랐으면 반영하지 않는다. 방법을 안 적은 옛 기록은 짐작해 넣지 않는다
 const patRecs=w=>loadLog().filter(r=>r.way===w);
 const scorePattern=()=>{const w=wayOk(pref('fishWay','')); return w?myPattern(patRecs(w)):null;};
 // 오늘 추천 아래 한 줄: 켜 둔 것과 지금 점수에 들어간 것은 다르므로 알려 준다
 function patState(){if(!patOn())return ''; const w=wayOk(pref('fishWay','')); if(!w)return '워킹·선상을 고르면 내 패턴을 반영해요'; const n=patRecs(w).length;
-  const P=n>=PAT_MIN?myPattern(patRecs(w)):null; if(P&&!P.spR&&!P.hR)return '기록에 점수에 쓸 유속이나 시간대가 아직 없어요';
+  const P=n>=PAT_MIN?myPattern(patRecs(w)):null; if(P&&!P.spS&&!P.hR)return '기록에 점수에 쓸 유속이나 시간대가 아직 없어요';
   return n>=PAT_MIN?`내 ${WAYS[w]} 기록 ${n}건을 점수에 반영했어요`:`${WAYS[w]} 기록이 ${PAT_MIN-n}건 더 모이면 내 패턴을 반영해요`;}
 function patTog(){const n={w:patRecs('w').length,b:patRecs('b').length}, all=loadLog().length; if(Math.max(all,n.w,n.b)<PAT_MIN)return '';
   return `<label class="tog"><span style="flex:1">추천 점수에 내 패턴 반영 <small>최대 +10점</small></span><input type="checkbox" id="patChk" ${patOn()?'checked':''}></label>`
@@ -11669,7 +11698,7 @@ function patTog(){const n={w:patRecs('w').length,b:patRecs('b').length}, all=loa
 const patTogBind=()=>{const c=$('#patChk'); if(c)c.onchange=e=>{setPref('patOn',e.target.checked?'1':''); nowRecRender(true); toast(e.target.checked?'추천에 내 패턴을 조금 반영해요':'내 패턴 반영을 껐어요',2200);};};
 // 추천 점수 보정(켰을 때만): 유속이 내 범위면 +0.05(아니면 −0.03), 승부 시간이 내 시간대면 +0.03 → 보이는 점수 최대 +10점
 function patBias(c,P){if(!P||!P.ready||!c.best)return 0; let b=0; const sp=c.best.sp, w=c.best.w;
-  if(P.spR&&sp!=null)b+=sp>=P.spR[0]-0.05&&sp<=P.spR[1]+0.05?0.05:-0.03;
+  if(P.spS&&sp!=null)b+=sp>=P.spS[0]-0.05&&sp<=P.spS[1]+0.05?0.05:-0.03;
   if(P.hR&&w){const h=new Date((w.s+w.t)/2).getHours(); if((h-P.hR[0]+24)%24<2)b+=0.03;}
   return b;}
 const hrPart=h=>(h%=24)<1||h>=21?'밤':h<6?'새벽':h<12?'오전':h<18?'낮':'저녁';
@@ -12967,10 +12996,11 @@ function scoreParts(c){
     ['수온',0.1*c.tc*K,0.1*K,c.tnote||'이 지역 평균과 비슷']
   ].map(([name,v,max,why])=>({name,v:v*S,max:max*S,why,na:c.fac&&name==='주변 암초',
     none:name==='주변 암초'?!c.rocks:name==='물골'?!(c.ch>=0.05):false})).filter(r=>!(c.off&&(r.name==='주변 암초'||r.name==='물골')));   // 바위나 물골이 없는 것은 나쁜 자리라는 뜻이 아니다 (2026-12-28)
-  const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파도 ${c.wav.toFixed(1)}m`:'',windPen(c.wsp)?`바람 ${c.wsp.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:'',onBoat()&&(wavPen(c.wav)||windPen(c.wsp))?'선상 기준':''].filter(Boolean).join(' · ')}:null;
+  const wu=c.wspUsed!==undefined?c.wspUsed:c.wsp;
+  const pen=c.pen?{name:'파도·바람·비 감점',v:-c.pen*S,why:[wavPen(c.wav)?`파도 ${c.wav.toFixed(1)}m`:'',windPen(wu)?`${c.sea?'앞바다 ':''}바람 ${wu.toFixed(1)}m/s`:'',rainPen(c.r48)?`이틀 비 ${Math.round(c.r48)}mm`:'',onBoat()&&(wavPen(c.wav)||windPen(wu))?'선상 기준':''].filter(Boolean).join(' · ')}:null;
   const pb=c.pb?{name:'내 기록 패턴',v:c.pb*S,why:(WAYS[pref('fishWay','')]?WAYS[pref('fishWay','')]+' 기록에서 ':'')+(c.pb>0?'자주 잡던 조건과 비슷':'잘 안 잡히던 조건')}:null;
   // r28: 감점이 없을 때도 날씨를 봤는지 알 수 있게 — 자료가 있으면 '양호', 없으면 '자료 없음'(자료 없는데 양호라고 하면 거짓)
-  const wxGot=[['파도',c.wav],['바람',c.wsp],['비',c.r48]], wxState=c.pen?'pen':(c.wav!=null||c.wsp!=null)?'ok':'none';
+  const wxGot=[['파도',c.wav],['바람',wu],['비',c.r48]], wxState=c.pen?'pen':(c.wav!=null||wu!=null)?'ok':'none';
   return {rows,pen,pb,wxState,off:!!c.off,still:!!c.best&&c.best.sp<0.15,wxHave:wxGot.filter(x=>x[1]!=null).map(x=>x[0]),wxLack:wxGot.filter(x=>x[1]==null).map(x=>x[0]),raw:c.score*S,capped:c.score*S>100,wxCap:!!c.wxCap};
 }
 function todayRankedWindows(area,place,day,day0,weather){
@@ -13304,7 +13334,7 @@ async function weekLoad(place){
   if(ex.every((e,i)=>!i||e.ms-ex[i-1].ms<=TIDE_HALF)&&ex[0].ms-d0<=TIDE_HALF&&d0+PLAN.days*DAY-ex.at(-1).ms<=TIDE_HALF)WEEK.cache.set(key,res); else res.part=true; return res;   // 다시 받을지는 보이는 주만 보고 정한다(weekGap)   // 빠진 날이 있으면 다음에 열 때 다시 받는다
 }
 // 그날의 대표 승부시간: 점수가 가장 높은 것 (오늘은 아직 안 지난 것만)
-const flowKey=()=>[RD.ver||0,onBoat()?'b':'',patOn()?wayOk(pref('fishWay',''))+patKey():''].join('|');   // 받은 유속 예보가 바뀌었나
+const flowKey=()=>[RD.ver||0,onBoat()?'b'+(WINDMAP.data?.cycle||''):'',patOn()?wayOk(pref('fishWay',''))+patKey():''].join('|');   // 받은 유속 예보가 바뀌었나
 function weekBest(res,day,now){
   daySpill(res.days,day,res.prev);
   const key=flowKey();
@@ -13371,7 +13401,7 @@ function oceanHTML(d,today){
   const t=new Date(Date.parse(d.cycle));
   return `<div class="ocR ocH"><span></span><span>새벽·<wbr>오전</span><span>오후</span><span>밤</span></div>${rows.join('')}<p class="todayNote">앞바다의 가장 센 바람과 파도예요.<br><span class="ocDay">노랑은 거칠고, 빨강은 아주 거칠어요.</span><span class="ocNight">칸이 밝을수록 거칠어요.</span><br>${oceanAge(d)>24?'<b>하루 넘게 지난 예보예요.</b><br>':''}${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}시 예보예요.</p>`;
 }
-// 그 승부시간 동안의 앞바다 바람·파도 (10일 표와 같은 예보·같은 색). 점수에는 넣지 않는다
+// 그 승부시간 동안의 앞바다 바람·파도 (10일 표와 같은 예보·같은 색). 선상 점수는 같은 바람을 offWind로 본다
 function oceanWin(place,win){
   if(!win||OCEAN.key!==oceanKey(place)||!OCEAN.data)return null;
   const d=OCEAN.data, base=Date.parse(d.cycle), H=d.hours, out={wind:null,gust:null,hs:null,swell:null,swellT:null};
@@ -13507,12 +13537,12 @@ $('#mapWxWarning').onclick=()=>{
   notice.focus();
 };
 syncZoomButtons();
-setInterval(()=>{if(!document.hidden){tideEnsure();weekRetry();oceanAgain();}},60000);   // 화면을 가만히 두어도 못 받은 조석을 다시 받는다(받을 때가 아니면 아무것도 묻지 않는다)
+setInterval(()=>{if(!document.hidden){tideEnsure();weekRetry();oceanAgain(); if(onBoat())offEnsure().then(n=>{if(n)wayScores();});}},60000);   // 화면을 가만히 두어도 못 받은 조석을 다시 받는다(받을 때가 아니면 아무것도 묻지 않는다)
 window.addEventListener('online',()=>{
   NET.back=(NET.back||0)+1;   // 이보다 먼저 보낸 요청의 실패로 정밀 조위를 30분 쉬지 않는다
   tideAgain=tideBusy; setTimeout(obsResume,3000);
   TIDE.fail.clear(); TB.bad=0; setPref('tideScanFailAt2','0');   // 끊겨서 실패한 것이면 쉬는 시간을 기다리지 않는다
-  tideEnsure();windRequest();todayQueue(); weekRetry(true); oceanAgain(true);
+  tideEnsure();windRequest();todayQueue(); weekRetry(true); oceanAgain(true); offEnsure().then(n=>{if(n&&onBoat())wayScores();});
   NET.estAt=Date.now(); setTimeout(logBackfill,4000);   // 섬에서 남긴 기록의 들물·날물을 여섯 시간 기다리지 않고 채운다
   if(SST.on&&SST.err)sstLoad(true);
   cfRetry();
@@ -13590,7 +13620,7 @@ const GUIDE=[
   ['map','#map','물 흐름 지도','길게 누르면 유속이 나와요.\n한 번 누르면 지도만 보여요.'],
   ['map','.legend','유속 색','오른쪽 색일수록 물살이 빨라요.\n누르면 숫자가 모두 나와요.'],
   ['map','#weekRow','날짜 칸','누르면 그날로 가요.\n보던 시각은 그대로예요.'],
-  ['map','#timeControls','시간 막대','밀면 다른 시각을 보여 줘요.'],
+  ['map','#mapTime .slw','시간 막대','밀면 다른 시각을 보여 줘요.'],
   ['map','.side.under','지도 단추','지도 표시: 바람 지도 켜기\n추천: 예보로 고른 자리 보기'],
   ['record','#photoAdd,#photoAdd2','기록 남기기','사진으로도 기록할 수 있어요.\n10건부터 잘 잡힌 때가 나와요.'],
   ['today','.todayHero .winLbl','모르는 표시는 ⓘ','누르면 뜻을 알려 줘요.\n예보가 틀릴 수도 있어요.']
