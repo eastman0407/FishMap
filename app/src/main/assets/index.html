@@ -2759,7 +2759,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
       <details class="sgrp" id="grpKey"><summary><span><span data-chart-icon="key"></span> 예보 연결</span><em id="sumKey"></em></summary><div class="sbody">
     <p class="keyFree"><b>키 없이 바로 쓸 수 있어요.</b></p>
     <div class="empty" style="padding:0 0 var(--space-1)">내 공공데이터 키 (예보가 안 나올 때)</div>
-    <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털에서 활용신청을 하세요.<br>국립해양조사원_ROMS<br>수치예측모델 조회<br><b>일반 인증키(Decoding)</b>를 넣으세요.</div>
+    <div class="empty" style="padding:0 0 var(--space-2)">공공데이터포털에서 활용신청을 하세요.<br>자료는 ‘국립해양조사원_ROMS<br>수치예측모델 조회’예요.<br><b>일반 인증키(Decoding)</b>를 넣으세요.</div>
     <div class="namebox"><input id="keyIn" type="password" autocomplete="off" placeholder="공공데이터 인증키"><button class="btn" data-eye="keyIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
     <div class="empty" style="padding:var(--space-2) 0 var(--space-1)">브이월드 지도 키 (선택)</div>
     <div class="namebox"><input id="vwIn" type="password" autocomplete="off" placeholder="브이월드 인증키"><button class="btn" data-eye="vwIn" aria-label="키 보기·가리기" title="키 보기"><span data-chart-icon="eye"></span></button></div>
@@ -4258,7 +4258,7 @@ const currentFactor=()=>currentUnits[currentUnit].factor;
 const currentUnitLabel=()=>currentUnits[currentUnit].label;
 const displaySpeed=kn=>kn*currentFactor();
 const speedNumber=(kn,digits=currentUnits[currentUnit].digits)=>displaySpeed(kn).toFixed(digits);
-const spdText=(kn,digits=Math.abs(displaySpeed(kn))<1?2:undefined)=>speedNumber(kn,digits)+' '+currentUnitLabel();
+const setSpeed=kn=>speedNumber(kn)+' '+currentUnitLabel(), spdText=(kn,digits=Math.abs(displaySpeed(kn))<1?2:undefined)=>speedNumber(kn,digits)+' '+currentUnitLabel();
 function syncSpeedSettings(){
   const input=$('#redKn');
   $('#currentDisplayUnit').value=currentUnit;
@@ -4289,13 +4289,13 @@ function drawSinkers(){
   for(const [id,k,unit] of [['rigHo','ho','호'],['rigDepth','depth','m'],['rigLine','line','호']]){const el=$('#'+id);
     if(!el.options.length)el.innerHTML=RIG[k].map(v=>`<option value="${v}">${v}${unit}</option>`).join(''); el.value=r[k];}
   const out=r.kn<RED_MIN||r.kn>3;
-  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${spdText(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>범위 밖이라 ${spdText(r.kn<RED_MIN?RED_MIN:3)}로 정해요</span>`:'');
+  $('#rigOut').innerHTML=`<b>${r.own?'':'약 '}${setSpeed(r.kn)}</b>부터 밀려요 <small>${r.own?'내 값':'계산값'}</small>`+(out?`<span>범위 밖이라 ${setSpeed(r.kn<RED_MIN?RED_MIN:3)}로 정해요</span>`:'');
   const on=pref('sinkerSel','0')===rigKey(r)&&speedNumber(Math.min(3,Math.max(RED_MIN,r.kn)))===speedNumber(RED.kn);
   $('#rigUse').textContent=on?'✓ 낚시 기준으로 쓰고 있어요':'낚시 기준으로 쓰기'; $('#rigUse').setAttribute('aria-pressed',String(on));
   $('#rigReset').hidden=!r.own;
 }
 for(const id of ['rigHo','rigDepth','rigLine'])$('#'+id).onchange=()=>{setPref('rig',JSON.stringify({ho:+$('#rigHo').value,depth:+$('#rigDepth').value,line:+$('#rigLine').value})); drawSinkers();};
-$('#rigUse').onclick=()=>{haptic('tick'); sinkerApply(); toast(`${spdText(RED.kn)}부터\n'낚시 어려움'이에요`,3000);};
+$('#rigUse').onclick=()=>{haptic('tick'); sinkerApply(); toast(`${setSpeed(RED.kn)}부터\n'낚시 어려움'이에요`,3000);};
 $('#rigReset').onclick=()=>{const undo=sinkerUndo(), k=rigKey(rigNow()); setPref('sinkerRows',JSON.stringify(sinkerRows().filter(x=>x.k!==k))); sinkerApply(); toastUndo('계산값으로 되돌렸어요',undo);};
 const RED_MIN=0.4;   /* 노트. 가벼운 채비의 계산값도 그대로 쓴다 */
 function redBreaks(R){if(R<1.2)return redBreaks(1.2).map(v=>v*R/1.2); return [0.3,0.6,1.0,1.0+(R-1)*0.4,1.0+(R-1)*0.7,R];}
@@ -10295,7 +10295,7 @@ async function searchLocal(q,seq,typing){
   const rank=p=>norm(p.name)===term?-1:close.get(base(p)), order=(a,b)=>rank(a)-rank(b)||(a.no||0)-(b.no||0)||far(a)-far(b);
   const places=[...matches,...sea.sort(order).slice(0,20)].sort(order);
   let html=places.length?`<div class="hd">낚시 자리${sea.length>20?' · 가까운 곳 위주':''}</div>`+places.map(p=>item(p.name,(p.plain?kindOf(p)+(byArea?' · '+p.area:''):p.kind)+' · '+kmText(p),p.lat,p.lng,p.id)).join(''):'';
-  if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,'',f.lat,f.lng)).join('')+html;
+  if(mine.length)html='<div class="hd">저장한 자리</div>'+mine.map(f=>item('★ '+f.name,kmText(f),f.lat,f.lng)).join('')+html;
   const like=term&&!card?[...(SPECIES.cards?.values()||[])].filter(c=>norm(c.name).includes(term)).slice(0,5):card?[card]:[];
   if(like.length)html=`<div class="hd">어종 카드</div>${like.map(c=>`<button type="button" class="btn speciesResult" data-species="${attrH(c.id)}" aria-haspopup="dialog">${escH(c.name)}</button>`).join('')}`+html;
   if(species.length){
@@ -10919,7 +10919,7 @@ $('#bakApply').onclick=async()=>{
     $('#bakPreview').textContent=`저장한 자리 ${n('fishmap.favs.v1')}곳 · 잡은 기록 ${n('fishmap.log.v1')}건 · 쉬어간 날 ${n('fishmap.rest.v1')}건 · 바닥 수심 ${n('fishmap.floors.v1')}곳 · 사진 ${Object.keys(pendingBackup.photos).length}장\n합치기: 지금 기록을 그대로 두고 더해요.\n교체: 백업에 든 기록으로 바꿔요.`;
     const lose=bakLose(pendingBackup); if(lose)$('#bakPreview').textContent+=`\n교체하면 지금 잡은 기록 ${lose}건이 없어져요.`;
     const ch=bakChanged(pendingBackup); if(ch)$('#bakPreview').textContent+=`\n교체하면 고친 기록 ${ch}건이 백업 때 내용으로 돌아가요.`;
-    if(Object.keys(pendingBackup.prefs).some(k=>BAK_PREFS.includes(k)&&!BAK_PRIVATE.has(k)))$('#bakPreview').textContent+='\n둘 다 설정·오늘 자리를 백업 것으로 바꿔요.';
+    if(Object.keys(pendingBackup.prefs).some(k=>BAK_PREFS.includes(k)&&!BAK_PRIVATE.has(k)))$('#bakPreview').textContent+='\n합쳐도 설정·오늘 자리는 백업대로 바뀌어요.';
     $('#bakKeysRow').hidden=![...BAK_PRIVATE].some(k=>pendingBackup.prefs[k]);
     $('#bakChoices').hidden=false;
   }catch(e){toast(bakErr(e),'실패');}
@@ -11129,19 +11129,19 @@ function xferApply(d){let k=0,f=0,miss=0; if(d.f&&d.f.length){const a=loadFavs()
   return miss?{keys:k,favs:f,miss}:{keys:k,favs:f};}
 function xferAsk(d){const ks=Object.keys(XFER_KEYS).filter(n=>d.p&&d.p[n]).map(n=>XFER_KEYS[n]), nf=d.f?d.f.length:0, left=Math.max(1,Math.ceil((d.exp-Date.now())/864e5));
   if(!ks.length&&!nf){toast('링크에 옮길 설정이 없어요',3500);return;}
-  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">이미 있는 키는 바뀌고, 저장한 자리는 더해져요 · 링크 남은 기간 ${left}일</span>`;
+  $('#xferMsg').innerHTML=`옮겨 올 것: <b>${[...ks,nf?`★ 저장한 자리 ${nf}곳`:''].filter(Boolean).join(' · ')}</b><br>이 ${NATIVE?'앱':'브라우저'}에 저장할까요?<br><span style="font-size:calc(var(--fs-body)*var(--fs));color:var(--text-muted)">${ks.length?'이미 있는 키는 바뀌어요<br>':''}${nf?'저장한 자리는 더해져요<br>':''}링크 남은 기간 ${left}일</span>`;
   const box=$('#xferAsk'); if(box.parentElement!==document.body)document.body.append(box);   // 지도 상자 안에 있으면 다른 탭·창 뒤에 숨는다
   box.style.display='flex'; window.__xferD=d; $('#xferNo').focus();
   $('#xferNo').onclick=()=>{box.style.display='none';toast('저장하지 않았어요','안내');};
-  $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인해 주세요\n그 뒤 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(`저장했어요\n키 ${r.keys}개 · 저장한 자리 ${r.favs}곳이에요`,3000); setTimeout(()=>location.reload(),1500);};}
+  $('#xferYes').onclick=()=>{box.style.display='none'; if(!(Date.now()<d.exp))return toast('그사이 링크 기한이 지났어요\n새 링크를 받아 주세요','실패'); const r=xferApply(d); if(!r)return; if(r.miss)return toast(`${r.miss}개를 저장하지 못했어요\n폰 저장 공간을 확인해 주세요\n그 뒤 링크를 다시 열어 주세요`,'실패'); haptic('done'); toast(['저장했어요',r.keys?`키 ${r.keys}개를 옮겼어요`:'',nf?(r.favs?`저장한 자리 ${r.favs}곳을 더했어요`:'저장한 자리는 이미 다 있어요'):''].filter(Boolean).join('\n'),3000); setTimeout(()=>location.reload(),1500);};}
 $('#xferAsk').addEventListener('click',e=>{if(e.target.id==='xferAsk')$('#xferNo').click();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#xferAsk').style.display==='flex'){e.preventDefault();$('#xferNo').click();}});
 $('#xferOut').onclick=()=>{let any=false; for(const [id,k] of [['#xfKey','dataKey'],['#xfVw','vworldKey']]){const on=!!pref(k,''); any=any||on; $(id).closest('label').style.display=on?'flex':'none'; if(!on)$(id).checked=false;} $('#xfKeyNote').hidden=!any; const b=$('#xferBox');b.style.display=b.style.display==='none'?'block':'none';};
 $('#xferMake').onclick=async()=>{const o={key:$('#xfKey').checked,vw:$('#xfVw').checked,fav:$('#xfFav').checked};
   if(o.key&&!pref('dataKey',''))o.key=false; if(o.vw&&!pref('vworldKey',''))o.vw=false;
-  if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast('옮길 설정이 없어요\n옮길 것을 골라 주세요',3500);return;}
-  const url=xferMake(o); window.__xfer=url; const msg=`바다흐름지도 설정 옮기기 링크예요 (${XFER_DAYS}일 동안만 쓸 수 있어요):\n${url}`;
-  if(NATIVE&&NATIVE.shareText){appShare(msg,'설정 옮기기 링크 보내기','바다흐름지도_설정옮기기.txt');return;}
+  if(!o.key&&!o.vw&&!(o.fav&&loadFavs().length)){toast(o.fav?'저장한 자리가 아직 없어요':'옮길 것을 골라 주세요',3500);return;}
+  const url=xferMake(o), kind=o.key||o.vw?'설정 옮기기':'저장한 자리'; window.__xfer=url; const msg=`바다흐름지도 ${kind} 링크예요 (${XFER_DAYS}일 동안만 쓸 수 있어요):\n${url}`;
+  if(NATIVE&&NATIVE.shareText){appShare(msg,kind+' 링크 보내기',`바다흐름지도_${kind.replace(/ /g,'')}.txt`);return;}
   try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요\n카톡으로 그 사람에게만 보내 주세요',3500);}catch(e){resetBakPreview();$('#bakBox').style.display='block';$('#bakText').value=url;toast('아래 링크를 길게 눌러 복사해 주세요',3500);}};
 // 링크로 열렸을 때: 주소의 #cfg… 부분은 바로 지우고(기록·즐겨찾기에 안 남게) 저장할지 물어봄
 function xferFromHash(){const h=location.hash; if(!/^#cfg-/.test(h))return; try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
@@ -12102,7 +12102,7 @@ Promise.all([recLoad(),lowReady()]).then(()=>{
       setRed(want||RED_MIN); setPref('redKn',String(RED.kn)); setPref('sinkerSel','0');
       if(sel)updateUI();
       cfDraw();
-      toast(out?`${speedNumber(RED_MIN)}~${spdText(3)}만 정할 수 있어요\n${spdText(RED.kn)}로 정했어요`:`${spdText(RED.kn)}부터 '낚시 어려움'이에요`,2500);   // C-05-2: 색 이름은 모드마다 달라 안 쓴다
+      toast(out?`${speedNumber(RED_MIN)}~${setSpeed(3)}만 정할 수 있어요\n${setSpeed(RED.kn)}로 정했어요`:`${setSpeed(RED.kn)}부터 '낚시 어려움'이에요`,2500);   // C-05-2: 색 이름은 모드마다 달라 안 쓴다
     }
     syncSpeedSettings();
   };
