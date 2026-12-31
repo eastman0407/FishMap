@@ -8256,7 +8256,7 @@ function logImportApply(next){
 $('#logImp').onclick=()=>$('#logFile').click();
 let impN=0;   // 읽는 사이 창을 닫거나 다른 파일을 고르면 앞 파일로 기록을 바꾸지 않는다
 $('#logFile').onchange=e=>{const f=e.target.files&&e.target.files[0]; e.target.value='';
-  if(!f)return; const rd=new FileReader(), n=++impN, live=()=>n===impN&&$('#movePanel').classList.contains('show');
+  if(!f)return; bakSeq++; resetBakPreview(); $('#bakText').value=''; const rd=new FileReader(), n=++impN, live=()=>n===impN&&$('#movePanel').classList.contains('show');
   rd.onerror=()=>{if(live())toast('파일을 읽지 못했어요');};
   rd.onload=()=>{if(live())logImportText(csvDecode(rd.result),true);};
   rd.readAsArrayBuffer(f);};
@@ -9896,7 +9896,7 @@ function updateUI(){
     $('#timeLabel').innerHTML=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${fmt(tMin)} · <small>${mulText(d.getTime(),la,lo)}</small>`; }
   mapNowLine();
   // E-10(build-126): 지금에 있으면 '현재로'는 눌러도 아무 일이 없다. 아무 일 없는 단추는 안 보인다.
-  $('#nowBtn').hidden=NOWF.on&&VDAY.k===mapDayK(0);
+  $('#nowBtn').innerHTML=VDAY.k!==mapDayK(0)?uiI('back')+' 오늘로':'지금으로'; $('#nowBtn').hidden=NOWF.on&&VDAY.k===mapDayK(0);
   const slider=$('#slider');
   const [a,b]=TR();
   slider.min=a; slider.max=b; slider.value=tMin;
@@ -10040,7 +10040,7 @@ function dayRoll(back){
   if(tideDay()<=new Date(t0).setHours(0,0,0,0)||document.hidden)return false;
   const busy=playing||THEME.torch||REC.busy||(!NATIVE&&navigator.onLine===false)||$('#biteAsk').style.display==='flex'||$('#xferAsk').style.display==='flex'
     ||!!document.querySelector('.panel.show,dialog[open]')||(document.body.dataset.main==='record'&&!!document.querySelector('#logList .editing'))||!!document.activeElement?.matches('textarea,input:not([type=range]):not([type=checkbox])');
-  if(busy||!NOWF.on||(!back&&performance.now()-lastTouch<30000))return false;
+  if(busy||(!back&&(performance.now()-lastTouch<30000||!NOWF.on)))return false;
   rollSave();
   location.reload(); return true;
 }
@@ -11728,7 +11728,7 @@ function weekRowDraw(){const base=tideDay(), cur=Math.round((new Date(t0.getTime
   const tag=$('#vdayTag'), d=new Date(t0.getTime()+VDAY.k*DAY);
   tag.hidden=cur===0;
   tag.classList.toggle('inRow',cur>=0&&cur<7);
-  tag.textContent=(d.getMonth()+1)+'/'+d.getDate()+'('+WD[d.getDay()]+')';
+  tag.innerHTML=`${chartIcon('date')} 그날 · ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) 보는 중`;
   if(same){for(const b of $('#weekRow').children)b.setAttribute('aria-pressed',String(+b.dataset.i===cur)); return;}
   $('#weekRow').innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(base+i*DAY); return `<button type="button" class="btn wday${d.getDay()===6?' sat':d.getDay()===0?' sun':''}" data-i="${i}" data-d="${+d}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일" aria-pressed="${i===cur}"><small>${i===0?'오늘':i===1?'내일':WD[d.getDay()]}</small><b>${d.getDate()}</b></button>`;}).join('');}
 $('#weekRow').onclick=e=>{const b=e.target.closest('[data-i]'); if(!b)return; const d=+b.dataset.d; setPlaying(false); haptic('selection');
@@ -12817,8 +12817,9 @@ function renderFish(){
    if(sum.innerHTML!==html)sum.innerHTML=html;
    fishTideGraph(place,tide,fresh,now,!(passed||submerged)&&!(rock&&fresh));
    fishRecentRender(place);}
-  let v=coastal&&CONF.realData?flowNow(place.lat,place.lng,th):null;
-  if(!v&&coastal&&CONF.realData){const b=baseAt(place.lat,place.lng,th); if(b&&!b.pend)v={...b,wait:true};}   // 정밀 계산을 못 한 자리도 받아 둔 예보는 보인다(통신이 없는 갯바위, 2026-12-28)
+  const fth=Math.abs(th-tH())<.2?tH():th;   // 지도 시각과 몇 분 어긋난 채 물으면 넓은 바다 값이 '계산 끝'처럼 와서 분마다 튀었다
+  let v=coastal&&CONF.realData?flowNow(place.lat,place.lng,fth):null;
+  if(!v&&coastal&&CONF.realData){const b=baseAt(place.lat,place.lng,fth); if(b&&!b.pend)v={...b,wait:true};}   // 정밀 계산을 못 한 자리도 받아 둔 예보는 보인다(통신이 없는 갯바위, 2026-12-28)
   // 분마다 다시 계산하는 동안 넓은 바다 예보가 끼어 숫자가 튀지 않게, 다 계산될 때까지 45초까지는 앞의 값을 둔다 (2026-12-31)
   { const k=place.lat+','+place.lng; if(v&&!v.wait&&!v.pend)fishData.flow={k,at:Date.now(),v}; else if(fishData.flow?.k===k&&Date.now()-fishData.flow.at<45000)v=fishData.flow.v; }
   $('#fishKey').hidden=CONF.realData;

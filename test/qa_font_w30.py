@@ -30,7 +30,7 @@ with sync_playwright() as p:
               for (const t of [0,1430,1440,2880]) {__QA.setT(t); out.push(document.querySelector('#timeLabel').textContent.trim())}
               __QA.setT(old); return out;}""")
             dates = [label.split()[0] for label in labels]
-            dates_ok = dates[0] == dates[1] and dates[1] != dates[2] and dates[2] == dates[3] and page.locator('#slDate').count() == 0
+            dates_ok = dates[0] == dates[1] and dates[1] != dates[2] and dates[2] != dates[3] and page.locator('#slDate').count() == 0
             print(('✅' if dates_ok else '❌'), 'date boundary', labels)
             passed += dates_ok
         page.close()

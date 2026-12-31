@@ -412,7 +412,7 @@ with sync_playwright() as playwright:
       const q=id=>document.getElementById(id), r=id=>q(id).getBoundingClientRect();
       const visible=id=>q(id).checkVisibility({visibilityProperty:true});
       return [visible('slDayA'),visible('slDayB'),visible('slCurrent'),r('slCurrent').top>r('slNow').bottom,
-              r('slDayB').left>document.querySelector('.slmid').getBoundingClientRect().right,
+              r('slDayB').left>r('slDayA').right,
               getComputedStyle(q('slCurrent')).fontWeight];
     }""")
     check('B36 오늘·내일과 지금의 위치 및 강조', days==[True,True,True,True,True,'750'], days)
@@ -423,9 +423,8 @@ with sync_playwright() as playwright:
           and page.locator('#slDayB').is_visible())
     page.evaluate('__QA.vdaySet(3)')
     dates=[page.locator(f'#slDay{k}').text_content() for k in 'AB']
-    check('B38 다른 날에는 해당 날짜와 다음 날짜를 표시하고 지금 숨김',
-          dates==['12/11','12/12'] and all(page.locator(f'#slDay{k}').is_visible() for k in 'AB')
-          and not page.locator('#slCurrent').is_visible(), dates)
+    check('B38 다른 날에는 날짜를 따로 적고 막대는 하루, 지금 숨김',
+          dates==['0시','23:50'] and not page.locator('#slCurrent').is_visible(), dates)
     page.clock.set_fixed_time(FIXED_TIME)
     page.evaluate('__QA.vdaySet(0); __QA.map.setView([34.92,128.07],13,{animate:false})')
     labels=forecast_labels(page)
