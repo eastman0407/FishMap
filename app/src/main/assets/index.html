@@ -4122,7 +4122,7 @@ function windMapPaint(){
   L.DomUtil.setPosition(cv,o);
   const dpr=Math.min(2,window.devicePixelRatio||1); const cw=Math.round(size.x*dpr), ch=Math.round(size.y*dpr); if(cv.width!==cw||cv.height!==ch){cv.width=cw; cv.height=ch; cv.style.width=size.x+'px'; cv.style.height=size.y+'px';}
   const c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cw,ch); c.setTransform(dpr,0,0,dpr,0,0);
-  const none=h<d.hours[0]||h>d.hours[d.hours.length-1]||oceanAge(d)>36; say(none?'바람 예보 없음':'바람 m/s');   // 색이 없는 까닭을 말한다
+  const none=h<d.hours[0]||h>d.hours[d.hours.length-1]||oceanAge(d)>36; say(!none?'바람 m/s':h<d.hours[0]&&oceanAge(d)<=36?`바람 ${hhmm(Date.parse(d.cycle)+d.hours[0]*3600e3)}부터`:'바람 예보 없음');   // 색이 없는 까닭을 말한다
   if(none)return;   // 하루 반 넘은 예보는 그리지 않는다
   let i=0; while(i<d.hours.length-2&&d.hours[i+1]<h)i++;
   const f=Math.max(0,Math.min(1,(h-d.hours[i])/(d.hours[i+1]-d.hours[i])));
@@ -7281,7 +7281,7 @@ function wayDraw(){const v=wayOk(fishSession?fishSession.way:pref('fishWay',''))
 function waySet(v){setPref('fishWay',v); setPref('fishWayFlt',''); if(fishSession){fishSession.way=v; setPref(FISH_SESSION_KEY,JSON.stringify(fishSession));} haptic('selection'); wayDraw(); wayScores(); renderLog(); drawLogPins();}
 function wayScores(){   // 선상은 바람·파도 감점이 다르고, 내 패턴은 고른 방법의 기록만 쓴다. 보이던 점수를 모두 새 기준으로 맞춘다
   const PAT=patOn()?scorePattern():null, ul=$('#recList');
-  for(const R of new Set([REC.res,ul._R]))if(R?.pick?.length&&R!==REC.today){for(const c of R.pick)scoreWx(c,PAT); recOrder(R.pick); if(ul._R===R)recRender(ul,R);}
+  for(const R of new Set([REC.res,ul._R]))if(R?.pick?.length&&R!==REC.today){for(const c of R.coast?R.coast.concat(R.favC):R.pick)scoreWx(c,PAT); if(R.coast)R.pick=recTop(R.coast,R.favC); else recOrder(R.pick); if(ul._R===R){recSubText(R); recRender(ul,R);}}
   if(ul._R&&ul._R===REC.today){ul._R=null; ul.innerHTML='';}   // 오늘 추천은 새로 계산한 것으로 다시 채운다
   nowRecRender(true); todayQueue();}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-way]'); if(!b)return;
@@ -7337,7 +7337,9 @@ function openPlan(recommendation){
   const result=recommendation||(REC.res?.pick?.length?REC.res:REC.today);
   if(result?.pick?.length&&$('#recList')._R!==result){recSubText(result); recRender($('#recList'),result);}
 }
-$('#planBtn').onclick=()=>{haptic('tick'); REC.from=null; recFollowMap(); openPlan();};
+$('#planBtn').onclick=()=>{haptic('tick'); REC.from=null; recFollowMap(); openPlan(); recStale();};
+function recStale(){const ul=$('#recList'), R=ul._R; if(!R||REC.busy||R.day0==null||R.day0===tideDay()+(+$('#recDay').value||0)*DAY)return;   // 다른 날의 목록을 고른 날짜의 것처럼 두지 않는다
+  ul.innerHTML=''; ul._R=null; ul._P=null; $('#recShow').style.display='none'; $('#recSub').textContent='고른 날짜로 ‘추천 받기’를 눌러 주세요';}
 // 추천 날짜는 지도에서 보는 날을 따른다(지난 날은 오늘, 7일 뒤부터는 두던 대로) (2026-12-31)
 function recFollowMap(){const d=Math.floor(tMin/1440)-mapDayOf(Date.now()); if(d>6)return; recDayOpts(); $('#recDay').value=String(Math.max(0,d));}
 // ================= 조과 기록장 (REQ-44, 강의자료 2부 7장 '나만의 물때표') =================
@@ -8497,6 +8499,9 @@ const wxPen=(wav,wsp,r48)=>Math.min(0.25,wavPen(wav)+windPen(wsp)+rainPen(r48));
 // 날씨 감점·내 패턴·위험 날씨 상한을 바탕 점수(c.base)에 더한다. 워킹·선상을 바꾸면 이것만 다시 한다
 function scoreWx(c,PAT){c.pen=wxPen(c.wav,c.wsp,c.r48); c.pb=c.fav?0:patBias(c,PAT); c.rawScore=Math.max(0,c.base-c.pen+c.pb);
   c.wxCap=((c.wav!=null&&c.wav>=2.5)||(c.wsp!=null&&c.wsp>=10))&&c.rawScore*SCORE_SCALE>WX_CAP; c.score=c.wxCap?WX_CAP/SCORE_SCALE:c.rawScore;}
+function recTop(coast,favC){const top=[];
+  for(const c of [...coast].sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore))){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
+  return recOrder(top.concat(favC));}
 const recOrder=a=>a.sort((a,b)=>(a.noflow?1:0)-(b.noflow?1:0)||(b.score-a.score)||(b.rawScore-a.rawScore));
 const fitTop=()=>RED.kn<1.2?RED.kn*0.8:1.0;
 const fitScore=sp=>sp<0.15?0:sp<0.3?(sp-0.15)/0.15:sp<=fitTop()?1:sp<RED.kn?1-(sp-fitTop())/(RED.kn-fitTop()):0;
@@ -8549,10 +8554,8 @@ function recScore(sg,winsOf,day0,favs,kindOf,kinds,target,weather){
     scoreWx(c,PAT);}
   // target.parts: 점수만이 아니라 그 후보를 통째로 돌려준다(점수 근거 펼치기용, 2026-12-10). 계산은 그대로다.
   if(target){const c=cand.find(c=>c.target); return target.parts?(c?{...c,str}:null):(c?.score??null);}
-  coast.sort((a,b)=>(b.score-a.score)||(b.rawScore-a.rawScore)); const top=[];
-  for(const c of coast){if(top.length>=5)break; if(top.some(p=>distM(p.la,p.lo,c.la,c.lo)<1200))continue; top.push(c);}
   const favC=cand.filter(c=>c.fav);
-  return {pick:top.concat(favC).sort((a,b)=>(a.noflow?1:0)-(b.noflow?1:0)||(b.score-a.score)||(b.rawScore-a.rawScore)),str,n:pts.length-(favs||[]).length,cov:coast.length,nfav:favC.length,kinds,Tmed,r48};
+  return {pick:recTop(coast,favC),coast,favC,str,n:pts.length-(favs||[]).length,cov:coast.length,nfav:favC.length,kinds,Tmed,r48};
 }
 // ── 육지·섬 나누기 (11-19, REQ-56): 해안 점마다 육지/다리로 가는 섬/배 타는 섬 ──
 // 섬인지: SGIS 해안선이 바다로 둘러싸여 닫힌 고리면 섬(sgg.json ri=고리 번호, -1=육지).
@@ -13451,7 +13454,7 @@ function weekWeather(res,place){const c=weekCtx(place), o=res.c, n={wx:c.wx||o.w
   if(n.wx===o.wx&&n.wind===o.wind&&n.rain?.obs===o.rain?.obs)return false; res.c=n; res.days.forEach(d=>{d.rankedKey=null;}); return true;}
 function weekRetry(now){
   if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&WEEK.day!==tideDay()){WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;weekShow();return;}   // 열어 둔 채 날이 바뀌면 오늘부터 다시
-  if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], p=todayLocation();   // 보이던 승부시간이 지났거나 새 날씨를 받았으면 다시 그린다
+  if($('#weekPanel').classList.contains('show')&&!document.hidden&&!WEEK.busy&&WEEK.cur&&$('#weekBody [data-wi]')){const t=Date.now(), d=WEEK.cur.days[WEEK.sel], w0=weekSpot(), p=w0&&WEEK.cur.place&&w0.lat===WEEK.cur.place.lat&&w0.lng===WEEK.cur.place.lng?w0:null;   // 보이던 승부시간이 지났거나 새 날씨를 받았으면 다시 그린다
     if(d&&p&&(weekWeather(WEEK.cur,p)|(t>WEEK.topEnd)|(!RD.loading&&WEEK.flow!==flowKey())|(WEEK.shown!=null&&WEEK.shown!==weekWinKey(weekBest(WEEK.cur,d,t)?.win,t)))){const a=document.activeElement, k=$('#weekBody').contains(a)&&['wi','wscore','wmap','wrec'].find(x=>x in a.dataset), at=k==='wi'?a.dataset.wi:WEEK.sel; weekDraw(p,WEEK.cur);
       if(k)((k!=='wi'&&$('#weekBody').querySelector(`[data-${k}]:not(:disabled)`))||$('#weekBody').querySelector(`[data-wi="${at}"]`))?.focus({preventScroll:true});}}
   if(WEEK.err&&!WEEK.busy&&!document.hidden&&$('#weekPanel').classList.contains('show')&&(now||navigator.onLine!==false&&Date.now()-WEEK.errAt>=Math.min(30,2**(WEEK.err-1))*60000-1000))weekShow();}
@@ -13460,7 +13463,7 @@ $('#weekClose').onclick=()=>$('#weekPanel').classList.remove('show');
 $('#weekPanel').addEventListener('click',e=>{if(e.target.id==='weekPanel')$('#weekPanel').classList.remove('show');});
 $('#todayTomorrow').onclick=()=>{haptic('tick');const g=new Date(tideDay()).getDay()+1; WEEK.place=null;WEEK.err=0;WEEK.off=g>6?1:0;WEEK.sel=g;WEEK.open=false;$('#weekPanel').classList.add('show');weekShow();};
 $('#recWeek').onclick=()=>{haptic('tick'); const c=map.getCenter(), t=todayLocation();
-  WEEK.place=sel?{lat:sel.lat,lng:sel.lng,name:sel.name}:t?null:{lat:c.lat,lng:c.lng,name:'지도 가운데'}; WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;
+  WEEK.place=t&&document.body.dataset.main==='today'?null:sel?{lat:sel.lat,lng:sel.lng,name:sel.name}:t?null:{lat:c.lat,lng:c.lng,name:'지도 가운데'}; WEEK.err=0;WEEK.off=0;WEEK.sel=-1;WEEK.open=false;
   $('#planPanel').classList.remove('show'); $('#weekPanel').classList.add('show'); weekShow();};
 $('#weekPrev').onclick=()=>{if(WEEK.off>0){WEEK.off--;WEEK.err=0;WEEK.sel=-1;WEEK.open=false;weekShow();}};
 $('#weekNext').onclick=()=>{if(WEEK.off<2){WEEK.off++;WEEK.err=0;WEEK.sel=-1;WEEK.open=false;weekShow();}};
