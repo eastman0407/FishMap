@@ -10,8 +10,10 @@ from qa_paths import APP_URL, QA_DIR, ROOT
 
 
 CATALOG = json.loads((QA_DIR / 'species.json').read_text(encoding='utf-8'))
+for _c in CATALOG['species']:   # 낮밤 줄(2026-12-31)은 card['when'] 하나를 한 줄로 보여 준다
+    if _c.get('when'): _c['lines'] = dict(_c['lines'], when=[_c['when']])
 GALCHI = next(card for card in CATALOG['species'] if card['id'] == 'galchi')
-LABELS = dict(season='제철', tide='입질', spot='자리', gear='채비', reg='규정')
+LABELS = dict(season='제철', when='낮밤', tide='입질', spot='자리', gear='채비', reg='규정')
 SHOTS = QA_DIR / 'shots'
 SHOTS.mkdir(exist_ok=True)
 RESULTS = []
@@ -290,8 +292,8 @@ def main():
             return [parseFloat(style.fontSize), Number(style.fontWeight), parseFloat(style.marginTop)];
           }))""")
         check('첫 문장 16px 이상·굵게, 둘째 문장 12~14px·간격 4px',
-              len(sizes) == 5 and all(lead[0] >= 16 and lead[1] >= 700 and 12 <= note[0] <= 14
-                                      and note[2] == 4 for lead, note in sizes), sizes)
+              len(sizes) == len(LABELS) and [len(x) for x in sizes].count(1) == 1 and all(lead[0] >= 16 and lead[1] >= 700 and 12 <= note[0] <= 14
+                                      and note[2] == 4 for lead, note in (x for x in sizes if len(x) > 1)), sizes)
         for scale, stacked in ((0.9, False), (1.29, False), (1.3, True)):
             sheet.locator('#speciesClose').click()
             page.evaluate("scale=>document.documentElement.style.setProperty('--fs',scale)", scale)
@@ -300,7 +302,7 @@ def main():
             sizes = sheet.locator('#speciesName,#speciesAliases,#speciesLines dt,#speciesLines p').evaluate_all(
                 "nodes => nodes.map(node => parseFloat(getComputedStyle(node).fontSize))")
             check(f'{scale:.0%}에서 설명 글자 12px 이상과 라벨 배치',
-                  len(layout) == 5 and all(row['stacked' if stacked else 'columns'] for row in layout)
+                  len(layout) == len(LABELS) and all(row['stacked' if stacked else 'columns'] for row in layout)
                   and min(sizes) >= 12, f'최소 {min(sizes):g}px')
         sheet.locator('#speciesClose').click()
         page.evaluate("document.documentElement.style.removeProperty('--fs')")
