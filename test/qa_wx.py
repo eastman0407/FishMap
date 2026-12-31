@@ -214,7 +214,7 @@ exec(src+'''
         return [name?.innerText, main, sub?.innerText||'', !!(visible(name)&&visible(value)&&(!sub||visible(sub)))];
     })""")
     check('W12 기록 격자의 수온·기압 이름과 값',
-          [c for c in cells if c[0]=='수온']==[['수온','15℃','',True]]
+          [c for c in cells if c[0]=='수온']==[['수온','15.0℃','',True]]
           and [c for c in cells if c[0]=='기압']==[['기압','내려감','3시간 -1',True]], cells)
     E("window.__shared=''; document.querySelector('#logCsv').click()")
     import csv

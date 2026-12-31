@@ -62,7 +62,7 @@ exec(src+'''
     check('R5 오늘 물 세기(음력)로 장소 성격 규칙 적용', R['str']==want and {'strong':'사리 무렵','weak':'조금 무렵','mid':'무렵'}[want] in E("document.querySelector('#recSub').textContent")+('' if want!='mid' else '무렵') and (want!='mid' or '무렵' not in E("document.querySelector('#recSub').textContent")), [ld, R['str'], E("document.querySelector('#recSub').textContent")])
     m1=E("window.__markers||0")
     E("document.querySelector('#recList>li').click()"); pg.wait_for_timeout(400)
-    check('R6 누르면 패널 닫고 그 지점 선택', not E("document.querySelector('#planPanel').classList.contains('show')") and (E("__QA.sel()&&__QA.sel().name") or '').startswith('추천 1'), E("__QA.sel()&&__QA.sel().name"))
+    check('R6 누르면 패널 닫고 그 지점 선택', not E("document.querySelector('#planPanel').classList.contains('show')") and (E("__QA.sel()&&__QA.sel().name") or '').endswith('해안'), E("__QA.sel()&&__QA.sel().name"))
     check('R7 지도에 ①~⑤ 핀', len(NP)>=5 and (E("__QA.REC.layer.getLayers?__QA.REC.layer.getLayers().length:5")==5 or m1>=5), m1 if len(NP)>=5 else NOREC)
     # 11-16 수정 확인
     # 🔴 2026-12-06: `#recList .l2`는 **아무것도 안 집는다** — `.l2`는 기록(로그) 줄의 이름이고

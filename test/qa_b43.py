@@ -95,7 +95,7 @@ exec(src+'''
     check('P9 주소가 없으면 읍·면·동 + 좌표로 대신', '해안 근처 (' in ad2 and E("__QA.ADDR.last")=='NOT_FOUND', ad2)
     E("document.querySelector('#pinPop [data-a=sel]').click()"); pg.wait_for_timeout(400)
     s1=E("[document.querySelector('#pinPop').classList.contains('show'), document.querySelector('#info').classList.contains('show'), document.querySelector('#iname').textContent]")
-    check('P10 이 자리 자세히 = 팝업 닫고 지점 시트(M8)', (not s1[0]) and s1[1] and s1[2].startswith('추천 2'), s1)
+    check('P10 이 자리 자세히 = 팝업 닫고 지점 시트(M8)', (not s1[0]) and s1[1] and '해안' in s1[2], s1)
     E("document.querySelector('#closeInfo').click()"); E("__QA.REC.layer._items[0].fire('click')"); pg.wait_for_timeout(300)
     E("window.__onBack()"); b1=E("document.querySelector('#pinPop').classList.contains('show')")
     # build-124: 팝업의 ☆가 같은 지점을 바로 저장한다.

@@ -4258,7 +4258,7 @@ const currentFactor=()=>currentUnits[currentUnit].factor;
 const currentUnitLabel=()=>currentUnits[currentUnit].label;
 const displaySpeed=kn=>kn*currentFactor();
 const speedNumber=(kn,digits=currentUnits[currentUnit].digits)=>displaySpeed(kn).toFixed(digits);
-const spdText=(kn,digits)=>speedNumber(kn,digits)+' '+currentUnitLabel();
+const spdText=(kn,digits=Math.abs(displaySpeed(kn))<1?2:undefined)=>speedNumber(kn,digits)+' '+currentUnitLabel();
 function syncSpeedSettings(){
   const input=$('#redKn');
   $('#currentDisplayUnit').value=currentUnit;
@@ -7182,7 +7182,15 @@ function seaDir(lat,lng){let x=0,y=0,n=0,t=0; const K=111320, cl=Math.cos(lat*Ma
 // 결과: {k:'앞'|'뒤'|'옆'|'약', t:문구}
 // 지도에 받아 둔 날씨가 이 자리 것으로 볼 만큼 가까운가(예보 칸 5km, 세 칸까지)
 function wxNear(D,lat,lng){if(!D?.grid)return !!D; const g=kmaGrid(lat,lng); return Math.max(Math.abs(g.nx-D.grid.nx),Math.abs(g.ny-D.grid.ny))<=3;}
-function windSide(th,lat,lng,face){const D=WIND.data; if(!D||!D.times.length||!wxNear(D,lat,lng))return null; const ms=t0.getTime()+th*3600e3; if(ms<D.times[0]-3*3600e3||ms>D.times[D.times.length-1]+3*3600e3)return null; const w=windAt(th); if(!w)return null; const sp=Math.hypot(w.u,w.v), from=bearing(-w.u,-w.v);
+// 이 자리와 같은 예보 칸의 바람(wind)·날씨(wx). 오늘·낚시 화면과 같은 값이 나오게 먼저 쓰고, 없으면 따로 받는다
+const SELW={key:'',at:0,wind:null,wx:null};
+const wxOwn=(k,la,lo)=>[(k==='wind'?WIND:WX).data,todayData[k],k==='wind'?fishData.wind:null,SELW[k]].find(D=>D?.times?.length&&fishSameGrid(D,{lat:la,lng:lo}))||null;
+async function selWxLoad(la,lo){
+  const a=wxOwn('wind',la,lo), old=a&&a===SELW.wind&&Date.now()-SELW.at>3*3600e3; if(!CONF.realData||a&&wxOwn('wx',la,lo)&&!old)return;
+  const g=kmaGrid(la,lo), key=g.nx+','+g.ny; if(SELW.key===key&&Date.now()-SELW.at<60000)return; SELW.key=key; SELW.at=Date.now();
+  const tile={}, data={}; try{await windLoad(la,lo,tile,data);}catch(e){} if(SELW.key!==key||!tile.wind)return;
+  SELW.wind=tile.wind; SELW.wx=data.wx||null; if(sel)updateUI();}
+function windSide(th,lat,lng,face){const own=wxOwn('wind',lat,lng), D=own||WIND.data; if(!D||!D.times.length||!own&&!wxNear(D,lat,lng))return null; const ms=t0.getTime()+th*3600e3; if(ms<D.times[0]-3*3600e3||ms>D.times[D.times.length-1]+3*3600e3)return null; const w=windAt(th,D); if(!w)return null; const sp=Math.hypot(w.u,w.v), from=bearing(-w.u,-w.v);
   if(face==null)face=seaDir(lat,lng); const base=`${dirName(from)}풍 ${sp.toFixed(1)}m/s`;
   if(sp<2)return {k:'약',t:`🌬️ 바람 약함 (${base})`,short:'바람 약함',base};
   if(face==null)return {k:'?',t:`🌬️ ${base}`,short:'',base};
@@ -7520,12 +7528,12 @@ function seenFlow(lat,lng,th,vb){
 }
 function biteRecord(lat,lng,name,conditions,hitAt){
   const now=hitAt||Date.now(), th=(now-t0.getTime())/3600000, md=mulddae(now,isWestSea(lat,lng));
-  const tide=conditions?conditions.tide:tideFor(lat,lng), wind=conditions?conditions.wind:WIND.data;
+  const tide=conditions?conditions.tide:tideFor(lat,lng), wind=conditions?conditions.wind:wxOwn('wind',lat,lng)||WIND.data;
   const ex=tide?tideExtremes(tide.ser,now-14*3600e3,now+14*3600e3):[], ph=tidePhaseFrom(ex,now);
   let rg=null; for(let j=0;j<ex.length-1;j++)if(ex[j].hi!==ex[j+1].hi){const r=Math.abs(ex[j].h-ex[j+1].h);if(rg==null||r>rg)rg=r;}
   const vb=realAt(lat,lng,th), seen=seenFlow(lat,lng,th,vb), v=seen&&!seen.stuck?seen:null, w=wind&&(conditions||wxNear(wind,lat,lng)&&now>=wind.times[0]-3*3600e3&&now<=wind.times.at(-1)+3*3600e3)?windAt(th,wind):null;
   const localWeather=conditions?fishSameGrid(WX.data,{lat,lng}):!WX.data||wxNear(WX.data,lat,lng);   // 멀리 있는 칸의 바람·파고를 이 자리 것으로 적지 않는다
-  const wx=localWeather?wxAt(th):null, rain=localWeather?rain48():null;
+  const wx=(own=>own?wxAt(th,own):localWeather?wxAt(th):null)(wxOwn('wx',lat,lng)), rain=localWeather?rain48():null;
   return {t:now,lat:+lat.toFixed(5),lng:+lng.toFixed(5),name:name||'',ld:md.ld,mul:mulWord(md.name),
     phase:ph?ph.name:'',st:tide?tide.st.n:'',rg:rg!=null?+rg.toFixed(2):null,
     sp:v?+Math.hypot(v.vE,v.vN).toFixed(4):null,dir:v?dirName(bearing(v.vE,v.vN)):'',spb:vb?+Math.hypot(vb.vE,vb.vN).toFixed(2):null,
@@ -7684,17 +7692,19 @@ function paCell(r){if(r.pa==null)return '';
   const d=r.dpa; if(d==null)return escH(Math.round(r.pa)+' hPa');
   return escH(paWord(d))+`<small class="sub">3시간 ${d>=0?'+':''}${Math.round(d)}</small>`;}
 // 이름/값 격자 한 칸씩. add는 escH로 막고, 속에 태그가 든 값만 addH로 넣는다.
+const dec1=v=>v===''||!Number.isFinite(+v)?v:(+v).toFixed(1);
+const windSay=r=>`${r.wdir?r.wdir+'풍 ':''}${dec1(r.wind)}m/s`, dirSay=r=>r.dir&&!(r.sp<.01)?r.dir+'쪽':'';
 function logCells(r,part){const c=[];
   const add=(k,v)=>{if(v!=null&&v!=='')c.push([k,escH(String(v))]);};
   const addH=(k,v)=>{if(v)c.push([k,v]);};
   add('물때',r.mul); add('들·날물',r.phase?r.phase+(r.ep?' (추정)':''):'');
   add('조차',r.rg!=null?`${r.rg}m${r.er?' (추정)':''}`:null);
-  add('유속',r.sp!=null?`${spdText(r.sp)} ${r.dir||''}`.trim():null);
-  add('바람',r.wind!=null?`${r.wdir||''} ${r.wind}m/s`.trim():null);
-  add('수온',r.wt!=null?`${r.wt}℃`:r.obsWt!=null?`${r.obsWt}℃`:null);
+  add('유속',r.sp!=null?`${spdText(r.sp)} ${dirSay(r)}`.trim():null);
+  add('바람',r.wind!=null?windSay(r):null);
+  add('수온',r.wt!=null?`${dec1(r.wt)}℃`:r.obsWt!=null?`${dec1(r.obsWt)}℃`:null);
   addH('기압',paCell(r));
   add('잡은 층',r.dz!=null?`줄 ${r.dz}m${r.fl!=null&&r.fl>=r.dz?` · 바닥에서 ${r.fl-r.dz}m`:''}`:null);
-  add('파도',r.wav!=null?`${r.wav}m`:null);
+  add('파도',r.wav!=null?`${dec1(r.wav)}m`:null);
   add('이틀 비',r.rain!=null&&r.rain!==''?`${r.rain}mm`:null);
   const MAIN=['물때','들·날물','유속'], pick=part==='main'?c.filter(x=>MAIN.includes(x[0])):part==='more'?c.filter(x=>!MAIN.includes(x[0])):c;
   return pick.map(([k,v])=>`<span class="n"><b>${escH(k)}</b><i>${v}</i></span>`).join('');}
@@ -7704,8 +7714,8 @@ function logGridOne(){document.querySelectorAll('#logList .l2.more').forEach(g=>
   const one=k.length<2||Math.abs(k[0].getBoundingClientRect().top-k[1].getBoundingClientRect().top)>1;
   g.classList.toggle('one',one);});}
 // 지도 핀 설명은 글자만 들어가는 알림 띠로 가므로 한 줄 글은 그대로 둔다.
-function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${r.dir}`:'',r.wind!=null?`바람 ${r.wdir||''} ${r.wind}m/s`.replace('  ',' '):'',
-  r.wt!=null?`수온 ${r.wt}℃`:r.obsWt!=null?`수온 ${r.obsWt}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파도 ${r.wav}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
+function logLine(r){return [r.mul,r.phase,r.rg!=null?`조차 ${r.rg}m`:'',r.sp!=null?`유속 ${spdText(r.sp)} ${dirSay(r)}`.trim():'',r.wind!=null?`바람 ${windSay(r)}`:'',
+  r.wt!=null?`수온 ${dec1(r.wt)}℃`:r.obsWt!=null?`수온 ${dec1(r.obsWt)}℃`:'',r.pa!=null?`기압 ${Math.round(r.pa)}hPa${r.dpa!=null?` (3시간 ${r.dpa>=0?'+':''}${r.dpa})`:''}`:'',r.wav!=null?`파도 ${dec1(r.wav)}m`:'',r.rain?`이틀 비 ${r.rain}mm`:''].filter(Boolean).join(' · ');}
 // ── 기록 사진: 원본은 저장하지 않고 작은 썸네일(긴 변 160px, 약 10KB 이하)만 따로 둔다. 파일 저장·백업에는 '사진 있음' 표시만 나간다
 const PHK='fishmap.logph.v1', PH_MAX=200, PH_BYTES=2e6;
 let phFull=false;   // 방금 못 넣은 까닭이 앱의 사진 자리(200장·2MB)인가
@@ -8940,7 +8950,7 @@ async function addrOf(la,lo){const k=vwApiKey(); if(!k){ADDR.last='브이월드 
     else cacheDrop(url);}catch(e){ADDR.last='인터넷·응답 오류'; cacheDrop(url);}
   if(out||ADDR.last==='NOT_FOUND')ADDR.cache.set(key,out); return out;}   // 연결·키 오류는 기억하지 않아 다시 열면 또 묻는다
 function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'); if(t&&!favUndoVisible(t)){clearTimeout(t._h); t.style.display='none';}} /* U-41: 핀을 눌러 카드가 뜨면 알림 띠는 걷어서 길 안내 버튼을 안 덮음 */ const box=$('#pinPop'), sc=shownScore(c.score), g=scoreGrade(sc), w=tideWin(c), me=recMe(), km=me?distM(me.lat,me.lng,c.la,c.lo)/1000:null;
-  const nm=c.fav||recName(c,sg), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
+  const nm=c.fav||recName(c,sg,false), dest=c.fav||`${c.dong||sg.n} 낚시 자리`;
   const thW=(w||c.best)?((w||c.best.w).ms-t0.getTime())/3600000:tH(), spT=c.best?spTag(c.best.sp,c.best.f):'', spC=c.best?spCls(c.best.sp,c.best.f):'s';
   const sub=[c.isl&&c.isl!=='l'&&!c.fav?KIND_NAME[c.isl]:'',km!=null?`내 위치에서 ${km<10?km.toFixed(1):Math.round(km)}km`:'',c.rocks?`바위 ${c.rocks}개`:'',c.ch>=0.4?'물골':''].filter(Boolean).join(' · ');
   box.innerHTML=`<div class="cardBody" tabindex="0"><div class="fc-h pp-h"><span class="nm"><span class="fc-title">${'①②③④⑤⑥⑦⑧⑨'[i]||(i+1)+'.'} ${recNameMarkup(c,sg)}</span><span class="co pp-score">${c.noflow?'유속 예보가 없어 점수를 내지 않았어요':`예보 기준 <b>${sc}점</b> <b class="grade g${g.k}">${g.t}</b>`}</span></span><button class="star" data-a="fav" aria-label="자리 저장"></button><button class="x" data-a="x" aria-label="닫기"><svg class="ui" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>`
@@ -8975,7 +8985,7 @@ $('#pinPop').addEventListener('click',async e=>{const box=$('#pinPop'), P=box._c
     return;
   }
   if(a==='fav'){togglePointFav(P.c.la,P.c.lo,P.nm); return;}
-  if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,source:P.source,one:REC.onePin}; haptic('tick'); REC.onePin=null; pinPopClose(); recTimeSet(P.c); select(P.c.la,P.c.lo,P.c.fav||`추천 ${P.i+1} ${P.c.dong||P.sg.n}`,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
+  if(a==='sel'){const back={c:P.c,i:P.i,sg:P.sg,source:P.source,one:REC.onePin}; haptic('tick'); REC.onePin=null; pinPopClose(); recTimeSet(P.c); select(P.c.la,P.c.lo,P.nm,{sheet:true}); PV.back=back; /* U-28: 시트를 내리면 이 창으로 돌아옴 */ }});
 function pinFocusMark(box){const P=box._c, mc=$('#map'); if(!P){mc.classList.remove('pinFocus');return;}
   mc.classList.add('pinFocus');
   mc.querySelectorAll('.recpin.sel').forEach(e=>e.classList.remove('sel'));
@@ -8989,7 +8999,7 @@ function recTimeSet(c){
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
   recTimeSet(c);
-  followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||`추천 ${i+1} ${c.dong||R.sg.n}`);}
+  followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||recName(c,R.sg,false));}
 const strText={strong:'음력으로 사리 무렵이라 잔잔한 곳이 유리해요.',weak:'음력으로 조금 무렵이라 물살 센 곳이 유리해요.',mid:''};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
 function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(s){recDayOpts(); s.value=String(k);}
@@ -9963,7 +9973,7 @@ function updateUI(){
   // 저장·알림 버튼 상태는 유속 자료가 없는 곳에서도 갱신 (11-16: 자료 없는 곳에서 버튼이 안 바뀌던 문제)
   const saved=!!findFav(sel.lat,sel.lng); for(const id of ['#starBtn','#fcStar']){const b=$(id); b.classList.toggle('on',saved); b.setAttribute('aria-pressed',String(saved));}
   // U-6 정보 정리: 바람 밀림·하늘은 빼고(M3에 있음), 자리 정보 2×2 = 이 자리 바람(세기 포함)·수온·조류 지점·달. 네 칸 모두 재생 시각을 따라 바뀜(C-03-2)
-  { const ws=windSide(tH(),sel.lat,sel.lng), dd=new Date(t0.getTime()+tH()*3600e3); dd.setHours(0,0,0,0);
+  { selWxLoad(sel.lat,sel.lng); const ws=windSide(tH(),sel.lat,sel.lng), dd=new Date(t0.getTime()+tH()*3600e3); dd.setHours(0,0,0,0);
     // C-03-2(build-124): 이 네 칸의 규칙 — **슬라이더를 따라 바뀌는 값만 둔다.**
     //   위성 수온(sstAt)은 th를 안 받아 시간을 돌려도 안 바뀐다. 시간을 보는 화면에
     //   멈춘 값이 끼어 있으면 나머지 셋도 안 믿기게 된다. 그래서 칸에서 뺐다.
@@ -9975,7 +9985,7 @@ function updateUI(){
     // 수온이 맨 앞 칸이다 — 위성 수온이 있던 자리가 아니라. 물을 고르는 사람이 유속 다음으로 보는 값이다.
     // r40: 수온·바람은 그래프 위 두 칸 칩(에깅 판단에 바로 필요), 조류 지점·달·수온 경계는 '자리 정보' 안.
     const wtTxt=TEMP_ICON+' '+(wt?`수온 `+numHtml(`${wt.v.toFixed(1)}℃`):tMin>flowEnd()+60?'수온 예보 기간 밖':'수온 정보 없음');
-    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):WIND.data?.times?.length&&wxNear(WIND.data,sel.lat,sel.lng)?'바람 예보 기간 밖':'바람 정보 없음');
+    const wsTxt=WIND_ICON+' '+(ws?`바람 `+numHtml(ws.k==='약'?'약함 · '+ws.base:ws.base):wxOwn('wind',sel.lat,sel.lng)||WIND.data?.times?.length&&wxNear(WIND.data,sel.lat,sel.lng)?'바람 예보 기간 밖':'바람 정보 없음');
     $('#detailChips').innerHTML=`<div class="infoChip" id="chipTemp">${wtTxt}</div><div class="infoChip" id="chipWind">${wsTxt}</div>`;
     const cells=[...cf?[cell('가까운 유속 관측점',numHtml(`${cf.s.n} ${spdText(Math.hypot(cf.v.vE,cf.v.vN))}`)+`<br><small>${DIR16[Math.round(((Math.atan2(cf.v.vE,cf.v.vN)*180/Math.PI+360)%360)/22.5)%16]}쪽 · ${Math.round(cf.d/10)*10}m</small>`,chartIcon('pin'))]:[],
       cell('달',numHtml(moonText(dd.getTime(),sel.lat,sel.lng).replace(/^🌙 /,'').replace(/ \((.*?)\)/,(m,x)=>'\n'+x).replace(/^([^\n]*)(\n[^—]*?)? — (.*)$/,'$1 · $3$2')).replace(/\n/g,' · '),chartIcon('moon'))];
@@ -10278,7 +10288,7 @@ async function searchLocal(q,seq,typing){
   const species=spots.filter(p=>!matches.includes(p)&&(caught.has(p.id)||p.targets?.some(matchesSpecies)));
   const local=SPOTS.filter(s=>fit(norm(s[0])));
   // 가까운 곳부터 (내 위치, 없으면 지도 가운데 기준) · 거리도 함께 적는다 (2026-12-29)
-  const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<995?`${Math.max(10,Math.round(m/10)*10)}m`:`${Math.round(m/1000)}km`;};
+  const from=recMe()||map.getCenter(), far=p=>distM(from.lat,from.lng,p.lat,p.lng), kmText=p=>{const m=far(p); return m<995?`${Math.max(10,Math.round(m/10)*10)}m`:`${m<9950?(m/1000).toFixed(1):Math.round(m/1000)}km`;};
   species.sort((a,b)=>far(a)-far(b)); local.sort((a,b)=>far({lat:a[1],lng:a[2]})-far({lat:b[1],lng:b[2]}));
   // 이름이 딱 맞는 곳, 그다음 가까운 곳부터. 번호 붙은 이름은 묶어서 번호 차례로. 방파제·어항·갯바위는 많이 걸리면 가까운 20곳만
   const base=p=>p.no?p.name.replace(/\u00a0\d+$/,''):p.id, close=new Map(); for(const p of [...matches,...sea])close.set(base(p),Math.min(far(p),close.get(base(p))??Infinity));
@@ -10597,7 +10607,7 @@ function favRow(f,cx){
   const ser=got?.t?.ser||(near&&Date.now()-near.at<6*3600e3?near:null);
   const phase=ser?tidePhaseFrom(tideExtremes(ser,now-14*3600e3,now+14*3600e3),now):null, tide=[];   // 유속은 그 자리 예보, 만조·간조는 가까운 관측소 기준이라 줄을 나눈다
   if(sp!=null&&isSlack(sp))info.push('정조'); else if(phase)info.push(phase.prev.hi?'날물':'들물');
-  if(phase)tide.push(`다음 ${phase.next.hi?'만조':'간조'} ${hhmm(phase.next.ms)}`);
+  if(phase)tide.push(`다음 ${phase.next.hi?'만조':'간조'} ${fishWhen(phase.next.ms)}`);
   else if(got)tide.push(got.st==='wait'?'물때 불러오는 중':'물때를 받지 못했어요');
   if(me){
     const km=distM(me.lat,me.lng,f.lat,f.lng)/1000;
@@ -10658,9 +10668,9 @@ async function pointSnapshot(p,at){
 const CMP_SAME_KM=5, cmpShort=n=>n.replace('오늘 ','').replace('이 알맞음','').replace('와 맞음','');
 // 그 자리 예보 칸의 날씨. 없으면 받아 오되 8초만 기다린다
 async function compareWx(p){
-  const c=weekCtx(p), data={wx:null,rain:{obs:null}}, got=()=>({wx:c.wx||(data.wx?.times.length?data.wx:null),rain:c.rain?.obs!=null?c.rain:data.rain});
-  if(!CONF.realData||(c.wx&&c.rain?.obs!=null))return got();
-  await Promise.race([Promise.allSettled([c.wx?null:windLoad(p.lat,p.lng,{},data),c.rain?.obs!=null?null:rainEnsure(p.lat,p.lng,data.rain)]),new Promise(r=>setTimeout(r,8000))]);
+  const c=weekCtx(p), data={wx:null,rain:{obs:null}}, got=()=>({wx:c.wx||(data.wx?.times.length?data.wx:null),rain:c.rain?.obs!=null?c.rain:data.rain,wind:c.wind||tile.wind||null}), tile={};
+  if(!CONF.realData||(c.wx&&c.wind&&c.rain?.obs!=null))return got();
+  await Promise.race([Promise.allSettled([c.wx&&c.wind?null:windLoad(p.lat,p.lng,tile,data),c.rain?.obs!=null?null:rainEnsure(p.lat,p.lng,data.rain)]),new Promise(r=>setTimeout(r,8000))]);
   return got();
 }
 // 한쪽에만 있는 날씨 항목은 둘 다 빼고 견준다
@@ -10691,7 +10701,7 @@ function compareView(rows,at){
   const lvl=(x,name)=>{const r=x.sc&&x.sc.parts.rows.find(r=>r.name===name); if(!r)return x.sc?{k:'Na',t:'해당 없음',na:true}:null; if(r.na)return {k:'Na',t:'해당 없음',na:true}; const k=scoreLevel(r.v/r.max); return r.none?{k:'Na',v:k,t:'없음'}:{k,v:k,t:SCORE_LEVELS[k]};};   // v=두 자리를 견주는 값
   addRow(attr(cell('','cmpL','columnheader'),'aria-label','항목'),cell('A '+(A.name||'고른 자리'),'cmpH cmpA','columnheader'),cell('B '+(B.name||'고른 자리'),'cmpH cmpB','columnheader'));
   line('예보 시각',timeText(at),timeText(at));
-  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed,displaySpeed(x.speed)<1?2:undefined)+'\n'+x.dir+'쪽'+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
+  const spdCell=x=>x.speed==null?(x.source==='유속 계산 중'?'계산 중':x.source==='유속 예보 받는 중'?'받는 중':x.source==='유속 계산 어려움'?'계산 어려움':'예보 없음'):spdText(x.speed)+(x.speed<.01?'':'\n'+x.dir+'쪽')+(x.source==='샘플'?' (샘플)':(x.source?.startsWith('저장된')?'\n저장된 예보':x.source?.includes('추정')?' · 추정':'')+(x.source?.endsWith('앞바다')?'\n앞바다 값':'')); line('유속',spdCell(A),spdCell(B));
   line('조석',A.tide,B.tide);
   const winCell=x=>!x.win?'자료 없음':todayWinTime(x.win,new Date(at).setHours(0,0,0,0))+(x.win.t<Date.now()?'\n지났어요':''); line('승부시간',winCell(A),winCell(B));
   line('바람',...[A,B].map(x=>x.wx?.wsp!=null?x.wx.wsp.toFixed(1)+' m/s':x.wxNo||'자료 없음'));
@@ -10747,7 +10757,7 @@ async function openComparison(retry){
   if(!retry)box.textContent='같은 시각의 두 자리 자료를 확인 중…';
   try{
     const rows=await Promise.all(comparePoints.map(p=>pointSnapshot({...p,name:loadFavs().find(f=>f.lat===p.lat&&f.lng===p.lng)?.name||p.name},at)));
-    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null; r.wxNo=!CONF.realData||r.wx?'자료 없음':wx[i].wx?.times?.length?'예보 기간 밖':'못 받음'; const T=wx[i].wx?.times, W=wx[i].wx?.wsp, j=T?T.findIndex(t=>t>=at):-1; if(r.wx&&j>0&&W?.[j]!=null&&W[j-1]!=null)r.wx={...r.wx,wsp:W[j-1]+(W[j]-W[j-1])*(at-T[j-1])/(T[j]-T[j-1])};});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
+    const wx=await Promise.all(rows.map(compareWx)); rows.forEach((r,i)=>{r.wx=wx[i].wx?wxAt((at-t0.getTime())/3600000,wx[i].wx):null; r.wxNo=!CONF.realData||r.wx?'자료 없음':wx[i].wx?.times?.length?'예보 기간 밖':'못 받음'; const w=r.wx&&wx[i].wind?windAt((at-t0.getTime())/3600000,wx[i].wind):null; if(w)r.wx={...r.wx,wsp:Math.hypot(w.u,w.v)};});   // 바람·파도는 점수를 못 내는 먼 자리도 보여 준다
     if(distM(rows[0].lat,rows[0].lng,rows[1].lat,rows[1].lng)<=CMP_SAME_KM*1000){
       const w=compareSame(wx,rows.map(r=>r.win?.ms)), both=w.every(x=>x.wx);
       for(const [i,r] of rows.entries())r.sc=await compareScore(r,both||w[i].rain?.obs!=null?w[i]:null);}
@@ -11553,7 +11563,7 @@ function fishingCount(){
 }
 // r36: 눌렀을 때 보여 줄 칸(지역·거리·대상어·안전)과 안내 줄. 점수에는 쓰이지 않는다.
 function plainInfo(p){
-  const c=recMe(), m=c?Math.round(distM(c.lat,c.lng,p.lat,p.lng)/10)*10:0, far=c?[['거리',`내 위치에서 직선 ${m<1000?m+'m':(m/1000).toFixed(1)+'km'}`]]:[];   // 내 위치를 모르면 거리를 적지 않는다
+  const c=recMe(), m=c?Math.round(distM(c.lat,c.lng,p.lat,p.lng)/10)*10:0, far=c?[['거리',`내 위치에서 직선 ${m<1000?m+'m':(m<9950?(m/1000).toFixed(1):Math.round(m/1000))+'km'}`]]:[];   // 내 위치를 모르면 거리를 적지 않는다
   if(!p.plain){  // 낚시 후기에서 모은 자리(방파제·항구 …) — 공식 자료 시트와 같은 틀
     const f=[...far];
     if(p.precision==='area'&&!/주변$/.test(p.kind||''))f.push(['위치','대략의 위치예요']);
@@ -12808,7 +12818,7 @@ function fishRecentRender(place){
   sec.hidden=!rows.length; if(!rows.length)return;
   const ago=m=>m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`;
   const html=rows.map(r=>{
-    const chips=[r.phase?r.phase+(r.ep?' (추정)':''):'', r.sp!=null?`${spdText(r.sp)}${r.dir?' '+r.dir+'쪽':''}`:'', r.mul||''].filter(Boolean).map(c=>`<span>${fishRecentEsc(c)}</span>`).join('');
+    const chips=[r.phase?r.phase+(r.ep?' (추정)':''):'', r.sp!=null?`${spdText(r.sp)}${dirSay(r)?' '+dirSay(r):''}`:'', r.mul||''].filter(Boolean).map(c=>`<span>${fishRecentEsc(c)}</span>`).join('');
     return `<li><div class="frT"><b>${hhmm(r.t)}</b><small>${ago(Math.floor((now-r.t)/60000))}</small></div><div class="frC">${chips}</div><button type="button" class="btn frDel" data-frdel="${r.t}" aria-label="${hhmm(r.t)} 기록 지우기">지우기</button></li>`;}).join('');
   const list=$('#fishRecentList'); if(list.innerHTML!==html){const k=list.contains(document.activeElement)?document.activeElement.dataset.frdel:''; list.innerHTML=html; if(k)list.querySelector(`[data-frdel="${k}"]`)?.focus({preventScroll:true});}
 }
@@ -13133,7 +13143,7 @@ function restDiff(r,near,log){
 function renderRest(){
   const box=$('#restBox'), a=loadRest(); box.hidden=!a.length; if(!a.length){$('#restList').innerHTML='';return;}
   const log=loadLog();
-  const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>restWt(r)==null?'':restWt(r)+'℃'],['기압',r=>r.pa==null?'':Math.round(r.pa)+' hPa'],['바람',r=>r.wind==null?'':`${r.wdir||''} ${r.wind}m/s`]];
+  const rows=[['물때',r=>r.mul],['들·날물',r=>r.phase],['유속',r=>r.sp==null?'':spdText(r.sp)],['수온',r=>restWt(r)==null?'':dec1(restWt(r))+'℃'],['기압',r=>r.pa==null?'':Math.round(r.pa)+' hPa'],['바람',r=>r.wind==null?'':windSay(r)]];
   $('#restList').innerHTML=a.map((r,i)=>{
     const same=log.filter(x=>x.src!=='photo'&&distM(r.lat,r.lng,x.lat,x.lng)<=600).sort((x,y)=>Math.abs(x.t-r.t)-Math.abs(y.t-r.t)), near=same[0];
     const vals=rows.map(([k,f])=>[k,f(r)||'',near?f(near)||'':'']).filter(([,v,w])=>v||w);
