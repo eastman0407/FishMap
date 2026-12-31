@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     n0 = len(errs)
     for bad in ('null', '{"a":1}', '[null,{"name":"좌표 없음"},{"name":"정상","lat":34.92,"lng":128.07}]', '깨짐'):
         page = opened(ls={FK: bad})
-        page.evaluate("document.querySelector('#favBtn')?.click()")
+        page.evaluate("document.querySelector('#mapFavBtn')?.click()")
         page.wait_for_timeout(200)
         ok = page.evaluate("document.body.dataset.main") == 'today' and len(errs) == n0
         if bad.startswith('['):

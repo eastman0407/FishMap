@@ -39,6 +39,7 @@ with sync_playwright() as playwright:
       localStorage.setItem('fishmap.log.v1',JSON.stringify([...a,o]))}""")
     page.goto(APP_URL); page.wait_for_timeout(900)
     page.locator('[data-main-tab=record]').click(); page.wait_for_timeout(400)
+    page.locator('#wayFlt [data-way=""]').click(); page.wait_for_timeout(300)   # 기록은 고른 방법을 따라 열린다
     count = lambda: page.locator('#logList>li').count()
     check('W6 전체에는 세 건', count() == 3, count())
     page.locator('#logPins').check(); page.wait_for_timeout(200)

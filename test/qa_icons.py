@@ -174,7 +174,7 @@ exec(src+r'''
                   _re.findall(r'### `([^\n`]+)`[^\n]*\n\n```\n(.*?)\n```',chart_doc,_re.S)}
     chart_live=E("Object.fromEntries(Object.entries(__QA.CHART_INK).filter(([k])=>!['bite','night','map','sun'].includes(k)))")
     sun=E("""() => {
-        const e=document.querySelector('#planSunLegend svg');
+        const box=document.createElement('span'); box.innerHTML=__QA.SUN_ICON; document.body.append(box); const e=box.firstElementChild;   // 달력 범례가 없어져 같은 그림을 붙여 잰다 (2026-12-31)
         const c=getComputedStyle(e), bold=getComputedStyle(e.querySelector('path'));
         const hair=getComputedStyle(e.querySelector('.hair')), dot=getComputedStyle(e.querySelector('.dot'));
         return [e.getAttribute('viewBox'), c.width, c.height, bold.strokeWidth, hair.strokeWidth,

@@ -41,7 +41,7 @@ body=r'''
         a5=E(f"[{FC},document.querySelector('#toast').style.display]")
         check('A5 바위를 누르면 열린 상태창은 닫고 알림만', a5[0]==False and a5[1]!='none', a5)
     else:
-        src_ok=open('app/src/main/assets/index.html').read().count("L.DomEvent.stopPropagation(ev); closeFloats();")==1
+        src_ok=open('app/src/main/assets/index.html').read().count("L.DomEvent.stopPropagation(ev); if(pickOnPin(ev))return; closeFloats();")==1
         check('A5 바위를 누르면 열린 상태창은 닫고 알림만 (코드 확인: 바위 자료가 시험에 없어 직접 누르기 대신)', src_ok, rk)
     E("__QA.pointView('none')")
     # ── U-28 ──

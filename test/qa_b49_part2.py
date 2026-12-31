@@ -26,7 +26,7 @@
     tabs=E("[...document.querySelectorAll('.ptabs button')].map(b=>[b.dataset.tab,b.getAttribute('aria-selected')])")
     E("document.querySelector('.ptabs [data-tab=rec]').click()"); wait("document.querySelector('#recSgg').options.length>0",10)
     # 2026-12-24: 지도 단추의 이름이 '자리 추천'이 되면서 추천 탭으로 연다(날짜별은 오늘 탭의 '다른 날'이 연다).
-    check('R1 출조 도우미 탭 순서 추천·날짜별·기록, 지도의 자리 추천 단추는 추천 탭을 엶', tabs==[['rec','true'],['plan','false'],['log','false']] and shown('#tabRec') and not shown('#tabPlan'), tabs)
+    check('R1 출조 도우미 탭 순서 추천·기록, 지도의 자리 추천 단추는 추천 탭을 엶', tabs==[['rec','true'],['log','false']] and shown('#tabRec'), tabs)
     # R2는 세 기준과 반경 선택을 그대로 본다. 지역은 반경을 숨기므로 자리 주변을 고른 뒤 기본값을 잰다.
     E("document.querySelector('#recBasis [data-b=pt]').click()")
     bs=E("[[...document.querySelectorAll('#recBasis button')].map(b=>b.dataset.b),[...document.querySelectorAll('#recKm button')].map(b=>[Number(b.dataset.km),b.classList.contains('on')])]")

@@ -99,7 +99,7 @@ exec(src+'''
         __QA.placeMe(34.93,128.07,10);
         const st=__QA.nearestStation(34.92,128.07), now=Date.now(), h=3600000;
         if(st)__QA.TIDE.series.set(st.c,{at:now,unit:1,ex:[{ms:now-h,h:0,hi:false},{ms:now+h,h:2,hi:true}]});
-        document.querySelector('#favBtn').click();
+        document.querySelector('#mapFavBtn').click();
     }""")
     pg.wait_for_timeout(350)
     fd=hit('#favList .favMore')

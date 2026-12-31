@@ -76,7 +76,7 @@ with sync_playwright() as playwright:
     page.locator('#q').fill('주문진'); page.wait_for_timeout(900); page.locator('#results [data-lat]').first.click(); page.wait_for_timeout(700)
     r = page.evaluate("()=>{const q=document.querySelector('#q'); q.value=''; q.blur(); __QA.applyQHint?.(); return [document.querySelector('#fCard').classList.contains('show'), q.placeholder]}")
     check('M1 자리 카드가 열려 있으면 검색창에 다른 주소를 겹쳐 보이지 않는다', not r[0] or '📍' not in r[1], r)
-    page.evaluate("()=>{document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show')); document.querySelector('#favBtn').click(); document.querySelector('#favImportOpen').click(); document.querySelector('#favImportText').value='적던 글';}")
+    page.evaluate("()=>{document.querySelectorAll('.panel.show').forEach(p=>p.classList.remove('show')); document.querySelector('#mapFavBtn').click(); document.querySelector('#favImportOpen').click(); document.querySelector('#favImportText').value='적던 글';}")
     page.evaluate("()=>window.__onBack()"); page.wait_for_timeout(200)
     r = page.evaluate("()=>[document.querySelector('#favPanel').classList.contains('show'), document.querySelector('#favImportBox').style.display, document.querySelector('#favImportText').value]")
     check('N1 뒤로 가기는 붙여넣기 칸부터 접고 적던 글은 남긴다', r == [True,'none','적던 글'], r)

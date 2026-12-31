@@ -37,11 +37,6 @@ with sync_playwright() as p:
     names = [r['name'] for r in page.evaluate(LOG)]
     check('A2 두 건을 지우고 되돌리면 둘 다 원래 순서로', names == ['자리0', '자리1', '자리2'], names)
     page.locator('[data-main-tab=map]').click()
-    page.evaluate("document.querySelector('#planPanel').classList.add('show'); document.querySelector('#favBtn').click()")
-    page.wait_for_timeout(300)
-    page.evaluate("document.querySelector('#favClose').click()")
-    page.wait_for_timeout(300)
-    check('A3 추천 창에서 연 저장한 자리를 닫으면 추천 창', page.evaluate("document.querySelector('#planPanel').classList.contains('show')"))
     page.evaluate("document.querySelector('#planPanel').classList.remove('show'); document.querySelector('#mapFavBtn').click()")
     page.wait_for_timeout(300)
     page.evaluate("document.querySelector('#favClose').click()")

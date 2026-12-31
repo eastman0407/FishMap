@@ -285,9 +285,8 @@ with sync_playwright() as playwright:
     page.locator('#todayAlert').click()
     check('A8 같은 버튼으로 예약을 취소', page.evaluate('Object.keys(alarms).length===0'))
     page.locator('#todayPlan').click()
-    check('A9 다른 날은 기존 날짜별과 같은 기준을 열고 뒤로 닫힘',
-          page.locator('.ptabs [data-tab=plan]').get_attribute('aria-selected') == 'true'
-          and page.locator('#planBase').input_value() == 'today' and back(page))
+    check('A9 출조 도우미는 추천으로 열리고 뒤로 닫힘',
+          page.locator('.ptabs [data-tab=rec]').get_attribute('aria-selected') == 'true' and back(page))
     plan=page.locator('#todayPlan')
     check('A10 출조 도우미 버튼이 오늘 추천 제목 옆에 있고 3주 달력 버튼·자세히 버튼은 없음',
           plan.inner_text().startswith('출조 도우미')

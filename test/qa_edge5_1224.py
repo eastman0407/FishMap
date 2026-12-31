@@ -165,7 +165,7 @@ exec(Path(__file__).with_name('qa_edge4_1224.py').read_text(encoding='utf-8').sp
     b = page.evaluate("()=>[...document.querySelectorAll('.ptabs button')].filter(e=>e.style.display!=='none').map(e=>[e.getBoundingClientRect().width>0,e.scrollWidth<=e.clientWidth+1])")
     f = page.evaluate("()=>{const z=()=>['.ptabs button','#fcSetToday'].map(s=>parseFloat(getComputedStyle(document.querySelector(s)).fontSize)); const l=z(); document.documentElement.dataset.fs='m'; document.documentElement.style.setProperty('--fs','1'); const m=z(); return [l,m];}")
     check('13-3 같은 폭에서 글자 크게가 보통보다 작아지지 않는다', all(x >= y for x, y in zip(*f)), f)
-    check('13-2 같은 폭에서 글자 크게를 골라도 카드 단추와 출조 도우미 탭 글자가 잘리지 않는다', all(all(x) for x in a + b) and len(b) == 2, [a, b])
+    check('13-2 같은 폭에서 글자 크게를 골라도 카드 단추 글자가 잘리지 않는다', all(all(x) for x in a), [a, b])
     page.close()
     check('99 스크립트 오류 없음', not errs, errs[:3])
     br.close()

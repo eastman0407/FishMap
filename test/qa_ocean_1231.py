@@ -117,18 +117,6 @@ with sync_playwright() as playwright:
     r = page.evaluate("""()=>{const d=__QA.OCEAN.data, keep=d.wind.gust, out=[]; for(const v of [2,8]){d.wind.gust=keep.map(()=>v); document.querySelector('#weekBody [data-wi]:not([disabled])').click(); out.push([...document.querySelectorAll('#weekBody .weekDay .todayNote')].map(e=>e.textContent).filter(t=>/돌풍|너울/.test(t)).join('|'));} d.wind.gust=keep; return out;}""")
     check('바람보다 작은 돌풍은 적지 않음', '돌풍' not in r[0] and '너울' in r[0] and '돌풍 8m/s' in r[1], r)
     page.set_viewport_size(dict(width=360, height=800))
-    # 출조 도우미의 날짜별 카드도 기상청 예보 밖이면 10일 예보로 바람·파도를 보인다
-    page.evaluate("()=>{document.querySelector('[data-main-tab=map]').click(); __QA.map.setView([34.7,128.4],12,{animate:false}); document.querySelector('#planBtn').click();}")
-    page.wait_for_function("()=>__QA.PLAN.res", timeout=9000); page.evaluate("()=>document.querySelector('.ptabs [data-tab=plan]').click()"); page.wait_for_timeout(300)
-    last = page.evaluate("()=>JSON.parse(localStorage.getItem('oceanLast')||'{}').key")
-    r = page.evaluate("""async()=>{const out={}, i0=[...document.querySelectorAll('#planCal .pc')].findIndex(e=>e.classList.contains('today'));
-      for(const k of [1,4,8,13]){const e=document.querySelectorAll('#planCal .pc')[i0+k]; if(!e)continue; e.click(); await new Promise(r=>setTimeout(r,500)); out[k]=[...document.querySelectorAll('#planDay .chip')].map(c=>c.textContent.trim()).filter(t=>t.includes('바람')||t.includes('파도')).join('|');} return out;}""")
-    check('출조 도우미: 열흘 안은 바람이 나옴', all('바람 최대' in r[k] and 'm/s' in r[k] for k in ('1', '4', '8') if k in r) and any('앞바다' in r[k] and '파도' in r[k] for k in ('4', '8') if k in r), r)
-    f = page.evaluate("""async()=>{const h=document.documentElement, keep=h.dataset.fs, w=[...document.querySelectorAll('#planCal .pc')]; w[w.findIndex(e=>e.classList.contains('today'))+8].click(); h.style.setProperty('--fs',1.3); h.dataset.fs='l'; await new Promise(r=>setTimeout(r,300));
-      const b=document.querySelector('#planDay .pday').getBoundingClientRect(), bad=[...document.querySelectorAll('#planDay .chip')].filter(c=>c.getBoundingClientRect().right>b.right+.5).map(c=>c.textContent); h.style.removeProperty('--fs'); h.dataset.fs=keep||'m'; return [innerWidth,bad];}""")
-    check('출조 도우미: 큰 글씨에서도 칩이 카드 안', not f[1], f)
-    check('출조 도우미: 열흘 뒤는 기간 밖', '기간 밖' in r['13'] or '아직 없음' in r['13'], r['13'])
-    check('다른 자리를 봐도 마지막 표는 그대로', page.evaluate("()=>JSON.parse(localStorage.getItem('oceanLast')||'{}').key") == last, last)
     page.evaluate("()=>document.querySelector('#planPanel').classList.remove('show')")
     r = page.evaluate("""async()=>{const real=AndroidBridge.httpGet; AndroidBridge.httpGet=(u,id)=>setTimeout(()=>window.__nativeCb(id,500,'x'),5);
       __QA.WEEK.cache.clear(); __QA.TIDE?.fail?.clear?.(); document.querySelector('[data-main-tab=today]').click(); __QA.saveTodayPlace({lat:33.3,lng:126.9,name:'먼 자리'}); await new Promise(r=>setTimeout(r,100)); document.querySelector('#todayWeek').click();
@@ -151,9 +139,6 @@ with sync_playwright() as playwright:
     r = page.evaluate("""([d,p])=>{const O=__QA.OCEAN, k=[O.key,O.data], b=Date.parse(d.cycle); O.key=`${p.lat.toFixed(2)},${p.lng.toFixed(2)}`; const i=d.hours.indexOf(3); O.data={...d,wave:{...d.wave,swell:d.hours.map(h=>h>=3?2:1),swellT:d.hours.map(h=>h>=3?12:6)}};
       const x=__QA.oceanWin(p,{s:b,t:b+36e5}); [O.key,O.data]=k; return x&&[x.swell,x.swellT];}""", [point, place])
     check('너울 간격도 승부시간 안의 값', r and 1.2 < r[0] < 1.5 and 7 <= r[1] <= 9, r)
-    r = page.evaluate("""async()=>{document.querySelector('#weekClose').click(); document.querySelector('[data-main-tab=map]').click(); document.querySelector('#planBtn').click(); await new Promise(r=>setTimeout(r,1500)); document.querySelector('.ptabs [data-tab=plan]').click(); await new Promise(r=>setTimeout(r,300));
-      const cal=document.querySelector('#planCal'); cal.dataset.old='1'; cal.firstElementChild.dataset.old='1'; __QA.renderPlanDay(); const same=!!cal.querySelector('[data-old]'); __QA.PLAN.drawn-=864e5; __QA.renderPlanDay(); return [same,!!cal.querySelector('[data-old]'),!!document.querySelector('#planDay .pday')];}""")
-    check('자정을 넘기면 날짜 카드와 달력을 함께 다시 그림', r == [True, False, True], r)
     check('오류 없음', not errors, str(errors[:3]))
     print(f'결과 {ok}/{ok+fail}')
     browser.close()

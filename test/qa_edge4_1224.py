@@ -123,10 +123,6 @@ with sync_playwright() as pw:
     check('7-3 화면을 가만히 두어도 잠시 뒤 다시 받고, 받은 뒤에는 더 묻지 않는다', r == [False, True, 0], r)
     page.clock.set_fixed_time(START)
 
-    # 8. 출조 달력의 바람은 달력 기준 자리의 것
-    r = page.evaluate("""async()=>{const now=Date.now(), T=[...Array(60)].map((_,k)=>now+(k-3)*36e5), mk=(la,lo,w)=>({grid:__QA.kmaGrid(la,lo),times:T,u:T.map(()=>w),v:T.map(()=>0)}), keep=__QA.WIND.data, key=__QA.WIND.key; __QA.WIND.key='';
-      __QA.WIND.data=mk(37.45,126.6,19); const c=__QA.planWx({la:34.92,lo:128.07}); const a=c.wind==null||c.wind!==__QA.WIND.data; __QA.WIND.data=mk(34.92,128.07,7); const b=__QA.planWx({la:34.92,lo:128.07}).wind===__QA.WIND.data; __QA.WIND.data=keep; __QA.WIND.key=key; return [a,b];}""")
-    check('8-1 다른 지역에서 받은 바람을 달력 자리의 바람으로 쓰지 않는다', r == [True, True], r)
 
     # 10. 7일 예보를 처음 여는데 정밀 조위만 실패
     r = page.evaluate("""async()=>{__reset('auto'); __net.bed=()=>'no'; __QA.WEEK.cache.clear(); const w=await __QA.weekLoad({lat:34.92,lng:128.07,name:'실안'}); return [w&&w.st.c,w&&w.days.length];}""")

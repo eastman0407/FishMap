@@ -55,7 +55,7 @@ with sync_playwright() as playwright:
     check('F1 저장한 자리 목록은 지도 카드와 같은 유속(flowNow)을 쓴다', 'flowNow(f.lat' in r and 'baseAt(' not in r, r[:200])
     r = page.evaluate("""async()=>{const w=t=>new Promise(r=>setTimeout(r,t)), txt=()=>document.querySelector('#favList .fn')?.innerText||'';
       while(window.__onBack&&window.__onBack()){}
-      __QA.saveFavs([{name:'물때 자리',lat:34.92,lng:128.07}]); __QA.TIDE.series.clear(); document.querySelector('#favBtn').click(); const first=txt();
+      __QA.saveFavs([{name:'물때 자리',lat:34.92,lng:128.07}]); __QA.TIDE.series.clear(); document.querySelector('#mapFavBtn').click(); const first=txt();
       document.querySelector('#favList .favMore').click(); for(let i=0;i<60&&/불러오는/.test(txt());i++)await w(200);
       const o={first,last:txt(),open:!document.querySelector('#favList .favActions').hidden}; window.__onBack(); __QA.saveFavs([]); return o;}""")
     check('F2 저장한 자리 물때는 받는 중·받은 값·실패를 구분하고, 받은 뒤에도 펼친 단추를 접지 않는다', '없음' not in r['first'].split('유속 예보 없음')[-1] and '불러오는 중' not in r['last'] and ('다음 ' in r['last'] or '받지 못했어요' in r['last']) and r['open'], r)

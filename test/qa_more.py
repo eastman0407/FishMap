@@ -101,26 +101,6 @@ exec(src+'''
     k2=E("""(async()=>{const all=await __QA.recLoad(), sg=all.find(r=>r.n==='사천시'); __QA.REC.pre={made:'x',sgg:{}}; window.__ovpCalls=0; window.__ovpFail=1;
       const f=await __QA.REC_kind(sg); window.__ovpFail=0; return [__QA.REC.kindSrc, window.__ovpCalls, __QA.REC.ovpErr, !!__QA.REC.ovpRaw];})()""")
     check('M16 자료에 없는 곳은 지도 서버 3곳 × 2바퀴까지 다시 묻고, 못 받으면 추정', k2[0]=='guess' and k2[1]==6 and k2[3], k2)
-    E("document.querySelector('#planBtn').click()"); pg.wait_for_timeout(300)
-    E("document.querySelector('.ptabs [data-tab=plan]')&&document.querySelector('.ptabs [data-tab=plan]').click()")
-    for _ in range(100):
-        if E("!!__QA.PLAN.res&&!__QA.PLAN.busy"): break
-        pg.wait_for_timeout(300)
-    pl=E("""(() => {
-      const ids=[...document.querySelectorAll('#planCal .pc:not(:disabled)')].slice(0,3).map(b=>b.dataset.pi);
-      return ids.map(id=>{
-        const selector='#planCal [data-pi="'+id+'"]';
-        // 날짜 선택 때 달력 전체가 다시 그려져 이전 버튼은 DOM에서 떨어진다.
-        document.querySelector(selector).click();
-        const day=__QA.PLAN.res.days[+id].d;
-        // build-127: 달 칩이 '🌙 10%'에서 '<svg data-symbol="moon"> 10%'로 바뀌었다
-        const chip=[...document.querySelectorAll('#planDay .chip')].find(el=>el.querySelector('svg[data-symbol="moon"]'));
-        return [new Date(day).toISOString(), __QA.PLAN.sel===+id && document.querySelector(selector).getAttribute('aria-pressed')==='true',
-                chip?.textContent.trim(), __QA.moonPhase(day+21*3600e3).pct+'%'];
-      });
-    })()""")
-    check('M17 (U-50) 📅 날짜별로 고른 날의 달 밝기 표시',
-          len(pl)==3 and len({row[0] for row in pl})==3 and all(selected and actual=='달 '+expected for _,selected,actual,expected in pl), pl)
     check('M18 스크립트 오류 없음', not errs, errs[:2])
     br.close()
 print(f"결과: {sum(res)}/{len(res)}")

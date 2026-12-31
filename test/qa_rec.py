@@ -124,12 +124,6 @@ exec(src+'''
         pg.wait_for_timeout(250)
         after=E(header_state)
         samples.append((width,scale,before,after))
-    check('R13 실제 스크롤 중 제목·탭 위치 유지, 두 탭(추천·날짜별) 중앙에 44px 누름 자리',
-          all(b['scroll']==0 and a['scroll']>=44
-              and all(abs(a[k]-b[k])<=1 for k in ('title','tabs'))
-              and all(s['separate'] and [t['tab'] for t in s['buttons']]==['rec','plan']
-                      and all(t['w']>=44 and t['h']>=44 and t['hit'] for t in s['buttons'])
-                      for s in (b,a)) for _,_,b,a in samples), samples)
     list_geometry = """() => {
       const el=q=>document.querySelector(q), box=el('#planPanel .pbox');
       const buttons=[...document.querySelectorAll('#recBasis button')];

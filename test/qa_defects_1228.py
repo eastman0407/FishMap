@@ -128,7 +128,7 @@ with sync_playwright() as playwright:
     page.close()
 
     page = open_page(browser, [], errors)
-    page.evaluate("()=>{__QA.saveFavs([{lat:34.9,lng:128.05,name:'가',memo:''},{lat:34.8,lng:128.4,name:'나',memo:'옛 메모'}]); document.querySelector('#favBtn').click();}")
+    page.evaluate("()=>{__QA.saveFavs([{lat:34.9,lng:128.05,name:'가',memo:''},{lat:34.8,lng:128.4,name:'나',memo:'옛 메모'}]); document.querySelector('#mapFavBtn').click();}")
     page.wait_for_timeout(300); row = page.locator('#favList .fav').nth(1)
     row.locator('.favMore').click(); row.get_by_role('button', name='이름·메모 고치기').click()
     was = [page.locator('#favName').input_value(), page.locator('#favMemo').input_value()]
