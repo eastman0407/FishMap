@@ -65,7 +65,7 @@
     main_tab('today'); pg.wait_for_timeout(500)
     m4=E("document.querySelector('#nowRec').textContent")
     check('R9 오늘 낚시 자리를 정하기 전에는 추천 대신 자리를 고르라고 안내', '자리를 고르면' in m4 and E("document.querySelectorAll('#nowRec .rr').length")==0, m4)
-    main_tab('map'); tapn(200,470); E("[...document.querySelectorAll('#fCard button')].find(b=>b.textContent.includes('오늘 자리로 정하기')).click()"); pg.wait_for_timeout(500)
+    main_tab('map'); tapn(200,400); E("[...document.querySelectorAll('#fCard button')].find(b=>b.textContent.includes('오늘 자리로 정하기')).click()"); pg.wait_for_timeout(500)
     main_tab('today'); pg.wait_for_timeout(500); recwait(); wait("document.querySelectorAll('#nowRec .rr').length>0",60)
     m3=E("[document.querySelectorAll('#nowRec .rr').length,document.querySelector('#nowRec').textContent,[...document.querySelectorAll('#nowRec .rr small')].map(e=>e.textContent)]")
     # R8의 5km 범위와 상위 3곳은 그대로 잰다. 줄마다 거리가 적히고 모두 5km 안이어야 한다.

@@ -170,7 +170,7 @@ exec(source + r'''
     from qa_card import OPEN_PIN, OPEN_PLACE
     for fs in ('m', 'l'):
         set_font(pg, fs, SCALES[fs])
-        pg.mouse.click(180, 470); pg.wait_for_timeout(1500)
+        pg.mouse.click(180, 380); pg.wait_for_timeout(1500)
         scan(f'O8 지점 카드@360/{SCALES[fs]}%')
 
         E('(' + OPEN_PLACE + ')()'); pg.wait_for_timeout(400)

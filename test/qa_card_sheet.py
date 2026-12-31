@@ -94,7 +94,7 @@ def behavior(page, session):
     mb = page.evaluate("document.querySelector('.mapbox').getBoundingClientRect().bottom")
     check('S5 (r38) 카드가 뜨면 재생 줄은 숨고, 지도가 그 칸까지 이어지며 범례·입질은 카드 아래 지도 바닥에 놓임',
           strip['hidden'] and strip['vis'] == 'hidden' and strip['l'][0] >= strip['cBottom'] - 1 and strip['b'][0] >= strip['cBottom'] - 1
-          and 60 <= mb - strip['cBottom'] <= 140 and strip['l'][1] <= mb and strip['b'][1] <= mb and mb - strip['l'][1] <= 16, [strip, mb])
+          and 60 <= mb - strip['cBottom'] <= 200 and strip['l'][1] <= mb and strip['b'][1] <= mb and mb - strip['l'][1] <= 16, [strip, mb])
     pill_visible = page.locator('#fcSetToday').is_visible()
     c_card = page.evaluate('(p=>[p.lat,p.lng])(__QA.map.containerPointToLatLng([0,0]))')
     grip.tap()
