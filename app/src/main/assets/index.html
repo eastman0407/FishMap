@@ -1225,6 +1225,10 @@ html[data-fs=l] #themeSeg{grid-template-columns:repeat(2,1fr)}
   .tabfade{animation:tabfade var(--dMid) var(--ease)}
   @keyframes tabfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+.rc .rcn.fac{white-space:normal}.rc .rcn.fac .vl,#pinPop .fc-title.fac .vl{display:inline-block;white-space:nowrap}#pinPop .fc-title .vl{font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-left:var(--space-1)}
+.nmPick{margin-top:var(--space-2)}.nmPick .lb{display:block;color:var(--text-muted);font-size:calc(var(--fs-body)*var(--fs))}.nmPick .chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-1)}
+.nmPick .btn{min-height:44px;height:auto}.nmPick .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+#fishingMine{margin:var(--space-2) 0}#fishingMine .mineH{margin:0 0 var(--space-1);font-weight:700}#fishingMine .btn{display:block;width:100%;min-height:44px;height:auto;margin-top:var(--space-1);text-align:left}
 .rc .rcn .vl{font-size:calc(var(--fs-body)*var(--fs));font-weight:400;color:var(--text-muted);margin-left:var(--space-1)}
 
 /* U-30 물 차오름 경고 (11-22 승인 A안): 처음 = 화면 전체 빨강 + 긴 진동 3번 → 확인 뒤 지도 위 빨간 띠 */
@@ -2623,6 +2627,7 @@ html[data-theme=night] .ocC:is(.none,.part){background:transparent}
         <ul class="fishingSpecies" id="fishingTargets"></ul>
       </div>
       <p class="fishingDescription" id="fishingDescription" hidden></p>
+      <div id="fishingMine" hidden></div>
       <button type="button" class="btn btn--primary" id="fishingFlow">유속·물때 보기</button>
       <button type="button" class="btn" id="fishingSave" style="width:100%;min-height:44px;margin-top:var(--space-2)">이 자리 저장</button>
       <div class="fishingHistory">
@@ -7764,7 +7769,7 @@ function phCleanup(){let lost=''; try{JSON.parse(localStorage.getItem(LOGK)||'[]
   if(ch)try{localStorage.setItem(PHK,JSON.stringify(m));}catch(e){}}
 function insFit(){const tr=$('#insTrack'); if(!tr)return; const i=Math.round(tr.scrollLeft/(tr.clientWidth||1)), p=tr.children[i], h=p?p.offsetHeight:0; tr.style.height=h>0?h+'px':'';}
 let keptDrafts=[];
-const logDrafts=()=>[...document.querySelectorAll('#logList>li.editing')].map(li=>{const f=[...li.querySelectorAll('.edt input[type=text]')]; return {t:li.dataset.t,ph:li._ph,v:f.map(x=>x.value),at:f.indexOf(document.activeElement)};});
+const logDrafts=()=>[...document.querySelectorAll('#logList>li.editing')].map(li=>{const f=[...li.querySelectorAll('.edt input[type=text]')]; return {t:li.dataset.t,ph:li._ph,nm:li._nm,v:f.map(x=>x.value),at:f.indexOf(document.activeElement)};});
 const logDraftsDrop=()=>{keptDrafts=[]; for(const li of document.querySelectorAll('#logList>li.editing'))li.classList.remove('editing');};
 // 기록이 많으면(보이는 것 20건 이상, 두 달 넘게) 달 제목을 두고 최근 달만 펼친다. 접힌 카드는 숨기기만 해서 쓰던 내용이 남는다 (2026-12-28)
 const LOG_MON_MIN=20, logMon=new Map(), monKey=t=>{const d=new Date(+t); return d.getFullYear()*100+d.getMonth()+1;};
@@ -7903,7 +7908,7 @@ function logCloseOthers(li){const others=[...document.querySelectorAll('#logList
   const box=$('#recordPage'), top=li?.getBoundingClientRect().top;
   for(const l of others){if(l.classList.contains('open'))logToggleOpen(l); if(l.classList.contains('editing')&&!logEditDirty(l))logEditFold(l);}
   if(li){const d=li.getBoundingClientRect().top-top; if(Math.abs(d)>1)box.scrollTop+=d;}}
-const logEditVals=li=>[...li.querySelectorAll('.edt input[type=text]')].map(x=>x.value).join('\u0001'), logEditDirty=li=>li._ph!==undefined||logEditVals(li)!==li._e0;   // 고치던 글이 있으면 접지 않는다
+const logEditVals=li=>[...li.querySelectorAll('.edt input[type=text]')].map(x=>x.value).join('\u0001'), logEditDirty=li=>li._ph!==undefined||li._nm!==undefined||logEditVals(li)!==li._e0;   // 고치던 글이 있으면 접지 않는다
 function logEditFold(li){li.classList.remove('editing'); const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집';}}
 function logToggleOpen(li){if(!li.classList.contains('open'))logCloseOthers(li); li.classList.toggle('open'); const on=li.classList.contains('open'), mb=li.querySelector('[data-more]');
   mb.setAttribute('aria-expanded',String(on)); mb.setAttribute('aria-label',on?'접기':'자세히'); mb.innerHTML=uiI(on?'up':'dn'); if(on){logGridOne(); logDetailFill(li);}}
@@ -7927,28 +7932,42 @@ function logReveal(t){
   row.scrollIntoView({block:'center'}); row.querySelector('[data-edit]').focus({preventScroll:true});
 }
 const logAt=li=>{const a=loadLog(), i=a.findIndex(r=>r.t===+li.dataset.t); return {a,i,r:a[i]};};
-function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; if(!draft&&li.classList.contains('mOff'))logMonSet(+li.dataset.mon,true); if(!draft)logCloseOthers(li); li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
+// 워킹 기록: 근처(150m) 방파제·어항 이름으로 바꿔 적기. 지역 이름을 고르면 되돌아간다
+function logNameFill(li,r){
+  const box=li.querySelector('.edt .nmPick'); if(!box||!hasPos(r))return;
+  structReady().then(()=>{
+    const near=structNear(r.lat,r.lng,150).slice(0,3).map(x=>x.name); if(!near.length||!box.isConnected)return;
+    const now=posName(r.name,r.lat,r.lng)||'', list=[...new Set([now,...near,placeName(r.lat,r.lng)||''])].filter(Boolean);
+    box.querySelector('.chips').innerHTML=list.map(n=>`<button type="button" class="btn" data-nm="${attrH(n)}" aria-pressed="${n===(li._nm??now)}">${escH(n)}</button>`).join('');
+    box.onclick=e=>{const b=e.target.closest('[data-nm]'); if(!b)return; li._nm=b.dataset.nm===now?undefined:b.dataset.nm; for(const x of box.querySelectorAll('[data-nm]'))x.setAttribute('aria-pressed',String(x===b));};
+    box.hidden=li.querySelector('[data-e="way"]')?.value==='b';
+    li.querySelector('.edt').addEventListener('click',()=>setTimeout(()=>{box.hidden=li.querySelector('[data-e="way"]')?.value==='b';},0));
+  }).catch(()=>{});
+}
+function logEditOpen(li,draft){const {i,r}=logAt(li); if(!r)return; li._nm=draft?.nm; if(!draft&&li.classList.contains('mOff'))logMonSet(+li.dataset.mon,true); if(!draft)logCloseOthers(li); li._ph=undefined; const e=li.querySelector('.edt'), PHM0=phLoad();
   e.innerHTML=`<label for="eF${i}">어종</label><div class="fishRow"><input type="text" id="eF${i}" data-e="fish" maxlength="30" autocomplete="off" placeholder="예: 갑오징어" value="${attrH(r.fish||'')}"><button type="button" class="btn" data-fishpick="eF${i}">목록 ${uiI('dn')}</button></div>`+wayField(r.way,'data-e="way"')
+    +'<div class="nmPick" role="group" aria-label="자리 이름" hidden><span class="lb">자리 이름</span><div class="chips"></div></div>'
     +`<details class="photoExtra" data-extra${r.gear||r.lure!=null||r.bc||pref('photoExtra','0')==='1'?' open':''}><summary>채비 적기<small>방식 · 호수 · 색</small></summary>`+comboHtml(`eG${i}`,'gear','낚시 방식',r.gear)+comboHtml(`eL${i}`,'lure','에기 호수(호)',r.lure)+comboHtml(`eC${i}`,'bc','에기·미끼 색',r.bc)+'</details>'
     +`<label for="eM${i}">메모 (선택)</label><input type="text" id="eM${i}" data-e="memo" maxlength="80" autocomplete="off" placeholder="예: 새벽 입질 좋음" value="${attrH(r.memo||'')}">`
     +`<div class="phEdit"><button type="button" class="btn" data-phpick>${phGet(PHM0,r)?'사진 바꾸기':'사진 붙이기'}</button>${phGet(PHM0,r)?'<button type="button" class="btn" data-phdel>사진 지우기</button>':''}<input type="file" accept="image/*" data-phfile style="display:none" aria-hidden="true" tabindex="-1">${r.ph0&&!phGet(PHM0,r)?'<span class="phHint">저장해 둔 파일에는 사진이 있었어요. 다시 붙여 주세요.</span>':''}</div>`
     +`<p class="eErr" role="alert" hidden></p><div class="btns"><button type="button" class="btn" data-ecancel>취소</button><button type="button" class="btn btn--primary" data-esave>저장</button></div>`
     +`<button type="button" class="btn delBtn" data-del>${chartIcon('trash')} 이 기록 지우기</button>`;
-  li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기'; li._e0=logEditVals(li);
+  li.classList.add('editing'); const b=li.querySelector('[data-edit]'); b.setAttribute('aria-expanded','true'); b.textContent='편집 닫기'; li._e0=logEditVals(li); logNameFill(li,r);
   if(draft){const f=[...e.querySelectorAll('input[type=text]')]; f.forEach((x,k)=>{x.value=draft.v[k]??x.value;}); if([...e.querySelectorAll('[data-extra] input')].some(x=>x.value))e.querySelector('[data-extra]').open=true; waySync(e); if(draft.ph!==undefined){li._ph=draft.ph; const pick=e.querySelector('[data-phpick]'); pick.textContent=draft.ph?'사진 바꾸기':'사진 붙이기'; if(!draft.ph)e.querySelector('[data-phdel]')?.remove();} if(draft.at>=0)f[draft.at]?.focus({preventScroll:true}); return;}
   if(!r.fish)e.querySelector('input:not([hidden])').focus();}   // 어종이 있으면 자판을 먼저 띄우지 않는다
-function logEditClose(li){li.classList.remove('editing'); li._phN=(li._phN||0)+1; if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; (li.classList.contains('open')?b:li.querySelector('[data-more]')).focus({preventScroll:true});}}
+function logEditClose(li){li._nm=undefined; li.classList.remove('editing'); li._phN=(li._phN||0)+1; if(li._ph!==undefined){li._ph=undefined; renderLog(); return;} const b=li.querySelector('[data-edit]'); if(b){b.setAttribute('aria-expanded','false'); b.textContent='편집'; (li.classList.contains('open')?b:li.querySelector('[data-more]')).focus({preventScroll:true});}}
 function logEditSave(li){const {a,r}=logAt(li); if(!r)return; const e=li.querySelector('.edt'), err=e.querySelector('.eErr');
   const v=k=>(e.querySelector(`[data-e="${k}"]`)||{}).value||'', c=k=>(e.querySelector(`[data-cb="${k}"]`)||{}).value||'';
   const lureRaw=c('lure').trim(), lure=normLure(lureRaw);
   if(lureRaw&&lure==null){err.textContent='호수는 숫자로 써 주세요 (예: 2.5)'; err.hidden=false; e.querySelector('[data-extra]').open=true; e.querySelector('[data-cb="lure"]').focus(); return;}
+  if(li._nm!==undefined&&v('way')!=='b')r.name=li._nm;
   r.fish=v('fish').trim(); const memo=v('memo').trim(); if(memo!==String(r.memo||'').replace(/[\r\n]/g,'').trim())r.memo=memo; if(wayOk(v('way')))r.way=v('way'); else delete r.way; const g=normGear(c('gear')), bc=normColor(c('bc'));
   if(g)r.gear=g; else delete r.gear; if(lure!=null)r.lure=lure; else delete r.lure; if(bc)r.bc=bc; else delete r.bc;
   const phPrev=phGet(phLoad(),r);
   if(li._ph===null)delete r.ph0;   // 사진을 일부러 지웠으면 '사진이 있었다'는 표시도 지운다
   if(li._ph!==undefined&&!phSet(r,li._ph)){err.textContent=phWhy(li._ph); err.hidden=false; return;}
   if(!saveLog(a)){if(li._ph!==undefined)phSet(r,phPrev); err.textContent='저장하지 못했어요 · 폰 저장 공간을 확인해 주세요'; err.hidden=false; return;}
-  li._ph=undefined; li.classList.remove('editing'); const fill=wayFlt()==='n'&&!!r.way; if(!fill||!a.some(wayIn))waySee([r]); drawLogPins(); haptic('tick'); if(loadLogBak())setPref('logImpEdit','1'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toastBg(fill?WAYS[r.way]+' 기록으로 저장했어요':'저장했어요');}
+  li._ph=undefined; li._nm=undefined; li.classList.remove('editing'); const fill=wayFlt()==='n'&&!!r.way; if(!fill||!a.some(wayIn))waySee([r]); drawLogPins(); haptic('tick'); if(loadLogBak())setPref('logImpEdit','1'); renderLogKeep(r.t); $('#logList').querySelector(`li[data-t="${r.t}"] [data-edit]`)?.focus({preventScroll:true}); toastBg(fill?WAYS[r.way]+' 기록으로 저장했어요':'저장했어요');}
 const satTiles=(lat,lng,z)=>{const n=2**z, x=(lng+180)/360*n, s=Math.sin(lat*Math.PI/180), y=(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n, tx=Math.floor(x), ty=Math.floor(y), ox=80-(x-tx)*256-256, oy=80-(y-ty)*256-256; let h='';
   for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)h+=`<img alt="" decoding="async" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty+dy-1}/${tx+dx-1}" style="position:absolute;left:${(ox+dx*256).toFixed(1)}px;top:${(oy+dy*256).toFixed(1)}px;width:256px;height:256px">`; return h;};
 // 그때 유속: 기록에 남은 값만 그린다(없는 값을 지어내지 않음). 위성 사진은 인터넷이 있을 때만 깔린다
@@ -8887,7 +8906,7 @@ const recKindText=k=>({'센 곳':'주변보다 셈','잔잔한 곳':'주변보�
 const riOf=a=>{const m=a&&a.parcel&&a.parcel.match(/(\S+리)\s+(산\s*)?\d/); return m?m[1]:'';};
 function recVillage(ul,P,sg){const nm=P.map(c=>c.fav?'':recName(Object.assign({},c,{ri:''}),sg)), cnt={}; nm.forEach(n=>{if(n)cnt[n]=(cnt[n]||0)+1;});
   P.forEach((c,i)=>{if(!nm[i]||cnt[nm[i]]<2||c.ri)return;
-    addrOf(c.la,c.lo).then(a=>{const r=riOf(a); if(!r)return; c.ri=r; const li=ul.querySelector(`li[data-i="${i}"] .rcn`); if(li&&ul._P===P&&!li.querySelector('.vl'))li.insertAdjacentHTML('beforeend',`<span class="vl">· ${escH(r)}</span>`);}).catch(()=>{});});}
+    addrOf(c.la,c.lo).then(a=>{const r=riOf(a); if(!r)return; c.ri=r; const li=ul.querySelector(`li[data-i="${i}"] .rcn`); if(li&&ul._P===P&&!li.querySelector('.vlri'))li.insertAdjacentHTML('beforeend',`<span class="vl vlri">· ${escH(r)}</span>`);}).catch(()=>{});});}
 // 내 위치에서 거리 (낚시GO 참고, REQ-57): 현위치가 있으면 km 표시, '가까운 순'이면 거리순
 function recMe(){try{return meMarker?meMarker.getLatLng():null;}catch(e){return null;}}
 function recCircle(Q){try{L.circle([Q.la,Q.lo],{radius:Q.km*1000,color:tokenColor('--map-limit'),weight:1.5,dashArray:'6 6',fill:false,interactive:false}).addTo(REC.layer);}catch(e){}}
@@ -8922,6 +8941,7 @@ function recRender(ul,R){
     L.marker([c.la,c.lo],{title:`자리 추천 ${i+1}위`,alt:`자리 추천 ${i+1}위`,zIndexOffset:500,icon:L.divIcon({className:'',html:`<div class="recpin">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})})
     .on('click',ev=>{L.DomEvent.stopPropagation(ev);if(pickOnPin(ev,c.la,c.lo))return;haptic('selection');pinPop(c,i,sg,'rec');}).addTo(REC.layer);});
   recVillage(ul,P,sg);
+  structReady().then(()=>{if(ul._P===P)P.forEach((c,i)=>recFacMark(ul.querySelector(`li[data-i="${i}"] .rcn`),c,sg));}).catch(()=>{});
 }
 // ── REQ-72: M10 로딩 표시 — P4-4 추천 계산 중에 지도로 나오면 지도 가운데에 ──
 function loadOv(){const on=!!REC.ovOn&&!$('#planPanel').classList.contains('show'), el=$('#loadOv');
@@ -8966,6 +8986,7 @@ function pinPop(c,i,sg,source=REC.pinSource){recCardClose(); {const t=$('#toast'
   wtEnsure(c.la,c.lo,()=>{if(box._c&&box._c.c===c){const e=$('#ppTemp'); if(e)e.innerHTML=wtText(c.la,c.lo,thW); fcFit(); fcPlace();}}); // U-49
   if(PV.mode!=='none')pointView('none');
   const popup=box._c={c,i,sg,source,nm,dest,addr:''};
+  structReady().then(()=>{if(box._c!==popup)return; const f=recFacMark(box.querySelector('.fc-title'),c,sg); if(f){popup.dest=popup.nm=f; fcPlace();}}).catch(()=>{});
   renderCardSafety(box.querySelector('.cardSafety'),banMatches(c.la,c.lo));
   if(!BAN.data)banEnsure();
   updatePinStar(); box.classList.add('show'); placeBottom(); fcPlace();
@@ -8999,7 +9020,7 @@ function recTimeSet(c){
 function recClick(e){if(REC.lpDone){REC.lpDone=false;return;} const ul=e.currentTarget, li=e.target.closest('li'); if(!li||!ul._R)return; const R=ul._R, i=+li.dataset.i, c=(ul._P||R.pick)[i];
   showRecommendationSource('rec'); $('#planPanel').classList.remove('show'); showMain('map');
   recTimeSet(c);
-  followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||recName(c,R.sg,false));}
+  followAway(c.la,c.lo); map.flyTo([c.la,c.lo],14,{duration:1,animate:!RM()}); select(c.la,c.lo,c.fav||structNear(c.la,c.lo,100)[0]?.name||recName(c,R.sg,false));}
 const strText={strong:'음력으로 사리 무렵이라 잔잔한 곳이 유리해요.',weak:'음력으로 조금 무렵이라 물살 센 곳이 유리해요.',mid:''};
 // 달력·7일 예보의 [이 날 추천]: 추천 탭에 골라 둔 기준이 아니라 지금 보던 자리 주변을 계산한다
 function recDayAt(la,lo,name,k){const s=$('#recDay'), km=+pref('recKm','5'); if(s){recDayOpts(); s.value=String(k);}
@@ -9597,6 +9618,7 @@ function select(lat,lng,name,opts){
   const notice=$('#toast'); if(notice.dataset.record)notice.style.display='none';
   const co=`${lat.toFixed(3)}, ${lng.toFixed(3)}`;
   sel={lat,lng,name:name||co,co,auto:!name};
+  structReady().catch(()=>{});
   const mapChoice=opts.todayPoint;
   if(!name){
     const spot=sel, put=()=>{
@@ -9667,7 +9689,7 @@ $('#fcGraph').onclick=e=>{e.stopPropagation(); haptic('tick'); pointView('sheet'
 $('#fcSetToday').onclick=e=>{e.stopPropagation(); if(!sel)return; saveTodayPlace(sel); haptic('done'); if(coastPlace(sel)||todayCoastLoading)showMain('today',true);}; // r28: 정하면 오늘 화면으로 간다(해안이 아니면 안내만)
 // U-43: 길 안내 = 누르면 TMAP·카카오맵·네이버지도 고르기. 목적지 = 가장 가까운 해안 점(U-16 이름과 같은 점), 15km 안에 없으면 찍은 자리
 // r29: 길 안내 목적지는 사용자가 찍은 좌표 그대로. 바다 위일 때만(수심 격자에서 땅이 아닌 칸) 가까운 육지 칸으로 옮기고 알린다.
-function fcDest(){return {la:sel.lat,lo:sel.lng,nm:sel.name||'낚시 자리'};}
+function fcDest(){return {la:sel.lat,lo:sel.lng,nm:sel.auto&&structSure(sel.lat,sel.lng)||sel.name||'낚시 자리'};}
 const DEST_LAND_M=2000;
 async function destOnLand(la,lo){try{const G=await depthGridReady(); if(!G||!G.land)return null;
   const I0=Math.round((la-G.glat0)/G.dlat-0.5), J0=Math.round((lo-G.glon0)/G.dlon-0.5);
@@ -10472,7 +10494,7 @@ function updatePinStar(){
 }
 function toggleSelectedFav(){
   if(!sel)return;
-  const now=new Date(), name=sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name;
+  const now=new Date(), near=sel.auto||sel.name==='내 위치'?structSure(sel.lat,sel.lng):null, name=near||(sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name);   // 방파제 옆을 찍고 저장하면 방파제 이름
   togglePointFav(sel.lat,sel.lng,name.slice(0,pointName.maxLength));
 }
 function togglePointFav(la,lo,name){
@@ -10514,7 +10536,8 @@ function openPointDialog(opener,at){   // at: 저장한 자리 목록에서 바�
   const cur=at||sel;
   if(!cur||pointDlg.open||!$('#riseWarn').hidden)return;
   const saved=at&&loadFavs().find(f=>f.lat===at.lat&&f.lng===at.lng)||findFav(cur.lat,cur.lng), {lat,lng}=saved||cur, now=new Date();
-  const name=saved?.name??(sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name);
+  const pick=!saved&&!at&&(sel.auto||sel.name==='내 위치'), near=pick?structSure(lat,lng):null;
+  const name=saved?.name??near??(sel.name==='내 위치'?`내 자리 ${now.getMonth()+1}/${now.getDate()}`:sel.name);
   pointDraft={opener,selection:cur,saved,lat,lng,name:String(name).slice(0,pointName.maxLength)};
   pointBackdropDown=false;
   $('#pointDlgStar').classList.toggle('on',!!saved); $('#pointDlgName').textContent=saved?'이름·메모 고치기':'자리 저장';
@@ -10531,6 +10554,8 @@ function openPointDialog(opener,at){   // at: 저장한 자리 목록에서 바�
   pointFields.scrollTop=0;
   pointName.focus({preventScroll:true});
   pointName.select();
+  // 자료가 늦게 읽히면 손대지 않은 이름만 바꾼다
+  if(pick&&!near){const d=pointDraft; structReady().then(()=>{const n=structSure(lat,lng); if(n&&pointDraft===d&&pointName.value===d.name){d.name=pointName.value=n.slice(0,pointName.maxLength); pointName.select();}}).catch(()=>{});}
 }
 function closePointDialog(){
   if(!pointDlg.open)return;
@@ -11500,6 +11525,7 @@ function fishingOpen(point,trigger){
   facts.replaceChildren(...info.facts.map(([k,v,w])=>{const d=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; if(w)d.className='warn'; d.append(dt,dd); return d;}));
   note.replaceChildren(...info.notes.map(t=>{const d=document.createElement('div'); d.textContent=t; return d;}));
   const targets=plain?[]:(point.targets||[]);
+  mineNearFill(point);
   fishingSpecies('#fishingTargets',targets);
   if(targets.length&&!SPECIES.cards)speciesData().then(()=>{
     if(FISHING.point===point&&SPECIES.cards)fishingSpecies('#fishingTargets',targets);
@@ -11538,6 +11564,35 @@ function spotNames(list){
     if(bare||far)for(const p of g){const t=spotTown(p.region); if(t&&!p.name.startsWith(t))p.name=t+' '+p.name;}
   }
   for(const g of by(p=>p.k+p.name))if(g.length>1)g.sort((a,b)=>a.lng-b.lng||a.lat-b.lat).forEach((p,i)=>{p.name+='\u00a0'+(i+1); p.no=i+1;});
+}
+// 찍은 자리·기록 자리·추천 자리 가까이의 방파제·어항 이름 (2027-01-01). 가까운 순, 방파제 50m·어항 100m가 기본
+const STRUCT={bw:50,port:100,tie:30};
+function structReady(){fishingNeed(); return (FISHING.need||Promise.resolve()).then(()=>{if(FISHING.data)fishingBuild();});}
+const structName=p=>p.name;   // 번호 앞 붙임 빈칸은 그대로 둔다(설명 창에서 저장한 이름과 같게)
+function structNear(la,lo,lim){
+  const L=[];
+  for(const p of FISHING.all||[]){ if(!p.plain||!p.named||p.k!=='bw'&&p.k!=='port'||Math.abs(p.lat-la)>0.003||Math.abs(p.lng-lo)>0.004)continue;
+    const d=distM(la,lo,p.lat,p.lng); if(d<=(lim||STRUCT[p.k]))L.push({p,d,name:structName(p)}); }
+  return L.sort((a,b)=>a.d-b.d);
+}
+// 저장 이름으로 미리 채울 하나: 이름이 다른 시설이 30m 안 차이로 겹치면 고르지 않는다
+function structSure(la,lo){const [a,b]=structNear(la,lo); const base=n=>n.replace(/\u00a0\d+$/,''); return !a||b&&b.d-a.d<STRUCT.tie&&base(a.name)!==base(b.name)?null:a.name;}
+// 추천 자리 100m 안의 시설 이름을 앞에, 동네 이름을 뒤에
+function recFacMark(el,c,sg){
+  if(!el||c.fav)return null; const f=structNear(c.la,c.lo,100)[0]; if(!f)return null;
+  const head=el.querySelector('.rk'), icon=el.querySelector('.chartIcon'), num=(head?head.outerHTML:escH((/^[①-⑨]\s|^\d+\.\s/.exec(el.textContent)||[''])[0]))+(icon?icon.outerHTML:'');
+  el.innerHTML=num+escH(f.name)+`<span class="vl">· ${escH(recName(Object.assign({},c,{ri:''}),sg,false))}</span>`+(c.ri?`<span class="vl vlri">· ${escH(c.ri)}</span>`:'');
+  el.classList.add('fac'); return f.name;
+}
+// 방파제·어항 설명 창: 이 근처(150m)에서 남긴 내 기록
+function mineNearFill(point){
+  const box=$('#fishingMine'); box.hidden=true; box.replaceChildren();
+  if(point.k!=='bw'&&point.k!=='port')return;
+  const L=loadLog().filter(r=>hasPos(r)&&distM(r.lat,r.lng,point.lat,point.lng)<=150).sort((a,b)=>b.t-a.t);
+  if(!L.length)return;
+  const h=document.createElement('p'); h.className='mineH'; h.textContent=`이 근처 내 기록 ${L.length}건`; box.append(h);
+  for(const r of L.slice(0,5)){const b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=`${dstr(r.t)} ${hhmm(r.t)} · ${r.fish||'어종 안 적음'}`; b.onclick=()=>{fishingClose(); logReveal(r.t);}; box.append(b);}
+  box.hidden=false;
 }
 // 불러온 자료를 한 번만 점 목록으로 합친다(그릴 때마다 만들지 않음).
 function fishingBuild(){
